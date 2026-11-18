@@ -1,0 +1,118 @@
+{
+  "reviewer": "craft",
+  "lens": "interaction, responsive accessibility and digital craft",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI",
+  "review_type": "independent same-provider AI critique; no peer reviews consulted",
+  "artifact_sha256": "632c5cbe942ee476cfa438f0ae2eec2cc42450902e086c0a3689d9645e9fcf34",
+  "overall": 7,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 8,
+    "typography": 7,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": null,
+    "responsive_accessibility": 6,
+    "content_honesty": 8
+  },
+  "score_evidence": {
+    "task_clarity": "Public offer and actions are specific; private task surfaces are restrained. Member empty state contradicts the open ballot below.",
+    "composition": "Distinct public page roles and a calmer workspace; mobile applicant header is spacious but usable in the supplied still.",
+    "typography": "Consistent Archivo/Source Sans roles, but mobile home screenshot appears to merge for/your; image/source alignment needs confirmation.",
+    "color": "Clear blue/orange recognition and restrained semantic states. Source-backed focus failure on the new navy process surface lowers craft readiness.",
+    "imagery_depth": "Real chapter photos and explicit captions provide authentic depth without invented proof.",
+    "interaction": "No verification.json or behavioral evidence was available to this review. Stills and handlers cannot prove actual keyboard or persistence behavior.",
+    "responsive_accessibility": "390 and 1280 stills fit observed page families, but the process focus ring is navy on navy; 320/768, zoom and actual keyboard checks are unobserved.",
+    "content_honesty": "Real/synthetic distinction is explicit; no invented endorsements observed. Live recruitment unavailable-state CTA needs behavior checks, not inference."
+  },
+  "strengths": [
+    "Real chapter photography stays readable rather than being hidden under huge letterforms.",
+    "Application and applicant surfaces retain clear labels, step progress and status language.",
+    "The white workspace rail leaves the task canvas visually primary.",
+    "Public explorer uses actual buttons with aria-pressed and an explicitly named live region; source preserves state semantics."
+  ],
+  "defects": [
+    {
+      "id": "C1",
+      "severity": "high",
+      "location": "/home, process section, keyboard-focused engagement steps, all widths",
+      "evidence": [
+        "frozen-r1/src/app/(marketing)/home/home.css: .home-process background var(--color-mecg-navy)",
+        "frozen-r1/src/app/globals.css: button:focus-visible outline navy; dark overrides require bg-mecg-navy/bg-public-deep class",
+        "home-scroll-2250-1280.png"
+      ],
+      "observation": "The custom .home-process surface is navy but lacks a matching local focus override. Its step buttons inherit a navy outline on the surrounding navy surface. Computed token-pair contrast is 1:1. This is a CSS-supported failure, not a claimed live keyboard observation.",
+      "consequence": "A keyboard user cannot reliably see which engagement step is focused.",
+      "change": "Give .home-process :focus-visible a light outline; explicitly include FAQ summary focus treatment if the browser default is not clearly visible.",
+      "verification": "Tab to every step and FAQ summary on the navy band at phone and desktop widths; capture the focus indicator and confirm at least 3:1 against the surrounding surface."
+    },
+    {
+      "id": "C2",
+      "severity": "medium",
+      "location": "/home, 390px hero headline and artifact/capture binding",
+      "evidence": [
+        "r1/home-390.png",
+        "frozen-r1/src/app/(marketing)/home/page.tsx: heading has `for <br />your`",
+        "frozen-r1/src/app/(marketing)/home/home.css: mobile br display:none"
+      ],
+      "observation": "The supplied phone image appears to read \u201cforyour next\u201d, while the frozen source contains a separating space. The packet therefore does not yet demonstrate that the intended word separation reached the rendered artifact.",
+      "consequence": "The principal first-screen sentence loses word recognition; a stale capture would also invalidate exact-artifact confirmation.",
+      "change": "Check actual rendered heading text/DOM after cache/HMR completion, guarantee the separator when the br disappears, and refresh hash-bound captures. Avoid merely asserting the source is correct.",
+      "verification": "On a fresh 390px load confirm both accessible heading text and a visible word gap between for and your, then bind the new PNG to the exact candidate hash."
+    },
+    {
+      "id": "C3",
+      "severity": "medium",
+      "location": "/admin, 1280px applicant toolbar, default list",
+      "evidence": [
+        "r1/admin-1280.png",
+        "src/app/admin/pipeline-board.tsx: Referrals link followed by Select eligible shown action"
+      ],
+      "observation": "In the supplied desktop image the \u201cReferrals \u00b7 0\u201d and \u201cSelect eligible shown\u201d labels abut, visually reading as one control. The surrounding toolbar has room in some states but does not preserve a reliable minimum separation here.",
+      "consequence": "The bulk selection action is hard to distinguish from referral navigation, increasing wrong-action risk.",
+      "change": "Ensure a minimum gap and permit the bulk action to wrap as a distinct toolbar group rather than squeezing adjacent labels.",
+      "verification": "Inspect the toolbar at 1024, 1280 and 1440px with the current labels, longer referral counts and the bulk-action state; confirm separate hit targets and visible label spacing."
+    },
+    {
+      "id": "C4",
+      "severity": "medium",
+      "location": "/member, 390 and 1280px, no assigned reviews with an open ballot",
+      "evidence": [
+        "r1/member-390.png",
+        "r1/member-1280.png"
+      ],
+      "observation": "The first task area says \u201cYou\u2019re up to date\u201d and \u201c0 open tasks\u201d, yet a lower section says \u201cVoting open\u201d and \u201cVoted 0 of 2\u201d. The explanatory paragraph narrows this to assigned reviews, but the primary status is broader than the evidence.",
+      "consequence": "A member scanning the headline may leave before finding an actionable ballot.",
+      "change": "Make the empty state explicitly say no assigned reviews, or include the open ballot in the primary task summary; avoid changing voting permissions or workflow semantics.",
+      "verification": "Render both no-review/no-ballot and no-review/open-ballot states at phone and desktop widths. The first visible status should accurately describe outstanding work."
+    }
+  ],
+  "unknowns": [
+    "No behavior verification file available when reviewed; keyboard focus traversal, mobile menu Escape, selection/handoff, validation, loading/error behavior and reduced motion remain unobserved as runtime behaviors.",
+    "Only supplied 390/1280 viewport captures inspected; no evidence for required 320/768/1440 matrix, zoom/translation stress, Safari/Firefox or real devices.",
+    "Viewport captures do not cover every public interior section or every private route. This is a representative-family review, not whole-route acceptance.",
+    "Actual contrast over every composited image and all status/control states was not measured.",
+    "The preview deliberately replaces authentication and blocks writes; it cannot prove live authorization, persistence or communication delivery."
+  ],
+  "inspected_captures": [
+    "home-390.png",
+    "home-1280.png",
+    "home-scroll-750-1280.png",
+    "home-scroll-1500-1280.png",
+    "home-scroll-2250-1280.png",
+    "home-scroll-3000-1280.png",
+    "contact-390.png",
+    "contact-1280.png",
+    "join-390.png",
+    "join-1280.png",
+    "team-1280.png",
+    "work-390.png",
+    "admin-390.png",
+    "admin-1280.png",
+    "member-390.png",
+    "applicant-390.png",
+    "apply-test-harness-390.png"
+  ],
+  "what_would_merit_10": "Close the observed defects and provide exact-artifact phone/desktop/state evidence, all declared hard gates, and actual keyboard/interaction/reduced-motion checks without unobserved required states. A strong visual revision alone would not justify 10 for this full-site brief."
+}

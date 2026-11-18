@@ -1,0 +1,9 @@
+{
+  "state": {
+    "method": "Native DOM click; pointer and keyboard are separately covered in Playwright",
+    "selected": "true",
+    "distance": 0,
+    "question": "What is our data telling us?"
+  },
+  "screenshot": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4wki2-d2a44f76.png"
+}

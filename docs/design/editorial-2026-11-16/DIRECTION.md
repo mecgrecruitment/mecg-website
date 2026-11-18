@@ -1,0 +1,8 @@
+# MECG editorial integration
+User rejected the council-approved composition as not gelling. New task: study actualGranola applications, rebuild whole-page art direction then extend across website/marketing. Preserve originalMECGlogo, Archivo/SourceSans, blue/orange facts/privateflows. No deployment/publication.
+
+Reference: actual granola.ai visited in shared browser2026-11-16 at1280x800; observed hero live-note layer over collage, large expressive type, sustained quiet ground, lifecycle section with small left index and substantial right content, deliberate full-bleed green/dark changes. RaggedEdge primary case study https://raggededge.com/partnerships/granola states tactile+peaceful digital intent. Article remains secondary motion source. Do not copy their mark, font, palette, exactlayout or drawings.
+
+MECG direction: body18/1.55, display40–64/1.04/560, asymmetric7+5grid, unit8, paper#f5f8fd/ink#070d1f, existingblue#254f9f andorange#fe904d; one finite linked-document material swap; reducedmotion static. New signature is an actual readable example research brief integrated with documentary photography, not another isolatedobjectcard. Paper extends across related sections; blue marks investigation; community warm realimage; form as document. Single sharedstory and medium-specific layouts.
+
+Evidence and facts unchanged. ResearchCanvas is explicitly illustrative, not a client deliverable/result. Keep earlystudent-ledoffer/realpeople/clientproof. All5services keyboard/contact destinations, recruitmentstatus,retryforms and sourceprovenance preserved. Test320/390/tablet/1440 containment, focus, load, reducedmotion. Human rejection takes priority over previouscouncilratings; do not simply revert to baseline when critiqued.

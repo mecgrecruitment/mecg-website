@@ -1,0 +1,29 @@
+{
+  "reviewer": "craft",
+  "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "unresolved": [],
+  "unknowns": [
+    "Production build is queued and has not run; development rendering and TypeScript success are not production-build proof.",
+    "Reduced-motion CSS branches were inspected but runtime prefers-reduced-motion rendering, conveyor pause/resume behavior and offscreen motion behavior were not demonstrated to this reviewer.",
+    "Geometry rows establish no whole-document horizontal overflow at recorded widths; they do not by themselves prove every label/state is unclipped or accessible.",
+    "Full keyboard traversal, every FAQ focus state, all form steps/errors, selected bulk-action/long-count states, all conditional private states and lower sections of every interior route are unobserved.",
+    "Linux Chromium/synthetic read-only preview cannot prove real authentication, authorization, persistence, email delivery, Safari/Firefox/Windows/physical-device rendering or screen-reader behavior.",
+    "No actual student, client or operator comprehension/acceptance test is supplied.",
+    "Manifest and archived-source/capture hashes match the frozen packet. This validates local consistency, not the truth of all capture provenance or every external asset claim.",
+    "Parent reports later concurrent edits to home, join and conveyor.css for MemberPlacements. This review is confined to frozen-r2 and the explicitly described supplemental states; the latest working tree is not hash-approved by this confirmation."
+  ],
+  "raw_evidence": "review-craft-r2.json",
+  "raw_sha256": "11b4157ad24e4497ae25712b37112537fbf7bf6b84b2b299201b29e1c82f45ce",
+  "normalization": "Field names normalized for check_receipt; raw independent review retained."
+}

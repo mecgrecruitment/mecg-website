@@ -1,0 +1,86 @@
+[
+  {
+    "path": "src/app/studio-craft.css",
+    "sha256": "8dad32f78d05aa1197429e05bcc059193b7b607e64641e163c7fe6b1768ad30e"
+  },
+  {
+    "path": "src/components/home-project-explorer.tsx",
+    "sha256": "6a6ef69b567fcce67669e3223e6039d6dc21e8d6b870e2aec08e7bc32418948f"
+  },
+  {
+    "path": "src/components/site-footer.tsx",
+    "sha256": "e554c89bddc590aba4ba80e2d6a51d230db0254742608da4267b9de0a5466b2f"
+  },
+  {
+    "path": "src/app/(marketing)/team/page.tsx",
+    "sha256": "8c6f00c1d9a0396cf2ccdfd711e9f099e70c5c67954ff7a93c29d8a6c6047ebb"
+  },
+  {
+    "path": "src/app/(marketing)/join/page.tsx",
+    "sha256": "69d393c0ea49a0ba66bbf8213f12069c7e7d6c0cb93a4dd79aa53183dadc92a6"
+  },
+  {
+    "path": "src/app/(marketing)/contact/page.tsx",
+    "sha256": "6f2d634f10bd05d4005a672fc91191987cf9639b72ed8ab4ac385e40c0b5932e"
+  },
+  {
+    "path": "tests/e2e/public-journeys.spec.ts",
+    "sha256": "503a509bd3e33852a372977b89b2d69ad7609e803e7179bd98baf007d9162433"
+  },
+  {
+    "path": "tests/e2e/public-cohesion.spec.ts",
+    "sha256": "8b18524c2bb8775c10c8d75c1ac7ddc8c3a86b26d8e49ad80da19188f122761b"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/home-1440.png",
+    "sha256": "88d2d922a32d5d9e6448300c9b565357feb63c1c3d473a6e82cbd72abe938b09"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/work-1440.png",
+    "sha256": "2413fdf4011098eb93729b6d95331aa42a36134091222fd20fe4d48786b16397"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/team-1440.png",
+    "sha256": "6ff9a9163e424d2bf165286a44590eb42d2f0607361dd86d066789698acdee6a"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/join-1440.png",
+    "sha256": "9ff0a1f5d80476fd6b6928e7b488c30e903f9de395916e17a4dff1a75cf13577"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/contact-1440.png",
+    "sha256": "5ef1416361ba10d48471b460a9472ab9517d4cb394463085825c999ad8e10e8a"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/home-390.png",
+    "sha256": "35d37fbc362c9cc370e60f7cdf838693f5b7286b3106dfa958109d331cbfe3c4"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/work-390.png",
+    "sha256": "e0066ba4ae5184a6fd0feeac39c370f2eae9af3422c3d975646cd2320036994a"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/team-390.png",
+    "sha256": "c31aafb916999aa71b198bd22f4a4889e131d3601f53404df666cf3db3f03501"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/join-390.png",
+    "sha256": "25db075435b9e035ed4a29204c293f45a16dab54c2ee0ab148f3a1f1d7ec47e7"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/contact-390.png",
+    "sha256": "2f1703e9d5340f3251e0f7be2affb2ab504b7676ef08eab8d4f4d884523e199d"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/overview-1440.png",
+    "sha256": "69c0d317fc8ada71a6f2e7e8bb0ba8843814d970ac4f8151062a0643c7090beb"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/overview-390.png",
+    "sha256": "99ed9d2632454a1b3f28271148020bdd405c9f7e8537be25f153b3ddb1d599b7"
+  },
+  {
+    "path": "docs/design/interaction-refinement-2026-11-13/service-selection-mobile.png",
+    "sha256": "f97824e80e6e61155d6241fa81d9624144ac5ff97149d788947fa0deb643f6b1"
+  }
+]

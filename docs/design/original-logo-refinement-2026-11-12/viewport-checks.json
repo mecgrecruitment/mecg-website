@@ -1,0 +1,122 @@
+[
+  {
+    "route": "/home",
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Pro bono consulting, from Michigan.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/work",
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Consulting for your organization.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/team",
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Meet MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/join",
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Join MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/contact",
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Contact MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/home",
+    "width": 768,
+    "scrollWidth": 768,
+    "heading": "Pro bono consulting,\nfrom Michigan.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/work",
+    "width": 768,
+    "scrollWidth": 768,
+    "heading": "Consulting for your organization.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/team",
+    "width": 768,
+    "scrollWidth": 768,
+    "heading": "Meet MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/join",
+    "width": 768,
+    "scrollWidth": 768,
+    "heading": "Join MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/contact",
+    "width": 768,
+    "scrollWidth": 768,
+    "heading": "Contact MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/home",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "heading": "Pro bono consulting,\nfrom Michigan.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/work",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "heading": "Consulting for your organization.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/team",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "heading": "Meet MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/join",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "heading": "Join MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  },
+  {
+    "route": "/contact",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "heading": "Contact MECG.",
+    "logo": "/logos/mecg-color.svg",
+    "fonts": "loaded"
+  }
+]

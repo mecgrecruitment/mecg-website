@@ -1,0 +1,280 @@
+[
+  {
+    "page": "home",
+    "width": 1440,
+    "height": 4251,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vxi8-fdc0663f.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vxp3-84c67d25.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vy51-fca05bf6.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vycf-020fd086.png"
+      },
+      {
+        "y": 3251,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vyjt-0fda391d.png"
+      }
+    ]
+  },
+  {
+    "page": "work",
+    "width": 1440,
+    "height": 4932,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vyxh-db5bc97b.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vz51-56208c56.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vzby-d96ca324.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vzid-a596eedd.png"
+      },
+      {
+        "y": 3932,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4vzo7-3ee26c0a.png"
+      }
+    ]
+  },
+  {
+    "page": "team",
+    "width": 1440,
+    "height": 3126,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w08r-d5f7b6cd.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w0zd-5b7a4cd9.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w1fk-3b24658e.png"
+      },
+      {
+        "y": 2126.5,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w1sh-adcfa433.png"
+      }
+    ]
+  },
+  {
+    "page": "join",
+    "width": 1440,
+    "height": 5288,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w277-517823e5.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w2e2-f84c43b6.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w2s4-af0eb745.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w30p-6c2c86a2.png"
+      },
+      {
+        "y": 4000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w382-8e3b07b1.png"
+      },
+      {
+        "y": 4288,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w3gs-ce05f7ed.png"
+      }
+    ]
+  },
+  {
+    "page": "home",
+    "width": 390,
+    "height": 5908,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w48c-ea7179ef.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4bs-28111d7f.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4fd-2e2465f5.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4jr-9103e38e.png"
+      },
+      {
+        "y": 4000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4o3-cc1cd566.png"
+      },
+      {
+        "y": 4908,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4rd-47828926.png"
+      }
+    ]
+  },
+  {
+    "page": "work",
+    "width": 390,
+    "height": 7412,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w4xg-ac0b294a.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w50t-32b7101e.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w53w-fb1a505d.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w57o-cee7dfc1.png"
+      },
+      {
+        "y": 4000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5aa-be82d179.png"
+      },
+      {
+        "y": 5000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5d7-db643398.png"
+      },
+      {
+        "y": 6000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5fu-dab27abb.png"
+      },
+      {
+        "y": 6412,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5jk-c52cbcdd.png"
+      }
+    ]
+  },
+  {
+    "page": "team",
+    "width": 390,
+    "height": 4211,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5rp-1a30c657.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w5y4-475175e6.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w645-bccce7f8.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w679-740daf58.png"
+      },
+      {
+        "y": 3211.5,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w69k-7377660b.png"
+      }
+    ]
+  },
+  {
+    "page": "join",
+    "width": 390,
+    "height": 7029,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w6jp-8b038ae5.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w6mx-7c5f5bfb.png"
+      },
+      {
+        "y": 2000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w6ql-540c2eda.png"
+      },
+      {
+        "y": 3000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w6wf-9887af87.png"
+      },
+      {
+        "y": 4000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w77a-d88860f3.png"
+      },
+      {
+        "y": 5000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w7bx-be2ea4ba.png"
+      },
+      {
+        "y": 6000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w7gd-e13d0d8c.png"
+      },
+      {
+        "y": 6029,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4w7jl-0282ccc2.png"
+      }
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 1440,
+    "height": 1339,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4z43t-a722ca81.png"
+      },
+      {
+        "y": 339.5,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4z49l-ebce9be1.png"
+      }
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 390,
+    "height": 2153,
+    "tiles": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4z4ej-90106877.png"
+      },
+      {
+        "y": 1000,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4z4he-0b88c6a5.png"
+      },
+      {
+        "y": 1153.5,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf4z4jp-a5b387dc.png"
+      }
+    ]
+  }
+]

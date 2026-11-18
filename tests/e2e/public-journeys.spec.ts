@@ -62,6 +62,7 @@ test("the engagement steps connect each station to its handoff", async ({ page }
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Close the engagement bench" })).toHaveAttribute("aria-expanded", "true");
   }
+  await expect(page.locator(".home-topic-arrow").first()).toHaveCSS("transition-property", "none");
   const stations = page.getByRole("group", { name: "Engagement stations" });
   const handoff = stations.getByRole("button", { name: "04 Recommend and hand off" });
   await handoff.click();
@@ -82,6 +83,11 @@ test("a chosen project question carries its area into the contact form", async (
   await expect(areas.getByRole("button", { name: "Strategy", exact: true })).toHaveAttribute("aria-pressed", "false");
   const approach = page.getByRole("region", { name: "Project approach" });
   await expect(approach.getByRole("heading")).toHaveText("What is our data telling us?");
+  await expect(data).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(approach.getByRole("link", { name: "Discuss this question" })).toBeFocused();
   await approach.getByRole("link", { name: "Discuss this question" }).click();
   await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
@@ -90,9 +96,9 @@ test("a chosen project question carries its area into the contact form", async (
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
 });
 
-test("the homepage leads with the PwC photo, then client evidence, then the project questions", async ({ page }) => {
+test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
   await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("MECG Pro bono consulting, led by Michigan students.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
@@ -100,4 +106,28 @@ test("the homepage leads with the PwC photo, then client evidence, then the proj
   expect(sections.indexOf("home-title")).toBeLessThan(sections.indexOf("partners-title"));
   expect(sections.indexOf("partners-title")).toBeLessThan(sections.indexOf("questions-title"));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("every project area fits a narrow phone with its inquiry action visible", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/home");
+  const areas = page.getByRole("group", { name: "Explore a project area" });
+  const approach = page.getByRole("region", { name: "Project approach" });
+  for (const area of await areas.getByRole("button").all()) {
+    await area.click();
+    await expect(area).toHaveAttribute("aria-pressed", "true");
+    await expect(approach.getByRole("link", { name: "Discuss this question" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const bounds = await approach.boundingBox();
+    expect(bounds).not.toBeNull();
+    if (bounds) {
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+      const control = await areas.getByRole("button").last().boundingBox();
+      expect(control).not.toBeNull();
+      if (control) {
+        expect(bounds.y).toBeGreaterThanOrEqual(control.y + control.height);
+        expect(bounds.y - control.y - control.height).toBeLessThanOrEqual(32);
+      }
+    }
+  }
 });

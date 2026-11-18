@@ -1,0 +1,329 @@
+--- editorial-baseline/src/app/(marketing)/home/page.tsx
++++ src/app/(marketing)/home/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next";
+ import Image from "next/image";
+ import Link from "next/link";
++import ResearchCanvas from "@/components/research-canvas";
+ import PublicArrow from "@/components/public-arrow";
+ import MemberPlacements from "@/components/member-placements";
+ import HomeProjectExplorer from "@/components/home-project-explorer";
+@@ -37,10 +38,7 @@
+             <Link href={studentAction.href} className="home-text-link">For students: {studentAction.label} <Arrow /></Link>
+             <p className="hero-proof">30+ organizations since 2023.</p>
+           </div>
+-          <figure className="home-cover-photo">
+-            <Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill sizes="(min-width: 1200px) 720px, (min-width: 768px) 60vw, 100vw" preload className="object-cover" />
+-            <figcaption>MECG at PwC, Chicago</figcaption>
+-          </figure>
++          <ResearchCanvas />
+ 
+         </div>
+       </section>
+@@ -62,7 +60,7 @@
+         <HomeProjectExplorer />
+       </section>
+ 
+-      <section className="home-process" aria-labelledby="process-title">
++      <section data-mecg-surface="brand" className="home-process" aria-labelledby="process-title">
+         <div className="home-container">
+           <div className="home-process-grid"><div><p className="home-kicker">The investigation</p><h2 id="process-title">How a project works</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
+           <div className="home-faqs">{[CLIENT_FAQS[2], CLIENT_FAQS[3], CLIENT_FAQS[6]].map(([question, answer]) => <details key={question}><summary>{question}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 9 6 6 6-6" /></svg></summary><p>{answer}</p></details>)}</div>
+--- editorial-baseline/src/app/(marketing)/join/page.tsx
++++ src/app/(marketing)/join/page.tsx
+@@ -75,7 +75,7 @@
+       </section>
+ 
+       {unavailable ? null : (
+-      <MarketingSection aria-labelledby="timeline-title">
++      <MarketingSection tone="paper" aria-labelledby="timeline-title">
+           <SectionHeading id="timeline-title">Recruitment timeline</SectionHeading>
+           <div className="relative mt-8 before:absolute before:bottom-6 before:left-4 before:top-6 before:w-px before:bg-mecg-navy/12">
+             {events.length === 0 ? (
+@@ -109,8 +109,8 @@
+       </nav>
+ 
+       <MarketingSection id="membership" tone="paper" className="join-benefits">
+-          <div className="membership-invitation"><div><SectionHeading>Why join MECG?</SectionHeading><p>Open to every major. No previous consulting experience required.</p></div><BrandArtwork name="join" className="membership-chair" /></div>
+-          <div className="mt-8 grid gap-8 md:grid-cols-3">
++          <div className="membership-invitation"><div><SectionHeading>Why join MECG?</SectionHeading></div><BrandArtwork name="join" className="membership-chair" /></div>
++          <div className="join-benefit-grid mt-8 grid gap-8 md:grid-cols-3">
+             {JOIN_REASONS.map((reason) => (
+               <article key={reason.title} className="border-t-2 border-mecg-blue pt-4">
+                 <h3 className="text-xl font-semibold">{reason.title}</h3>
+@@ -124,7 +124,7 @@
+           </div>
+       </MarketingSection>
+ 
+-      <MarketingSection id="how-we-evaluate" className="scroll-mt-24" aria-labelledby="evaluation-title">
++      <MarketingSection tone="paper" id="how-we-evaluate" className="scroll-mt-24" aria-labelledby="evaluation-title">
+         <div className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
+           <div>
+             <SectionHeading id="evaluation-title">Show us how you think.</SectionHeading>
+@@ -173,7 +173,7 @@
+         </MarketingSection>
+       ) : null}
+ 
+-      <MarketingSection aria-labelledby="faq-title" innerClassName="grid gap-8 lg:grid-cols-[0.6fr_1.4fr]">
++      <MarketingSection tone="paper" aria-labelledby="faq-title" innerClassName="grid gap-8 lg:grid-cols-[0.6fr_1.4fr]">
+           <div><SectionHeading id="faq-title">Frequently asked questions</SectionHeading><Link href={action.href} className="button-primary mt-6">{action.label} <span aria-hidden="true">→</span></Link></div>
+           <div className="divide-y divide-line border-y border-line">
+             {JOIN_FAQS.map(([question, answer]) => (
+--- editorial-baseline/src/app/(marketing)/layout.tsx
++++ src/app/(marketing)/layout.tsx
+@@ -6,6 +6,7 @@
+ import "../public-responsive.css";
+ import "../public-language.css";
+ import "../public-composition.css";
++import "../public-editorial.css";
+ import type { Metadata } from "next";
+ import { PUBLIC_ROBOTS } from "@/lib/seo";
+ import SiteHeader from "@/components/site-header";
+--- editorial-baseline/src/app/(marketing)/work/page.tsx
++++ src/app/(marketing)/work/page.tsx
+@@ -76,7 +76,7 @@
+         </figure>
+       </section>
+ 
+-      <MarketingSection aria-labelledby="clients-title" className="client-directory">
++      <MarketingSection tone="paper" aria-labelledby="clients-title" className="client-directory">
+         <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end lg:gap-16">
+           <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">Organizations we’ve worked with</h2>
+           <p className="max-w-sm text-lg leading-7 text-muted">An automaker, a distillery, a school, a nonprofit, a law practice and more have brought us their questions.</p>
+@@ -123,7 +123,7 @@
+         </ol>
+       </MarketingSection>
+ 
+-      <MarketingSection aria-labelledby="engagement-title">
++      <MarketingSection tone="blue" className="work-investigation" aria-labelledby="engagement-title">
+         <SectionHeading id="engagement-title">How an engagement works</SectionHeading>
+         <ol className="process-steps mt-10 grid border-t border-mecg-navy sm:grid-cols-2 lg:grid-cols-4">
+           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
+@@ -137,7 +137,7 @@
+         </ol>
+       </MarketingSection>
+ 
+-      <MarketingSection aria-labelledby="client-questions" innerClassName="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
++      <MarketingSection tone="paper" aria-labelledby="client-questions" innerClassName="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
+         <SectionHeading id="client-questions">A few practical questions.</SectionHeading>
+         <div className="divide-y divide-line border-y border-line">
+           {CLIENT_FAQS.map(([question, answer]) => (
+@@ -150,10 +150,10 @@
+       </MarketingSection>
+ 
+       <section aria-labelledby="closing-title" className="px-6 pb-20 sm:px-10 sm:pb-28">
+-        <div data-mecg-surface="brand" className="public-lit mx-auto grid max-w-6xl gap-8 rounded-xl p-8 shadow-lift sm:p-12 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
++        <div data-mecg-surface="working" className="work-closing mx-auto grid max-w-6xl gap-8 rounded-xl p-8 shadow-lift sm:p-12 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
+           <div>
+             <h2 id="closing-title" className="display-face text-balance text-[clamp(36px,5vw,64px)] leading-[1.02]">Have a decision coming up next semester?</h2>
+-            <p className="mt-4 max-w-xl text-lg leading-7 text-white">Tell us what you’re deciding and by when. The board replies within one week.</p>
++            <p className="mt-4 max-w-xl text-lg leading-7 text-muted">Tell us what you’re deciding and by when. The board replies within one week.</p>
+           </div>
+           <Link href="/contact#message" className="button-primary justify-self-start lg:justify-self-end">Discuss a project <PublicArrow /></Link>
+         </div>
+--- editorial-baseline/src/app/public-editorial.css
++++ src/app/public-editorial.css
+@@ -0,0 +1,153 @@
++/* MECG: a working document, real people, and room to think. */
++[data-marketing], [data-marketing] :is(.home-page,.identity-work,.identity-team,.identity-contact) { background: var(--color-paper); }
++[data-marketing] .identity-header { background: var(--color-paper); border-bottom-color: transparent; box-shadow: none; }
++[data-marketing] .home-cover { grid-template-columns: 1fr 1.12fr; gap: 0 64px; padding-block: 64px 48px; align-items: start; }
++[data-marketing] .home-cover-heading { grid-column: 1; align-self: end; }
++[data-marketing] .home-cover h1 { max-width: 14ch; font-weight: 560; letter-spacing: -.04em; line-height: 1.04; }
++[data-marketing] .home-cover-note { margin-top: 8px; }
++[data-marketing] .home-cover-note > p { max-width: 39ch; }
++[data-marketing] .home-cover-note .home-text-link { margin-top: 16px; }
++[data-marketing] .research-canvas { position: relative; min-width: 0; width: 100%; height: 580px; margin: 0; grid-column: 2; grid-row: 1/3; isolation: isolate; }
++[data-marketing] .research-people { position: absolute; right: 0; top: 0; width: 84%; height: 240px; }
++[data-marketing] .research-people img { object-fit: cover; object-position: center 70%; }
++[data-marketing] .research-people > span { position: absolute; right: 8px; top: 8px; padding: 4px 8px; font-size: 12px; background: var(--color-paper); color: var(--color-mecg-navy); }
++[data-marketing] .research-sheet { position: absolute; top: 176px; left: 0; width: 86%; background: white; padding: 28px 32px 24px; border-left: 3px solid var(--color-mecg-blue); box-shadow: 0 10px 30px #070d1f08; }
++[data-marketing] .research-sheet::after { content: ''; position: absolute; right: 0; top: 0; border-style: solid; border-width: 0 24px 24px 0; border-color: transparent var(--color-paper) #d8e1ed transparent; }
++[data-marketing] .research-label { font-size: 14px; color: var(--color-mecg-blue); font-weight: 600; }
++[data-marketing] .research-question { font-family: var(--font-display),sans-serif; font-size: 30px; line-height: 1.12; font-weight: 560; letter-spacing: -.025em; margin-block: 16px 24px; max-width: 17ch; }
++[data-marketing] .home-facts { padding-block: 24px 16px; border: 0; }
++[data-marketing] .home-page h2#home-facts-title { font-size: 14px; font-family: var(--font-ui); letter-spacing: 0; font-weight: 600; margin-bottom: 16px; }
++[data-marketing] .home-facts dd { font-size: 26px; }
++[data-marketing] .home-facts dl { border-top: 1px solid var(--color-public-rule); padding-top: 20px; }
++[data-marketing] .home-partners { border: 0; padding-block: 24px 64px; }
++[data-marketing] .home-partners h2 { color: var(--color-muted); font-size: 14px; margin-bottom: 24px; }
++[data-marketing] .home-partner-list { gap: 24px; }
++[data-marketing] .home-small-note { font-size: 14px; }
++[data-marketing] .home-questions { padding-block: 32px 96px; }
++[data-marketing] .home-page h2#questions-title { font-size: clamp(32px,4vw,48px); max-width: 20ch; }
++[data-marketing] .home-questions-intro { margin-bottom: 32px; }
++[data-marketing] .home-explorer { display: block; }
++[data-marketing] .service-selectors { display: flex; border: 0; gap: 0; margin-bottom: 32px; }
++[data-marketing] .service-selectors > button { flex: 1; display: flex; flex-direction: column; align-items: start; justify-content: start; gap: 8px; min-height: 96px; height: auto; padding: 16px; border: 0; border-bottom: 2px solid var(--color-public-rule); background: transparent; }
++[data-marketing] .service-selectors > button[aria-pressed=true] { border-left: 0; border-bottom-color: var(--color-mecg-orange); background: transparent; }
++[data-marketing] .service-selectors .home-topic-question,[data-marketing] .service-selectors .home-topic-arrow { display: none; }
++[data-marketing] .home-question.public-lit { background: transparent; }
++[data-marketing] .question-composition { background: white; padding: 40px 48px; grid-template-columns: 1.15fr 1fr; gap: 24px 48px; border-left: 3px solid var(--color-mecg-blue); }
++[data-marketing] .home-question h3 { font-size: clamp(32px,3.5vw,48px); max-width: 16ch; margin-top: 20px; }
++[data-marketing] .home-question-content > p:last-child { max-width: 43ch; color: var(--color-muted); }
++[data-marketing] .home-question .working-object { width: 120%; max-width: 430px; margin-left: 0; justify-self: end; }
++[data-marketing] .home-question-actions { flex-direction: row; align-items: center; justify-content: start; gap: 24px; }
++[data-marketing] .home-question .home-example-label { display: block; }
++[data-marketing] .home-question-actions .home-example-note { max-width: 35ch; }
++[data-marketing] .home-page .home-process { background: var(--color-mecg-blue); color: white; border: 0; padding-block: 80px; }
++[data-marketing] .home-page .home-process :is(.home-kicker,h2 + p,.home-semester-facts dt,.home-step-content > p,.home-step-number,.home-faqs details p) { color: white; }
++[data-marketing] .home-page .home-process .home-step-buttons button { color: white; border-color: #ffffff70; }
++[data-marketing] .home-page .home-process .home-step-buttons button[aria-pressed=true] { border-color: var(--color-mecg-orange); color: white; }
++[data-marketing] .home-page .home-process .home-step-handoff { background: white; color: var(--color-mecg-navy); border-left-color: var(--color-mecg-orange); }
++[data-marketing] .home-page .home-process .home-step-handoff span { color: var(--color-muted); }
++[data-marketing] .home-page .home-process .home-faqs details { border-color: #ffffff70; }
++[data-marketing] .home-page .home-process :is(a,button,summary):focus-visible { outline-color: white; }
++[data-marketing] .home-page .home-process summary:hover { color: white; }
++[data-marketing] .home-community { padding-block: 96px; gap: 80px; align-items: center; }
++[data-marketing] .home-community-photo { aspect-ratio: 5/4; }
++[data-marketing] .home-page h2#people-title { font-size: clamp(32px,4vw,48px); }
++[data-marketing] .member-placements { background: var(--color-paper); border-top: 1px solid var(--color-public-rule); }
++[data-marketing] .identity-work .identity-intro h1 { margin-block: 20px 24px; }
++[data-marketing] .identity-work .identity-intro h1 + p { margin-top: 0; font-size: 18px; }
++[data-marketing] .identity-join .identity-intro { background: var(--color-mecg-blue); }
++[data-marketing] .identity-join .join-cover-photo { border: 0; transform: none; }
++[data-marketing] .identity-join .join-cover-photo figcaption { background: transparent; padding: 12px 0; }
++[data-marketing] .identity-team-intro { background: var(--color-paper); }
++[data-marketing] .identity-contact .contact-form-panel { border: 0; border-left: 3px solid var(--color-mecg-blue); box-shadow: none; border-radius: 0; background: white; }
++@media(max-width:1023px) {
++ [data-marketing] .home-cover { gap: 0 32px; }
++ [data-marketing] .research-sheet { padding: 24px; width: 94%; }
++}
++@media(max-width:767px) {
++ [data-marketing] .home-cover { display: flex; flex-direction: column; padding-block: 32px 16px; }
++ [data-marketing] .home-cover h1 { font-size: clamp(38px,10vw,52px); max-width: 13ch; }
++ [data-marketing] .research-canvas { order: 2; height: 620px; margin-top: 40px; }
++ [data-marketing] .research-people { width: 92%; height: 220px; }
++ [data-marketing] .research-sheet { top: 174px; width: 92%; padding: 24px; }
++ [data-marketing] .research-question { font-size: 28px; }
++ [data-marketing] .home-partners { padding-bottom: 48px; }
++ [data-marketing] .home-partner-list { gap: 16px; }
++ [data-marketing] .home-questions { padding-block: 24px 64px; }
++ [data-marketing] .service-selectors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 16px; margin-bottom: 24px; }
++ [data-marketing] .service-selectors > button { min-height: 88px; padding: 12px 4px; }
++ [data-marketing] .service-selectors > button:last-child { grid-column: 1/-1; min-height: 64px; }
++ [data-marketing] .question-composition { grid-template-columns: minmax(0,1fr); padding: 24px; gap: 16px; }
++ [data-marketing] .home-question .working-object { width: 270px; max-width: 100%; margin-block: -16px; }
++ [data-marketing] .home-question-actions { align-items: start; flex-direction: column; gap: 16px; }
++ [data-marketing] .home-page .home-process { padding-block: 48px; }
++ [data-marketing] .home-community { padding-block: 64px; gap: 32px; }
++}
++/* Let real copy determine the document height, including narrow and enlarged text. */
++[data-marketing] .research-canvas { display: flex; flex-direction: column; height: auto; min-height: 580px; padding-bottom: 24px; }
++[data-marketing] .research-people { position: relative; align-self: end; flex-shrink: 0; }
++[data-marketing] .research-sheet { position: relative; top: auto; margin-top: -64px; }
++@media(max-width:767px) {
++ [data-marketing] .research-canvas { height: auto; min-height: 0; padding-bottom: 48px; }
++ [data-marketing] .research-people { height: 200px; }
++ [data-marketing] .research-sheet { top: auto; margin-top: -48px; }
++}
++[data-marketing] .home-hero { background: var(--color-paper); }
++[data-marketing] .service-selectors .home-topic-title { align-self: auto; }
++[data-marketing] .research-people > span { font-size: 14px; }
++[data-marketing] .join-benefits { background: var(--color-paper); }
++[data-marketing] .join-benefits > div { display: block; }
++[data-marketing] .membership-invitation { justify-content: space-between; gap: 48px; }
++[data-marketing] .membership-invitation > div { max-width: 620px; }
++[data-marketing] .join-benefits > div > div:nth-child(2) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 40px; gap: 32px; }
++@media(max-width:767px) {
++ [data-marketing] .home-cover-heading { width: 100%; align-self: stretch; }
++ [data-marketing] .membership-invitation { gap: 16px; }
++ [data-marketing] .join-benefits > div > div:nth-child(2) { grid-template-columns: minmax(0,1fr); }
++}
++/* Placement evidence is a quiet logo strip, not a separate mechanical visual identity. */
++[data-marketing] .logo-conveyor { background: var(--color-paper); color: var(--color-mecg-navy); border: 0; }
++[data-marketing] .conveyor-toolbar { padding: 0 0 24px; }
++[data-marketing] .conveyor-toolbar button { border-color: var(--color-public-edge); }
++[data-marketing] .conveyor-toolbar button:hover { background: white; }
++[data-marketing] .conveyor-toolbar button:focus-visible { outline-color: var(--color-mecg-blue); }
++[data-marketing] .conveyor-window { background: transparent; border-block: 1px solid var(--color-public-rule); }
++[data-marketing] .conveyor-window::before,[data-marketing] .conveyor-window::after,[data-marketing] .conveyor-panel::before,[data-marketing] .conveyor-panel::after,[data-marketing] .conveyor-rollers { display: none; }
++[data-marketing] .conveyor-panel { background: transparent; border: 0; border-right: 1px solid var(--color-public-rule); border-radius: 0; }
++/* Evidence-led opening: the photo is primary, the annotation is factual and concise. */
++[data-marketing] .home-cover .research-canvas { min-height: 0; padding-bottom: 0; }
++[data-marketing] .home-cover .research-people { width: 100%; height: 380px; }
++[data-marketing] .home-cover .research-sheet { width: min(420px,88%); margin-top: -48px; padding: 24px 28px; border: 0; box-shadow: none; }
++[data-marketing] .engagement-fact-slip::after { display: none; }
++[data-marketing] .engagement-fact-slip .research-question { font-size: 26px; margin-block: 12px; max-width: none; }
++[data-marketing] .engagement-fact-slip > p:not(.research-label):not(.research-question) { font-size: 16px; line-height: 1.5; margin-top: 8px; }
++[data-marketing] .home-cover-note .hero-proof { color: var(--color-mecg-navy); font-size: 14px; font-weight: 400; }
++/* Actual winning selector, not a lower-specificity intention. */
++[data-marketing] .identity-contact #message .contact-form-panel { padding: 32px; border: 0; border-left: 3px solid var(--color-mecg-blue); background: white; }
++[data-marketing] .identity-contact #message .contact-form-panel :is(input:not([name=website]),textarea) { background: white; }
++[data-marketing] .join-expectations { margin-top: 48px; }
++[data-marketing] .membership-invitation { justify-content: start; gap: 24px; }
++[data-marketing] .membership-invitation > div { flex: none; max-width: 620px; }
++[data-marketing] .membership-invitation .membership-chair { width: 140px; }
++[data-marketing] .identity-team :is(.team-chapter-cover,#board),[data-marketing] .identity-join .join-page-index,[data-marketing] .public-handoff { background: var(--color-paper); }
++[data-marketing] .work-investigation { background: var(--color-mecg-blue); color: white; }
++[data-marketing] .work-investigation :is(.text-muted,.text-mecg-blue) { color: white; }
++[data-marketing] .work-investigation .process-steps > li { border-color: #ffffff70; }
++[data-marketing] .identity-work section:has(#closing-title) > .work-closing { padding: 32px 0 0; background: transparent; color: var(--color-mecg-navy); border-top: 1px solid var(--color-public-rule); }
++[data-marketing] .question-composition { grid-template-rows: auto auto; align-items: start; row-gap: 32px; }
++[data-marketing] .home-question .working-object { align-self: start; grid-column: 2; grid-row: 1/3; width: 100%; max-width: 340px; }
++[data-marketing] .home-question-actions { grid-column: 1; border: 0; padding-top: 0; align-self: start; }
++@media(min-width:1024px) { [data-marketing] .service-selectors .home-topic-question { display: block; font-size: 14px; } }
++@media(max-width:767px) {
++ [data-marketing] .home-cover .research-people { height: 240px; }
++ [data-marketing] .home-cover .research-sheet { margin-top: -24px; width: 94%; padding: 20px; }
++ [data-marketing] .engagement-fact-slip .research-question { font-size: 24px; }
++ [data-marketing] .identity-contact #message .contact-form-panel { padding: 24px; }
++ [data-marketing] .join-expectations { margin-top: 32px; }
++ [data-marketing] .membership-invitation .membership-chair { width: 104px; }
++ [data-marketing] .home-question .working-object { grid-column: 1; grid-row: auto; width: 240px; }
++ [data-marketing] .home-question-actions { grid-column: 1; }
++}
++@media(max-width:767px) {
++ [data-marketing] .membership-invitation > div { flex: 1; min-width: 0; }
++ [data-marketing] .membership-invitation .membership-chair { width: 88px; flex: 0 0 88px; }
++}
+--- editorial-baseline/src/components/logo-conveyor.tsx
++++ src/components/logo-conveyor.tsx
+@@ -18,14 +18,14 @@
+   if (items.length === 0) return null;
+ 
+   return (
+-    <div data-mecg-surface="navy" className="logo-conveyor" role="region" aria-label={label} data-paused={paused}>
++    <div data-mecg-surface="working" className="logo-conveyor" role="region" aria-label={label} data-paused={paused}>
+       <div className="conveyor-toolbar">
+         <p><span className="conveyor-status" aria-hidden="true" />{label}</p>
+         <button type="button" aria-controls={trackId} onClick={() => setPaused(value => !value)}>
+           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+             {paused ? <path d="M5 3 13 8 5 13Z" /> : <path d="M4 3h3v10H4zM9 3h3v10H9z" />}
+           </svg>
+-          {paused ? "Resume belt" : "Pause belt"}
++          {paused ? "Resume logos" : "Pause logos"}
+         </button>
+       </div>
+       <div className="conveyor-window">
+--- editorial-baseline/src/components/research-canvas.tsx
++++ src/components/research-canvas.tsx
+@@ -0,0 +1,8 @@
++import Image from "next/image";
++/** Real chapter evidence with a compact annotation of the public engagement terms. */
++export default function ResearchCanvas() {
++ return <figure className="research-canvas" aria-label="MECG members and engagement facts">
++  <div className="research-people"><Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill preload sizes="(min-width:768px) 600px, 90vw" /><span>MECG at PwC, Chicago</span></div>
++  <div className="research-sheet engagement-fact-slip"><p className="research-label">Working with MECG</p><p className="research-question">Pro bono. One semester.</p><p>A team of 6–8 Michigan students.</p><p>Confidentiality needs? NDAs supported.</p></div>
++ </figure>;
++}
+--- editorial-baseline/tests/e2e/public-cohesion.spec.ts
++++ tests/e2e/public-cohesion.spec.ts
+@@ -87,6 +87,16 @@
+     const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+     const name = await page.getByLabel("Name", { exact: true }).boundingBox();
+     expect(title && name).toBeTruthy();
+-    if (title && name) expect(Math.abs(name.x - title.x)).toBeLessThanOrEqual(1);
++    const panel = page.locator(".contact-form-panel");
++    const box = await panel.boundingBox();
++    const inset = await panel.evaluate(element => {
++      const style = getComputedStyle(element);
++      return parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
++    });
++    expect(box).toBeTruthy();
++    if (title && name && box) {
++      expect(Math.abs(box.x - title.x)).toBeLessThanOrEqual(1);
++      expect(Math.abs(name.x - box.x - inset)).toBeLessThanOrEqual(1);
++    }
+   }
+ });

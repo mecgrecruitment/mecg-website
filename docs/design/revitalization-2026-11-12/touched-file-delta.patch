@@ -1,0 +1,973 @@
+# Includes concurrent changes in touched files; do not apply blindly. Reviewed bytes are frozen-r2.
+--- baseline/tests/e2e/public-smoke.spec.ts
++++ current/tests/e2e/public-smoke.spec.ts
+@@ -11,9 +11,9 @@
+   await page.goto("/");
+ 
+   await expect(page).toHaveURL(/\/home$/);
+-  await expect(page.getByRole("heading", { level: 1, name: /Different minds\. Clearer decisions\./ })).toBeVisible();
++  await expect(page.getByRole("heading", { level: 1, name: /A student team for your next big question\./ })).toBeVisible();
+   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+-  await expect(page.getByRole("region", { name: /Different minds\. Clearer decisions\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
++  await expect(page.getByRole("region", { name: /A student team for your next big question\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+   await expect(page.getByText("70+", { exact: true })).toBeVisible();
+   expect(externalFontRequests).toEqual([]);
+@@ -25,7 +25,7 @@
+   await page.getByRole("contentinfo").getByRole("link", { name: "Contact Us", exact: true }).click();
+ 
+   await expect(page).toHaveURL(/\/contact$/);
+-  await expect(page.getByRole("heading", { level: 1, name: "Contact Us" })).toBeVisible();
++  await expect(page.getByRole("heading", { level: 1, name: "What are you working on?" })).toBeVisible();
+   await expect(page.getByRole("button", { name: /send/i })).toBeVisible();
+ });
+ 
+--- baseline/tests/e2e/public-journeys.spec.ts
++++ current/tests/e2e/public-journeys.spec.ts
+@@ -92,7 +92,7 @@
+ 
+ test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+   await page.goto("/home");
+-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Different minds.Clearer decisions.");
++  await expect(page.getByRole("heading", { level: 1 })).toHaveText("A student team for your next big question.");
+   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
+--- baseline/src/app/identity.css
++++ current/src/app/identity.css
+@@ -1,194 +1,176 @@
+-/* Modern MECG identity. Shared geometry; content and workflow states stay local. */
++/* MECG / A working chapter. Public storytelling and private task surfaces. */
+ body {
+   --font-ui: var(--font-body), "Segoe UI", Helvetica, Arial, sans-serif;
+   --identity-radius: 4px;
+-  --identity-section-space: clamp(64px, 8vw, 112px);
++  --identity-section-space: clamp(64px, 7vw, 104px);
+   background: var(--color-paper);
+ }
+-[data-marketing] {
+-  background: var(--color-paper);
+-  color: var(--color-mecg-navy);
++[data-marketing] { color: var(--color-mecg-navy); background: white; }
++[data-marketing] main :is(h1,h2), [data-marketing] .display-face {
++  font-stretch: 100%; font-weight: 560; word-spacing: 0.04em; letter-spacing: var(--tracking-heading);
+ }
+-[data-marketing] main { background: var(--color-paper); }
+-[data-marketing] main :is(h1, h2),
+-[data-marketing] .display-face {
+-  font-stretch: 100%;
+-  font-weight: 560;
+-  word-spacing: normal;
+-  letter-spacing: var(--tracking-display);
++[data-marketing] h3 { font-stretch: 100%; word-spacing: normal; }
++.identity-eyebrow { font-size: var(--text-sm); font-weight: 600; line-height: 1.6; letter-spacing: var(--tracking-label); text-transform: uppercase; }
++.identity-header { background: white; backdrop-filter: none; }
++.identity-header > div { min-height: 80px; }
++.identity-header nav { gap: 28px; }
++.identity-header [aria-current="page"] { border-bottom: 2px solid var(--color-mecg-blue); color: var(--color-mecg-blue); }
++:is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { border-radius: var(--identity-radius); padding: 12px 24px; }
++[data-marketing] .button-primary { font-weight: 600; }
++[data-marketing] .public-lit { background: var(--color-mecg-blue); color: white; box-shadow: none; border-radius: var(--identity-radius); }
++[data-marketing] :is(.rounded-xl,.rounded-lg) { border-radius: 4px; }
++[data-marketing] .shadow-lift { box-shadow: none; }
++.identity-intro { position: relative; border-bottom: 1px solid var(--color-public-rule); }
++.identity-intro-inner { padding-top: 64px; }
++.identity-intro h1 { max-width: 18ch; font-size: clamp(44px, 5.5vw, 76px); line-height: 1.06; }
++.identity-intro h1 + p { max-width: 56ch; font-size: 20px; line-height: 1.6; margin-top: 24px; }
++.identity-intro .identity-eyebrow { margin-bottom: 24px; }
++.identity-section { padding-block: var(--identity-section-space); }
++.identity-section-heading { max-width: 24ch; font-size: clamp(32px, 3.8vw, 48px); line-height: 1.12; }
++/* Public footers end with a concrete invitation and a quieter directory. */
++.identity-footer { background: var(--color-mecg-blue); }
++.identity-footer-invitation { display: flex; justify-content: space-between; align-items: end; gap: 32px; padding-bottom: 48px; margin-bottom: 40px; border-bottom: 1px solid var(--color-on-dark-line); }
++.identity-footer-invitation .home-kicker { font-size: var(--text-sm); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; margin-bottom: 24px; }
++.identity-footer-title { font-family: var(--font-display), sans-serif; font-size: clamp(48px, 7vw, 88px); font-weight: 560; letter-spacing: var(--tracking-display); line-height: 1.03; }
++/* People: chapter photograph before the board directory, preserving every profile. */
++.identity-team-intro { padding-block: 56px 40px; background: var(--color-paper); }
++.identity-team-intro h1 { font-size: clamp(44px, 6vw, 80px); line-height: 1.05; margin-top: 24px; }
++.identity-team-intro h1 span { color: var(--color-mecg-blue); }
++.identity-intro-meta { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-top: 28px; }
++.identity-intro-meta p { max-width: 48ch; color: var(--color-muted); font-size: 20px; }
++.team-chapter-cover { padding-bottom: 64px; background: linear-gradient(var(--color-paper) 60%, white 60%); }
++.team-chapter-cover img { object-position: 50% 42%; }
++.team-chapter-cover figcaption { position: absolute; bottom: 0; left: 0; background: var(--color-mecg-blue); color: white; padding: 12px 20px; font-size: var(--text-sm); }
++.identity-portraits { padding-top: 0; }
++[data-marketing] .identity-portraits h2 { font-size: var(--text-lg); font-weight: 600; letter-spacing: normal; }
++.identity-portraits article { min-width: 0; }
++.identity-portraits article > a { border-radius: 0; }
++.identity-portraits article > a > div { border-radius: 0; }
++.identity-portraits article > a > p:last-child { display: inline-flex; align-items: center; min-height: 32px; border-bottom: 1px solid var(--color-public-rule); }
++/* Each interior cover has its own job rather than repeating the homepage. */
++.identity-work .identity-intro { background: var(--color-paper); border-bottom: 0; }
++.identity-work > section[aria-label="MECG at a glance"] { background: var(--color-paper); }
++.identity-work > section[aria-label="MECG at a glance"] figure > div { max-height: 440px; }
++.identity-work #capabilities ol > li > a { padding-block: 28px; }
++.identity-work #capabilities ol > li > a:hover { background: var(--color-paper); }
++.identity-case-study .identity-section:nth-of-type(even) { background: var(--color-paper); }
++.identity-contact .identity-intro { background: var(--color-paper); }
++.identity-contact .identity-intro h1 { max-width: 14ch; }
++.identity-contact #message > div > div:first-child { border: 1px solid var(--color-public-rule); border-top: 4px solid var(--color-mecg-blue); }
++.identity-contact #message > div > aside { padding-top: 32px; }
++.identity-contact #message aside > div { border-bottom: 0; }
++.identity-contact #message aside address { border-bottom: 0; }
++.identity-join .identity-intro-inner { padding-bottom: 88px; }
++.identity-join .identity-intro-inner > div:last-child { margin-bottom: 0; }
++.identity-join .identity-intro-inner:has(.join-cover-photo) { align-items: center; grid-template-columns: 1.2fr .8fr; }
++.identity-join .identity-intro h1 { font-size: clamp(44px, 5vw, 68px); max-width: 15ch; }
++.join-cover-photo { position: relative; margin-left: 8px; box-shadow: 12px 12px 0 var(--color-mecg-orange); }
++.join-cover-photo figcaption { padding: 12px 16px; background: var(--color-mecg-navy); color: white; font-size: var(--text-sm); }
++[data-marketing] :is(input,textarea,select) { border-radius: var(--identity-radius); }
++/* A restrained working canvas. Persistent navigation stays subordinate to the work. */
++:root { --workspace-radius-inset: 4px; --workspace-radius-control: 4px; --workspace-radius-panel: 8px; }
++.workspace-stack:has(.workspace-sidebar) { background: var(--color-paper); }
++.workspace-sidebar { background: white; color: var(--color-mecg-navy); border-right: 1px solid var(--color-public-rule); }
++.workspace-sidebar :focus-visible { outline-color: var(--color-mecg-blue); }
++.workspace-sidebar-brand { padding-block: 28px 24px; gap: 12px; }
++.workspace-brand-caption { color: var(--color-muted); font-weight: 400; }
++.workspace-sidebar-group > p { color: var(--color-muted); font-weight: 600; padding-top: 8px; }
++.workspace-sidebar-link { color: var(--color-muted); border-radius: 4px; }
++.workspace-sidebar-link:hover { background: var(--color-paper); color: var(--color-mecg-navy); }
++.workspace-sidebar-link[aria-current="page"] { background: var(--color-tint); color: var(--color-mecg-blue); box-shadow: none; }
++.workspace-current-mark { background: var(--color-mecg-blue); width: 4px; height: 16px; border-radius: 2px; }
++.workspace-sidebar-account { border-color: var(--color-public-rule); background: var(--color-paper); }
++.workspace-sidebar-account :is(a,.workspace-sign-out) { color: var(--color-muted); }
++.workspace-sidebar-account p { color: var(--color-mecg-navy); }
++.workspace-account-avatar { background: var(--color-mecg-blue); color: white; }
++.workspace-cohort label { color: var(--color-muted); }
++.workspace-cohort select { background: white; color: var(--color-mecg-navy); border-color: var(--color-public-edge); }
++.workspace-menu-toggle { color: var(--color-mecg-blue); border-color: var(--color-public-edge); }
++.workspace-page-header { padding-bottom: 28px; border-bottom: 1px solid var(--color-public-rule); }
++:is(.workspace-page-header h1,.workspace-title),.workspace-private h1,.applicant-page-heading h1,.identity-portal h1 { font-family: var(--font-display),var(--font-ui); font-weight: 560; font-stretch: 100%; word-spacing: 0.04em; letter-spacing: var(--tracking-heading); }
++:is(.workspace-page-header h1,.workspace-title) { font-size: 36px; line-height: 1.15; }
++.workspace-page-context { font-size: var(--text-sm); margin-bottom: 12px; }
++.workspace-page-description { font-size: var(--text-base); max-width: 62ch; }
++:is(.workspace-stack:has(.workspace-sidebar),.workspace-private) h2:is(.text-lg,.text-xl,.text-2xl) { font-stretch: 100%; word-spacing: normal; font-weight: 600; }
++.recruitment-stages { padding-block: 8px; background: white; border-radius: 4px; border: 1px solid var(--color-public-rule); }
++.recruitment-stage { min-height: 80px; }
++.recruitment-stage strong { font-size: 28px; font-stretch: 100%; font-weight: 560; }
++.recruitment-stage:first-child { padding-left: 16px; }
++.recruitment-stage span { font-size: var(--text-xs); }
++.workspace-panel { box-shadow: none; }
++.applicant-shell { background: var(--color-paper); }
++.applicant-topbar { background: white; }
++.applicant-page-heading { padding-top: 40px; }
++.applicant-page-heading h1 { font-size: clamp(32px, 4vw, 48px); }
++.identity-portal { background: var(--color-paper); }
++.identity-portal > header { background: white; }
++.identity-portal > section { background: var(--color-paper); }
++.identity-portal h1 { line-height: 1.12; }
++.identity-portal .shadow-lift { box-shadow: none; border: 1px solid var(--color-public-rule); border-top: 3px solid var(--color-mecg-blue); border-radius: 8px; }
++.surface-card { border-radius: 8px; }
++.field-control { border-radius: 4px; }
++@media (min-width:1024px) {
++  .workspace-stack:has(.workspace-sidebar) { padding-top: 36px; }
++  .workspace-sidebar { padding-top: 0; }
+ }
+-.identity-eyebrow {
+-  font-size: var(--text-sm);
+-  font-weight: 600;
+-  line-height: 1.5;
+-  letter-spacing: var(--tracking-label);
+-  text-transform: uppercase;
++@media (max-width:1023px) {
++  .identity-header > div { min-height: 72px; }
++  .workspace-sidebar { border-right: 0; border-bottom: 1px solid var(--color-public-rule); }
++  .workspace-sidebar-brand { padding-block: 16px; }
++  .workspace-sidebar-body { background: white; }
++  .workspace-menu-toggle:hover { color: var(--color-mecg-navy); background: var(--color-paper); }
++  .identity-join .identity-intro-inner:has(.join-cover-photo) { grid-template-columns: 1fr; }
++  .join-cover-photo { max-width: 520px; margin-left: 0; }
+ }
+-.identity-eyebrow::before {
+-  content: "";
+-  display: inline-block;
+-  width: 28px;
+-  height: 3px;
+-  margin-right: 12px;
+-  vertical-align: middle;
+-  background: var(--color-mecg-orange);
++@media (max-width:767px) {
++  .identity-header nav { gap: 0; }
++  .identity-intro-inner { padding-top: 40px; }
++  .identity-intro h1 { font-size: clamp(36px, 9vw, 56px); }
++  .identity-intro h1 + p { font-size: var(--text-lg); }
++  .identity-footer-invitation { flex-direction: column; align-items: start; gap: 28px; padding-bottom: 32px; margin-bottom: 32px; }
++  .identity-team-intro { padding-block: 40px 28px; }
++  .identity-team-intro h1 { font-size: clamp(36px,9vw,56px); }
++  .identity-intro-meta { align-items: start; flex-direction: column; gap: 24px; }
++  .identity-intro-meta p { font-size: var(--text-lg); }
++  .team-chapter-cover { padding-bottom: 48px; }
++  .team-chapter-cover figcaption { position: static; padding: 12px; font-size: var(--text-xs); }
++  .identity-join .identity-intro-inner { padding-bottom: 96px; }
++  .identity-join .identity-intro h1 { font-size: clamp(36px,9vw,56px); }
++  .join-cover-photo { margin-right: 12px; }
++  .workspace-page-description { font-size: var(--text-sm); }
++  :is(.workspace-page-header h1,.workspace-title) { font-size: 32px; }
++  .applicant-page-heading { padding-top: 28px; }
+ }
+-.identity-header { background: var(--color-paper); backdrop-filter: none; }
+-.identity-header > div { min-height: 88px; }
+-.identity-header nav { gap: 28px; }
+-.identity-header [aria-current="page"] { border-bottom-width: 3px; border-color: var(--color-mecg-blue); }
+-:is(.button-primary, .button-secondary, .button-light, .button-dark, .button-ghost-light),
+-[data-marketing] :is(.button-primary, .button-secondary, .button-light, .button-dark, .button-ghost-light) {
+-  border-radius: var(--identity-radius);
+-  padding: 12px 24px;
++@media (prefers-reduced-motion:reduce) {
++  [data-marketing] *,[data-marketing] *::before,[data-marketing] *::after { scroll-behavior: auto; animation: none; transition: none; }
+ }
+-[data-marketing] .public-lit {
+-  background: var(--color-mecg-blue);
+-  box-shadow: none;
+-  border-radius: var(--identity-radius);
+-  border-top: 4px solid var(--color-mecg-orange);
+-}
+-[data-marketing] :is(.rounded-xl, .rounded-lg) { border-radius: var(--identity-radius); }
+-[data-marketing] .shadow-lift { box-shadow: none; }
+-.identity-intro { position: relative; }
+-.identity-intro-inner { padding-top: 72px; }
+-.identity-intro h1 {
+-  max-width: 1000px;
+-  font-size: clamp(44px, 6vw, 80px);
+-  line-height: 1.04;
+-}
+-.identity-intro h1 + p { max-width: 640px; font-size: 20px; line-height: 1.55; margin-top: 28px; }
+-.identity-intro.bg-mecg-blue { padding-bottom: 24px; }
+-.identity-intro.bg-mecg-blue h1 { max-width: 900px; }
+-.identity-intro .identity-eyebrow { margin-bottom: 28px; }
+-.identity-section { padding-block: var(--identity-section-space); }
+-.identity-section-heading { max-width: 22ch; font-size: clamp(32px, 4vw, 52px); line-height: 1.1; }
+-.identity-footer { background: var(--color-mecg-blue); }
+-.identity-footer-title {
+-  padding-block: 16px 64px;
+-  font-family: var(--font-display), sans-serif;
+-  font-size: clamp(48px, 7.5vw, 96px);
+-  font-weight: 560;
+-  letter-spacing: var(--tracking-display);
+-  line-height: 1.02;
+-}
+-.identity-footer-title::after { content: ""; display: block; height: 4px; width: 64px; margin-top: 32px; background: var(--color-mecg-orange); }
+-/* Home: an editorial cover, followed by a real view into the chapter. */
+-[data-marketing] .home-page { --home-ground: var(--color-paper); }
+-[data-marketing] .home-hero { overflow: visible; background: var(--color-paper); color: var(--color-mecg-navy); }
+-[data-marketing] .home-hero-stage { padding-top: 64px; }
+-[data-marketing] .home-hero h1 { font-size: clamp(52px, 7.8vw, 104px); line-height: 1.01; margin-top: 32px; }
+-[data-marketing] .home-hero h1 > span { color: var(--color-mecg-blue); }
+-.home-hero-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: end; margin-top: 32px; }
+-[data-marketing] .home-hero-rest { margin: 0; max-width: 48ch; font-size: 20px; line-height: 1.5; color: var(--color-muted); }
+-[data-marketing] .home-hero-actions { margin: 0; justify-content: end; gap: 16px 24px; }
+-[data-marketing] .home-hero .home-text-link { color: var(--color-mecg-blue); }
+-[data-marketing] .home-hero :focus-visible { outline-color: var(--color-mecg-navy); }
+-.identity-home-photo { position: relative; height: clamp(240px, 31vw, 400px); margin-top: 48px; }
+-.identity-home-photo > img:first-child { object-position: 50% 40%; }
+-.identity-home-photo figcaption { position: absolute; bottom: 24px; left: 24px; background: var(--color-paper); padding: 12px 20px; font-size: var(--text-base); }
+-.identity-home-photo .identity-photo-mark { position: absolute; right: 32px; bottom: -24px; width: 104px; height: 104px; padding: 16px; background: var(--color-paper); }
+-[data-marketing] .home-facts { margin-top: 0; padding-block: 40px; border-bottom: 1px solid var(--color-public-rule); }
+-[data-marketing] .home-facts dl > div { display: flex; flex-direction: column-reverse; gap: 12px; }
+-[data-marketing] .home-facts dd { font-size: 44px; font-weight: 560; font-stretch: 100%; color: var(--color-mecg-blue); }
+-[data-marketing] .home-facts dt > span { color: var(--color-muted); }
+-[data-marketing] .home-partners { margin-top: 0; padding-block: 32px; }
+-[data-marketing] .home-partner-list { gap: 0; }
+-[data-marketing] .home-partner-list li { border-radius: 0; background: transparent; box-shadow: none; border-right: 1px solid var(--color-public-rule); padding: 12px; }
+-[data-marketing] .home-partner-list li:last-child { border-right: 0; }
+-[data-marketing] .home-page h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.1; }
+-[data-marketing] .home-questions { padding-block: var(--identity-section-space); }
+-[data-marketing] .home-question { padding: 32px; }
+-[data-marketing] .home-question h3 { font-weight: 560; font-stretch: 100%; word-spacing: normal; line-height: 1.12; }
+-[data-marketing] .home-topic-question { font-weight: 560; font-stretch: 100%; word-spacing: normal; }
+-[data-marketing] .home-topic-list > button { padding-block: 20px; }
+-[data-marketing] .home-process { background: var(--color-mecg-blue); padding-block: var(--identity-section-space); }
+-[data-marketing] .home-step-buttons button { border-radius: var(--identity-radius); }
+-[data-marketing] .home-community { padding-block: var(--identity-section-space); }
+-[data-marketing] .home-community-photo { border-radius: var(--identity-radius); }
+-[data-marketing] .home-next { background: var(--color-mecg-navy); padding-block: var(--identity-section-space); }
+-/* Team: names and portraits have their own breathing room, below the cover. */
+-.identity-team-intro { padding-block: 72px 56px; }
+-.identity-team-intro h1 { font-size: clamp(48px, 7vw, 88px); line-height: 1.03; margin-top: 28px; }
+-.identity-team-intro h1 span { color: var(--color-mecg-blue); }
+-.identity-intro-meta { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--color-public-rule); }
+-.identity-intro-meta p { max-width: 48ch; color: var(--color-muted); font-size: 20px; }
+-.identity-portraits { padding-top: 8px; }
+-[data-marketing] .identity-portraits h2 { font-size: var(--text-lg); font-weight: 600; letter-spacing: normal; }
+-.identity-contact #message > div > div:first-child { border-top: 4px solid var(--color-mecg-blue); }
+-[data-marketing] :is(input, textarea, select) { border-radius: var(--identity-radius); }
+-/* The same identity in task-oriented surfaces: no changes to roles or states. */
+-:root {
+-  --workspace-radius-inset: 2px;
+-  --workspace-radius-control: 4px;
+-  --workspace-radius-panel: 4px;
+-}
+-:is(.workspace-page-header h1, .workspace-title), .applicant-page-heading h1,
+-.identity-portal h1 {
+-  font-family: var(--font-display), var(--font-ui);
+-  font-stretch: 100%;
+-  font-weight: 560;
+-  word-spacing: normal;
+-  letter-spacing: var(--tracking-display);
+-}
+-.workspace-sidebar { border-right: 4px solid var(--color-mecg-orange); }
+-.workspace-page-header { border-bottom-color: var(--color-mecg-blue); }
+-.workspace-panel { box-shadow: none; }
+-.identity-portal .shadow-lift { box-shadow: none; border-top: 4px solid var(--color-mecg-blue); border-radius: var(--identity-radius); }
+-.identity-portal > section { background: var(--color-paper); }
+-.identity-portal .field-control, .identity-portal button { border-radius: var(--identity-radius); }
+-@media (max-width: 767px) {
+-  .identity-header > div { min-height: 72px; }
+-  .identity-intro-inner, .identity-team-intro { padding-top: 48px; }
+-  .identity-intro h1 { font-size: clamp(40px, 9vw, 64px); }
+-  .identity-intro h1 + p { font-size: var(--text-lg); }
+-  .identity-header nav { gap: 0; }
+-  .identity-footer-title { padding-bottom: 40px; }
+-  [data-marketing] .home-hero-stage { padding-top: 40px; }
+-  [data-marketing] .home-hero h1 { font-size: clamp(40px, 10.6vw, 72px); }
+-  .home-hero-bottom { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+-  [data-marketing] .home-hero-rest { font-size: var(--text-lg); }
+-  [data-marketing] .home-hero-actions { justify-content: start; }
+-  .identity-home-photo { margin-top: 32px; height: 260px; }
+-  .identity-home-photo figcaption { left: 12px; bottom: 16px; padding: 8px 12px; font-size: var(--text-sm); }
+-  .identity-home-photo .identity-photo-mark { width: 72px; height: 72px; right: 16px; bottom: -16px; padding: 12px; }
+-  [data-marketing] .home-facts { padding-block: 32px; }
+-  [data-marketing] .home-facts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+-  [data-marketing] .home-facts dd { font-size: 36px; }
+-  [data-marketing] .home-partner-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+-  [data-marketing] .home-partner-list li:nth-child(even) { border-right: 0; }
+-  [data-marketing] .home-question { padding: 24px; }
+-  .identity-intro-meta { align-items: start; flex-direction: column; }
+-  .identity-intro-meta p { font-size: var(--text-lg); }
+-}
+-@media (prefers-reduced-motion: reduce) {
+-  [data-marketing] *, [data-marketing] *::before, [data-marketing] *::after {
+-    scroll-behavior: auto;
+-    animation-duration: 0.01ms;
+-    animation-iteration-count: 1;
+-    transition-duration: 0.01ms;
+-  }
++/* Raised forms/status cards must paint above the cover they overlap. */
++.identity-contact #message, .identity-join section[aria-label="Recruitment status"] { position: relative; z-index: 1; }
++
++/* Owner rule: public content is present immediately, never revealed by scrolling. */
++[data-marketing] :is([data-reveal], [data-reveal] > *, .recruitment-event, .home-question-content, .home-step-content) {
++  opacity: 1;
++  transform: none;
++  animation: none;
++  transition-delay: 0s;
+ }
+ 
+-/* Evidence and case-study layouts share the open-frame motif. */
+-.identity-work > section[aria-label="MECG at a glance"] { background: var(--color-paper); }
+-.identity-work > section[aria-label="MECG at a glance"] figure { border-left: 4px solid var(--color-mecg-orange); padding-left: 16px; }
+-.identity-work #capabilities ol > li > a { padding-block: 32px; }
+-.identity-case-study .identity-section:nth-of-type(even) { background: var(--color-paper); }
+-.identity-case-study .identity-section li.rounded-xl { border-left: 3px solid var(--color-mecg-orange); }
+-@media (max-width: 1023px) {
+-  .identity-header > div { min-height: 72px; }
++/* Confirmation batch: readable word shapes, visible availability, task-first phones. */
++.join-availability { flex-basis: 100%; max-width: 48ch; padding-left: 16px; border-left: 2px solid var(--color-mecg-orange); font-size: var(--text-sm); line-height: 1.5; }
++.join-availability a { text-decoration: underline; text-underline-offset: 3px; }
++.identity-work .identity-intro-inner { padding-block: 48px 32px; }
++.identity-work .identity-intro h1 { font-size: clamp(40px,4.5vw,64px); max-width: 24ch; }
++.identity-work .identity-intro h1 + p { font-size: var(--text-lg); max-width: 64ch; }
++.application-editor > .surface-card { border-top: 3px solid var(--color-mecg-blue); }
++@media(max-width:767px) {
++  nav.recruitment-stages { display: flex; overflow-x: auto; width: 100%; max-width: 100%; padding-block: 4px; border-radius: 4px; }
++  .recruitment-stages .recruitment-stage { flex: 0 0 136px; flex-direction: row; align-items: center; min-height: 64px; padding: 8px 12px; gap: 12px; border-top: 0; border-left: 1px solid var(--color-public-rule); }
++  .recruitment-stages .recruitment-stage:first-child { border-left: 0; }
++  .recruitment-stages .recruitment-stage strong { font-size: 24px; }
++  .recruitment-stages .recruitment-stage span { font-size: var(--text-xs); }
++  .applicant-topbar { flex-direction: column; align-items: stretch; gap: 8px; }
++  .applicant-topbar .workspace-wordmark { align-self: flex-start; }
++  .applicant-topbar nav { justify-content: flex-start; gap: 4px 20px; }
++  .identity-work .identity-intro-inner { padding-block: 36px 28px; }
++  .identity-work .identity-intro h1 { font-size: clamp(36px,9vw,48px); }
+ }
+-@media (max-width: 639px) {
+-  .identity-team-intro h1 { font-size: clamp(36px, 10vw, 56px); }
+-}
+-.workspace-private h1 {
+-  font-family: var(--font-display), var(--font-ui);
+-  font-weight: 560;
+-  font-stretch: 100%;
+-  word-spacing: normal;
+-}
+-.surface-card, .field-control { border-radius: var(--identity-radius); }
+-@media (max-width: 767px) {
+-  .identity-home-photo figcaption { max-width: calc(100% - 108px); }
+-}
+--- baseline/src/components/site-footer.tsx
++++ current/src/components/site-footer.tsx
+@@ -12,11 +12,11 @@
+   return (
+     <footer className="identity-footer bg-public-deep px-6 text-white sm:px-10">
+       <div className="mx-auto max-w-6xl pb-6 pt-12 sm:pt-16">
+-        <p className="identity-footer-title">Clear thinking.<br />Useful work.</p>
++        <div className="identity-footer-invitation"><div><p className="home-kicker">Let’s work on it</p><p className="identity-footer-title">Bring us<br />your question.</p></div><Link href="/contact#message" className="button-primary">Discuss a project <span aria-hidden="true">↗</span></Link></div>
+         <div className="grid gap-10 pb-10 md:grid-cols-[1.3fr_1fr_1fr]">
+           <div>
+             <Link href="/home" aria-label="MECG home" className="inline-flex min-h-11 items-center">
+-              <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" />
++              <Image src="/logos/mecg-white.svg" loading="eager" alt="MECG" width={168} height={40} className="h-10 w-auto" />
+             </Link>
+             <p className="mt-5 max-w-xs text-base leading-7 text-white/70">Pro bono consulting by University of Michigan students. Open to every major.</p>
+           </div>
+--- baseline/src/app/member/page.tsx
++++ current/src/app/member/page.tsx
+@@ -241,8 +241,8 @@
+         <div className="member-work-primary">
+           <section aria-labelledby="member-next-task">
+             <div className="flex items-center justify-between gap-4">
+-              <h2 id="member-next-task" className="member-work-title">{tasks.length ? "Needs you" : "You're up to date"}</h2>
+-              <span className="text-xs text-muted">{tasks.length} open {tasks.length === 1 ? "task" : "tasks"}</span>
++              <h2 id="member-next-task" className="member-work-title">{tasks.length ? "Needs you" : "No assigned work waiting"}</h2>
++              <span className="text-xs text-muted">{tasks.length} assigned {tasks.length === 1 ? "task" : "tasks"}</span>
+             </div>
+             <div className="member-task-list">
+               {tasks.map((task, index) => <Link key={`${task.href}-${task.label}`} href={withWorkspaceCycle(task.href, cycleId)} className="member-task">
+--- baseline/src/app/admin/pipeline-board.tsx
++++ current/src/app/admin/pipeline-board.tsx
+@@ -595,7 +595,7 @@
+         </div>
+       </div>
+ 
+-      <div className="applicant-list-actions mt-4 flex flex-wrap items-center gap-2">
++      <div className="applicant-list-actions mt-4 flex flex-wrap items-center gap-4">
+         <div className="applicant-view-switch w-full max-w-xs">
+           <SegmentedControl
+             name="Applicant view"
+@@ -612,7 +612,7 @@
+             Referrals · {referralCount}
+           </Link>
+         )}
+-        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleShown.length} className="ml-auto inline-flex min-h-11 items-center text-xs font-medium text-muted hover:text-mecg-navy" onClick={() => { setSelectedIds(new Set(eligibleShown.map(application => application.id))); setAdvanceReview(null); }}>Select eligible shown</button>}
++        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleShown.length} className="ml-auto inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-muted hover:text-mecg-navy" onClick={() => { setSelectedIds(new Set(eligibleShown.map(application => application.id))); setAdvanceReview(null); }}>Select eligible shown</button>}
+       </div>
+ 
+       {canAdvance && (selectedApplications.length > 0 || advanceNotice?.kind === "error") && (
+--- baseline/src/app/(marketing)/home/page.tsx
++++ current/src/app/(marketing)/home/page.tsx
+@@ -1,6 +1,7 @@
+ import type { Metadata } from "next";
+ import Image from "next/image";
+ import Link from "next/link";
++import MemberPlacements from "@/components/member-placements";
+ import HomeProjectExplorer from "@/components/home-project-explorer";
+ import HomeEngagement from "@/components/home-engagement";
+ import { marketingMetadata } from "@/lib/seo";
+@@ -26,53 +27,55 @@
+   return (
+     <main id="main-content" className="home-page">
+       <section className="home-hero" aria-labelledby="home-title">
+-        <div className="home-container">
+-          <div className="home-hero-stage">
+-            <p className="identity-eyebrow">Michigan Engineering Consulting Group</p>
+-            <h1 id="home-title" aria-label="Different minds. Clearer decisions.">Different minds.<br /><span>Clearer decisions.</span></h1>
+-            <div className="home-hero-bottom">
+-              <p className="home-hero-rest">Student-led, pro bono consulting at the University of Michigan. A semester of research, analysis, and practical recommendations for your next decision.</p>
+-              <div className="home-hero-actions"><Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
+-            </div>
++        <div className="home-container home-cover">
++          <div className="home-cover-heading">
++            <p className="home-kicker">Michigan Engineering Consulting Group</p>
++            <h1 id="home-title">A student team for <br />your next big question.</h1>
+           </div>
+-          <figure className="identity-home-photo">
+-            <Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill sizes="(min-width: 1200px) 1152px, 100vw" preload className="object-cover" />
+-            <figcaption>Different disciplines. One team.</figcaption>
+-            <Image src="/logos/mecg-symbol.svg" alt="" aria-hidden="true" width={120} height={120} className="identity-photo-mark" />
++          <div className="home-cover-note">
++            <p>Pro bono consulting at the University of Michigan. We turn a semester of research and analysis into practical recommendations.</p>
++            <Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link>
++            <Link href={studentAction.href} className="home-text-link">For students: {studentAction.label} <Arrow /></Link>
++          </div>
++          <figure className="home-cover-photo">
++            <Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill sizes="(min-width: 1200px) 720px, (min-width: 768px) 60vw, 100vw" preload className="object-cover" />
++            <figcaption>MECG at PwC, Chicago</figcaption>
+           </figure>
+-          <div className="home-facts">
+-            <h2 className="sr-only">MECG at a glance</h2>
+-            <dl>{STATS.map(stat => <div key={stat.label}><dt>{stat.label}<span>{stat.context}</span></dt><dd>{stat.value}</dd></div>)}</dl>
+-          </div>
++          <div className="home-cover-label" aria-hidden="true">Michigan Engineering<br />Consulting Group</div>
+         </div>
++      </section>
++      <section className="home-facts home-container" aria-labelledby="home-facts-title">
++        <h2 id="home-facts-title" className="sr-only">MECG at a glance</h2>
++        <dl>{STATS.map(stat => <div key={stat.label}><dt>{stat.label}<span>{stat.context}</span></dt><dd>{stat.value}</dd></div>)}</dl>
+       </section>
+ 
+       <section className="home-partners home-container" aria-labelledby="partners-title">
+         <h2 id="partners-title" className="sr-only">Organizations we’ve worked with</h2>
+-        <ul className="home-partner-list">{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><div className="home-partner-logo"><Image src={client.logo} alt="" fill sizes="56px" className="object-contain" /></div><p>{client.name}<span>{client.industry}</span></p></li>)}</ul>
+-        <p className="home-small-note">Six of the 30+ organizations we’ve worked with. Case studies are published with client approval. <Link href="/work" className="home-text-link">See them all <Arrow /></Link></p>
++        <ul className="home-partner-list">{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><div className="home-partner-logo"><Image src={client.logo} alt="" fill loading="eager" sizes="56px" className="object-contain" /></div><p>{client.name}<span>{client.industry}</span></p></li>)}</ul>
++        <p className="home-small-note">Some of the 30+ organizations we’ve worked with. Case studies are published with client approval. <Link href="/work" className="home-text-link">See our work <Arrow /></Link></p>
+         {featured && <article className="home-featured"><div><h3>{featured.decision || featured.title}</h3><p>{featured.clientLabel} · {featured.semester}</p></div><p>{featured.context}</p><Link href={`/work/${featured.slug}`} className="home-text-link">Read the engagement <Arrow /></Link></article>}
+       </section>
+ 
+       <section className="home-questions home-container" id="project-questions" aria-labelledby="questions-title">
+-        <h2 id="questions-title">What are you working through?</h2>
++        <div className="home-section-heading"><p className="home-kicker">Where we can help</p><h2 id="questions-title">Give your question<br />a place to start.</h2></div>
+         <p className="home-questions-intro">Five areas, five example questions. Choose one to see where a project could start.</p>
+         <HomeProjectExplorer />
+       </section>
+ 
+       <section className="home-process" aria-labelledby="process-title">
+         <div className="home-container">
+-          <div className="home-process-grid"><div><h2 id="process-title">How a semester works.</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
++          <div className="home-process-grid"><div><p className="home-kicker">The engagement</p><h2 id="process-title">One semester.<br />A shared direction.</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
+           <div className="home-faqs">{[CLIENT_FAQS[2], CLIENT_FAQS[3], CLIENT_FAQS[6]].map(([question, answer]) => <details key={question}><summary>{question}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 9 6 6 6-6" /></svg></summary><p>{answer}</p></details>)}</div>
+         </div>
+       </section>
+ 
+       <section className="home-community home-container" aria-labelledby="people-title">
+-        <figure className="home-community-figure"><div className="home-community-photo"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill sizes="(min-width: 768px) 50vw, 100vw" /></div><figcaption>The chapter in Chicago.</figcaption></figure>
+-        <div><h2 id="people-title">You’ll know the people<br />you work with.</h2><p>Teams mix majors, so you work beside people who think differently. Members learn through education sessions, mentorship and client work.</p><p>There’s also a chapter to be part of, from professional trips to time together around Ann Arbor.</p><Link href="/team" className="home-text-link">Meet the chapter <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
++        <figure className="home-community-figure"><div className="home-community-photo"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill loading="eager" sizes="(min-width: 768px) 50vw, 100vw" /></div><figcaption>The chapter in Chicago.</figcaption></figure>
++        <div><h2 id="people-title">Get to know<br />your project team.</h2><p>Teams mix majors, so you work beside people who think differently. Members learn through education sessions, mentorship and client work.</p><p>There’s also a chapter to be part of, from professional trips to time together around Ann Arbor.</p><Link href="/team" className="home-text-link">Meet the chapter <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
+       </section>
+ 
+-      <section className="home-next" aria-labelledby="next-title"><div className="home-container home-next-grid"><div><h2 id="next-title">Tell us the decision you’re facing.</h2><p>We’ll talk through fit, timing and what a useful answer would look like.</p><Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link></div><div className="home-student-next"><h3>Students: every major, no experience needed.</h3><p>See recruitment dates, how we evaluate applications and how to prepare.</p><Link href={studentAction.href} className="home-next-student-link">{studentAction.label} <Arrow /></Link></div></div></section>
++
++      <MemberPlacements />
+     </main>
+   );
+ }
+--- baseline/src/app/(marketing)/home/home.css
++++ current/src/app/(marketing)/home/home.css
+@@ -1,181 +1,136 @@
+-/* Homepage only. Type steps: 13, 15, 17, 20, 24, 32 and the fluid display sizes. */
+-.home-page {
+-  --home-ground: var(--color-public-ground);
+-  --home-ink: var(--color-mecg-navy);
+-  --home-muted: var(--color-muted);
+-  --home-rule: var(--color-public-rule);
+-  --home-blue: var(--color-mecg-blue);
+-  /* Text and rules on the deep-blue process band and closing section. */
+-  --home-deep-text: #e1eaff;
+-  --home-deep-muted: #c1d3ee;
+-  --home-deep-rule: #6d83a6;
+-  color: var(--home-ink);
+-  background: white;
+-  font-size: var(--text-lg);
+-  line-height: 1.6;
+-  scrollbar-color: var(--home-blue) var(--home-ground);
+-}
++/* A working chapter: documentary photography, a blue cover and an inquiry slip. */
++.home-page { color: var(--color-mecg-navy); background: white; font-size: var(--text-lg); line-height: 1.6; }
+ .home-container { width: min(100% - 80px, 1152px); margin-inline: auto; }
+ .home-page h1, .home-page h2, .home-page h3 { text-wrap: balance; }
+-.home-page h2 { font-size: clamp(32px, 3.6vw, 40px); line-height: 1.05; }
+-.home-page .button-primary, .home-page .button-light { font-size: var(--text-base); padding: 12px 24px; border-radius: var(--identity-radius); }
+-.home-page a, .home-page button { text-underline-offset: 5px; }
+-.home-text-link { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--home-blue); font-weight: 600; font-size: var(--text-base); }
++.home-page h2 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.06; }
++.home-kicker { font-size: var(--text-sm); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; line-height: 1.6; }
++.home-text-link { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--color-mecg-blue); font-weight: 600; font-size: var(--text-base); text-underline-offset: 5px; }
+ .home-text-link svg { flex-shrink: 0; transition: transform 150ms ease-out; }
+ .home-text-link:hover { text-decoration: underline; }
+ .home-text-link:hover svg { transform: translateX(3px); }
++.home-hero { background: var(--color-mecg-blue); color: white; }
++.home-cover { position: relative; display: grid; grid-template-columns: .9fr 1.35fr; padding-block: 52px 64px; }
++.home-cover-heading { grid-column: 1 / -1; z-index: 1; pointer-events: none; }
++.home-cover h1 { font-size: clamp(52px, 6.6vw, 92px); line-height: 1.03; letter-spacing: var(--tracking-heading); word-spacing: 0.04em; font-weight: 560; margin-top: 24px; margin-bottom: 40px; }
++.home-cover-note { position: relative; z-index: 2; background: var(--color-paper); color: var(--color-mecg-navy); padding: 32px; margin-right: -32px; align-self: end; border-bottom: 4px solid var(--color-mecg-orange); }
++.home-cover-note > p { font-size: 20px; line-height: 1.5; max-width: 32ch; }
++.home-cover-note .button-primary { margin-top: 24px; }
++.home-cover-note > .home-text-link { display: flex; margin-top: 12px; }
++.home-cover-photo { position: relative; min-height: 340px; margin-top: -8px; margin-bottom: 32px; box-shadow: 12px 12px 0 var(--color-mecg-orange); transition: box-shadow 200ms ease-out; }
++.home-cover-photo:hover { box-shadow: 4px 4px 0 var(--color-mecg-orange); }
++.home-cover-photo > img { object-position: 50% 52%; }
++.home-cover-photo figcaption { position: absolute; right: 0; bottom: 0; padding: 8px 16px; background: var(--color-mecg-navy); color: white; font-size: var(--text-sm); }
++.home-cover-label { position: absolute; right: 0; bottom: 20px; font-size: var(--text-xs); line-height: 1.4; text-align: right; color: var(--color-on-dark-muted); }
++.home-facts { padding-block: 40px; border-bottom: 1px solid var(--color-public-rule); }
++.home-facts dl { display: grid; grid-template-columns: repeat(4, 1fr); }
++.home-facts dl > div { display: flex; flex-direction: column-reverse; gap: 12px; padding-inline: 24px; border-left: 1px solid var(--color-public-rule); }
++.home-facts dl > div:first-child { border-left: 0; padding-left: 0; }
++.home-facts dd { font-family: var(--font-display), sans-serif; font-size: 44px; line-height: 1; color: var(--color-mecg-blue); font-weight: 560; font-variant-numeric: tabular-nums; }
++.home-facts dt { font-size: var(--text-base); font-weight: 600; }
++.home-facts dt > span { display: block; font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
++.home-partners { padding-block: 40px 24px; }
++.home-partner-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
++.home-partner-list li { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
++.home-partner-logo { position: relative; width: 80px; height: 48px; }
++.home-partner-list li > p { font-size: var(--text-sm); font-weight: 600; line-height: 1.4; }
++.home-partner-list li > p > span { display: block; color: var(--color-muted); font-weight: 400; }
++.home-small-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 24px; color: var(--color-muted); font-size: var(--text-sm); }
++.home-featured { display: grid; gap: 24px; border-top: 1px solid var(--color-public-rule); padding-top: 28px; margin-top: 32px; }
++.home-featured h3 { font-size: 28px; line-height: 1.2; }
++.home-featured p { color: var(--color-muted); }
++.home-questions { padding-block: 72px 104px; }
++.home-section-heading .home-kicker { margin-bottom: 20px; color: var(--color-muted); }
++.home-questions-intro { margin-top: 20px; color: var(--color-muted); max-width: 52ch; }
++.home-explorer { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; margin-top: 40px; align-items: stretch; }
++.home-topic-list { border-top: 1px solid var(--color-mecg-navy); }
++.home-topic-list > button { display: grid; grid-template-columns: 32px 1fr; align-items: baseline; gap: 4px 16px; width: 100%; min-height: 88px; padding: 16px; text-align: left; border-bottom: 1px solid var(--color-public-rule); transition: background-color 150ms, color 150ms; }
++.home-topic-list > button:hover { background: var(--color-paper); }
++.home-topic-number { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
++.home-topic-title { font-size: var(--text-base); font-weight: 600; }
++.home-topic-question { grid-column: 2; font-size: var(--text-base); color: var(--color-muted); }
++.home-topic-list > button[aria-pressed="true"] { background: var(--color-mecg-navy); color: white; }
++.home-topic-list > button[aria-pressed="true"] :is(.home-topic-number,.home-topic-question) { color: var(--color-on-dark-muted); }
++.home-question { display: flex; flex-direction: column; justify-content: space-between; padding: 36px; color: white; }
++.home-question h3 { font-size: clamp(30px, 3.2vw, 44px); line-height: 1.12; margin-top: 24px; }
++.home-question-content > p:last-child { margin-top: 24px; line-height: 1.6; }
++.home-example-label, .home-example-note { font-size: var(--text-sm); color: var(--color-on-dark-muted); }
++.home-question-actions { display: flex; flex-direction: column; align-items: start; gap: 16px; margin-top: 32px; }
++.home-process { background: var(--color-mecg-navy); color: white; padding-block: 88px; }
++.home-process-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 80px; }
++.home-process .home-kicker { color: var(--color-on-dark-muted); margin-bottom: 24px; }
++.home-process h2 + p { margin-top: 24px; max-width: 40ch; color: var(--color-on-dark-muted); }
++.home-semester-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
++.home-semester-facts dt { font-size: var(--text-sm); color: var(--color-on-dark-muted); }
++.home-semester-facts dd { font-size: var(--text-base); margin-top: 4px; }
++.home-step-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++.home-step-buttons button { display: flex; align-items: center; gap: 12px; min-height: 60px; text-align: left; padding: 12px 16px; border: 1px solid var(--color-on-dark-line); font-size: var(--text-base); }
++.home-step-buttons button[aria-pressed="true"] { background: var(--color-mecg-orange); color: var(--color-mecg-navy); border-color: var(--color-mecg-orange); }
++.home-step-number { font-size: var(--text-sm); }
++.home-engagement figcaption { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--color-on-dark-line); }
++.home-step-content h3 { font-size: 28px; }
++.home-step-content > p { margin-top: 12px; color: var(--color-on-dark-muted); }
++.home-step-handoff { margin-top: 24px; padding: 20px; background: var(--color-on-dark-fill); border-left: 3px solid var(--color-mecg-orange); }
++.home-step-handoff > span { font-size: var(--text-sm); color: var(--color-on-dark-muted); }
++.home-step-handoff p { margin-top: 4px; font-size: var(--text-base); }
++.home-faqs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 56px; }
++.home-faqs details { border-top: 1px solid var(--color-on-dark-line); padding-top: 16px; }
++.home-faqs summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; cursor: pointer; list-style: none; font-size: var(--text-base); }
++.home-faqs summary svg { flex-shrink: 0; }
++.home-faqs details[open] summary svg { transform: rotate(180deg); }
++.home-faqs details p { font-size: var(--text-base); color: var(--color-on-dark-muted); margin-top: 16px; }
++.home-community { display: grid; grid-template-columns: 1.05fr .95fr; gap: 80px; align-items: center; padding-block: 112px; }
++.home-community-photo { position: relative; aspect-ratio: 4 / 3; }
++.home-community-photo img { object-fit: cover; }
++.home-community-figure figcaption { margin-top: 12px; color: var(--color-muted); font-size: var(--text-sm); }
++.home-community h2 + p { margin-top: 24px; }
++.home-community p { margin-bottom: 16px; color: var(--color-muted); }
++.home-community .home-text-link { margin-right: 24px; }
++@media(min-width:1100px) { .home-featured { grid-template-columns: 1fr 1fr auto; align-items: start; } }
++@media(max-width:900px) {
++  .home-cover { grid-template-columns: 1fr 1.1fr; }
++  .home-cover-note { padding: 24px; }
++  .home-cover-note > p { font-size: var(--text-lg); }
++  .home-process-grid,.home-community { gap: 40px; }
++  .home-partner-list { grid-template-columns: repeat(3,1fr); gap: 24px 32px; }
++  .home-explorer { gap: 24px; }
++}
++@media(max-width:767px) {
++  .home-container { width: calc(100% - 48px); }
++  .home-cover { display: flex; flex-direction: column; padding-block: 32px 40px; }
++  .home-cover h1 { font-size: clamp(38px, 8.2vw, 60px); margin-block: 20px 28px; }
++  .home-cover h1 br { display: none; }
++  .home-cover .home-kicker { font-size: var(--text-xs); max-width: none; letter-spacing: 0; }
++  .home-cover-photo { order: 1; min-height: 0; height: 184px; margin: 0 8px 0 16px; box-shadow: 8px 8px 0 var(--color-mecg-orange); }
++  .home-cover-heading { order: 0; }
++  .home-cover-note { order: 2; margin: -16px 12px 0 0; padding: 20px; align-self: stretch; }
++  .home-cover-note > p { font-size: var(--text-base); line-height: 1.4; }
++  .home-cover-note .button-primary { margin-top: 20px; }
++  .home-cover-label { display: none; }
++  .home-facts { padding-block: 32px; }
++  .home-facts dl { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
++  .home-facts dl > div { padding: 0; border: 0; gap: 8px; }
++  .home-facts dd { font-size: 36px; }
++  .home-facts dt > span { max-width: 18ch; }
++  .home-partners { padding-block: 32px 8px; }
++  .home-partner-list { grid-template-columns: repeat(2,1fr); gap: 24px; }
++  .home-partner-list li { flex-direction: row; align-items: center; gap: 12px; }
++  .home-partner-logo { width: 40px; flex-shrink: 0; }
++  .home-partner-list li > p { font-size: var(--text-xs); }
++  .home-partner-list li > p > span { display: none; }
++  .home-questions { padding-block: 56px 64px; }
++  .home-explorer,.home-process-grid,.home-community { grid-template-columns: 1fr; }
++  .home-topic-list > button { min-height: 72px; padding: 12px; }
++  .home-question { padding: 28px; }
++  .home-question h3 { margin-top: 16px; }
++  .home-process { padding-block: 56px; }
++  .home-process-grid { gap: 36px; }
++  .home-step-buttons button { gap: 8px; padding: 12px; font-size: var(--text-sm); }
++  .home-faqs { grid-template-columns: 1fr; gap: 20px; margin-top: 36px; }
++  .home-community { padding-block: 64px; gap: 32px; }
++}
++@media(prefers-reduced-motion:reduce) { .home-cover-photo,.home-text-link svg { transition: none; } }
+ 
+-
+-/* Hero: the PwC photo fills the field, blurred and tinted blue, with MECG in orange across it.
+-   home-hero-motion.tsx sets the variables: --focus (scroll, 0 to 1) sharpens the photo and spreads the letters,
+-   --x and --y (pointer or tilt, -1 to 1) shift the letters by depth, and --lens with --mx/--my opens a sharp circle at the pointer. */
+-.home-hero { --focus: 0; --x: 0; --y: 0; --lens: 0; --mx: 50%; --my: 50%; position: relative; isolation: isolate; overflow: hidden; background: var(--home-blue); color: white; }
+-.home-hero > .home-container { position: relative; container-type: inline-size; }
+-.home-photo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+-.home-photo img { object-fit: cover; object-position: 50% 45%; transform: scale(1.06); }
+-.home-photo .home-photo-soft { filter: blur(6px); }
+-.home-photo .home-photo-sharp { mask-image: radial-gradient(circle 240px at var(--mx) var(--my), rgb(0 0 0 / var(--lens)) 50%, transparent), linear-gradient(rgb(0 0 0 / var(--focus)), rgb(0 0 0 / var(--focus))); mask-composite: add; }
+-.home-photo::after { content: ""; position: absolute; inset: 0; --tint: color-mix(in srgb, var(--home-blue) 82%, black); background: linear-gradient(to bottom, color-mix(in srgb, var(--tint) 78%, transparent), color-mix(in srgb, var(--tint) 70%, transparent) 55%, var(--home-blue) 94%); opacity: calc(1 - var(--focus) * .3); mask-image: radial-gradient(circle 240px at var(--mx) var(--my), rgb(0 0 0 / calc(1 - var(--lens) * .75)) 45%, black); }
+-.home-hero-stage { padding-top: 56px; }
+-.home-poster-word { color: var(--color-mecg-orange); font-size: 42cqi; margin-left: -0.05em; white-space: nowrap; text-shadow: 0 2px 40px rgb(0 0 0 / 18%); /* raw: shade behind type on a photo */ }
+-.home-letter { --i: 0; --depth: 1; display: inline-block; opacity: calc(1 - var(--focus) * .25); transform: translate(calc(var(--i) * 5cqi * var(--focus) + var(--x) * var(--depth) * 12px), calc(var(--y) * var(--depth) * 8px)); transition: color 300ms ease-out, text-shadow 300ms ease-out; }
+-.home-letter:nth-child(1) { --i: -1.5; --depth: .6; }
+-.home-letter:nth-child(2) { --i: -.5; --depth: 1.2; }
+-.home-letter:nth-child(3) { --i: .5; --depth: 1.6; }
+-.home-letter:nth-child(4) { --i: 1.5; --depth: .9; }
+-.home-hero.has-photo-letters .home-letter:hover { color: transparent; text-shadow: none; background: var(--letter-photo) var(--photo-at) / var(--photo-size) no-repeat; -webkit-background-clip: text; background-clip: text; }
+-.home-hero-rest { display: block; max-width: 22ch; margin-top: 24px; font-size: max(30px, 3.9cqi); line-height: 1.02; }
+-.home-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 28px; margin-top: 32px; }
+-.home-hero .home-text-link { color: white; }
+-.home-hero :focus-visible { outline-color: white; }
+-.home-facts { margin-top: 44px; border-top: 1px solid var(--color-on-dark-line); padding-block: 24px 96px; }
+-.home-facts dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+-.home-facts dl > div { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: baseline; }
+-.home-facts dd { grid-area: 1 / 1 / 2 / 2; font-family: var(--font-display), var(--font-ui); font-stretch: 80%; font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; }
+-.home-facts dt { font-size: var(--text-base); font-weight: 600; }
+-.home-facts dt > span { display: block; font-size: var(--text-sm); color: var(--home-deep-text); font-weight: 400; }
+-
+-/* Partners: a strip of white cards crossing the blue field's lower edge. */
+-.home-partners { position: relative; z-index: 1; margin-top: -64px; padding-bottom: 32px; }
+-.home-partner-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+-.home-partner-list li { display: flex; align-items: center; gap: 12px; min-width: 0; background: white; border-radius: 12px; padding: 12px; box-shadow: var(--shadow-lift), 0 0 0 1px var(--color-line); }
+-.home-partner-logo { position: relative; flex: none; width: 44px; height: 44px; }
+-.home-partner-list li > p { min-width: 0; font-size: var(--text-sm); line-height: 1.25; font-weight: 600; }
+-.home-partner-list li > p > span { display: block; font-size: var(--text-sm); color: var(--home-muted); font-weight: 400; }
+-.home-small-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--home-muted); font-size: var(--text-sm); margin-top: 16px; }
+-.home-featured { display: grid; gap: 24px; border-top: 1px solid var(--home-rule); padding-top: 28px; margin-top: 32px; }
+-.home-featured h3 { font-size: 24px; line-height: 1.3; font-weight: 600; }
+-.home-featured p { margin-top: 8px; color: var(--home-muted); }
+-
+-/* Questions: an index of five rows; the chosen row inverts, and its question lights the panel. */
+-.home-questions { padding-block: 64px 88px; }
+-.home-questions-intro { margin-top: 12px; color: var(--home-muted); max-width: 52ch; }
+-.home-explorer { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; margin-top: 32px; align-items: start; }
+-.home-topic-list { border-top: 1px solid var(--home-ink); }
+-.home-topic-list > button { display: grid; grid-template-columns: 40px minmax(0, 14ch) minmax(0, 1fr); align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--home-rule); transition: background-color 150ms, color 150ms; }
+-.home-topic-list > button:hover { background: var(--home-ground); }
+-.home-topic-number { font-size: var(--text-sm); color: var(--home-muted); font-variant-numeric: tabular-nums; }
+-.home-topic-title { font-size: var(--text-base); font-weight: 600; }
+-.home-topic-question { font-family: var(--font-display), var(--font-ui); font-stretch: 88%; font-weight: 700; font-size: 20px; word-spacing: 0.1em; }
+-.home-topic-list > button[aria-pressed="true"] { background: var(--home-ink); color: white; }
+-.home-topic-list > button[aria-pressed="true"] .home-topic-number { color: var(--home-deep-text); }
+-.home-question { position: sticky; top: 96px; border-radius: 16px; padding: 28px; box-shadow: var(--shadow-lift); }
+-.home-example-label { font-size: var(--text-sm); color: var(--home-deep-text); }
+-.home-question h3 { margin-top: 8px; font-family: var(--font-display), var(--font-ui); font-stretch: 85%; font-weight: 800; font-size: clamp(30px, 3.2vw, 40px); line-height: 1.04; letter-spacing: var(--tracking-heading); word-spacing: 0.1em; }
+-.home-question-content > p:last-child { margin-top: 16px; font-size: var(--text-base); line-height: 1.6; color: var(--home-deep-text); }
+-.home-question-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; }
+-.home-question-actions .button-light { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; }
+-.home-example-note { font-size: var(--text-sm); color: var(--home-deep-text); }
+-.home-question-content { animation: home-choice 180ms ease-out; }
+-
+-/* Process: the stations sit in a 2×2 grid so every label fits on one line. */
+-.home-process { background: var(--color-public-deep); color: white; padding-block: 72px; }
+-.home-process-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 64px; }
+-.home-process h2 + p { margin-top: 24px; max-width: 42ch; color: var(--home-deep-text); }
+-.home-semester-facts { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+-.home-semester-facts dt { font-size: var(--text-sm); color: var(--home-deep-muted); }
+-.home-semester-facts dd { font-size: var(--text-base); font-weight: 600; margin-top: 2px; }
+-.home-step-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+-.home-step-buttons button { display: flex; align-items: center; gap: 16px; text-align: left; min-height: 56px; padding: 8px 16px; border-radius: 8px; font-size: var(--text-base); color: var(--home-deep-muted); background: var(--color-on-dark-fill); border: 1px solid var(--color-on-dark-line); transition: background-color 150ms, color 150ms, border-color 150ms; }
+-.home-step-buttons button:hover { color: white; background: var(--color-on-dark-line); }
+-.home-step-buttons button[aria-pressed="true"] { color: var(--color-public-deep); border-color: white; background: white; font-weight: 600; }
+-.home-step-number { font-variant-numeric: tabular-nums; font-size: var(--text-base); color: var(--home-deep-muted); }
+-.home-step-buttons button[aria-pressed="true"] .home-step-number { color: var(--home-blue); }
+-.home-engagement figcaption { padding-top: 28px; min-height: 248px; }
+-.home-step-content h3 { font-size: 24px; line-height: 1.3; letter-spacing: var(--tracking-heading); }
+-.home-step-content > p { margin-top: 12px; color: var(--home-deep-text); }
+-.home-step-handoff { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--home-deep-rule); }
+-.home-step-handoff > span { font-size: var(--text-sm); color: var(--home-deep-muted); }
+-.home-step-handoff p { margin-top: 4px; font-size: var(--text-base); }
+-.home-step-content { animation: home-choice 180ms ease-out; }
+-.home-faqs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 40px; border-top: 1px solid var(--home-deep-rule); padding-top: 12px; }
+-.home-faqs summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--text-base); cursor: pointer; list-style: none; }
+-.home-faqs summary::-webkit-details-marker { display: none; }
+-.home-faqs summary svg { flex-shrink: 0; transition: transform 150ms; }
+-.home-faqs details[open] summary svg { transform: rotate(180deg); }
+-.home-faqs details > p { margin-top: 8px; font-size: var(--text-base); color: var(--home-deep-text); }
+-.home-process :focus-visible, .home-next :focus-visible { outline-color: white; }
+-
+-/* Community: the caption sits on a paper tab that overlaps the photo's lower edge. */
+-.home-community { display: grid; grid-template-columns: 1.1fr .9fr; gap: 72px; align-items: center; padding-block: 88px; }
+-.home-community-figure { position: relative; }
+-.home-community-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; }
+-.home-community-photo img { object-fit: cover; }
+-.home-community figcaption { margin-top: 12px; font-size: var(--text-sm); color: var(--home-muted); }
+-.home-community h2 + p { margin-top: 24px; }
+-.home-community p { color: var(--home-muted); margin-top: 16px; }
+-.home-community .home-text-link { margin-top: 16px; margin-right: 24px; }
+-.home-next { background: var(--home-blue); color: white; padding-block: 64px; }
+-.home-next-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 80px; align-items: start; }
+-.home-next p { color: var(--home-deep-text); max-width: 44ch; margin-top: 20px; }
+-.home-next .button-primary { margin-top: 24px; }
+-.home-student-next h3 { font-size: 24px; line-height: 1.3; font-weight: 500; }
+-.home-next-student-link { min-height: 44px; display: inline-flex; align-items: center; gap: 12px; margin-top: 20px; font-weight: 600; font-size: var(--text-base); text-decoration: underline; }
+-@keyframes home-choice { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+-
+-@media (max-width: 1023px) {
+-  .home-facts dl > div { grid-template-columns: 1fr; }
+-  .home-facts dd { grid-area: auto; grid-row: 1; }
+-  .home-partner-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+-  .home-explorer { grid-template-columns: minmax(0, 1fr); }
+-  .home-question { position: static; }
+-  .home-process-grid, .home-community { gap: 40px; }
+-  .home-next-grid { gap: 40px; }
+-}
+-@media (max-width: 767px) {
+-  .home-page { font-size: var(--text-base); }
+-  .home-container { width: calc(100% - 40px); }
+-  .home-hero-stage { padding-top: 40px; }
+-  .home-hero-rest { font-size: 30px; margin-top: 16px; }
+-  .home-hero-actions { margin-top: 24px; gap: 8px 20px; }
+-  .home-facts { margin-top: 32px; padding-block: 20px 88px; }
+-  .home-facts dl { grid-template-columns: 1fr 1fr; gap: 20px; }
+-  .home-facts dl > div { grid-template-columns: minmax(0, 1fr); }
+-  .home-facts dd { grid-area: auto; grid-row: 1; font-size: 36px; }
+-  .home-facts dt { overflow-wrap: anywhere; }
+-  .home-partners { margin-top: -56px; }
+-  .home-partner-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+-  .home-partner-list li { padding: 12px; gap: 12px; }
+-  .home-partner-logo { width: 36px; height: 36px; }
+-  .home-partner-list li > p { font-size: var(--text-sm); }
+-  .home-questions { padding-block: 40px 56px; }
+-  .home-topic-list > button { grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; min-height: 56px; }
+-  .home-topic-question { grid-column: 2; font-size: var(--text-lg); }
+-  .home-question { padding: 24px; }
+-  .home-process { padding-block: 48px; }
+-  .home-process-grid { grid-template-columns: 1fr; gap: 32px; }
+-  .home-step-buttons { grid-template-columns: 1fr; }
+-  .home-engagement figcaption { min-height: 0; padding-top: 24px; }
+-  .home-faqs { grid-template-columns: 1fr; gap: 0; margin-top: 24px; }
+-  .home-faqs details { border-bottom: 1px solid var(--home-deep-rule); padding-bottom: 8px; }
+-  .home-faqs details > p { margin-bottom: 12px; }
+-  .home-community { grid-template-columns: 1fr; padding-block: 48px; gap: 40px; }
+-  .home-next { padding-block: 48px; }
+-  .home-next-grid { grid-template-columns: 1fr; gap: 32px; }
+-  .home-student-next { border-top: 1px solid var(--home-deep-rule); padding-top: 28px; }
+-}
+-@media (prefers-reduced-motion: reduce) {
+-  .home-question-content, .home-step-content { animation: none; }
+-  .home-text-link svg, .home-faqs summary svg { transition: none; }
+-  .home-text-link:hover svg { transform: none; }
+-}
++/* Explicit focus roles on custom color surfaces, including native disclosures. */
++.home-hero :focus-visible,.home-process :focus-visible { outline: 2px solid white; outline-offset: 4px; }
++.home-cover-note :focus-visible { outline-color: var(--color-mecg-blue); }
++@media(max-width:767px) { .home-cover-photo figcaption { top: 0; bottom: auto; font-size: var(--text-xs); padding: 4px 8px; } }
+--- baseline/src/app/(marketing)/team/page.tsx
++++ current/src/app/(marketing)/team/page.tsx
+@@ -14,19 +14,26 @@
+     <main id="main-content" className="identity-team bg-white text-mecg-navy">
+       <section className="identity-team-intro px-6 sm:px-10" aria-labelledby="team-title">
+         <div className="mx-auto max-w-6xl">
+-          <p className="identity-eyebrow">Our team · Executive Board, 2026</p>
+-          <h1 id="team-title">Many perspectives.<br /><span>One chapter.</span></h1>
++          <p className="identity-eyebrow">The chapter · University of Michigan</p>
++          <h1 id="team-title">Meet the people<br /><span>behind the work.</span></h1>
+           <div className="identity-intro-meta"><p>{MEMBERS} members. Every major. Working together on questions that matter to our clients.</p><Link href="/join" className="button-primary">Join MECG <span aria-hidden="true">→</span></Link></div>
+         </div>
+       </section>
+ 
++      <section className="team-chapter-cover px-6 sm:px-10" aria-label="Our chapter">
++        <figure className="relative mx-auto max-w-6xl">
++          <div className="relative aspect-[4/3] overflow-hidden sm:aspect-[5/2]"><Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at a formal chapter event" fill preload sizes="(min-width: 1200px) 1152px, 100vw" className="object-cover" /></div>
++          <figcaption>Outside the project room · Chapter formal, 2026</figcaption>
++        </figure>
++      </section>
+       <section className="px-6 pb-16 sm:px-10 sm:pb-20" aria-label="Executive Board">
++        <div className="mx-auto mb-8 flex max-w-6xl flex-wrap items-baseline justify-between gap-4 border-t border-public-rule pt-6"><h2 className="text-2xl font-semibold">Your executive board</h2><p className="text-base text-muted">2026 leadership</p></div>
+         <div className="identity-portraits mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+-          {BOARD.map(({ name, role, src, objectPosition, linkedin }, index) => (
++          {BOARD.map(({ name, role, src, objectPosition, linkedin }) => (
+             <article key={name}>
+               <a href={linkedin} target="_blank" rel="noreferrer" aria-label={`${name}, ${role}, on LinkedIn, opens in a new tab`} className="group block rounded-xl">
+                 <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-mecg-blue/10 shadow-lift">
+-                  <Image src={src} alt="" fill loading={index < 5 ? "eager" : "lazy"} className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none" style={{ objectPosition }} sizes="(min-width:1152px) 202px, (min-width:1024px) calc((100vw - 144px) / 5), (min-width:640px) calc((100vw - 112px) / 3), calc((100vw - 64px) / 2)" />
++                  <Image src={src} alt="" fill loading="eager" className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none" style={{ objectPosition }} sizes="(min-width:1152px) 202px, (min-width:1024px) calc((100vw - 144px) / 5), (min-width:640px) calc((100vw - 112px) / 3), calc((100vw - 64px) / 2)" />
+                 </div>
+                 <h2 className="mt-4 text-lg font-semibold tracking-heading">{name}</h2>
+                 <p className="mt-1 text-base text-muted">{role}</p>
+@@ -48,9 +55,9 @@
+         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+           <figure>
+             <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+-              <Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at a formal chapter event" fill sizes="(min-width:1024px) 600px, 100vw" className="object-cover" />
++              <Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together in Chicago" fill loading="eager" sizes="(min-width:1024px) 600px, 100vw" className="object-cover" />
+             </div>
+-            <figcaption className="mt-3 text-sm text-muted">At a chapter formal, 2026.</figcaption>
++            <figcaption className="mt-3 text-sm text-muted">Together in Chicago, 2026.</figcaption>
+           </figure>
+           <div>
+             <SectionHeading id="chapter-title">The rest of the chapter.</SectionHeading>
+--- baseline/src/app/(marketing)/join/page.tsx
++++ current/src/app/(marketing)/join/page.tsx
+@@ -3,6 +3,7 @@
+ import type { CSSProperties } from "react";
+ import Link from "next/link";
+ import ApplicationCountdown from "@/components/application-countdown";
++import MemberPlacements from "@/components/member-placements";
+ import MarketingSection from "@/components/marketing-section";
+ import PageIntro from "@/components/page-intro";
+ import Image from "next/image";
+@@ -43,7 +44,7 @@
+   const events = recruitment.events ?? [];
+   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
+   const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
+-  const action = unavailable ? { href: "/apply", label: "Go to the application" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
++  const action = unavailable ? { href: "/apply", label: "Check application availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
+     inactiveHref: "#recruitment-updates",
+     inactiveLabel: "Get recruitment updates",
+   });
+@@ -52,9 +53,10 @@
+   const upcomingCycle = recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle) ? recruitment.cycle : null;
+ 
+   return (
+-    <main id="main-content" className="bg-white text-mecg-navy">
+-      <PageIntro label="Join MECG" title="Bring your perspective. Build something useful." copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue">
++    <main id="main-content" className="identity-join bg-white text-mecg-navy">
++      <PageIntro label="Join MECG" title="Find your place in Michigan consulting." copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue" aside={<figure className="join-cover-photo"><div className="relative aspect-[4/3]"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill preload sizes="(min-width: 1024px) 430px, 100vw" className="object-cover" /></div><figcaption>A chapter to learn with, on and off campus.</figcaption></figure>}>
+         <Link href={action.href} className="button-primary">{action.label} <span aria-hidden="true">→</span></Link>
++        {unavailable ? <p className="join-availability" role="status">We couldn’t load recruitment dates. <a href="mailto:mecg-board@umich.edu">Email the board</a> to confirm availability.</p> : status ? <p className="join-availability" role="status">{status.label}. {status.detail}</p> : <p className="join-availability" role="status">No recruitment cycle is currently published.</p>}
+         <Link href="#how-we-evaluate" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-white underline-offset-4 hover:underline">How we evaluate <span aria-hidden="true">↓</span></Link>
+       </PageIntro>
+ 
+@@ -97,6 +99,8 @@
+       </MarketingSection>
+       )}
+ 
++      <MemberPlacements />
++
+       <MarketingSection tone="paper">
+           <SectionHeading>Why join MECG?</SectionHeading>
+           <div className="mt-8 grid gap-8 md:grid-cols-3">
+@@ -126,7 +130,7 @@
+           </ol>
+         </div>
+         <figure className="relative mt-14">
+-          <div className="relative aspect-[16/9] overflow-hidden rounded-xl sm:aspect-[21/9]"><Image src={JOIN_PHOTOS[3].src} alt={JOIN_PHOTOS[3].alt} fill sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" /></div>
++          <div className="relative aspect-[16/9] overflow-hidden rounded-xl sm:aspect-[21/9]"><Image src={JOIN_PHOTOS[3].src} alt={JOIN_PHOTOS[3].alt} fill loading="eager" sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" /></div>
+           <figcaption className="absolute right-3 top-3 rounded-md bg-mecg-navy/75 px-3 py-1 text-sm text-white">Dressed up for a chapter formal.</figcaption>
+         </figure>
+         <div className="public-lit relative mx-3 -mt-24 rounded-xl p-6 shadow-lift sm:mx-8 sm:-mt-32 sm:p-8 lg:max-w-3xl">
+--- baseline/src/app/(marketing)/work/page.tsx
++++ current/src/app/(marketing)/work/page.tsx
+@@ -43,7 +43,7 @@
+       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BREADCRUMB_JSON_LD) }} />
+       <PageIntro
+         label="Client services"
+-        title="Your next decision. Our semester’s work."
++        title="A Michigan team around your business question."
+         copy="A team of six to eight University of Michigan students researches your question, checks its thinking with your people and hands over a recommendation you can act on."
+       >
+         <Link href="/contact#message" className="button-primary">Discuss a project <span aria-hidden="true">→</span></Link>
+@@ -69,7 +69,7 @@
+ 
+       <MarketingSection aria-labelledby="clients-title" className="pt-24! sm:pt-32!">
+         <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end lg:gap-16">
+-          <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">From General Motors to a Midland medical spa.</h2>
++          <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">Different industries. Familiar business questions.</h2>
+           <p className="max-w-sm text-lg leading-7 text-muted">An automaker, a distillery, a school, a nonprofit, a law practice and more have brought us their questions.</p>
+         </div>
+         {publicProjects.length > 0 ? (
+--- baseline/src/app/(marketing)/contact/page.tsx
++++ current/src/app/(marketing)/contact/page.tsx
+@@ -12,7 +12,7 @@
+   const initialMessage = exampleQuestion ? `Example question we started from: ${exampleQuestion}\n\n` : "";
+   return (
+     <main id="main-content" className="identity-contact bg-white text-mecg-navy">
+-      <PageIntro label="Start a conversation" title="Contact Us" copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
++      <PageIntro label="Start a conversation" title="What are you working on?" copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
+         <a href="mailto:mecg-board@umich.edu" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue underline-offset-4 hover:underline">Or email mecg-board@umich.edu</a>
+       </PageIntro>
+       <section id="message" className="scroll-mt-24 px-6 pb-16 sm:px-10 sm:pb-20">

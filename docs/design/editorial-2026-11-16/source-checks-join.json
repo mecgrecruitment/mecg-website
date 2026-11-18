@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "scripts/editorial/join-ground.mjs"
+  ],
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

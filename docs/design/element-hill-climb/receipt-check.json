@@ -1,0 +1,13 @@
+{
+  "status": "needs_revision",
+  "errors": [],
+  "remaining": [
+    "type: score below 10 or unknown",
+    "type: unresolved",
+    "type: unknowns",
+    "ia: score below 10 or unknown",
+    "ia: unknowns",
+    "craft: score below 10 or unknown",
+    "craft: unknowns"
+  ]
+}

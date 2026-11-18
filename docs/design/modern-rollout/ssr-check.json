@@ -1,0 +1,58 @@
+[
+  {
+    "route": "home",
+    "status": 200,
+    "headings": [
+      "Different minds.Clearer decisions."
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "work",
+    "status": 200,
+    "headings": [
+      "Your next decision. Our semester\u2019s work."
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "team",
+    "status": 200,
+    "headings": [
+      "Many perspectives.One chapter."
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "join",
+    "status": 200,
+    "headings": [
+      "Bring your perspective. Build something useful."
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "contact",
+    "status": 200,
+    "headings": [
+      "Contact Us"
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "login",
+    "status": 200,
+    "headings": [
+      "Sign-in is temporarily unavailable."
+    ],
+    "identityStyles": true
+  },
+  {
+    "route": "this-route-does-not-exist",
+    "status": 404,
+    "headings": [
+      "This page does not exist."
+    ],
+    "identityStyles": true
+  }
+]

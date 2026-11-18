@@ -1,0 +1,91 @@
+{
+  "reviewer": "tasks",
+  "lens": "Content/task clarity and useful restraint",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI",
+  "artifact": "artifact-r1.json",
+  "artifact_sha256": "632c5cbe942ee476cfa438f0ae2eec2cc42450902e086c0a3689d9645e9fcf34",
+  "overall": 7,
+  "scores": {
+    "task_clarity": 7,
+    "composition": 8,
+    "typography": 7,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": null,
+    "responsive_accessibility": 7,
+    "content_honesty": 8
+  },
+  "score_notes": {
+    "interaction": "No verification.json or directly exercised interaction evidence supplied at review time. Stills and source cannot establish keyboard, save, form or live role behavior.",
+    "responsive_accessibility": "Phone and desktop captures appear readable with usable controls, but no 320/768 evidence, focus walk, contrast measurements or assistive-technology exercise supplied.",
+    "content_honesty": "Concrete source-owned facts, genuine supplied photos and explicit example-question wording are strengths. This score is not independent verification of every inherited operational claim."
+  },
+  "strengths": [
+    "The homepage states that this is a University of Michigan student team and explains pro bono research/analysis beside a specific Discuss a project action.",
+    "Actual member photographs make the chapter tangible, while the client-logo section explicitly says case studies require approval rather than manufacturing outcomes.",
+    "The project explorer frames questions as examples and gives a plausible scoped next step; the engagement section explains the client contribution and actual handoff.",
+    "Applicant status separates attendance/coffee chats from scores and explicitly says no final outcome has been released. Private workspaces communicate saved/locked and no-action states plainly.",
+    "Resource pages distinguish provider resources from MECG partnerships and website access from Drive permissions, retaining useful factual limits."
+  ],
+  "defects": [
+    {
+      "id": "TASK-01",
+      "severity": "medium",
+      "route": "/join",
+      "size_state": "390px phone, unavailable recruitment data; also corroborated by join-1280.png",
+      "evidence": [
+        "r1/join-390.png",
+        "r1/join-1280.png",
+        "frozen-r1/src/app/(marketing)/join/page.tsx"
+      ],
+      "observation": "The phone cover shows Go to the application, then a large documentary photo. The date-status failure card is after that photo and is not visible in the initial phone capture. The desktop capture exposes We couldn\u2019t load this cycle\u2019s dates. The first action therefore lacks the availability context that is needed to interpret it.",
+      "consequence": "A prospective applicant can act before learning that the site cannot currently confirm this cycle\u2019s dates. This is a hierarchy/uncertainty issue, not evidence that an unauthorized submission is possible.",
+      "change": "Place a compact live status/unavailable message next to the primary action before the photo on phones. In the unavailable state use a neutral label such as Check application availability while keeping the existing /apply route and server enforcement.",
+      "verification": "At 390px and 320px with the public RPC unavailable, the initial view shows both the availability caveat and the action before the chapter photo. Check separate open, upcoming, closed and no-cycle states without inventing dates or weakening the application gate."
+    },
+    {
+      "id": "TASK-02",
+      "severity": "medium",
+      "route": "/admin",
+      "size_state": "390px phone, synthetic recruitment dashboard",
+      "evidence": [
+        "r1/admin-390.png"
+      ],
+      "observation": "The title, description and schedule action are followed by an eight-stage count grid. The task-bearing Needs your attention section begins much lower in the initial viewport, with Applicants below the captured view. The count summary consumes a large fraction of the phone screen before any actual queue.",
+      "consequence": "An operator opening the dashboard to resolve the next bottleneck must scan and scroll past summary data before reaching actionable work. This undercuts the declared task-first private-screen goal.",
+      "change": "Make stage counts a compact summary or an explicitly expandable Overview on phones, or move the attention queue ahead of the expanded count matrix. Keep every stage link/count accessible and retain the desktop information hierarchy if useful.",
+      "verification": "At 390px/844px and 320px, the next actionable queue or attention item appears in the first viewport after the header; stage counts remain reachable by keyboard and their filter links still behave correctly."
+    }
+  ],
+  "unknowns": [
+    "No real student/client comprehension test or real operator acceptance was supplied.",
+    "No live interaction, persistence, authentication, role enforcement or email-delivery verification was observed by this reviewer.",
+    "Initial packet provides viewport captures and lower-home slices, not complete lower-page captures of every public/private route or all form states.",
+    "The packet declares 320px and 768px, reduced-motion and keyboard checks, but those results were not available in verification.json at review time.",
+    "The home phone capture visually crowds words at the for/your break; a fresh capture/DOM text check should establish whether this is rendered spacing or stale capture before calling it a current copy defect."
+  ],
+  "what_would_merit_10": "Resolve the two mobile task-priority issues; complete and bind the declared platform/state and interaction evidence to the revised artifact; verify that real target users can locate and complete the primary tasks. A 10 would still be a scoped AI editorial judgment, not universal approval.",
+  "inspected": [
+    "r1/home-1280.png",
+    "r1/home-390.png",
+    "r1/home-scroll-750-1280.png",
+    "r1/home-scroll-1500-1280.png",
+    "r1/home-scroll-2250-1280.png",
+    "r1/home-scroll-3000-1280.png",
+    "r1/work-1280.png",
+    "r1/work-390.png",
+    "r1/team-1280.png",
+    "r1/team-390.png",
+    "r1/join-1280.png",
+    "r1/join-390.png",
+    "r1/contact-1280.png",
+    "r1/contact-390.png",
+    "r1/admin-390.png",
+    "r1/applicant-390.png",
+    "r1/apply-test-harness-390.png",
+    "r1/member-1280.png",
+    "r1/member-resources-1280.png",
+    "r1/member-benefits-1280.png"
+  ]
+}

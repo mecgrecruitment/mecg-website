@@ -1,0 +1,1 @@
+Completed local whole-page editorial integration, all required findings resolved and three-provider approval recorded in reviews/COUNCIL.md. Current owning extension docs/brand/EDITORIAL.md. Original baselines and task/join diffs preserved. No commit/PR/deployment requested or performed.

@@ -1,0 +1,128 @@
+{
+  "results": [
+    {
+      "name": "join/1440 paper through preparation and closing gutters",
+      "pass": true,
+      "detail": {
+        "main": "rgb(245, 248, 253)",
+        "prepare": "rgb(245, 248, 253)",
+        "closing": "rgb(245, 248, 253)",
+        "gutterAncestor": "rgb(245, 248, 253)",
+        "outsidePoint": "rgb(245, 248, 253)",
+        "closingBox": {
+          "left": 120,
+          "right": 1320
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "join/1024 paper through preparation and closing gutters",
+      "pass": true,
+      "detail": {
+        "main": "rgb(245, 248, 253)",
+        "prepare": "rgb(245, 248, 253)",
+        "closing": "rgb(245, 248, 253)",
+        "gutterAncestor": "rgb(245, 248, 253)",
+        "outsidePoint": "rgb(245, 248, 253)",
+        "closingBox": {
+          "left": 48,
+          "right": 976
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "join/768 paper through preparation and closing gutters",
+      "pass": true,
+      "detail": {
+        "main": "rgb(245, 248, 253)",
+        "prepare": "rgb(245, 248, 253)",
+        "closing": "rgb(245, 248, 253)",
+        "gutterAncestor": "rgb(245, 248, 253)",
+        "outsidePoint": "rgb(245, 248, 253)",
+        "closingBox": {
+          "left": 48,
+          "right": 720
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "join/390 paper through preparation and closing gutters",
+      "pass": true,
+      "detail": {
+        "main": "rgb(245, 248, 253)",
+        "prepare": "rgb(245, 248, 253)",
+        "closing": "rgb(245, 248, 253)",
+        "gutterAncestor": "rgb(245, 248, 253)",
+        "outsidePoint": "rgb(245, 248, 253)",
+        "closingBox": {
+          "left": 24,
+          "right": 366
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "join/320 paper through preparation and closing gutters",
+      "pass": true,
+      "detail": {
+        "main": "rgb(245, 248, 253)",
+        "prepare": "rgb(245, 248, 253)",
+        "closing": "rgb(245, 248, 253)",
+        "gutterAncestor": "rgb(245, 248, 253)",
+        "outsidePoint": "rgb(245, 248, 253)",
+        "closingBox": {
+          "left": 24,
+          "right": 296
+        },
+        "overflow": false
+      }
+    },
+    {
+      "name": "prefilled Contact/1440 focused field inside sheet",
+      "pass": true,
+      "detail": {
+        "focus": true,
+        "outline": "rgb(37, 79, 159)",
+        "width": "2px",
+        "inside": true
+      }
+    },
+    {
+      "name": "prefilled Contact/1440 question visibly rendered",
+      "pass": true
+    },
+    {
+      "name": "prefilled Contact/390 focused field inside sheet",
+      "pass": true,
+      "detail": {
+        "focus": true,
+        "outline": "rgb(37, 79, 159)",
+        "width": "2px",
+        "inside": true
+      }
+    },
+    {
+      "name": "prefilled Contact/390 question visibly rendered",
+      "pass": true
+    },
+    {
+      "name": "prefilled Contact/320 focused field inside sheet",
+      "pass": true,
+      "detail": {
+        "focus": true,
+        "outline": "rgb(37, 79, 159)",
+        "width": "2px",
+        "inside": true
+      }
+    },
+    {
+      "name": "prefilled Contact/320 question visibly rendered",
+      "pass": true
+    }
+  ],
+  "passed": 11,
+  "failed": []
+}

@@ -1,0 +1,240 @@
+{
+  "reviewer": "craft",
+  "provider": "OpenAI/Codex",
+  "model": "gpt-6.1-sol, inherited medium effort",
+  "lens": "digital craft and interaction",
+  "sha256": "c90e44e30b572cc56be1ae497dd395f5c628dbe660e94ec5cd99c95e52e4aa6a",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 9,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 9,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "elements": [
+    {
+      "id": 1,
+      "element": "Brand mark/header lockup",
+      "score": 9,
+      "evidence": "Recognizable original gear mark and wordmark stay clear at desktop and390px; no physical-phone rasterization check."
+    },
+    {
+      "id": 2,
+      "element": "Desktop navigation/current marker",
+      "score": 8,
+      "evidence": "Work/Team/Contact have current-page semantics; Join primary action lacks aria-current (C3)."
+    },
+    {
+      "id": 3,
+      "element": "Mobile menu/focus/navigation",
+      "score": 9,
+      "evidence": "44px Menu, aria-expanded/controls, Escape focus return are supported by source and prior test logs; open-state rendering was not newly supplied."
+    },
+    {
+      "id": 4,
+      "element": "Cover headlines/type ladder",
+      "score": 9,
+      "evidence": "Distinct page covers remain legible at1440/390; Team heading semantics flatten the board structure (C2)."
+    },
+    {
+      "id": 5,
+      "element": "Body copy/labels",
+      "score": 9,
+      "evidence": "Readable contrast and line lengths in inspected covers, service rows and forms; full state-pair contrast audit is not in fresh baseline evidence."
+    },
+    {
+      "id": 6,
+      "element": "Grid/gutters/rhythm",
+      "score": 9,
+      "evidence": "No shown overlaps or document overflow at1440/390; CSS-reordered client panel produces visual/reading-order divergence (C1)."
+    },
+    {
+      "id": 7,
+      "element": "Buttons/arrow feedback",
+      "score": 9,
+      "evidence": "Hover/press precedence is now explicit and disabled hover excluded; source plus prior tests, no fresh held-pointer state capture."
+    },
+    {
+      "id": 8,
+      "element": "Text links/anchors/index",
+      "score": 9,
+      "evidence": "Work index clearly links to meaningful sections and external arrows are named; destination behavior is supported by prior synthetic journeys."
+    },
+    {
+      "id": 9,
+      "element": "Photographs/crops/captions",
+      "score": 9,
+      "evidence": "Authentic photographs, unobscured subjects and readable caption plaques; photo treatment is coherent without synthetic assets."
+    },
+    {
+      "id": 10,
+      "element": "Home service index/question panel",
+      "score": 9,
+      "evidence": "Selected blue row/orange marker and corresponding question panel are clear; all-area320px geometry has prior regression evidence."
+    },
+    {
+      "id": 11,
+      "element": "Client tiles/profile",
+      "score": 7,
+      "evidence": "Useful real-company grid, but mobile visual order disagrees with keyboard/DOM detail order (C1)."
+    },
+    {
+      "id": 12,
+      "element": "Engagement process/scope",
+      "score": 9,
+      "evidence": "Four labeled buttons, aria-pressed/controls, live handoff and aligned scope figures; fresh selected/focus-state matrix is absent."
+    },
+    {
+      "id": 13,
+      "element": "Team portraits/names/roles",
+      "score": 8,
+      "evidence": "Strong image/link affordance and preserved roles; ten name h2s are peers of the directory heading rather than its children (C2)."
+    },
+    {
+      "id": 14,
+      "element": "Recruitment status/timeline",
+      "score": 8,
+      "evidence": "Unavailable state gives recovery and email, but live cycle/timeline records are unavailable for direct craft assessment."
+    },
+    {
+      "id": 15,
+      "element": "Preparation/evaluation/FAQ",
+      "score": 9,
+      "evidence": "Readable sections, native disclosures and practical material list; source/previous tests support keyboard behavior."
+    },
+    {
+      "id": 16,
+      "element": "Contact fields/recovery",
+      "score": 9,
+      "evidence": "Labels, required markers, descriptions, disabled pending fieldset, intent retention and live outcomes are well modeled; fresh error/pending screenshots absent."
+    },
+    {
+      "id": 17,
+      "element": "Employer conveyor",
+      "score": 9,
+      "evidence": "Clear rail/card treatment, pause control, hidden duplicate and wrapping reduced branch; native OS reduced-motion and current-hash animation capture absent."
+    },
+    {
+      "id": 18,
+      "element": "Footer/handoffs/cohesion",
+      "score": 8,
+      "evidence": "Student handoff is immediately followed by a more visually dominant client-project invitation (C4)."
+    }
+  ],
+  "ensembles": {
+    "home": {
+      "score": 9,
+      "reason": "Clear client proposition, meaningful selector, restrained motion and authentic photos; interactions need exact-hash confirmation."
+    },
+    "work": {
+      "score": 8,
+      "reason": "Strong question rows and useful index; client profile visual/keyboard order gap remains."
+    },
+    "team": {
+      "score": 8,
+      "reason": "Readable authentic directory; semantic heading hierarchy and client-first closing CTA weaken student path."
+    },
+    "join": {
+      "score": 8,
+      "reason": "Distinct cover and useful eligibility/prep; live data unobserved and final client invitation interrupts student intent."
+    },
+    "contact": {
+      "score": 9,
+      "reason": "Focused inquiry form with truthful next-step panel; native and failure-state behavior awaits exact-version confirmation."
+    },
+    "cross_page_system": {
+      "score": 8,
+      "reason": "Strong shared type/color and restrained feedback, but Join current state and student footer context drift."
+    },
+    "information_architecture": {
+      "score": 8,
+      "reason": "Clients, members and employer evidence are correctly separated; client DOM order and Team semantic nesting weaken accessible organization."
+    }
+  },
+  "strengths": [
+    "The motion system is intentionally limited to inputs and the belt; no mounted viewport entrances were found.",
+    "Selected service state and truthful question-to-contact handoff share an understandable grammar.",
+    "Authentic photography and consistent blue/orange accents connect people, evidence and next steps.",
+    "Form intent, pending lock and recovery model are substantially stronger than the visual minimum."
+  ],
+  "defects": [
+    {
+      "id": "C1",
+      "severity": "medium",
+      "location": "/work, selected first client,390px and keyboard",
+      "observation": "client-project-grid.tsx maps all15 buttons first, then renders selected-client-profile. CSS order moves the article visually below the selected phone row, but focus/DOM reading order remains after all15 tiles. No Close/return-to-trigger control is provided.",
+      "evidence": [
+        "source-baseline/src/components/client-project-grid.tsx",
+        "tests/e2e/client-profile.spec.ts only checks visual proximity and selection, not detail keyboard access"
+      ],
+      "consequence": "After selecting an early tile with the keyboard, Tab walks the remaining client buttons before the visible profile link. Visual and assistive navigation no longer describe the same grouping.",
+      "proposed_change": "Provide an explicit accessible route into selected details and back to the originating tile (e.g. focus the labeled detail heading/region on deliberate activation, include Close returning focus); alternatively align DOM panel placement with visual row placement. Preserve mobile geometry.",
+      "verification": "At390px focus General Motors, activate with Enter, access its visible details/link without traversing14 unrelated buttons, close and verify focus returns to GM; test later rows and desktop."
+    },
+    {
+      "id": "C2",
+      "severity": "medium",
+      "location": "/team executive-board section,all widths",
+      "observation": "The directory is introduced by h2 Your executive board, and all ten member names are also h2, making them peer sections rather than child headings.",
+      "evidence": [
+        "source-baseline/src/app/(marketing)/team/page.tsx",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2v3yn-961285f1.png"
+      ],
+      "consequence": "Heading navigation flattens the intended directory structure even though the visual hierarchy says the names belong within the board section.",
+      "proposed_change": "Use h3 for member names and preserve the exact visual name style with corresponding selectors.",
+      "verification": "Inspect heading order as h1\u2192board h2\u2192ten name h3; verify unchanged18px visual names and outbound-link names at390/1440."
+    },
+    {
+      "id": "C3",
+      "severity": "low",
+      "location": "/join,desktop navigation and open phone menu",
+      "observation": "NAV_LINKS applies aria-current for Work/Team/Contact, but PrimaryAction/ClerkPrimaryAction render Join MECG with no current-page attribute or route-aware state.",
+      "evidence": [
+        "source-baseline/src/components/site-header.tsx",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2v66o-9d91670f.png"
+      ],
+      "consequence": "The navigation system stops expressing location on the recruitment page, especially for assistive readers, despite doing so on its other destinations.",
+      "proposed_change": "Apply aria-current=\"page\" to Join action when the current pathname is /join, and give it an intentional current state without changing the CTA role.",
+      "verification": "On /join desktop and menu, the relevant Join link has aria-current=page; it clears after navigation to another route; signed-in workspace action retains correct labeling."
+    },
+    {
+      "id": "C4",
+      "severity": "medium editorial",
+      "location": "/join and /team page ends,desktop andphone",
+      "observation": "The student-specific handoff is followed immediately by the large blue shared footer invitation Lets talk about your project and orange Discuss a project. On Join the visual ending pivots from membership to client acquisition.",
+      "evidence": [
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2v8uo-a53b0f52.png",
+        "source-baseline/src/components/site-footer.tsx",
+        "source-baseline/src/components/page-handoff.tsx"
+      ],
+      "consequence": "Two adjacent closing sections ask for different intents; the visually louder final action competes with the student path the page has built.",
+      "proposed_change": "Make the large footer invitation contextual for Team/Join, or omit that large client invitation there while keeping the useful footer directory and client route available.",
+      "verification": "Inspect full page endings at390/1440; student next step remains the dominant closing action, client invitation stays on Home/Work, Contact still omits redundant invitation."
+    }
+  ],
+  "unresolved": [
+    "C1: Client profile visual order and keyboard path diverge.",
+    "C2: Team member names have peer h2 semantics.",
+    "C3: Join primary navigation lacks current-page semantics.",
+    "C4: Student endings compete with a large client invitation."
+  ],
+  "unknowns": [
+    "No fresh interactive evidence at the frozen hash was directly exercised by this critic; prior56-test log and immutable source were inspected.",
+    "No open-menu, selected-client, form-error/pending or native reduced-motion baseline state renders were supplied.",
+    "Real recruitment records, approved published case study, physical devices, screen readers and Safari were not assessed."
+  ],
+  "evidence_scope": {
+    "screenshots_inspected": 12,
+    "sizes": [
+      1440,
+      390
+    ],
+    "source": "immutable source-baseline",
+    "behavior": "prior validation.log/source only; no new browser tab or heavy tests"
+  },
+  "what_would_merit_10": "Close the four specific issues and provide exact-revision evidence for the declared keyboard/state/contrast/reduced-motion matrix; visual cleanliness alone does not resolve those unknowns."
+}

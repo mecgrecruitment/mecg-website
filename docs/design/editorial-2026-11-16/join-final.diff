@@ -1,0 +1,9 @@
+--- round-2/src/app/public-editorial.css
++++ src/app/public-editorial.css
+@@ -151,3 +151,6 @@
+  [data-marketing] .membership-invitation > div { flex: 1; min-width: 0; }
+  [data-marketing] .membership-invitation .membership-chair { width: 88px; flex: 0 0 88px; }
+ }
++/* Join uses one paper field through preparation and the full-width closing gutters. */
++[data-marketing] .identity-join,
++[data-marketing] .identity-join #prepare { background: var(--color-paper); }

@@ -1,0 +1,128 @@
+{"workload_admitted": {"id": "4c50eea3300e495cad833a17a4f9fb99", "project": "mecg-website", "queued_at": 1794583828288030067, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794583828288571657, "queue_seconds": 0.000542472000233829}}
+[WebServer] (node:3282854) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"timestamp":"2026-11-13T15:30:29.097Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"MECG_SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY is missing: every admin route that needs the service-role client will fail"}}
+[WebServer] {"timestamp":"2026-11-13T15:30:29.097Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"Clerk configuration is incomplete: authentication or identity reconciliation will fail"}}
+[WebServer] {"timestamp":"2026-11-13T15:30:29.097Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_API_KEY is missing: no applicant email will be sent"}}
+[WebServer] {"timestamp":"2026-11-13T15:30:29.098Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_FROM_EMAIL is missing: no applicant email will be sent"}}
+
+Running 68 tests using 2 workers
+
+[WebServer] public_projects failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+(node:3282936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3282935) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] public_projects failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+  ✓   1 [chromium] › tests/e2e/client-profile.spec.ts:24:5 › desktop organization controls expose the selected profile (319ms)
+  ✓   3 [chromium] › tests/e2e/contact-reliability.spec.ts:10:5 › sending locks the submitted version until its delayed acknowledgement (285ms)
+  ✓   2 [chromium] › tests/e2e/client-profile.spec.ts:3:5 › on a phone, an organization's details open directly under the tapped logo (727ms)
+  ✓   4 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › rejected inquiry acknowledgement preserves answers and restores editing (293ms)
+  ✓   5 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › lost inquiry acknowledgement preserves answers and restores editing (275ms)
+  ✓   6 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › malformed inquiry acknowledgement preserves answers and restores editing (285ms)
+  ✓   7 [chromium] › tests/e2e/contact-reliability.spec.ts:41:5 › the inquiry form is usable through keyboard focus and native submission (360ms)
+  ✓   8 [chromium] › tests/e2e/contact-reliability.spec.ts:62:5 › a stalled inquiry times out without losing its written message (238ms)
+  ✓   9 [chromium] › tests/e2e/contact-reliability.spec.ts:78:5 › whitespace validation identifies and focuses the field while preserving the inquiry (312ms)
+  ✓  10 [chromium] › tests/e2e/contact-reliability.spec.ts:94:5 › server field errors unlock, associate and focus the invalid control (234ms)
+  ✓  11 [chromium] › tests/e2e/contact-reliability.spec.ts:103:5 › an unchanged uncertain retry reuses its delivery key; editing starts a new intent (375ms)
+  ✓  13 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.6s)
+  ✓  12 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.1s)
+  ✓  14 [chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (278ms)
+  ✓  16 [chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (184ms)
+  ✓  15 [chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (418ms)
+  ✓  17 [chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (172ms)
+  ✓  18 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (176ms)
+  ✓  19 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (180ms)
+  ✓  20 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (173ms)
+  ✓  21 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (195ms)
+  ✓  22 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (172ms)
+  ✓  24 [chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (295ms)
+  ✓  23 [chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (405ms)
+  ✓  26 [chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (266ms)
+  ✓  25 [chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (409ms)
+  ✓  28 [chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (201ms)
+  ✓  29 [chromium] › tests/e2e/public-journeys.spec.ts:109:5 › every project area fits a narrow phone with its inquiry action visible (453ms)
+  ✓  30 [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (205ms)
+  ✓  27 [chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.2s)
+  ✓  31 [chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (253ms)
+[WebServer] public_recruitment failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+  ✓  32 [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (45ms)
+  ✓  33 [chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (51ms)
+  ✓  34 [chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (146ms)
+(node:3284304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3284370) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  36 [mobile-chromium] › tests/e2e/client-profile.spec.ts:24:5 › desktop organization controls expose the selected profile (272ms)
+  ✓  35 [mobile-chromium] › tests/e2e/client-profile.spec.ts:3:5 › on a phone, an organization's details open directly under the tapped logo (655ms)
+  ✓  37 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:10:5 › sending locks the submitted version until its delayed acknowledgement (470ms)
+  ✓  38 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › rejected inquiry acknowledgement preserves answers and restores editing (481ms)
+  ✓  39 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › lost inquiry acknowledgement preserves answers and restores editing (472ms)
+  ✓  40 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › malformed inquiry acknowledgement preserves answers and restores editing (464ms)
+  ✓  41 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:41:5 › the inquiry form is usable through keyboard focus and native submission (330ms)
+  ✓  42 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:62:5 › a stalled inquiry times out without losing its written message (489ms)
+  ✓  44 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:94:5 › server field errors unlock, associate and focus the invalid control (471ms)
+  ✓  43 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:78:5 › whitespace validation identifies and focuses the field while preserving the inquiry (1.4s)
+  ✓  45 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:103:5 › an unchanged uncertain retry reuses its delivery key; editing starts a new intent (929ms)
+  ✓  47 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.6s)
+  ✓  46 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.1s)
+  ✓  48 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (297ms)
+  ✓  49 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (426ms)
+  ✓  50 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (198ms)
+  ✓  51 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (176ms)
+  ✓  52 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (196ms)
+  ✓  53 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (211ms)
+  ✓  54 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (195ms)
+  ✓  56 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (171ms)
+  ✓  55 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (201ms)
+  ✓  58 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (285ms)
+  ✓  57 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (378ms)
+  ✓  60 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (261ms)
+  ✓  59 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (396ms)
+  ✓  62 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (227ms)
+  ✓  63 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:109:5 › every project area fits a narrow phone with its inquiry action visible (569ms)
+  ✓  64 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (210ms)
+  ✓  61 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.2s)
+  ✓  66 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (18ms)
+[WebServer] public_recruitment failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+  ✓  67 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (17ms)
+  ✓  65 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (283ms)
+  ✓  68 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (169ms)
+
+  68 passed (16.4s)

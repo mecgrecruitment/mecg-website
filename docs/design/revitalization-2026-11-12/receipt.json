@@ -1,0 +1,549 @@
+{
+  "artifact": "artifact-r2.json",
+  "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "dependencies": [
+    {
+      "path": "/home/rahil/mecg-website/package-lock.json",
+      "sha256": "361a30e91fab6ca4e15dff6122358ee502673400c0da57b34975174b8633edeb"
+    },
+    {
+      "path": "/home/rahil/mecg-website/package.json",
+      "sha256": "0eeaf1a048b494415d4e5ddee760441ae7d737b53d442e6cedc247870f9af853"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/abby.jpeg",
+      "sha256": "5ad9db4caac0af7125c6a85fa41b408d80591db7c5e7fb759a0ac550742b02b7"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/angela.jpeg",
+      "sha256": "5251a43c208c5583179c80ca88c9725274e3cb507b796234d0ae231acf7d9c00"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/annie-new.jpeg",
+      "sha256": "91f537743c49bbc4a8f787eb3450c31e2b92429cf35b4f8f306d315a9ec85fb9"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/blake.jpeg",
+      "sha256": "b95fbb93153d81a0a660782770a999ffe1c5824e353995da3a9a5fbfd036a1bb"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/jandy.jpeg",
+      "sha256": "ab21b449b9313716ec1afb74ce9be7de4c7f7b60a13a6c980afab396913073f6"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/luciano.jpeg",
+      "sha256": "c3004939a3828a5b46aedbf76046dd02d797a25884147bdf77c98a8dec5d44a8"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/maya.jpeg",
+      "sha256": "8efaa99d31d6362bc19c3e5b0c36b267f4378642b6c78f3683f3ce9a18559839"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/nandini.jpeg",
+      "sha256": "16eabfa82c1510f668de0a4c7b7f92a8058e43efe43e4ccef28c576843b54a76"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/selena.jpeg",
+      "sha256": "76aca38a124b029fbfa4e8e5232725ee7374a8f9cf85c3db8cc397446490bc95"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/board/sumedha.jpeg",
+      "sha256": "7ed763a568e011eb051aea5364f21295f44e8c37d3586db402a52e606ee9c136"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/SOURCES.md",
+      "sha256": "a94d195dd7ad2c2dacf56195950835bfecd25f91d3eba987f86c687d393a8a6d"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/dani-plan.png",
+      "sha256": "02f06eb01c7a90a9e257cea5ec84e685985d9e7d6b414e4544771bf72b3adcb8"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/fired-and-fused.png",
+      "sha256": "5c0840591aa250e86e6f396c9df6b610dcc3e6c769b6f65d76ff67ca9657f7b0"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/frankel-jewish-academy.png",
+      "sha256": "643ce6316354c6a7b1d00140faac6551bd926ff2be4f143b7ac05c8b3724686a"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/general-motors.svg",
+      "sha256": "ed4caaabeb000a19a6314a709cea6d8eabff914d60bb54e952986812336bdfc8"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/glo-skin-spa.png",
+      "sha256": "aa1774cf07842080be665d103c9833d9e19feef38465cf4ac90e5a596443da59"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/gypsy-spirits.jpg",
+      "sha256": "b8f8b234b418f58c33a15166a3a40a3bb4e7ac5cc17db5bebc172b212483b984"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/here-here-market.jpg",
+      "sha256": "6368e08e76574682fc8d08ccf861dc6fc65cb9a4fde70bed22d9d7ea545c976a"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/homeschool-connections.png",
+      "sha256": "c87fa217d6cd88e13828e9a0a317f84cfae59ce4ad1e95765dcb34ac15103367"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/koops-automation.jpg",
+      "sha256": "2c50be2bfa519021b8fcc6b4f76cc368f1664b70c6b16ed36dacf8d4bfb55291"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/legendary-sports-xperiences.png",
+      "sha256": "87a5271d2e6f13300a48098a84e35a323a1802150b2eb924a33bfb0e8964ee51"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/lynkr.png",
+      "sha256": "017ecb9d41b233b5c147e473aea7e51632b78a262380ee64fc6da5f7fcb1ba86"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/michigan-creamery.png",
+      "sha256": "0a37826841e55ab1167063d8457f8985be2ac6ee0e58848079e50209710dd685"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/red-hawk-golf-club.png",
+      "sha256": "3e0f89d8960149513ccd1145d08964d1613579113b5ef2e8c55e33b4e6eb3a96"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/the-probate-pro.png",
+      "sha256": "0106cf3b77fc2777c726edad8574b685c968bdff4603785f26ecf662001b0596"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/images/clients/the-store-house.png",
+      "sha256": "ded76c8a85b6b3d6e170a3d515c0f7c98cb304ec23e9cfe1948a3464eb9499af"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/logos/mecg-color.svg",
+      "sha256": "bf17827db8a188760de69559e8f4b7085a55d8d116ebe348fed4cfd6aa5f0b35"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/logos/mecg-symbol.svg",
+      "sha256": "ebe8e49980fd76381d2874c3d4b53ba2c76974e7e809777bbb7910e3003887ac"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/logos/mecg-white.svg",
+      "sha256": "e77cd952ff17a6f64aa938cb1a63d3c0e8b8df6881c87df3aba7d0c98bfa16ab"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/SOURCES.md",
+      "sha256": "b392ea46af043aaa66190cea36b8885d3cf2c83f500c229f486759dcc49b1d4f"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/chapter-presentation-2026.jpeg",
+      "sha256": "23ace83801562820f2112577f7d7c7836b9e946b0cb2c37e915cf35483d41d48"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/chicago-community-2026.jpeg",
+      "sha256": "56839d51142019aac321399ec92d36ada09d44573871e115487aa91558aa1ab4"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/community-formal-group.jpeg",
+      "sha256": "3c67a6d33952dd315eec5d8bda3df0fd71921feb3c0e35d98e1ee5f694603540"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/community-formal-pair.jpeg",
+      "sha256": "bfb670ece881179e700afe12811dee0870780fcfb9be242ed24e8f224a609908"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/community-green-day.jpeg",
+      "sha256": "49b5752253b6f8805844d97e2bf10291b683deda70fd5b848305df9d99e3f0dd"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/community-maize-day.jpeg",
+      "sha256": "35293d2d7f2d01be7c8c295fa02fa73676f8ff8861a7a2bbd087eb4626d1b775"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/formal-group-2026.jpeg",
+      "sha256": "d82adc22f7b429c26bde9150878656e1d19102c61e0e22887173ce91c405a18c"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/formal-social-2026.jpeg",
+      "sha256": "d5244fd038fd4b88b2c874adefae4f9635042cf7381cfa021b2e3b44a7b4e577"
+    },
+    {
+      "path": "/home/rahil/mecg-website/public/mecg/members-professional.jpeg",
+      "sha256": "dcc527bd37d4d0d0979da8e48047be94f1699978abf859bd01ca381659b79552"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/contact/page.tsx.txt",
+      "sha256": "9a197188e818022254dc8872fb339d36941f7c993a0b4c969d5e51d8a7a5424d"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/home/home.css.txt",
+      "sha256": "7727c9a50bdb71e37dc1d86b54dc1c64eda596ef944536b7318757d37bbac490"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/home/page.tsx.txt",
+      "sha256": "9e5ab332dcdcbeed9748cc2861d8e598869554dc57e6255106601e3196bd9aec"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/join/page.tsx.txt",
+      "sha256": "1d4ee0d13b7ed183b04698e2d9e4051cce1b1891f23e95aa8377eb7232d4482c"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/layout.tsx.txt",
+      "sha256": "437118680b232f3efb56d1573aa2ae44fb17f029041d193e17071b0375c1aaea"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/team/page.tsx.txt",
+      "sha256": "a30c668b1eb0ff1de985eb386235ed57224c8f12dbcf50f766a0b0a38898cf21"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/work/[slug]/page.tsx.txt",
+      "sha256": "ab1c59e991530867d618556b32996d45e4e6af0eac6ad0356c38632bc32d7b8a"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/(marketing)/work/page.tsx.txt",
+      "sha256": "c577b6a4945dbff0e47ad859cf1b38b8f16db448f6d185d36cdcb6df571c5ee3"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/admin/pipeline-board.tsx.txt",
+      "sha256": "0810c3e91675540c85f52b86b69c29dcc3f534dfa1cdf2b4a3ec4ca117359178"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/conveyor.css.txt",
+      "sha256": "a78e1cb15351143f8506e2625dcaef249f154cc40ed05ed4844b59180843fc3e"
+    },
+    {
+      "path": "/home/rahil/mecg-website/src/app/fonts/ARCHIVO-OFL.txt",
+      "sha256": "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b"
+    },
+    {
+      "path": "/home/rahil/mecg-website/src/app/fonts/SOURCE-SANS-3-LICENSE.md",
+      "sha256": "56af9b9c6715597e458284a474dc118a50a4150e9d547c70f7b4a33c3e6a9328"
+    },
+    {
+      "path": "/home/rahil/mecg-website/src/app/fonts/archivo-latin-variable.woff2",
+      "sha256": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/fonts/display.ts.txt",
+      "sha256": "cf3c13003f995053dd8354251fd8c62948cb6be1ef3df169e990535cc528537c"
+    },
+    {
+      "path": "/home/rahil/mecg-website/src/app/fonts/source-sans-3-regular.ttf",
+      "sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f"
+    },
+    {
+      "path": "/home/rahil/mecg-website/src/app/fonts/source-sans-3-semibold.ttf",
+      "sha256": "a3f4f8dcf343a8f24dc61951de93f3ba1558b15cd250ba24af8a40e957081b7d"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/globals.css.txt",
+      "sha256": "c203d50d79e43481aeb0b9148e2e61417a3c113722738d4770128b6427ce1095"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/identity.css.txt",
+      "sha256": "02fbe0f8466853a360d874e63a6683cd1257a374480f1b7fdef7ee7f4d77d050"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/layout.tsx.txt",
+      "sha256": "27fcf95dd103c52390f84291e0268ce528399222610ff436921628ae7b9fca9e"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/member/page.tsx.txt",
+      "sha256": "fe16e0df525c25b849baa5fc6f65c118380dd317cf2b569e26c1a1bc2b4b0c1c"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/studio.css.txt",
+      "sha256": "fb6f3aa061108719140a8e45e2bb5e0bf517180cfb7306e5695250411b0fdd7d"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/app/workspace.css.txt",
+      "sha256": "a560c3bb24c871b7ca9b2e6b60f366eaecd2a4748bb5152d3b27ced90f5da115"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/client-project-grid.tsx.txt",
+      "sha256": "15cfe8dcf4db6d54466920c27f25703d2f9c21655b0b10438baf2b6bebf988a9"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/home-engagement.tsx.txt",
+      "sha256": "a868658279e946f53145a203558ec94e4c054bd838bcaa19523684d2287fb19a"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/home-project-explorer.tsx.txt",
+      "sha256": "2e1f2272e727c05d06aded7c5dfa3332edb87e8cdcaed487e3a35287f5dccbb3"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/logo-conveyor.tsx.txt",
+      "sha256": "146c522103b45f868808731cdf0b1e44be82b239b888bda79a0fe67bc0f2993c"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/marketing-section.tsx.txt",
+      "sha256": "9a57e25234aa87bca46b7e61c69c0dabf78dced2bc0e328961ee8902dc45fbcc"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/page-intro.tsx.txt",
+      "sha256": "430190ff59a7f7d587757a41662ea814e66e83991a0d7ab8855744ab6bb60e43"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/portal-shell.tsx.txt",
+      "sha256": "3c8ac7e6a9df7d40c21a638fa5309fb072152ec775ee610181e167317409c15d"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/site-footer.tsx.txt",
+      "sha256": "9de79a4c20287c3245bedc444985253b6afc8e4b2859777ee5d95c7f6bcc7ca7"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/site-header.tsx.txt",
+      "sha256": "2eeb3f6f47a6880af978d35a0dcb91c0dd0840613b34f4566f6a8923a993b016"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/workspace-header.tsx.txt",
+      "sha256": "aea21829532a728b739161ebecfc84caa9787ce2cb18326f4d754e677b300466"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/components/workspace-sidebar.tsx.txt",
+      "sha256": "46617f18c8d03acc96096fbb3b7786813dac4c57525399cca9a886861b9b836a"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/lib/join-content.ts.txt",
+      "sha256": "4e9e29af6144325e28c374a8a418740388460ffaf2b7ac2931bc7712cecbc551"
+    },
+    {
+      "path": "/home/rahil/mecg-website/docs/design/revitalization-2026-11-12/frozen-r2/src/lib/site-content.ts.txt",
+      "sha256": "2abd60b97273ad5789ac89c7f53b3465a510eb3afbaf73769800e9bbbfc70886"
+    },
+    {
+      "path": "r2/home-390.png",
+      "sha256": "ebd917ac42c399e6f31fea90bf5f3ec32cc2b6731b5954102ca6f5e385528e0d"
+    },
+    {
+      "path": "r2/work-390.png",
+      "sha256": "215cf7c6a05c151e5afb35391e1a815bae2abc00f3f1104828461e4b41585452"
+    },
+    {
+      "path": "r2/team-390.png",
+      "sha256": "67072d3a240315a6ac40a969a9ec59631826394178e495fb2f4c0bb0e553a952"
+    },
+    {
+      "path": "r2/join-390.png",
+      "sha256": "80d9ebdd7b67a578b8d161c8a05a9726d2552bbf8a584949d089bd1d95071f1b"
+    },
+    {
+      "path": "r2/contact-390.png",
+      "sha256": "3d3284e9fe042d81d391f49cee51f2e818d065d740a042ab4d54d9a5de5fb97f"
+    },
+    {
+      "path": "r2/admin-390.png",
+      "sha256": "6287a9db14937764289dd73093f24476897c3bf2964d81e73088f71785443aa7"
+    },
+    {
+      "path": "r2/member-390.png",
+      "sha256": "fbcfa3d98744f3414aac299645948cb6957d8e7dfb48174cc30c6ae62ee690a6"
+    },
+    {
+      "path": "r2/applicant-390.png",
+      "sha256": "0ad94e9ee15c5a58443492c0407070c275f206d35884d5a0bd597a3f4bfbcb59"
+    },
+    {
+      "path": "r2/apply-test-harness-390.png",
+      "sha256": "a8d6d02beb5c60224f290f0751213e7df4488aaa65aec31369eec0f01212ad17"
+    },
+    {
+      "path": "r2/home-1280.png",
+      "sha256": "7cd78c7f9c2d6b8d690c75cd1b3436a7f1a644b6b6bbd275e0447730a41e54ef"
+    },
+    {
+      "path": "r2/work-1280.png",
+      "sha256": "ee80a21894dcbd7e327bf27c550977bf424d17034e79b0271989ac94302ecab1"
+    },
+    {
+      "path": "r2/team-1280.png",
+      "sha256": "a103697bf642ed1249f15a3f3dc55d084364339c67b730e9abb4bcec472cce1e"
+    },
+    {
+      "path": "r2/join-1280.png",
+      "sha256": "5dcb7305916dc12f4ac65e8d80963b7da20347a03773be28c1e703a42f8b2ba9"
+    },
+    {
+      "path": "r2/contact-1280.png",
+      "sha256": "98c6308dac2338be16c142be2ab177a6a33f6f0792dc6d5a8e948498b6935cd6"
+    },
+    {
+      "path": "r2/admin-1280.png",
+      "sha256": "fd3108f6d7553b2aaea3b6c2df579f600e722980217bed0234fe4d4e80cfcca5"
+    },
+    {
+      "path": "r2/member-1280.png",
+      "sha256": "e215ce40c49f5512f03e93a7cbbb9e115da81d9cb2f191206cd824ccb98e31ca"
+    },
+    {
+      "path": "r2/applicant-1280.png",
+      "sha256": "ed4b994475842900ec4de4ecc653f3d5abaafd15cd264fed26fa8166f7d24540"
+    },
+    {
+      "path": "r2/apply-test-harness-1280.png",
+      "sha256": "16e22c0770ec3d6acaa0498b4e34887fc0999cac1d3db90ce92c5b048aa7efb4"
+    },
+    {
+      "path": "r2/home-process-focus-390.png",
+      "sha256": "d54224b20cc01cb066ddeade84a91dfe977b1b35f1a5de0b70bdac1f87a72342"
+    },
+    {
+      "path": "r2/home-scroll-800-1280.png",
+      "sha256": "c0b10b0c8610cd75f44620c1445509bfd15712d9f406e1fc5baa0acf8201736f"
+    },
+    {
+      "path": "r2/home-scroll-1600-1280.png",
+      "sha256": "1ce9ae6c5f68598cea74c1ca13f70d0a4d9beb2a2ba75dc2f7bba945da6f5b4f"
+    },
+    {
+      "path": "r2/home-scroll-2400-1280.png",
+      "sha256": "18aa7ebb6797df8008e4141766fe3ce061f366d9ec1292a689641ad981188a18"
+    },
+    {
+      "path": "r2/home-scroll-3200-1280.png",
+      "sha256": "c685af20c92bc4eb07a57c2192bafd70a9df9d072f3853faffd09184d0a955d7"
+    },
+    {
+      "path": "evidence/home-process-focus-390.png",
+      "sha256": "12e922ac6248f9b6bbc87e385574afba63aa418098318a3efcd6d8ebeec9b4bd"
+    },
+    {
+      "path": "evidence/application-settled-390.png",
+      "sha256": "58e2dbb00b39b422d7f3c26ef937df6f5549de4c3f2f4afbcc7fc35cbd5cf9e6"
+    },
+    {
+      "path": "evidence/application-settled-1280.png",
+      "sha256": "17f94d76e3d6e2e308204b6e30cc45a00d538e5aa5506e204bd0f7f377b4eeea"
+    }
+  ],
+  "required_reviewers": [
+    "visual",
+    "tasks",
+    "craft"
+  ],
+  "gates": [
+    {
+      "name": "identity_content",
+      "status": "pass",
+      "evidence": "DIRECTION.md"
+    },
+    {
+      "name": "assets_type",
+      "status": "pass",
+      "evidence": "artifact-r2.json"
+    },
+    {
+      "name": "contrast",
+      "status": "unknown",
+      "evidence": "verification.json"
+    },
+    {
+      "name": "responsive_geometry",
+      "status": "pass",
+      "evidence": "verification.json"
+    },
+    {
+      "name": "interaction_access",
+      "status": "unknown",
+      "evidence": "verification.json"
+    },
+    {
+      "name": "motion",
+      "status": "unknown",
+      "evidence": "verification.json"
+    },
+    {
+      "name": "artifact_capture_binding",
+      "status": "unknown",
+      "evidence": "DEFECT-LEDGER.md"
+    },
+    {
+      "name": "production_build",
+      "status": "unknown",
+      "evidence": "build-queue.json"
+    },
+    {
+      "name": "current_checkout_matches_review",
+      "status": "fail",
+      "evidence": "current-source-drift.json"
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "visual",
+      "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+      "overall": 8,
+      "scores": {
+        "task_clarity": 9,
+        "composition": 8,
+        "typography": 8,
+        "color": 8,
+        "imagery_depth": 8,
+        "interaction": 8,
+        "responsive_accessibility": 8,
+        "content_honesty": 9
+      },
+      "unresolved": [],
+      "unknowns": [
+        "Confirmation applies to the frozen artifact and bound r2 captures. At check time, current checkout bytes diverged from artifact-r2.json for home/page.tsx, join/page.tsx and conveyor.css; those newer bytes are not approved by this confirmation.",
+        "All r2 capture hashes matched the manifest, and artifact SHA matched the supplied value; source-to-browser capture provenance was supplied by the author rather than independently reproduced.",
+        "r2/home-process-focus-390.png shows the hero rather than a focused engagement control, so it does not visually confirm the stated focus-ring repair. Computed/native-key evidence in verification.json supports the repair separately.",
+        "Application harness screenshots appear to capture the step content during its 200ms opacity entrance; they do not establish final settled text appearance. This is an evidence limitation, not a proved static contrast defect.",
+        "Runtime reduced-motion, cross-engine, real-device, screen-reader, every conditional/private state and complete lower-page coverage remain unobserved.",
+        "Production build is queued, not passed. Real identity, database writes, message delivery and user comprehension are not verified by the synthetic preview."
+      ],
+      "evidence": "review-visual-r2.normalized.json"
+    },
+    {
+      "reviewer": "tasks",
+      "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+      "overall": 8,
+      "scores": {
+        "task_clarity": 9,
+        "composition": 8,
+        "typography": 8,
+        "color": 8,
+        "imagery_depth": 8,
+        "interaction": 8,
+        "responsive_accessibility": 8,
+        "content_honesty": 9
+      },
+      "unresolved": [],
+      "unknowns": [
+        "No new task/content blocker found in the inspected revised states. This does not establish every website route or conditional state as accepted.",
+        "Only representative viewport captures and lower-home slices are supplied, not complete lower-page imagery for every public/private route.",
+        "Open/upcoming/closed/no-cycle recruitment permutations and no-ballot versus open-ballot member permutations are not exhaustively rendered and exercised.",
+        "r2/home-process-focus-390.png actually depicts the home cover rather than a focused process control. The computed white-on-navy native-Tab record exists in verification.json, but the named PNG is not visual corroboration.",
+        "Reduced-motion runtime, cross-engine/real-device/screen-reader checks and actual user comprehension/operator acceptance remain unobserved.",
+        "The production build remains queued/not run in verification.json. No live auth, persistence, authorization, email delivery or deployment result is established by this read-only synthetic preview.",
+        "The concurrent conveyor is visible in the revised packet; its pause/reduced-motion behavior is not part of the supplied runtime evidence reviewed here."
+      ],
+      "evidence": "review-tasks-r2.normalized.json"
+    },
+    {
+      "reviewer": "craft",
+      "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+      "overall": 8,
+      "scores": {
+        "task_clarity": 8,
+        "composition": 8,
+        "typography": 8,
+        "color": 8,
+        "imagery_depth": 8,
+        "interaction": 8,
+        "responsive_accessibility": 8,
+        "content_honesty": 9
+      },
+      "unresolved": [],
+      "unknowns": [
+        "Production build is queued and has not run; development rendering and TypeScript success are not production-build proof.",
+        "Reduced-motion CSS branches were inspected but runtime prefers-reduced-motion rendering, conveyor pause/resume behavior and offscreen motion behavior were not demonstrated to this reviewer.",
+        "Geometry rows establish no whole-document horizontal overflow at recorded widths; they do not by themselves prove every label/state is unclipped or accessible.",
+        "Full keyboard traversal, every FAQ focus state, all form steps/errors, selected bulk-action/long-count states, all conditional private states and lower sections of every interior route are unobserved.",
+        "Linux Chromium/synthetic read-only preview cannot prove real authentication, authorization, persistence, email delivery, Safari/Firefox/Windows/physical-device rendering or screen-reader behavior.",
+        "No actual student, client or operator comprehension/acceptance test is supplied.",
+        "Manifest and archived-source/capture hashes match the frozen packet. This validates local consistency, not the truth of all capture provenance or every external asset claim.",
+        "Parent reports later concurrent edits to home, join and conveyor.css for MemberPlacements. This review is confined to frozen-r2 and the explicitly described supplemental states; the latest working tree is not hash-approved by this confirmation."
+      ],
+      "evidence": "review-craft-r2.normalized.json"
+    }
+  ],
+  "repairs_used": 1,
+  "max_repairs": 1,
+  "status": "needs_revision"
+}

@@ -1,0 +1,85 @@
+{"workload_admitted": {"id": "c83472971dde41ca9f4932ea52a0e710", "project": "mecg-website", "queued_at": 1794874067666795987, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794874067667523310, "queue_seconds": 0.0007299180142581463}}
+Generated shared website/marketing tokens.
+[
+  {
+    name: 'whole hero sheet links to question explorer',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'idle is a single static rest pose',
+    pass: true,
+    detail: [ [Object], [Object], [Object], [Object] ]
+  },
+  {
+    name: 'hover triggers finite half-second four-frame sequence',
+    pass: true,
+    detail: [ [Object], [Object], [Object], [Object] ]
+  },
+  {
+    name: 'hover settles to rest without looping',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'keyboard focus triggers same sequence',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Strategy keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Strategy whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Operations & Management keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Operations & Management whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Data Analytics keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Data Analytics whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Product Development keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Product Development whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Marketing keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Marketing whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  { name: 'reduced motion is static', pass: true, detail: undefined },
+  {
+    name: 'touch layout is static even when focused',
+    pass: true,
+    detail: undefined
+  }
+]

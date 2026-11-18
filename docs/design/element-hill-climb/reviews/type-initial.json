@@ -1,0 +1,261 @@
+{
+  "reviewer": "type",
+  "lens": "typographic identity and composition",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI",
+  "reviewer_kind": "same-model independent AI lens; not human or award-juror endorsement",
+  "sha256": "c90e44e30b572cc56be1ae497dd395f5c628dbe660e94ec5cd99c95e52e4aa6a",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 8,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 7,
+    "interaction": null,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "Page-specific headline/actions and source-backed copy are strong; Join unavailable state duplicates itself (T3).",
+    "composition": "Strong covers and unequal grids, with genuine editorial rhythm; repeated/misdirected endings weaken ensemble cohesion (T2).",
+    "typography": "Archivo hierarchy and Source Sans measures are readable across all five pages and both widths; unknown dynamic/320px long-content states preclude exceptional scope-wide verdict.",
+    "color": "Stable brand blue/orange, readable white/ink text, and coherent selected surfaces; no new color defect observed, no independent full contrast sweep performed.",
+    "imagery_depth": "Authentic portraits and chapter photos carry identity, but Join phone evaluation masks faces (T1).",
+    "interaction": "No independent live exercise of frozen artifact; stills do not prove controls, focus or motion. Prior packet evidence acknowledged but not substituted for direct observation.",
+    "responsive_accessibility": "1440/390 screenshot geometry is coherent except T1; 320px, expanded menu, keyboard, error states and reduced-motion interaction are not in this frozen visual set.",
+    "content_honesty": "Inspected copy preserves pro-bono/student context, differentiates member placements from clients and labels example questions; live RPC/release boundary not independently exercised."
+  },
+  "elements": [
+    {
+      "id": 1,
+      "name": "Brand mark/header lockup",
+      "score": 9,
+      "reason": "Consistent original gear lockup and clear space on all covers; small descriptor is inherently difficult at phone size, preserved identity rather than a proposed logo replacement."
+    },
+    {
+      "id": 2,
+      "name": "Desktop navigation/current marker",
+      "score": 9,
+      "reason": "Single horizontal rhythm and visible blue current marker; hover/focus transitions not independently exercised in this review."
+    },
+    {
+      "id": 3,
+      "name": "Mobile menu, focus and navigation",
+      "score": null,
+      "reason": "Closed menu button is visible in every phone tile, but expanded menu/focus state is not in this frozen screenshot set."
+    },
+    {
+      "id": 4,
+      "name": "Cover headlines/type ladder",
+      "score": 9,
+      "reason": "Distinct Home/Work/Team/Join/Contact propositions with a coherent Archivo ladder; case-study title with a real long record is unobserved."
+    },
+    {
+      "id": 5,
+      "name": "Body copy, line length and label hierarchy",
+      "score": 8,
+      "reason": "Comfortable measures and clear label contrast, but Join repeats the same unavailable-date information in hero and status card (T3)."
+    },
+    {
+      "id": 6,
+      "name": "Page grid/gutters/vertical rhythm",
+      "score": 8,
+      "reason": "Stable gutters and unequal compositions; repeated full-size page endings create an unnecessary second crescendo (T2)."
+    },
+    {
+      "id": 7,
+      "name": "Primary/secondary buttons and arrow feedback",
+      "score": 9,
+      "reason": "Consistent orange primary and outlined secondary shapes, legible action copy; pressed/hover/reduced-motion behavior only supported by prior packet evidence, not these stills."
+    },
+    {
+      "id": 8,
+      "name": "Text links, anchors and page index",
+      "score": 9,
+      "reason": "Work page index gives a useful four-way scan and links have consistent blue emphasis; live anchor/focus results not independently exercised."
+    },
+    {
+      "id": 9,
+      "name": "Photographs, crops and captions",
+      "score": 7,
+      "reason": "Authentic images strengthen the chapter identity, but Join phone evaluation photo is covered across faces by both caption and panel (T1)."
+    },
+    {
+      "id": 10,
+      "name": "Home service index/selected state/question panel",
+      "score": 9,
+      "reason": "Selected blue row and same-blue answer form a clear relationship with one white inquiry action; alternate states not pictured."
+    },
+    {
+      "id": 11,
+      "name": "Client logo tiles/profile disclosure and evidence hierarchy",
+      "score": 9,
+      "reason": "Logo wall and industry labels clearly separate organizations from approved case outcomes; opened disclosure is unobserved in frozen tiles."
+    },
+    {
+      "id": 12,
+      "name": "Engagement process/selectors and scope figures",
+      "score": 9,
+      "reason": "Scope figures and four-step sequence form understandable units; Home selected step is visibly differentiated, but alternate-step interaction is unobserved."
+    },
+    {
+      "id": 13,
+      "name": "Team portraits, names/roles and outbound links",
+      "score": 9,
+      "reason": "All ten portraits keep consistent proportions, individual names, roles and LinkedIn affordances; focus/long-name stress not observed."
+    },
+    {
+      "id": 14,
+      "name": "Recruitment status/timeline and fallback states",
+      "score": 8,
+      "reason": "Unavailable state is honest and actionable but repeats the same failure twice at the cover (T3); live timeline/closed/open states unavailable."
+    },
+    {
+      "id": 15,
+      "name": "Preparation/evaluation/FAQ structure and disclosures",
+      "score": 8,
+      "reason": "Readable sequence of evaluation traits, preparation and FAQ; evaluation photo layering weakens the composition (T1), expanded FAQ unknown."
+    },
+    {
+      "id": 16,
+      "name": "Contact fields, validation, pending/recovery and next-step explanation",
+      "score": 9,
+      "reason": "Visible labels, explicit Required text, useful helper and next-step copy. Pending/error/recovery behavior cannot be inferred from empty-form stills."
+    },
+    {
+      "id": 17,
+      "name": "Employer conveyor, pause and static alternative",
+      "score": 9,
+      "reason": "Employer names and explicit Pause belt control retain meaning beyond logo artwork; motion/pause/static branch not directly witnessed."
+    },
+    {
+      "id": 18,
+      "name": "Footer, page handoffs and cross-page cohesion",
+      "score": 7,
+      "reason": "Directory is consistent, but a generic client invitation competes with student handoffs and duplicates Work closing panel (T2)."
+    }
+  ],
+  "ensembles": [
+    {
+      "name": "Home",
+      "score": 9,
+      "reason": "Clear consulting offer, real team evidence, question index, process and chapter content form a coherent progression; interactive states remain outside direct observation."
+    },
+    {
+      "name": "Work",
+      "score": 8,
+      "reason": "Strong client-first hierarchy and useful index, but duplicate final conversion blocks dilute the ending (T2)."
+    },
+    {
+      "name": "Team",
+      "score": 8,
+      "reason": "Chapter cover and directory have clear hierarchy; student invitation is followed immediately by a large client invitation (T2)."
+    },
+    {
+      "name": "Join",
+      "score": 7,
+      "reason": "Eligibility and criteria are legible and honest; masked faces and duplicate availability notice are worthwhile repairs (T1/T3)."
+    },
+    {
+      "name": "Contact",
+      "score": 9,
+      "reason": "Restrained task-first form and supporting reply expectations; populated/error/pending states not in frozen tiles."
+    },
+    {
+      "name": "cross-page system",
+      "score": 8,
+      "reason": "Archivo/Source Sans, blue/orange and real photography remain recognizably MECG; footer has one visual behavior despite different page tasks (T2)."
+    },
+    {
+      "name": "information architecture",
+      "score": 8,
+      "reason": "Two reader paths are represented, page index and useful contextual handoffs exist, and source separation is explicit; final client invitation repeatedly overrides student path emphasis (T2)."
+    }
+  ],
+  "strengths": [
+    "Client and student covers feel related without repeating one identical layout.",
+    "Real photographs and ten individual board portraits retain chapter specificity instead of abstract stock imagery.",
+    "Home\u2019s selected index and answer panel share one visual vocabulary and a useful inquiry destination.",
+    "Work makes scope figures, client identities, example questions and process separate readable units.",
+    "Contact remains quieter than marketing sections and clearly states the useful next step after inquiry."
+  ],
+  "defects": [
+    {
+      "id": "T1",
+      "rank": 1,
+      "severity": "medium",
+      "dimension": "imagery_depth",
+      "location": "Join / evaluation-traits photograph immediately above \u201cWhat we look for\u201d",
+      "viewport": "390px phone",
+      "state": "default, y3400 tile",
+      "observation": "The overlaid formal-photo caption covers the tall member\u2019s upper face; the blue criteria panel starts across the front-row members\u2019 faces, leaving only their foreheads visible. These are two separate occlusions in one small documentary image.",
+      "consequence": "The one layered photographic moment under evaluation reads as people hidden behind UI rather than an intentional introduction to the chapter.",
+      "action": "At narrow widths put the caption below the photograph or in a non-face area, and reduce/remove the negative panel overlap (e.g. 24px rather than 96px). Keep all criteria and the authentic photo.",
+      "check": "Capture Join at390 and320 with the entire evaluation photograph visible; every visible member\u2019s face should remain unobstructed by caption/panel, and criteria still follow without overflow.",
+      "evidence": [
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2vl5o-661c96db.png"
+      ],
+      "evidence_type": "direct screenshot; source confirms negative margin and over-image caption",
+      "subjective": false
+    },
+    {
+      "id": "T2",
+      "rank": 2,
+      "severity": "medium",
+      "dimension": "composition",
+      "location": "Work, Team and Join / closing blocks and shared footer invitation",
+      "viewport": "1440px desktop and390px phone",
+      "state": "page ending",
+      "observation": "Work ends with a blue \u201cHave a decision coming up next semester?\u201d panel and then another equally emphatic blue \u201cLet\u2019s talk about your project\u201d block with the same destination. Team places \u201cFind your place in the chapter / Explore recruitment\u201d immediately before the large client-project invitation; Join similarly changes from a member handoff to client-project solicitation.",
+      "consequence": "The visual hierarchy has two endings. On student routes the last and larger prompt changes the intended audience at precisely the point the page should resolve its next step.",
+      "action": "Use one contextual invitation per ending: retain Work\u2019s specific closing panel and the student handoffs, and show only the quiet footer directory beneath those pages (or make the shared invitation context-aware). Home can retain its client invitation. Preserve all directory links and contact access.",
+      "check": "Inspect Work/Team/Join final two viewport tiles at1440/390. One dominant contextual next step should precede the footer directory; there should be no adjacent repeated project prompt.",
+      "evidence": [
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2v254-5f3cd46f.png",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2viwo-1e75fcd7.png",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2vm4t-1c2b7254.png"
+      ],
+      "evidence_type": "direct screenshot and frozen SiteFooter source",
+      "subjective": true
+    },
+    {
+      "id": "T3",
+      "rank": 3,
+      "severity": "medium",
+      "dimension": "task_clarity",
+      "location": "Join / unavailable recruitment cover and raised status card",
+      "viewport": "1440px desktop and390px phone",
+      "state": "recruitment RPC unavailable",
+      "observation": "The hero says \u201cWe couldn\u2019t load recruitment dates. Email the board\u2026\u201d and the immediately following \u201cThis cycle\u2019s dates\u201d card repeats \u201cWe couldn\u2019t load this cycle\u2019s dates\u201d, email access and reload. The same failed-data condition becomes two separate typographic blocks around the photo.",
+      "consequence": "The status occupies two levels of emphasis without adding new information, so the cover is longer and the fallback feels like two failures rather than one coherent state.",
+      "action": "Use the inline hero notice as a short link to the detailed status card or consolidate into one complete availability explanation/recovery surface. Preserve honest availability wording and both reload and email actions.",
+      "check": "Force unavailable recruitment at390/1440. The cause should be explained once, with a clear reload action and board contact; do not imply open/closed dates when unknown.",
+      "evidence": [
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2v66o-9d91670f.png",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2vjyi-a262fedc.png",
+        "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf2vk82-f6b83ec4.png"
+      ],
+      "evidence_type": "direct screenshot and frozen Join source",
+      "subjective": false
+    }
+  ],
+  "unresolved": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "unknowns": [
+    "Interaction dimension is null: no live frozen-artifact interaction was run by this reviewer.",
+    "Expanded mobile menu, selected client profile, expanded FAQ, contact pending/error/recovery states and live recruitment variants are not depicted in frozen tiles.",
+    "No320px screenshots were supplied in the65-tile set; responsive verdict covers1440/390 only.",
+    "Case study with a real approved record, real email delivery, screen readers, Safari and physical touch remain unverified."
+  ],
+  "what_would_merit_10": "Resolve the masked-face composition and contextual-ending/availability duplication, then inspect the same frozen hash at320px and interactive required states. Scores are not promised to rise after repairs.",
+  "evidence_scope": {
+    "screenshots": "baseline/screenshots.json",
+    "capture_binding": "baseline/binding.json",
+    "inspection": "All65 viewport tiles reviewed in per-route contact sheets; targeted full-size Join photo, Join fallback, Team ending, Work ending and Home index reviewed separately.",
+    "source": "source-baseline only; no peer reviews read; no code edits."
+  }
+}

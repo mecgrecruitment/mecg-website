@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
+import BrandArtwork from "@/components/brand-artwork";
+import PublicArrow from "@/components/public-arrow";
 import ClientProjectGrid from "@/components/client-project-grid";
 import MarketingSection from "@/components/marketing-section";
 import PageIntro from "@/components/page-intro";
@@ -39,18 +41,25 @@ export default async function WorkPage() {
   const publicProjects = await listPublicProjectCards();
 
   return (
-    <main id="main-content" className="bg-white text-mecg-navy">
+    <main id="main-content" className="identity-work bg-white text-mecg-navy">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BREADCRUMB_JSON_LD) }} />
       <PageIntro
         label="Client services"
-        title="Bring us a decision. We’ll spend a semester on it."
+        title="Research for your next decision."
         copy="A team of six to eight University of Michigan students researches your question, checks its thinking with your people and hands over a recommendation you can act on."
       >
-        <Link href="/contact#message" className="button-primary">Discuss a project <span aria-hidden="true">→</span></Link>
+        <Link href="/contact#message" className="button-primary">Discuss a project <PublicArrow /></Link>
         <Link href="#capabilities" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue">See example questions <span aria-hidden="true">↓</span></Link>
       </PageIntro>
 
-      <section aria-label="MECG at a glance" className="bg-linear-to-b from-public-ground from-30% to-white to-30% px-6 sm:px-10">
+      <nav className="public-page-index" aria-label="Client services sections">
+        <a href="#clients-title">Our clients <span aria-hidden="true">↓</span></a>
+        <a href="#capabilities">Your question <span aria-hidden="true">↓</span></a>
+        <a href="#engagement-title">The process <span aria-hidden="true">↓</span></a>
+        <a href="#client-questions">Practical details <span aria-hidden="true">↓</span></a>
+      </nav>
+
+      <section aria-label="MECG at a glance" className="work-proof bg-linear-to-b from-public-ground from-30% to-white to-30% px-6 sm:px-10">
         <figure className="relative mx-auto max-w-6xl">
           <div className="relative aspect-[4/3] overflow-hidden rounded-xl sm:aspect-[2/1]">
             <Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members presenting together at a formal chapter event" fill preload sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" />
@@ -67,9 +76,9 @@ export default async function WorkPage() {
         </figure>
       </section>
 
-      <MarketingSection aria-labelledby="clients-title" className="pt-24! sm:pt-32!">
+      <MarketingSection tone="paper" aria-labelledby="clients-title" className="client-directory">
         <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end lg:gap-16">
-          <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">From General Motors to a Midland medical spa.</h2>
+          <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">Organizations we’ve worked with</h2>
           <p className="max-w-sm text-lg leading-7 text-muted">An automaker, a distillery, a school, a nonprofit, a law practice and more have brought us their questions.</p>
         </div>
         {publicProjects.length > 0 ? (
@@ -97,7 +106,7 @@ export default async function WorkPage() {
                 </span>
                 <span className="display-face flex items-start justify-between gap-6 text-balance text-[28px] leading-[1.05] sm:text-[44px]">
                   {service.question}
-                  <span aria-hidden="true" className="mt-1 shrink-0 text-mecg-blue transition-transform duration-150 group-hover:translate-x-1.5">→</span>
+                  <span aria-hidden="true" className="mt-1 shrink-0 text-mecg-blue"><PublicArrow /></span>
                 </span>
               </Link>
             </li>
@@ -107,28 +116,28 @@ export default async function WorkPage() {
               <span className="text-base font-semibold text-mecg-blue">Something else</span>
               <span className="display-face flex items-start justify-between gap-6 text-balance text-[28px] leading-[1.05] text-mecg-blue sm:text-[44px]">
                 Tell us your question anyway
-                <span aria-hidden="true" className="mt-1 shrink-0 transition-transform duration-150 group-hover:translate-x-1.5">→</span>
+                <span aria-hidden="true" className="mt-1 shrink-0 text-mecg-blue"><PublicArrow /></span>
               </span>
             </Link>
           </li>
         </ol>
       </MarketingSection>
 
-      <MarketingSection aria-labelledby="engagement-title">
+      <MarketingSection tone="blue" className="work-investigation" aria-labelledby="engagement-title">
         <SectionHeading id="engagement-title">How an engagement works</SectionHeading>
-        <ol className="mt-10 grid border-t border-mecg-navy sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="process-steps mt-10 grid border-t border-mecg-navy sm:grid-cols-2 lg:grid-cols-4">
           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
             <li key={title} className="flex flex-col border-b border-public-rule py-6 sm:row-span-4 sm:grid sm:grid-rows-subgrid sm:pr-8 lg:border-b-0">
               <span className="display-face text-[40px] leading-none text-mecg-blue">{number}</span>
               <h3 className="mt-4 text-xl font-semibold">{title}</h3>
               <p className="mt-3 leading-7 text-muted">{body}</p>
-              <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span></p>
+              <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span>{number === "04" ? <BrandArtwork name="handoff" className="handoff-step-art" /> : null}</p>
             </li>
           ))}
         </ol>
       </MarketingSection>
 
-      <MarketingSection aria-labelledby="client-questions" innerClassName="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
+      <MarketingSection tone="paper" aria-labelledby="client-questions" innerClassName="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
         <SectionHeading id="client-questions">A few practical questions.</SectionHeading>
         <div className="divide-y divide-line border-y border-line">
           {CLIENT_FAQS.map(([question, answer]) => (
@@ -141,12 +150,12 @@ export default async function WorkPage() {
       </MarketingSection>
 
       <section aria-labelledby="closing-title" className="px-6 pb-20 sm:px-10 sm:pb-28">
-        <div className="public-lit mx-auto grid max-w-6xl gap-8 rounded-xl p-8 shadow-lift sm:p-12 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
+        <div data-mecg-surface="working" className="work-closing mx-auto grid max-w-6xl gap-8 rounded-xl p-8 shadow-lift sm:p-12 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
           <div>
             <h2 id="closing-title" className="display-face text-balance text-[clamp(36px,5vw,64px)] leading-[1.02]">Have a decision coming up next semester?</h2>
-            <p className="mt-4 max-w-xl text-lg leading-7 text-white">Tell us what you’re deciding and by when. The board replies within one week.</p>
+            <p className="mt-4 max-w-xl text-lg leading-7 text-muted">Tell us what you’re deciding and by when. The board replies within one week.</p>
           </div>
-          <Link href="/contact#message" className="button-primary justify-self-start lg:justify-self-end">Discuss a project <span aria-hidden="true">→</span></Link>
+          <Link href="/contact#message" className="button-primary justify-self-start lg:justify-self-end">Discuss a project <PublicArrow /></Link>
         </div>
       </section>
     </main>

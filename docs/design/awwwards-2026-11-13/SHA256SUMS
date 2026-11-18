@@ -1,0 +1,8 @@
+9fd9754807374b16c1f634932e76900d90d82a5643d66ef011ed3770a875fcba  src/app/studio-craft.css
+6bb318b6347648b286c52bcd7d22c3356ac149bcac7754f16015523f9db9d064  src/components/page-handoff.tsx
+9b504dfb0c6660e85d201001e062aa2b69addd085dcef26a228726bb13f2f19a  src/app/(marketing)/layout.tsx
+9ce7f426f2470a5abe40d46ce5d6e995b34f75f4f332f515920a9ca671a2b5a1  src/app/(marketing)/home/page.tsx
+9fcf0ee710f02505a36dccc8ddefbca43d41ae017de4712fba4af283a133324f  src/app/(marketing)/work/page.tsx
+50a3c93424f1bacb2a86415116cc0e7fa6e4b9b90fd0578c282f64d32e556b82  src/app/(marketing)/team/page.tsx
+f35f8d1ffa8bb0c7913c2697002c39fffd4fe7b2d90bc3fc05a8a8750f7f172e  src/app/(marketing)/join/page.tsx
+32c8de0a64a9bde6ff2375fcba18d91fbdc4592a6bb2b8ed6a681b5100ce1dd9  src/app/(marketing)/contact/page.tsx

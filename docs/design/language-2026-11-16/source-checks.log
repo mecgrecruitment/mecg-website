@@ -1,0 +1,5 @@
+Generated shared website/marketing tokens.
+0: node scripts/design-language/tokens.mjs --check
+0: node scripts/design-tokens.mjs
+0: node node_modules/eslint/bin/eslint.js src/components/brand-artwork.tsx src/components/public-arrow.tsx src/components/home-project-explorer.tsx src/components/page-handoff.tsx src/components/marketing-section.tsx src/components/page-intro.tsx src/components/site-footer.tsx src/components/logo-conveyor.tsx src/app/(marketing)/layout.tsx src/app/(marketing)/home/page.tsx src/app/(marketing)/work/page.tsx src/app/(marketing)/contact/page.tsx src/app/(marketing)/contact/contact-form.tsx scripts/design-language/*.mjs
+0: node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/app/member/resources/resources.test.ts

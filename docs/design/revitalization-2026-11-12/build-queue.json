@@ -1,0 +1,137 @@
+{
+  "sample": {
+    "available_mib": 6714.828125,
+    "memory_full": 0.16,
+    "io_full": 2.37,
+    "cpu_some": 1.34,
+    "pressure": {
+      "cpu": {
+        "some": {
+          "avg10": "1.34",
+          "avg60": "0.85",
+          "avg300": "0.78",
+          "total": "7635544369"
+        },
+        "full": {
+          "avg10": "0.00",
+          "avg60": "0.00",
+          "avg300": "0.00",
+          "total": "0"
+        }
+      },
+      "memory": {
+        "some": {
+          "avg10": "0.16",
+          "avg60": "0.27",
+          "avg300": "0.39",
+          "total": "661339814"
+        },
+        "full": {
+          "avg10": "0.16",
+          "avg60": "0.27",
+          "avg300": "0.39",
+          "total": "616394449"
+        }
+      },
+      "io": {
+        "some": {
+          "avg10": "2.96",
+          "avg60": "1.21",
+          "avg300": "0.45",
+          "total": "1700260150"
+        },
+        "full": {
+          "avg10": "2.37",
+          "avg60": "1.01",
+          "avg300": "0.36",
+          "total": "1440523579"
+        }
+      }
+    },
+    "load": [
+      3.70556640625,
+      3.716796875,
+      5.2001953125
+    ],
+    "swap_used_bytes": 21805219840,
+    "zram_mem_used_total": {
+      "zram0": 5976350720
+    }
+  },
+  "limits": {
+    "min_available_mib": 4096,
+    "max_memory_full": 5.0,
+    "max_io_full": 10.0,
+    "max_cpu_some": 20.0,
+    "max_running": 2
+  },
+  "admission_blocked": null,
+  "tickets": [
+    {
+      "admitted_at": 1794523603392652174,
+      "adopted": false,
+      "cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/app-t3code.slice/app-t3code-agents.slice/app-t3code-agents-16f64e43be40.slice/hostjob-3ec1c442cf0d.scope",
+      "id": "3ec1c442cf0d42809b7c504ba5c74036",
+      "multi": true,
+      "placement": "scope",
+      "project": "series-showcase",
+      "queue_seconds": 18.534138157003326,
+      "queued_at": 1794523584858516292,
+      "state": "running",
+      "unit": "hostjob-3ec1c442cf0d.scope",
+      "memory_current": 13119488,
+      "memory_peak": 393334784
+    },
+    {
+      "admitted_at": 1794527078716969387,
+      "adopted": false,
+      "id": "1ab5ce614fec4cb7a3ad6acc45cba4e1",
+      "multi": true,
+      "project": "RahilBhavan/ctrm",
+      "queue_seconds": 101.15302779601188,
+      "queued_at": 1794526977563943094,
+      "state": "running"
+    },
+    {
+      "adopted": false,
+      "id": "f9a373d21b40494baf90ab2abd4c873e",
+      "multi": true,
+      "project": "RahilBhavan/ctrm",
+      "queued_at": 1794527086082891454,
+      "state": "queued"
+    },
+    {
+      "adopted": false,
+      "id": "642c4a9e835d413d96c44803e99377b1",
+      "multi": true,
+      "project": "learning-lab",
+      "queued_at": 1794527120026271071,
+      "state": "queued"
+    },
+    {
+      "adopted": false,
+      "id": "00342655bc514ca09824214f812296b9",
+      "multi": true,
+      "project": "RahilBhavan/ctrm",
+      "queued_at": 1794527697368338180,
+      "state": "queued"
+    },
+    {
+      "adopted": false,
+      "id": "95d7cbc2d01c469b979a17b1be6f88ac",
+      "multi": true,
+      "project": "RahilBhavan/ctrm",
+      "queued_at": 1794528610081747236,
+      "state": "queued"
+    },
+    {
+      "adopted": false,
+      "id": "4dfb595a123a49ea9633b8e7cde3b6aa",
+      "multi": true,
+      "project": "mecg-website",
+      "queued_at": 1794536188380000725,
+      "state": "queued"
+    }
+  ],
+  "coverage": "Only participating commands/hooks; existing unwrapped jobs are outside this gate."
+}

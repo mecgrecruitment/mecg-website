@@ -1,0 +1,18 @@
+{
+  "status": "needs_revision",
+  "errors": [],
+  "remaining": [
+    "gate: contrast",
+    "gate: interaction_access",
+    "gate: motion",
+    "gate: artifact_capture_binding",
+    "gate: production_build",
+    "gate: current_checkout_matches_review",
+    "visual: score below 10 or unknown",
+    "visual: unknowns",
+    "tasks: score below 10 or unknown",
+    "tasks: unknowns",
+    "craft: score below 10 or unknown",
+    "craft: unknowns"
+  ]
+}

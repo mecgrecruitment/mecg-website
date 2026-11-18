@@ -1,0 +1,235 @@
+{
+  "reviewer": "type",
+  "lens": "typographic identity and composition",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI",
+  "reviewer_kind": "same-model independent AI lens; not human or award-juror endorsement",
+  "sha256": "bb3a23c81d33a55b12231d1c4e7a7346c0fd139dcdd0b8e6f6bc61a2217345a2",
+  "overall": 9,
+  "scores": {
+    "task_clarity": 10,
+    "composition": 10,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 10,
+    "interaction": 9,
+    "responsive_accessibility": 9,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "T3 resolved: unavailable cover gives a short anchor cue and one recovery card. Canonical expectations and prepared-before-outcomes ordering improve the student decision path.",
+    "composition": "T2 resolved across all inspected1440/390 endings: Work has one contextual project panel, Team/Join have student handoffs, then a quiet directory. No worthwhile unresolved composition change identified in these rendered states.",
+    "typography": "Clear Archivo/Source Sans relationships persist through added expectations and profile details; Team now has proper directory/member heading levels. 320px evidence gives geometry values but no complete per-page visual type review, so exceptional all-width claim remains unsupported.",
+    "color": "New field boundaries are visibly stronger; reported measured edge contrast3.416:1 clears required3:1. No full independent measurement sweep of every state color pair was run by this reviewer.",
+    "imagery_depth": "T1 resolved: full faces remain visible on Join, caption follows photo, blue criteria is separate. Authentic photos and varied cover crops remain coherent with the selected identity.",
+    "interaction": "Source, recorded focus values and passing66-test evidence support selection, menu Escape, profile Close/Escape, form recovery and pause. Corrected FAQ320 screenshot directly shows open text without clipping; native DOM click plus separate pointer tests are explicitly distinguished. Full feedback motion was not independently watched.",
+    "responsive_accessibility": "No overflow/broken images in1440/390 captures;320geometry has no overflow/hidden headings. Expanded FAQ320 now visibly fits, menu/profile focus records and stronger field edges improve accessibility. A full320per-page visual examination is still absent.",
+    "content_honesty": "The revised Join uses MEMBER_EXPECTATIONS and places outcomes after the work and preparation. Actual RPC/released project records unavailable; source and honest fallback inspected, no real email claimed."
+  },
+  "elements": [
+    {
+      "id": 1,
+      "name": "Brand mark/header lockup",
+      "score": 10,
+      "reason": "The preserved original-gear mark has consistent scale/clear space across all inspected public pages; no worthwhile change within the pinned identity."
+    },
+    {
+      "id": 2,
+      "name": "Desktop navigation/current marker",
+      "score": 10,
+      "reason": "Current-page marker, navigation rhythm and Join current-action treatment are now consistent in source and supplied states; no observed remaining defect."
+    },
+    {
+      "id": 3,
+      "name": "Mobile menu, focus and navigation",
+      "score": 9,
+      "reason": "Expanded Join menu and Escape/focus records are present and coherent. 320px expanded-menu visual layout was not captured."
+    },
+    {
+      "id": 4,
+      "name": "Cover headlines/type ladder",
+      "score": 9,
+      "reason": "Cover hierarchy remains distinct and coherent across1440/390. 320px geometry values do not provide a full visual long-word/line-break assessment."
+    },
+    {
+      "id": 5,
+      "name": "Body copy, line length and label hierarchy",
+      "score": 10,
+      "reason": "T3 duplicate failure wording is consolidated into a short cue and one detailed card. Added expectations use a readable heading/definition hierarchy; no worthwhile remaining issue in inspected states."
+    },
+    {
+      "id": 6,
+      "name": "Page grid/gutters/vertical rhythm",
+      "score": 10,
+      "reason": "T2 repeated closing crescendo is removed, gutters/section rhythm stay stable through the batch, and the evaluation photo/caption/criteria have deliberate separation."
+    },
+    {
+      "id": 7,
+      "name": "Primary/secondary buttons and arrow feedback",
+      "score": 9,
+      "reason": "Button shapes and labels remain coherent, and documented tests support workflow states. Hover/press timing and all pending visual variants were not directly viewed as motion by this reviewer."
+    },
+    {
+      "id": 8,
+      "name": "Text links, anchors and page index",
+      "score": 9,
+      "reason": "Work index, recovery anchor and contextual handoffs are clearly differentiated. Actual scrolling/focus outcome of every anchor was not independently observed."
+    },
+    {
+      "id": 9,
+      "name": "Photographs, crops and captions",
+      "score": 10,
+      "reason": "T1 closed: Join evaluation image shows all faces without caption/panel coverage; caption and criteria follow below, preserving the documentary photo."
+    },
+    {
+      "id": 10,
+      "name": "Home service index/selected state/question panel",
+      "score": 9,
+      "reason": "Default selected index remains visually connected to the question panel; prior/current test evidence supports alternate choices, but every alternative panel was not visually pictured."
+    },
+    {
+      "id": 11,
+      "name": "Client logo tiles/profile disclosure and evidence hierarchy",
+      "score": 10,
+      "reason": "Focused, labeled profile now exposes Close directly; recorded Tab/Escape and first/middle/last tests support access and return. Company information remains distinct from unpublished MECG results."
+    },
+    {
+      "id": 12,
+      "name": "Engagement process/selectors and scope figures",
+      "score": 9,
+      "reason": "Scope figures and default process state remain clear and stable; alternative selected-process visual states are supported by tests/source rather than a full state image set."
+    },
+    {
+      "id": 13,
+      "name": "Team portraits, names/roles and outbound links",
+      "score": 10,
+      "reason": "Portrait/name/role hierarchy remains coherent; corrected h2 directory and h3 members match the content structure. No worthwhile residual typography/composition change in inspected states."
+    },
+    {
+      "id": 14,
+      "name": "Recruitment status/timeline and fallback states",
+      "score": 9,
+      "reason": "T3 closes the unavailable-state duplication and recovery remains actionable. Actual open/closed/event timeline variants are not represented by local real records."
+    },
+    {
+      "id": 15,
+      "name": "Preparation/evaluation/FAQ structure and disclosures",
+      "score": 10,
+      "reason": "Criteria no longer mask people; canonical expectations and preparation precede outcomes. Corrected320expanded FAQ capture directly shows readable text and disclosure controls, with pointer click covered separately by tests. No worthwhile unresolved issue observed within the scoped evidence."
+    },
+    {
+      "id": 16,
+      "name": "Contact fields, validation, pending/recovery and next-step explanation",
+      "score": 9,
+      "reason": "Resting fields now have measured visible bounds, native required-field focus is documented and recovery tests pass. Full visual pending/server-error/success variants were not all pictured."
+    },
+    {
+      "id": 17,
+      "name": "Employer conveyor, pause and static alternative",
+      "score": 9,
+      "reason": "Pause values and static actual-CSS branch are recorded; duplicate hidden and five-item grid are documented. This reviewer did not watch intended motion over time; OS preference itself was not toggled."
+    },
+    {
+      "id": 18,
+      "name": "Footer, page handoffs and cross-page cohesion",
+      "score": 10,
+      "reason": "T2 closed: Work retains one client closing panel, Team/Join resolve into student next steps followed by directory-only footer. Home keeps its client invitation, Contact remains quiet."
+    }
+  ],
+  "ensembles": [
+    {
+      "name": "Home",
+      "score": 9,
+      "reason": "Clear offer, evidence, question/process and chapter progression retained. Alternate selector and intended-motion states are not all visually inspected."
+    },
+    {
+      "name": "Work",
+      "score": 10,
+      "reason": "Client-first narrative now finishes once, followed by directory; index, real organizations and example-question distinction remain intact. No worthwhile residual ensemble change identified for observed scope."
+    },
+    {
+      "name": "Team",
+      "score": 10,
+      "reason": "Chapter image and board have clear hierarchy; student handoff now resolves into quiet directory. No observed remaining ensemble/composition defect."
+    },
+    {
+      "name": "Join",
+      "score": 9,
+      "reason": "All three prior defects resolved and canonical expectations precede outcomes. Expanded FAQ320 now pictured and readable; live recruitment variants remain unobserved."
+    },
+    {
+      "name": "Contact",
+      "score": 9,
+      "reason": "Task-first composition preserved with clearer edges; synthetic behavior evidence is strong, but complete visual pending/recovery/success state set is not pictured."
+    },
+    {
+      "name": "cross-page system",
+      "score": 10,
+      "reason": "Shared palette/type and page-specific composition remain recognizably MECG. Footer now adapts to reader path without multiplying new visual styles."
+    },
+    {
+      "name": "information architecture",
+      "score": 10,
+      "reason": "Canonical source ownership, expectations before outcomes, explicit state recovery, client-versus-student endings and focused profile details now align with the frozen task model. No observed worthwhile structural change remains within scope."
+    }
+  ],
+  "strengths": [
+    "Client and student covers feel related without repeating one identical layout.",
+    "Real photographs and ten individual board portraits retain chapter specificity instead of abstract stock imagery.",
+    "Home\u2019s selected index and answer panel share one visual vocabulary and a useful inquiry destination.",
+    "Work makes scope figures, client identities, example questions and process separate readable units.",
+    "Contact remains quieter than marketing sections and clearly states the useful next step after inquiry.",
+    "The repair preserves all type and photographic character while fixing the actual face occlusion rather than removing documentary content.",
+    "One contextual ending now carries the intended audience through each page; the shared footer becomes useful infrastructure instead of a competing climax.",
+    "Join now presents expectations as part of the work, with outcomes as supporting context afterward."
+  ],
+  "defects": [],
+  "unresolved": [
+    "Verification scope remains narrower than an independently observed full interactive visual matrix; see unknowns. No open implementation defect from this lens."
+  ],
+  "unknowns": [
+    "No independent live browser interaction was run by this reviewer; source, supplied root observations and66-test log support behavior.",
+    "320px per-page geometry is present and reports no overflow/hidden headings; a complete320px visual typography/collision state matrix was not supplied.",
+    "Visual pending/server-error/success form variants and every selector alternative are not all pictured, even though workflow tests pass.",
+    "Reduced motion evidence applies the actual CSS branch in-page, not a native OS preference. Real Safari, physical touch, screen readers, live recruitment/project records and real email delivery remain outside declared environment."
+  ],
+  "what_would_merit_10": "No further design repair requested. Overall9 reflects excellent observed result with remaining visual-state/320 evidence limits; it is not a claim of an award or human endorsement. Full visible targeted states would be needed to support a broader exceptional verdict.",
+  "evidence_scope": {
+    "screenshots": "confirmation/screenshots.json",
+    "capture_binding": "confirmation/binding.json",
+    "behavior": "confirmation/states.json and confirmation/faq-state.json",
+    "technical": "confirmation/validation.log",
+    "inspection": "All64 revised viewport tiles reviewed in per-route contact sheets at1440/390; targeted full-size Join photo/caption/criteria, Work ending, Team ending, open menu, focused profile and reduced CSS branch images inspected. Corrected expanded Who-can-apply FAQ at320 inspected full-size; no clipping observed.",
+    "source": "Current exact revised Join, client-profile and studio-craft source; original type-initial only; no peer reviews read.",
+    "artifact_check": "Independently SHA256 checked confirmation/artifact.json against supplied bb3a23c81d33a55b12231d1c4e7a7346c0fd139dcdd0b8e6f6bc61a2217345a2; binding changed_during_capture empty."
+  },
+  "round": "single confirmation after one coherent repair batch",
+  "resolved_defects": [
+    {
+      "id": "T1",
+      "disposition": "closed",
+      "evidence": "confirmation/screenshots.json Join390 shots3/4; source uses join-evaluation-caption and separate criteria panel below image",
+      "observation": "All six main faces visible; caption and criteria no longer cover them."
+    },
+    {
+      "id": "T2",
+      "disposition": "closed",
+      "evidence": "confirmation/screenshots.json Work1440 last tile; Team390 closing tiles; Join390 closing tiles; contextual footer CSS",
+      "observation": "Specific Work panel/student handoff followed by directory only. Home client invitation is retained."
+    },
+    {
+      "id": "T3",
+      "disposition": "closed",
+      "evidence": "confirmation/screenshots.json Join1440/390 covers; current Join page source",
+      "observation": "Availability unconfirmed anchor cues one complete status/recovery card."
+    }
+  ],
+  "evidence_corrections": [
+    {
+      "item": "FAQ open-state image",
+      "disposition": "closed evidence gap within same source hash",
+      "evidence": "confirmation/faq-state.json \u2192 browser-screenshot-localhost-mwf3dqty-b4c24b30.png",
+      "observation": "Native details open then explicit scroll; expanded copy and remaining FAQ list visible at320. Prior cover image preserved separately rather than relabeled."
+    }
+  ]
+}

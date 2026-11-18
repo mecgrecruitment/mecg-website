@@ -1,0 +1,598 @@
+diff --git i/README.md w/README.md
+index efe7e90..7d5c8df 100644
+--- i/README.md
++++ w/README.md
+@@ -137,3 +137,9 @@ copy; application source and production authentication are untouched. External
+ service credentials are removed from the child process. Never deploy the generated
+ preview app. Set `WORKSPACE_PREVIEW_PORT` to change the local port. Restart the
+ command after source changes to refresh the copied pages.
++
++## Member project tools
++
++The initial pipeline, evidence library and AI consulting lab implementation is documented in
++[member tools](docs/features/member-tools/README.md). Database rollout, explicit reviewer grants,
++and authenticated staging acceptance are required before operational use; see the validation receipt.
+diff --git i/docs/DESIGN.md w/docs/DESIGN.md
+index 5dc4dc4..3368b2d 100644
+--- i/docs/DESIGN.md
++++ w/docs/DESIGN.md
+@@ -231,3 +231,78 @@ verification: docs/reviews/2026-10-homepage-refinement/.
+ Member screening and the Board dossier use a continuous white application document with 17px response text, a maximum 70ch answer measure, question anchors, quiet section dividers and an expandable resume. Desktop review controls occupy a 340px secondary rail; applicant contact/background is a disclosure. Board interview evidence and decision controls remain beside the application, with messages and activity disclosed separately. Sections stay mounted when collapsed so form input is retained.
+ 
+ On narrow screens, the application remains mounted and readable. Members open their private review with an explicit disclosure and return to their prior reading position; recovery still reveals and focuses the relevant conflict or unknown-outcome controls. Board readers have application/review anchor shortcuts. Rubric guidance expands on demand, all rating anchors remain accessible, and failures remain visible. Successful saves use one compact receipt; current browser backup details are disclosed, while unavailable backup warnings expand. Existing authorization, conflict filtering, required evidence, revision checking and explicit final locking/release contracts remain authoritative.
++
++
++## 12. Brand applications and social media — October 22, 2026
++
++The user asked to implement the cross-channel brand plan in `docs/brand/STRATEGY.md`: prioritize consulting clients, retain the existing logo and blue/orange palette, and make recruitment secondary. The local implementation lives in `output/brand-kit/`. No social profile, public website copy or client publication approval was changed by exporting the kit.
++
++The cross-channel brand line is “Different minds. Clearer decisions.” The editorial principle is “Show the thinking”: explain a question, investigation, reasoning and useful next step. This extends Open studio while preserving the current website tokens and interface rules.
++
++Social and document exports use static Archivo instances: MECG Display (760 weight, 88% width), MECG Text (400, 100%) and MECG Text Bold (650, 100%). These names identify packaged portable font files; the website continues to use its existing self-hosted variable Archivo display and system body stack. The unchanged logo artwork keeps its original colors. Color roles and text contrast follow §0.
++
++A post is a question, method, documentary image or invitation with deliberate type hierarchy. Six editable masters and filled examples establish the repeatable compositions. Native exports are 1080 × 1350 with a 64px safe margin. The case-study demonstration is explicitly educational. Client names, methods, outcomes, quotations and artifacts keep their existing publication boundaries. The symbol-only avatar is an extracted existing symbol proposed for review; the complete-logo avatar remains available.
++
++The studio supports local edits and PNG/SVG export. Saving a local draft is not a shared editorial record or publication. The content queue tracks source, reviewer and release state separately. See `docs/brand/IMPLEMENTATION.md` for deliverables and the remaining human operations.
++
++### Brand kit version 2 — October 22, 2026
++
++The research-backed revision is under `output/brand-kit-v2/`; version 1 remains preserved. Social templates use three families (question, evidence, documentary), one orange takeaway annotation and larger copy at the displayed phone size. Primary source type is 42–44px, support labels 32px and action/takeaway text 42px on a 1080px canvas. The shared scene model owns canvas/SVG geometry. Canonical editorial JSON is a rebuild input, not a generated replacement. The independent Census example demonstrates evidence, recommendation and limits without implying client work. `docs/brand/IMPLEMENTATION-v2.md` records the actual checks and the real-person tests still to run. These cross-channel changes do not alter the website's existing type or interface tokens.
++
++## Client-facing identity bundle (October 23, 2026)
++
++The owner requested a restrained, premium brand identity and reusable collateral. [The identity bundle](../output/mecg-identity/README.md) extends the established blue/orange system with an outlined Archivo wordmark, original four-letter grid monogram, Source Sans 3 body text, five PowerPoint layouts, native evidence styling and six editable collateral formats. Primary `#254F9F`, accent `#FE904D`, neutrals `#070D1F`, `#52627C`, `#F5F8FD`. Sparse annotation, 8-point grid, left alignment and explicit evidence/source labels carry the engineering character. Student-club attribution stays clear; university marks are not reproduced. This collateral bundle does not replace the live website logo or app typography. See [identity handoff](brand/IDENTITY.md).
++
++### Refined collateral extension (October 23, 2026)
++
++The subsequent multi-skill pass is the preferred downloadable identity: [refined bundle](../output/mecg-identity-refined/README.md), [decision record](brand/REFINED-IDENTITY.md). It preserves blue/orange and Archivo/Source Sans 3 while introducing a custom 8-unit-stroke monogram, readable full-name and compact signatures, lighter Archivo 560 headlines, ink for analysis, three composition families and a small open bracket for an evidence implication. Client materials state student status, possible outputs and sponsor responsibilities. The live web identity and app behavior are unchanged.
++
++### Current collateral, third edition (October 24, 2026)
++
++[Current identity](brand/CURRENT-IDENTITY.md) points to `output/mecg-identity-final/`. It adds a blue identity column to question posts, curved open counters to the monogram, and a consistent illustrative sponsor question through the cover, summary and client flyer. This supersedes the previous downloadable bundle recommendation while preserving palette, typography, factual scope and live website assets.
++
++### Owner decision: restore original logo (October 24, 2026)
++
++The owner asked to revert to the original design and improve it. The preferred collateral is now [the restored gear-logo kit](../output/mecg-identity-classic/README.md). Preserve the original two gears, MECG lettering, CONSULTING descriptor and their relative geometry. Refine with current blue #254F9F for both text lines, original orange #FE904D for gears, tight framing and consistent reversal/one-ink variants. Use the original gear pair for compact placements. The four-letter monogram explorations are superseded. This is a collateral change; original live website source files remain intact.
++
++### Approved gear-logo refinement (October 24, 2026)
++
++After restoring the original identity, the owner approved the concrete refinement proposal. The preferred downloadable master is now [the refined gear identity](../output/mecg-identity-gear-refined/README.md). Keep the four original MECG letter contours with improved spacing; use the redrawn shared-pitch gear pair, single hubs and stronger Source Sans 3 Semibold CONSULTING descriptor. Standard and optical small-size masters are supplied. Blue/orange and current editorial collateral remain. Historical original assets are preserved; live website source logos remain unchanged.
++
++### Current optical master (October 24, 2026)
++
++The owner's subsequent refinement request produced [the current identity master](../output/mecg-identity-master/README.md). It retains the four original MECG contours and established palette, uses a smaller 10/8 gear pair with softened tooth transitions, and adjusts the descriptor alignment. Standard and optical masters are supplied. The original diagonal two-gear identity remains authoritative; the earlier four-letter monogram is retired. Public website files remain unchanged.
++
++
++## Modern identity proposal / 24 October 2026
++
++The owner rejected the previous gear-based logo and requested a complete modern redesign. The new offline review bundle is `output/mecg-identity-modern/` with a two-frame symbol, outlined Archivo lettering, retained blue/orange palette, editorial social compositions, five editable slide layouts, flyer and usage guide. This supersedes the earlier “current optical master” as the latest review proposal only; it is not an approved identity or a website rollout. See `docs/brand/CURRENT-IDENTITY.md`.
++
++
++## Website identity rollout / 12 November 2026
++
++The owner requested the new design on the website. The modern two-frame
++symbol and outlined Archivo signature now replace the gear logo in the shared
++color and white logo assets and application icons. This supersedes the
++proposal-only restriction above for website usage. See
++[Current identity](brand/CURRENT-IDENTITY.md). Existing page tokens and
++typography remain authoritative; historical export bundles are preserved.
++
++
++## Full modern website design / 12 November 2026
++
++The owner clarified that “update with the new design” means the whole website,
++not just its logo. This supersedes the logo-only rollout immediately above and
++the prior public poster/light-card and system-body rules wherever they conflict.
++The supplied modern identity board sets the direction; no new identity proposal
++is required. Read [the implementation direction](design/modern-rollout/DIRECTION.md).
++
++Archivo headings use natural width and weight 560; Source Sans 3 is the
++self-hosted body face across public and private routes. Brand blue, orange,
++navy and cool paper retain their existing token values. Public covers use
++editorial type, real photography and the open-frame symbol; blue panels are
++solid, orange supplies an annotation, and corners are 4px. The homepage
++photo is clear with no tilt, lens or blurred type treatment. Private screens
++retain their task hierarchy, permissions and state colors while adopting
++the same fonts and compact corners. `src/app/identity.css` owns the rollout;
++existing token checks continue to apply. No deployment or migration is implied.
+diff --git i/package.json w/package.json
+index f3c53d6..f93e01a 100644
+--- i/package.json
++++ w/package.json
+@@ -33,7 +33,9 @@
+     "verify:draft-race": "node scripts/verify-draft-race.mjs",
+     "test:e2e:cross-browser": "PLAYWRIGHT_CROSS_BROWSER=1 playwright test --project=firefox --project=webkit --project=mobile-webkit",
+     "preview:workspaces": "node scripts/preview-workspaces.mjs",
+-    "verify:release-config": "node scripts/verify-release-config.mjs"
++    "verify:release-config": "node scripts/verify-release-config.mjs",
++    "verify:member-tools": "node scripts/verify-member-tools.mjs",
++    "verify:member-tools:ui": "node scripts/verify-member-tools-ui.mjs"
+   },
+   "dependencies": {
+     "@clerk/backend": "^3.17.0",
+diff --git i/public/logos/mecg-color.svg w/public/logos/mecg-color.svg
+index c7c0080..a5e16db 100644
+--- i/public/logos/mecg-color.svg
++++ w/public/logos/mecg-color.svg
+@@ -1,9 +1 @@
+-
+-        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="3208.3333333333335" 
+-        height="963.8888770765293" viewBox="0 0 3208.3333333333335 963.8888770765293">
+-			
+-			<g transform="scale(10.416666666666666) translate(10, 10)">
+-				<defs id="SvgjsDefs1330"></defs><g id="SvgjsG1331" featureKey="symbolFeature-0" transform="matrix(0.7431693989071038,0,0,0.7431693989071038,9.74519656655567e-7,-4.872598283277835e-7)" fill="#fe904d"><g xmlns="http://www.w3.org/2000/svg"><path d="M86.6,10.3c0-0.1,0-0.1,0-0.1c-1.5-2-3.3-3.7-5.4-5.3V5c-1.7,1.3-3.4,2.7-5,4.1c-0.7-0.4-1.3-0.7-1.9-1   c-0.8-0.4-1.6-0.8-2.5-1c-0.3-0.1-0.6-0.2-0.9-0.2c-0.2-2.2-0.4-4.4-0.7-6.6c-1-0.2-2-0.2-3.1-0.3c-0.3,0-0.6,0-0.8,0   c-0.3,0-0.6,0-0.8,0c-1,0.1-1.9,0.1-2.8,0.3c-0.3,2.1-0.5,4.3-0.6,6.5c-0.4,0-0.7,0.1-1.1,0.2c-0.1,0-0.2,0-0.3,0.1   c-0.8,0.2-1.6,0.6-2.4,1c-0.7,0.3-1.3,0.6-1.9,1c-1.7-1.4-3.3-2.7-5-4.1c0,0,0,0-0.1-0.1c-0.4,0.3-0.8,0.6-1.1,0.9   c-0.7,0.5-1.3,1.1-1.8,1.7c-0.9,0.8-1.6,1.8-2.4,2.8c0,0,0,0,0.1,0c1.3,1.7,2.7,3.3,4.1,5c-0.4,0.6-0.8,1.3-1.1,1.9   c-0.4,0.8-0.7,1.7-0.9,2.5c-0.2,0.4-0.3,0.8-0.3,1.1c-2.2,0.2-4.4,0.4-6.5,0.7c-0.2,1-0.3,2-0.3,3.1c0,1.5,0.1,3,0.4,4.4   c2.1,0.2,4.2,0.4,6.4,0.6c0,0.4,0.1,0.8,0.3,1.1c0.2,0.9,0.5,1.7,0.9,2.6c0.4,0.7,0.7,1.4,1.2,2c-1.4,1.7-2.8,3.3-4.1,5   c1.5,2.1,3.3,3.9,5.4,5.4v-0.1c1.6-1.3,3.3-2.7,4.9-4.1h0.1c0.5,0.3,1.1,0.6,1.6,0.9c0.9,0.4,1.9,0.8,2.8,1c0.4,0.1,0.7,0.2,1,0.3   c0.2,2.1,0.4,4.3,0.7,6.5c0.9,0.1,1.8,0.2,2.8,0.2c0.2,0,0.8,0,1.5,0c1.1,0,2.2-0.1,3.3-0.3c0.2-2.1,0.4-4.3,0.6-6.5   c0.3-0.1,0.6-0.2,0.9-0.3l0,0c0.9-0.2,1.7-0.5,2.5-0.9c0.7-0.3,1.4-0.7,2.1-1.2c0,0.1,0,0.1,0.1,0.1c1.6,1.4,3.3,2.8,5,4.1   c0.3-0.2,0.6-0.4,1-0.7c0.6-0.5,1.2-1.1,1.7-1.7c0.9-0.9,1.8-1.9,2.6-3c-1.4-1.7-2.8-3.4-4.2-5c0-0.1,0-0.1,0-0.1   c0.3-0.5,0.6-1.1,0.9-1.7c0.3-0.8,0.7-1.6,0.9-2.4c0-0.1,0-0.2,0.1-0.2c0-0.4,0.1-0.7,0.2-0.9c2.2-0.2,4.4-0.4,6.5-0.6   c0.2-1,0.2-2,0.3-3c0-0.3,0-0.6,0-0.9c0-0.2,0-0.5,0-0.8c-0.1-1-0.1-2-0.3-3c-2.1-0.2-4.3-0.4-6.5-0.6c-0.1-0.3-0.2-0.6-0.2-0.9   c-0.3-0.9-0.6-1.8-1-2.7c-0.3-0.6-0.7-1.3-1-1.9C83.8,13.7,85.2,12,86.6,10.3z M59.9,18.6c1.8-1.9,4-2.8,6.5-2.7   c2.6-0.1,4.7,0.8,6.6,2.7c1.8,1.8,2.7,4,2.7,6.5c0,2.6-0.9,4.7-2.7,6.6c-1.9,1.8-4,2.7-6.6,2.7c-2.5,0-4.7-0.9-6.5-2.7   c-1.8-1.9-2.7-4-2.7-6.6C57.2,22.6,58.1,20.4,59.9,18.6z"></path><path d="M66.5,17.2c-2.2,0-4,0.8-5.6,2.3c-1.5,1.6-2.3,3.4-2.3,5.6s0.8,4,2.3,5.6l0,0c1.6,1.6,3.4,2.4,5.6,2.4s4-0.8,5.6-2.4l0,0   c1.6-1.6,2.3-3.4,2.3-5.6l0,0c0-2.2-0.7-4-2.3-5.6C70.5,18,68.7,17.2,66.5,17.2z M62.3,20.9c1.2-1.1,2.6-1.7,4.2-1.7s3,0.6,4.2,1.7   c1.2,1.2,1.7,2.5,1.7,4.2l0,0c0,1.7-0.5,3.1-1.7,4.2c-1.2,1.2-2.6,1.8-4.2,1.8s-3-0.6-4.2-1.8c-1.1-1.1-1.7-2.5-1.7-4.2   C60.6,23.5,61.2,22.1,62.3,20.9z"></path><path d="M40.8,33.6c-0.4-0.2-0.7-0.3-1-0.3c-1.2-0.3-2.4-0.5-3.6-0.7c-1.1,2.7-2,5.3-2.9,7.9c-0.5,0-1,0-1.4,0c-0.2,0-0.3,0-0.4,0   c-1.2,0.1-2.3,0.2-3.4,0.4c-0.9,0.1-1.8,0.4-2.7,0.7c-1.6-2.3-3.3-4.6-4.9-6.8c-0.1-0.1-0.1-0.1-0.1-0.1c-0.6,0.2-1.2,0.4-1.7,0.7   c-1,0.4-1.9,0.9-2.8,1.5c-1.4,0.7-2.7,1.6-3.9,2.7c0,0,0,0,0,0.1c1.2,2.5,2.3,5,3.5,7.5c-0.7,0.7-1.3,1.3-1.9,2.1   c-0.8,0.8-1.5,1.8-2.1,2.8l0,0c-0.3,0.4-0.5,0.8-0.7,1.3c-2.8-0.5-5.6-1-8.4-1.4c-0.5,1.2-1,2.4-1.4,3.7c-0.4,2-0.8,3.9-1,5.8   c2.6,1,5.2,2,7.8,3c0,0.4,0,0.9,0,1.4c0,1.1,0.1,2.3,0.4,3.5c0.1,1,0.4,2,0.7,3c-2.3,1.6-4.5,3.2-6.8,4.9c1.2,3,2.9,5.8,4.9,8.4   c0,0,0,0,0.1,0c2.5-1.2,5-2.3,7.6-3.5l0,0c0.6,0.6,1.2,1.1,1.8,1.7c0.9,0.8,2,1.5,3.2,2.2c0.3,0.2,0.7,0.4,1.1,0.7   c-0.5,2.7-0.9,5.5-1.3,8.3c1.1,0.5,2.2,0.9,3.4,1.2c0.3,0.1,0.9,0.3,1.9,0.5c1.4,0.4,2.8,0.6,4.1,0.8c1.1-2.7,2.1-5.3,3-8   c0.4,0,0.8,0,1.2,0h0.1c1.2,0,2.3-0.1,3.4-0.3c1-0.2,2-0.5,3-0.8c0,0,0,0.1,0.1,0.1c1.6,2.3,3.3,4.6,4.9,6.9c0.5-0.3,1-0.5,1.4-0.7   c1-0.4,1.9-0.9,2.8-1.4c1.5-0.9,2.9-1.9,4.2-3c-1.1-2.6-2.3-5.1-3.5-7.7l0,0c0.6-0.6,1.1-1.2,1.7-1.8c0.7-0.9,1.4-1.9,2-2.8   c0-0.1,0.1-0.2,0.1-0.3c0.2-0.3,0.4-0.7,0.6-1c2.8,0.5,5.6,0.9,8.4,1.4c0.5-1.2,0.9-2.4,1.3-3.7c0.1-0.3,0.2-0.6,0.3-1   c0.1-0.3,0.1-0.6,0.3-1c0.2-1.3,0.5-2.6,0.6-3.8c-2.6-1.1-5.3-2-7.9-3c0-0.4,0-0.7,0-1.2c0-1.2-0.1-2.5-0.4-3.7   c-0.1-0.9-0.4-1.8-0.6-2.7c2.3-1.6,4.6-3.3,6.8-5c0,0,0,0,0.1,0c-1.2-3-2.8-5.8-5-8.4l0,0c-2.6,1.1-5.1,2.3-7.6,3.5   c-0.7-0.7-1.4-1.4-2.1-2c-0.9-0.7-1.8-1.4-2.8-1.9c-0.3-0.3-0.7-0.5-1-0.7c0.4-2.8,0.9-5.6,1.3-8.4c-1.2-0.5-2.5-1-3.8-1.4   C41.5,33.7,41.1,33.6,40.8,33.6z M22.2,71c-1.7-2.9-2.1-5.9-1.2-9.1c0.8-3.2,2.7-5.6,5.6-7.3c2.8-1.6,5.9-2,9-1.2   c3.2,0.9,5.7,2.7,7.3,5.6c1.7,2.9,2.1,5.9,1.2,9.1c-0.8,3.2-2.7,5.6-5.5,7.2c-3,1.7-6,2.1-9.1,1.2C26.3,75.7,23.8,73.8,22.2,71z"></path><path d="M22.8,62.4c-0.8,2.7-0.5,5.3,0.9,7.7h0.1c1.4,2.5,3.5,4,6.2,4.8c2.7,0.7,5.3,0.4,7.8-1l0,0c2.5-1.5,4-3.5,4.8-6.2v-0.1   c0.7-2.7,0.3-5.3-1.1-7.7c-1.4-2.5-3.5-4.1-6.2-4.8c-2.7-0.8-5.4-0.4-7.8,1C25,57.5,23.5,59.6,22.8,62.4z M28.8,58.4   c1.9-1.1,3.8-1.4,5.8-0.8c2,0.5,3.6,1.7,4.7,3.6c1.1,1.8,1.3,3.8,0.8,5.8c-0.6,2-1.8,3.6-3.6,4.6v0.1c-1.9,1-3.8,1.3-5.8,0.7   c-2.1-0.5-3.6-1.7-4.7-3.6c-1-1.8-1.3-3.7-0.8-5.8C25.8,61,27,59.5,28.8,58.4z"></path></g></g><g id="SvgjsG1332" featureKey="nameFeature-0" transform="matrix(1.439970609974855,0,0,1.439970609974855,84.428296775974,-12.396409884065843)" fill="#3f63af"><path d="M35.996 40 l-5.8398 0 l-1.8555 -21.27 l-7.1484 21.27 l-3.7891 0 l-7.1484 -21.27 l-1.875 21.27 l-5.8594 0 l2.3633 -28.223 l8.3594 0 l6.0156 17.715 l6.0938 -17.715 l8.3594 0 z M65.2299609375 16.934 l-10.469 0 l0 6.4063 l9.2773 0 l0 5.0977 l-9.2773 0 l0 6.3867 l10.469 0 l0 5.1758 l-16.367 0 l0 -28.223 l16.367 0 l0 5.1563 z M90.497703125 40.39063 c-8.3008 0 -14.434 -5.6445 -14.434 -14.512 s6.1328 -14.492 14.434 -14.492 c6.2891 0 11.328 3.2227 13.34 8.5742 l-5.4688 1.9922 c-1.25 -3.2813 -4.2383 -5.1758 -7.8711 -5.1758 c-4.8633 0 -8.5938 3.3984 -8.5938 9.1016 s3.7305 9.1211 8.5938 9.1211 c3.6328 0 6.6211 -1.9141 7.8711 -5.1953 l5.4688 1.9922 c-2.0117 5.3516 -7.0508 8.5938 -13.34 8.5938 z M127.5826328125 40.39063 c-8.1445 0 -14.141 -5.625 -14.141 -14.434 c0 -8.9258 6.1328 -14.57 14.434 -14.57 c5.4492 0 9.9609 2.4023 12.422 6.6406 l-5.1367 2.7344 c-1.4844 -2.8906 -4.1406 -4.2773 -7.2852 -4.2773 c-4.8828 0 -8.5547 3.3594 -8.5547 9.3359 c0 5.7617 3.4375 9.4727 8.7695 9.4727 c3.6133 0 6.9336 -1.7969 7.7344 -5.918 l-7.7148 0 l0 -4.707 l13.262 0 l0 15.332 l-4.6094 0 l0 -3.9063 c-1.8164 2.6758 -4.8633 4.2969 -9.1797 4.2969 z"></path></g><g id="SvgjsG1333" featureKey="sloganFeature-0" transform="matrix(0.9258497952241092,0,0,0.9258497952241092,87.0711601739147,51.54767352619987)" fill="#90b7fc"><path d="M8.9 7.359999999999999 c0.02 -0.66 0 -1.2 0 -1.84 c0 -0.74 -1.34 -0.66 -1.82 -0.64 c-2.14 0.14 -4.18 1.5 -5.16 3.36 c-0.28 0.54 -0.48 1.1 -0.62 1.68 c-0.34 1.36 -0.36 2.8 -0.2 4.18 c0.14 1.3 0.48 2.6 1.28 3.64 c1.38 1.82 3.92 2.46 6.1 2.12 c0.1 -0.02 0.2 -0.04 0.28 -0.1 c0.06 -0.04 0.12 -0.12 0.12 -0.2 l0.06 -1.14 c0.02 -0.36 0 -0.34 0 -0.7 c0 -0.48 -1 -0.12 -1.62 -0.12 c-0.6 0 -1.24 -0.02 -1.78 -0.3 c-0.96 -0.54 -1.5 -1.62 -1.8 -2.64 c-0.34 -1.1 -0.42 -2.28 -0.22 -3.4 c0.24 -1.46 0.94 -3.14 2.48 -3.64 c0.88 -0.3 1.82 -0.2 2.7 -0.1 c0.12 0.02 0.2 -0.06 0.2 -0.16 z M34.836 8.68 c0.42 1.24 0.52 2.58 0.52 3.9 c0 1.1 -0.2 2.16 -0.48 3.22 c-0.36 1.26 -0.96 2.4 -2.04 3.14 c-0.8 0.58 -1.64 0.96 -2.62 1.06 c-0.14 0 -0.26 0.02 -0.4 0.02 c-0.12 0 -0.24 -0.02 -0.38 -0.02 c-0.98 -0.1 -1.82 -0.48 -2.64 -1.06 c-1.06 -0.74 -1.68 -1.88 -2.02 -3.14 c-0.3 -1.06 -0.48 -2.12 -0.48 -3.22 c0 -1.32 0.1 -2.66 0.52 -3.9 c0.74 -2.14 2.78 -3.66 5 -3.7 c2.22 0.04 4.26 1.56 5.02 3.7 z M32.896 14.04 c0.2 -1.22 0.12 -2.46 -0.12 -3.68 c-0.24 -1.1 -0.72 -2.18 -1.64 -2.84 c-0.16 -0.12 -0.34 -0.22 -0.52 -0.28 c-0.26 -0.12 -0.54 -0.16 -0.8 -0.16 s-0.52 0.04 -0.78 0.16 c-0.2 0.06 -0.36 0.16 -0.52 0.28 c-0.94 0.66 -1.42 1.74 -1.64 2.84 c-0.24 1.22 -0.32 2.46 -0.12 3.68 c0.2 1.1 0.6 2.58 1.64 3.14 c0.44 0.24 0.92 0.4 1.42 0.42 c0.5 -0.02 1 -0.18 1.44 -0.42 c1.04 -0.56 1.44 -2.04 1.64 -3.14 z M59.232 5.460000000000001 c0.06 0.28 0.02 13.6 0.02 13.94 c0 0.6 -0.22 0.58 -0.62 0.58 c-0.6 0 -1.44 0.1 -1.62 -0.1 c-0.16 -0.14 -3.12 -7.28 -3.54 -8.18 c-0.04 -0.08 -0.14 -0.28 -0.22 -0.24 c-0.1 0.04 -0.06 0.18 -0.06 0.26 c-0.02 0.7 0.1 6.74 0.1 7.7 c0 0.48 -0.02 0.56 -0.42 0.56 l-1 0 c-0.26 0 -0.58 -0.02 -0.84 0.02 c-0.2 0 -0.3 -0.06 -0.32 -0.26 l0 -1.58 c0.04 -1.68 0 -11.64 0 -12.38 c0 -0.64 0.18 -0.76 0.82 -0.76 c0.44 -0.02 0.88 -0.02 1.32 -0.02 c0.14 0 0.22 0.02 0.3 0.2 c0.54 1.26 2.84 7.04 3.2 7.74 c0.06 0.14 0.28 0.7 0.4 0.76 l0.02 0 c0.08 -0.08 0.06 -0.48 0.06 -0.6 c0 -0.3 -0.16 -7.32 -0.16 -7.46 c0 -0.2 -0.06 -0.38 0.04 -0.52 c0.06 -0.08 0.32 -0.1 0.42 -0.12 c0.56 -0.04 1.22 0.02 1.78 0 c0.28 0 0.26 0.2 0.32 0.46 z M78.70800000000001 4.9 c-0.38 0.02 -0.76 0.08 -1.14 0.2 c-0.82 0.28 -1.56 0.84 -2.06 1.56 c-0.44 0.66 -0.62 1.44 -0.68 2.22 c-0.04 0.6 0.02 1.22 0.3 1.76 c0.3 0.58 0.82 1.08 1.26 1.56 c0.4 0.42 0.8 0.84 1.24 1.22 c0.4 0.38 0.86 0.68 1.26 1.08 c0.58 0.58 0.8 1.9 0.38 2.62 c-0.5 0.8 -1.68 0.92 -2.46 0.66 c-0.4 -0.14 -0.76 -0.44 -1.1 -0.68 c-0.2 -0.14 -0.44 -0.2 -0.58 0.04 c-0.08 0.12 -0.12 0.26 -0.16 0.38 c-0.14 0.5 -0.32 0.96 -0.34 1.5 c-0.02 0.62 1.16 0.8 1.6 0.9 c1.96 0.46 4.32 0.1 5.34 -1.84 c0.2 -0.4 0.34 -0.82 0.42 -1.26 c0.02 -0.16 0.04 -0.3 0.04 -0.46 c0.08 -1.28 -0.44 -2.36 -1.22 -3.32 c-0.84 -1.04 -1.9 -1.76 -2.88 -2.66 c-0.6 -0.56 -0.82 -1.44 -0.64 -2.24 c0.18 -0.86 1.16 -1.08 1.9 -0.86 c0.22 0.06 0.4 0.16 0.6 0.28 c0.12 0.06 0.24 0.14 0.4 0.14 c0.28 0.02 0.32 -0.2 0.38 -0.42 c0.14 -0.5 0.38 -0.9 0.48 -1.38 c0.1 -0.54 -0.34 -0.64 -0.78 -0.78 c-0.52 -0.14 -1.02 -0.24 -1.56 -0.22 z M97.38400000000001 8.28 c0 2.02 0.02 4.06 0.06 6.06 c0.02 1.22 0 2.6 0.58 3.72 c0.74 1.44 2.38 2.08 3.96 1.98 c1.08 -0.08 2.08 -0.36 2.86 -1.16 c1.32 -1.42 1.06 -3.64 1.08 -5.46 c0.04 -2.62 0.1 -5.06 0.1 -7.7 c0 -0.44 -0.14 -0.68 -0.58 -0.7 c-0.54 -0.02 -1.08 0 -1.62 0.04 c-0.22 0 -0.4 0.2 -0.4 0.44 c0.02 1.92 0.06 3.86 0.04 5.8 c-0.02 1.66 0.2 3.5 -0.42 5.08 c-0.24 0.58 -0.78 1.02 -1.42 1.02 c-1.6 -0.04 -1.54 -1.94 -1.6 -3.06 c-0.12 -2.44 0.06 -4.94 0.12 -7.38 c0 -0.46 0 -0.92 0.02 -1.38 c0.02 -0.24 0.06 -0.54 -0.26 -0.56 l-0.36 0 c-0.5 0.04 -1 -0.02 -1.5 0 c-0.48 0.04 -0.64 0.18 -0.64 0.66 c0 0.86 -0.02 1.74 -0.02 2.6 z M121.38000000000002 6.960000000000001 c-0.02 1.24 0.1 10.3 0.08 10.96 c0 0.62 0 1.24 0.02 1.86 c0 0.1 0.06 0.2 0.16 0.2 c1.4 0.06 2.78 -0.06 4.18 -0.04 c0.46 0.02 0.92 0 1.36 0 c0.44 -0.02 0.48 -0.2 0.46 -0.56 c-0.02 -0.56 -0.02 -1.06 -0.02 -1.6 c-0.02 -0.28 -0.18 -0.38 -0.42 -0.38 c-0.82 0.02 -1.64 -0.02 -2.46 0.02 c-0.14 0.02 -0.28 0.02 -0.42 0.02 c-0.24 -0.02 -0.3 -0.08 -0.32 -0.34 l0 -0.3 c-0.06 -1.66 0.06 -3.38 0.06 -5.04 c-0.02 -1.4 0 -2.66 -0.02 -3.9 c0 -0.54 0 -1.08 -0.02 -1.6 c-0.02 -0.32 0 -0.66 -0.08 -0.98 c-0.04 -0.12 -0.1 -0.28 -0.24 -0.28 l-1.88 0 c-0.32 0 -0.42 0.22 -0.44 0.54 l0 1.42 z M145.53600000000003 17.82 c0.02 0.62 0.02 1.24 0.04 1.86 c0 0.28 0.02 0.32 0.3 0.32 l1.8 0 c0.38 0 0.3 -0.64 0.28 -0.98 l0.06 -11.2 c0 -0.3 0.1 -0.4 0.5 -0.4 l1.76 0 c0.42 0 0.32 -0.72 0.32 -1.22 c0 -0.44 0.16 -1.2 -0.32 -1.2 c-0.34 0 -3.6 0 -4.94 0.02 c-0.66 0 -1.2 -0.02 -1.86 -0.02 c-0.5 0 -0.48 0.4 -0.48 1.28 c0 0.56 -0.02 1.12 0.46 1.12 c0.28 0 1.42 0 1.74 0.02 c0.2 0 0.34 0.06 0.38 0.28 c0 0.06 0.02 0.12 0.02 0.18 c0 1.44 -0.1 8.14 -0.06 9.94 z M168.73200000000003 14.84 c-0.06 -2.28 -0.04 -4.7 -0.02 -6.96 c0 -0.7 -0.04 -1.46 -0.04 -2.16 c0 -0.76 -0.3 -0.72 -0.7 -0.74 c-0.58 -0.02 -0.84 -0.02 -1.42 -0.02 c-0.38 -0.02 -0.54 0.08 -0.54 0.46 c0 1.96 -0.06 7.5 -0.04 8.3 s0.1 4.44 0.06 5.24 c-0.02 0.28 0 0.56 0.02 0.84 c0.02 0.1 0.08 0.2 0.24 0.2 c0.66 -0.04 1.28 -0.04 1.94 -0.06 c0.24 -0.02 0.44 -0.08 0.54 -0.34 c0.02 -0.14 -0.04 -3.8 -0.04 -4.76 z M192.64800000000005 5.460000000000001 c0.06 0.28 0.02 13.6 0.02 13.94 c0 0.6 -0.22 0.58 -0.62 0.58 c-0.6 0 -1.44 0.1 -1.62 -0.1 c-0.16 -0.14 -3.12 -7.28 -3.54 -8.18 c-0.04 -0.08 -0.14 -0.28 -0.22 -0.24 c-0.1 0.04 -0.06 0.18 -0.06 0.26 c-0.02 0.7 0.1 6.74 0.1 7.7 c0 0.48 -0.02 0.56 -0.42 0.56 l-1 0 c-0.26 0 -0.58 -0.02 -0.84 0.02 c-0.2 0 -0.3 -0.06 -0.32 -0.26 l0 -1.58 c0.04 -1.68 0 -11.64 0 -12.38 c0 -0.64 0.18 -0.76 0.82 -0.76 c0.44 -0.02 0.88 -0.02 1.32 -0.02 c0.14 0 0.22 0.02 0.3 0.2 c0.54 1.26 2.84 7.04 3.2 7.74 c0.06 0.14 0.28 0.7 0.4 0.76 l0.02 0 c0.08 -0.08 0.06 -0.48 0.06 -0.6 c0 -0.3 -0.16 -7.32 -0.16 -7.46 c0 -0.2 -0.06 -0.38 0.04 -0.52 c0.06 -0.08 0.32 -0.1 0.42 -0.12 c0.56 -0.04 1.22 0.02 1.78 0 c0.28 0 0.26 0.2 0.32 0.46 z M216.98400000000004 16.64 c0.02 0.96 0 1.94 -0.06 2.9 c0 0.08 -0.06 0.16 -0.12 0.2 c-0.08 0.06 -0.18 0.1 -0.28 0.1 c-1.24 0.2 -2.74 0.3 -3.94 -0.1 c-2.7 -0.92 -4.54 -3.94 -4.54 -7.4 c0 -3.74 2.68 -7.38 6.58 -7.52 c0.52 -0.02 2.3 -0.1 2.24 0.78 c-0.04 0.64 0.02 1.16 0 1.82 c0 0.12 -0.08 0.2 -0.2 0.18 c-1.14 -0.14 -2.44 -0.5 -3.54 0.02 c-0.92 0.44 -1.56 1.38 -1.92 2.3 c-0.64 1.52 -0.5 3.28 -0.06 4.84 c0.34 1.24 1.08 2.7 2.56 2.74 c0.08 0.02 0.84 0.06 0.84 -0.02 l-0.06 -2.56 c-0.02 -0.12 -0.02 -0.24 -0.04 -0.36 s-0.1 -0.16 -0.22 -0.18 c-0.32 0 -0.32 -0.02 -0.64 -0.02 c-0.74 0 -0.58 -0.5 -0.6 -0.66 c-0.02 -0.3 0 -0.58 -0.02 -0.88 c-0.02 -0.28 0.06 -0.5 0.34 -0.54 l0.24 0 c1.04 -0.06 2.1 0.02 3.2 0.02 c0.16 0 0.24 0.2 0.24 0.38 c0.02 0.2 0.02 0.34 0.02 0.54 c0.06 0.98 -0.06 1.98 -0.04 2.96 c0.02 0.16 0.02 0.3 0.02 0.46 z"></path></g>
+-				</g>
+-		</svg>
+-	
++<svg xmlns="http://www.w3.org/2000/svg" width="435" height="104" viewBox="0 0 435 104"><title>Michigan Engineering Consulting Group</title><svg x="0" y="0" width="435" height="104.0" viewBox="0 0 435 104"><svg x="0" y="0" width="100" height="100" viewBox="0 0 96 96"><path d="M56 8H8V64H40V48H24V24H56Z" fill="#254F9F"/><path d="M40 32H88V88H40V72H72V48H40Z" fill="#FE904D"/></svg><g transform="translate(119 0)"><path d="M78 0V686H271L389 291Q395 271 401.0 247.0Q407 223 412.5 200.5Q418 178 421 162H429Q431 177 435.5 198.5Q440 220 445.5 244.5Q451 269 457 291L576 686H767V0H644V359Q644 401 645.0 445.0Q646 489 647.5 521.5Q649 554 649 562H641Q638 552 630.5 523.5Q623 495 614.5 462.0Q606 429 599 405L476 0H364L241 404Q235 424 227.5 452.0Q220 480 212.5 509.5Q205 539 199 562H192Q193 536 193.5 499.5Q194 463 195.0 426.0Q196 389 196 359V0Z" fill="#254F9F" transform="translate(0 91) scale(0.1 -0.1)"/><path d="M78 0V686H612V581H201V403H568V298H201V105H618V0Z" fill="#254F9F" transform="translate(82.0 91) scale(0.1 -0.1)"/><path d="M378 -12Q273 -12 199.0 25.5Q125 63 85.5 141.5Q46 220 46 343Q46 524 134.0 611.0Q222 698 378 698Q464 698 532.5 669.0Q601 640 641.0 582.0Q681 524 681 434H556Q556 486 533.5 521.5Q511 557 471.5 575.5Q432 594 380 594Q311 594 264.5 567.0Q218 540 195.5 487.0Q173 434 173 353V332Q173 251 195.5 198.0Q218 145 264.0 118.5Q310 92 380 92Q435 92 475.5 110.0Q516 128 538.0 163.5Q560 199 560 251H681Q681 161 641.0 103.0Q601 45 532.5 16.5Q464 -12 378 -12Z" fill="#254F9F" transform="translate(146.8 91) scale(0.1 -0.1)"/><path d="M389 -12Q229 -12 141.5 74.0Q54 160 54 343Q54 463 95.0 542.0Q136 621 214.5 659.5Q293 698 403 698Q470 698 528.0 683.0Q586 668 629.5 637.5Q673 607 697.5 561.0Q722 515 722 452H596Q596 487 581.0 514.0Q566 541 540.0 559.0Q514 577 479.5 585.5Q445 594 407 594Q351 594 308.0 579.5Q265 565 236.5 535.0Q208 505 194.0 459.5Q180 414 180 353V332Q180 248 204.0 195.0Q228 142 276.5 117.0Q325 92 395 92Q458 92 503.5 111.0Q549 130 574.5 166.5Q600 203 600 256V264H376V366H722V0H634L623 78Q594 47 559.5 27.0Q525 7 483.0 -2.5Q441 -12 389 -12Z" fill="#254F9F" transform="translate(216.60000000000002 91) scale(0.1 -0.1)"/></g></svg></svg>
+\ No newline at end of file
+diff --git i/public/logos/mecg-white.svg w/public/logos/mecg-white.svg
+index 0d99a6b..369428d 100644
+--- i/public/logos/mecg-white.svg
++++ w/public/logos/mecg-white.svg
+@@ -1,8 +1 @@
+-
+-        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="3208.3333333333335" height="963.8888770765293" viewBox="0 0 3208.3333333333335 963.8888770765293">
+-			
+-			<g transform="scale(10.416666666666666) translate(10, 10)">
+-				<defs id="SvgjsDefs1330"/><g id="SvgjsG1331" featureKey="symbolFeature-0" transform="matrix(0.7431693989071038,0,0,0.7431693989071038,9.74519656655567e-7,-4.872598283277835e-7)" fill="#fff"><g xmlns="http://www.w3.org/2000/svg"><path d="M86.6,10.3c0-0.1,0-0.1,0-0.1c-1.5-2-3.3-3.7-5.4-5.3V5c-1.7,1.3-3.4,2.7-5,4.1c-0.7-0.4-1.3-0.7-1.9-1   c-0.8-0.4-1.6-0.8-2.5-1c-0.3-0.1-0.6-0.2-0.9-0.2c-0.2-2.2-0.4-4.4-0.7-6.6c-1-0.2-2-0.2-3.1-0.3c-0.3,0-0.6,0-0.8,0   c-0.3,0-0.6,0-0.8,0c-1,0.1-1.9,0.1-2.8,0.3c-0.3,2.1-0.5,4.3-0.6,6.5c-0.4,0-0.7,0.1-1.1,0.2c-0.1,0-0.2,0-0.3,0.1   c-0.8,0.2-1.6,0.6-2.4,1c-0.7,0.3-1.3,0.6-1.9,1c-1.7-1.4-3.3-2.7-5-4.1c0,0,0,0-0.1-0.1c-0.4,0.3-0.8,0.6-1.1,0.9   c-0.7,0.5-1.3,1.1-1.8,1.7c-0.9,0.8-1.6,1.8-2.4,2.8c0,0,0,0,0.1,0c1.3,1.7,2.7,3.3,4.1,5c-0.4,0.6-0.8,1.3-1.1,1.9   c-0.4,0.8-0.7,1.7-0.9,2.5c-0.2,0.4-0.3,0.8-0.3,1.1c-2.2,0.2-4.4,0.4-6.5,0.7c-0.2,1-0.3,2-0.3,3.1c0,1.5,0.1,3,0.4,4.4   c2.1,0.2,4.2,0.4,6.4,0.6c0,0.4,0.1,0.8,0.3,1.1c0.2,0.9,0.5,1.7,0.9,2.6c0.4,0.7,0.7,1.4,1.2,2c-1.4,1.7-2.8,3.3-4.1,5   c1.5,2.1,3.3,3.9,5.4,5.4v-0.1c1.6-1.3,3.3-2.7,4.9-4.1h0.1c0.5,0.3,1.1,0.6,1.6,0.9c0.9,0.4,1.9,0.8,2.8,1c0.4,0.1,0.7,0.2,1,0.3   c0.2,2.1,0.4,4.3,0.7,6.5c0.9,0.1,1.8,0.2,2.8,0.2c0.2,0,0.8,0,1.5,0c1.1,0,2.2-0.1,3.3-0.3c0.2-2.1,0.4-4.3,0.6-6.5   c0.3-0.1,0.6-0.2,0.9-0.3l0,0c0.9-0.2,1.7-0.5,2.5-0.9c0.7-0.3,1.4-0.7,2.1-1.2c0,0.1,0,0.1,0.1,0.1c1.6,1.4,3.3,2.8,5,4.1   c0.3-0.2,0.6-0.4,1-0.7c0.6-0.5,1.2-1.1,1.7-1.7c0.9-0.9,1.8-1.9,2.6-3c-1.4-1.7-2.8-3.4-4.2-5c0-0.1,0-0.1,0-0.1   c0.3-0.5,0.6-1.1,0.9-1.7c0.3-0.8,0.7-1.6,0.9-2.4c0-0.1,0-0.2,0.1-0.2c0-0.4,0.1-0.7,0.2-0.9c2.2-0.2,4.4-0.4,6.5-0.6   c0.2-1,0.2-2,0.3-3c0-0.3,0-0.6,0-0.9c0-0.2,0-0.5,0-0.8c-0.1-1-0.1-2-0.3-3c-2.1-0.2-4.3-0.4-6.5-0.6c-0.1-0.3-0.2-0.6-0.2-0.9   c-0.3-0.9-0.6-1.8-1-2.7c-0.3-0.6-0.7-1.3-1-1.9C83.8,13.7,85.2,12,86.6,10.3z M59.9,18.6c1.8-1.9,4-2.8,6.5-2.7   c2.6-0.1,4.7,0.8,6.6,2.7c1.8,1.8,2.7,4,2.7,6.5c0,2.6-0.9,4.7-2.7,6.6c-1.9,1.8-4,2.7-6.6,2.7c-2.5,0-4.7-0.9-6.5-2.7   c-1.8-1.9-2.7-4-2.7-6.6C57.2,22.6,58.1,20.4,59.9,18.6z"/><path d="M66.5,17.2c-2.2,0-4,0.8-5.6,2.3c-1.5,1.6-2.3,3.4-2.3,5.6s0.8,4,2.3,5.6l0,0c1.6,1.6,3.4,2.4,5.6,2.4s4-0.8,5.6-2.4l0,0   c1.6-1.6,2.3-3.4,2.3-5.6l0,0c0-2.2-0.7-4-2.3-5.6C70.5,18,68.7,17.2,66.5,17.2z M62.3,20.9c1.2-1.1,2.6-1.7,4.2-1.7s3,0.6,4.2,1.7   c1.2,1.2,1.7,2.5,1.7,4.2l0,0c0,1.7-0.5,3.1-1.7,4.2c-1.2,1.2-2.6,1.8-4.2,1.8s-3-0.6-4.2-1.8c-1.1-1.1-1.7-2.5-1.7-4.2   C60.6,23.5,61.2,22.1,62.3,20.9z"/><path d="M40.8,33.6c-0.4-0.2-0.7-0.3-1-0.3c-1.2-0.3-2.4-0.5-3.6-0.7c-1.1,2.7-2,5.3-2.9,7.9c-0.5,0-1,0-1.4,0c-0.2,0-0.3,0-0.4,0   c-1.2,0.1-2.3,0.2-3.4,0.4c-0.9,0.1-1.8,0.4-2.7,0.7c-1.6-2.3-3.3-4.6-4.9-6.8c-0.1-0.1-0.1-0.1-0.1-0.1c-0.6,0.2-1.2,0.4-1.7,0.7   c-1,0.4-1.9,0.9-2.8,1.5c-1.4,0.7-2.7,1.6-3.9,2.7c0,0,0,0,0,0.1c1.2,2.5,2.3,5,3.5,7.5c-0.7,0.7-1.3,1.3-1.9,2.1   c-0.8,0.8-1.5,1.8-2.1,2.8l0,0c-0.3,0.4-0.5,0.8-0.7,1.3c-2.8-0.5-5.6-1-8.4-1.4c-0.5,1.2-1,2.4-1.4,3.7c-0.4,2-0.8,3.9-1,5.8   c2.6,1,5.2,2,7.8,3c0,0.4,0,0.9,0,1.4c0,1.1,0.1,2.3,0.4,3.5c0.1,1,0.4,2,0.7,3c-2.3,1.6-4.5,3.2-6.8,4.9c1.2,3,2.9,5.8,4.9,8.4   c0,0,0,0,0.1,0c2.5-1.2,5-2.3,7.6-3.5l0,0c0.6,0.6,1.2,1.1,1.8,1.7c0.9,0.8,2,1.5,3.2,2.2c0.3,0.2,0.7,0.4,1.1,0.7   c-0.5,2.7-0.9,5.5-1.3,8.3c1.1,0.5,2.2,0.9,3.4,1.2c0.3,0.1,0.9,0.3,1.9,0.5c1.4,0.4,2.8,0.6,4.1,0.8c1.1-2.7,2.1-5.3,3-8   c0.4,0,0.8,0,1.2,0h0.1c1.2,0,2.3-0.1,3.4-0.3c1-0.2,2-0.5,3-0.8c0,0,0,0.1,0.1,0.1c1.6,2.3,3.3,4.6,4.9,6.9c0.5-0.3,1-0.5,1.4-0.7   c1-0.4,1.9-0.9,2.8-1.4c1.5-0.9,2.9-1.9,4.2-3c-1.1-2.6-2.3-5.1-3.5-7.7l0,0c0.6-0.6,1.1-1.2,1.7-1.8c0.7-0.9,1.4-1.9,2-2.8   c0-0.1,0.1-0.2,0.1-0.3c0.2-0.3,0.4-0.7,0.6-1c2.8,0.5,5.6,0.9,8.4,1.4c0.5-1.2,0.9-2.4,1.3-3.7c0.1-0.3,0.2-0.6,0.3-1   c0.1-0.3,0.1-0.6,0.3-1c0.2-1.3,0.5-2.6,0.6-3.8c-2.6-1.1-5.3-2-7.9-3c0-0.4,0-0.7,0-1.2c0-1.2-0.1-2.5-0.4-3.7   c-0.1-0.9-0.4-1.8-0.6-2.7c2.3-1.6,4.6-3.3,6.8-5c0,0,0,0,0.1,0c-1.2-3-2.8-5.8-5-8.4l0,0c-2.6,1.1-5.1,2.3-7.6,3.5   c-0.7-0.7-1.4-1.4-2.1-2c-0.9-0.7-1.8-1.4-2.8-1.9c-0.3-0.3-0.7-0.5-1-0.7c0.4-2.8,0.9-5.6,1.3-8.4c-1.2-0.5-2.5-1-3.8-1.4   C41.5,33.7,41.1,33.6,40.8,33.6z M22.2,71c-1.7-2.9-2.1-5.9-1.2-9.1c0.8-3.2,2.7-5.6,5.6-7.3c2.8-1.6,5.9-2,9-1.2   c3.2,0.9,5.7,2.7,7.3,5.6c1.7,2.9,2.1,5.9,1.2,9.1c-0.8,3.2-2.7,5.6-5.5,7.2c-3,1.7-6,2.1-9.1,1.2C26.3,75.7,23.8,73.8,22.2,71z"/><path d="M22.8,62.4c-0.8,2.7-0.5,5.3,0.9,7.7h0.1c1.4,2.5,3.5,4,6.2,4.8c2.7,0.7,5.3,0.4,7.8-1l0,0c2.5-1.5,4-3.5,4.8-6.2v-0.1   c0.7-2.7,0.3-5.3-1.1-7.7c-1.4-2.5-3.5-4.1-6.2-4.8c-2.7-0.8-5.4-0.4-7.8,1C25,57.5,23.5,59.6,22.8,62.4z M28.8,58.4   c1.9-1.1,3.8-1.4,5.8-0.8c2,0.5,3.6,1.7,4.7,3.6c1.1,1.8,1.3,3.8,0.8,5.8c-0.6,2-1.8,3.6-3.6,4.6v0.1c-1.9,1-3.8,1.3-5.8,0.7   c-2.1-0.5-3.6-1.7-4.7-3.6c-1-1.8-1.3-3.7-0.8-5.8C25.8,61,27,59.5,28.8,58.4z"/></g></g><g id="SvgjsG1332" featureKey="nameFeature-0" transform="matrix(1.439970609974855,0,0,1.439970609974855,84.428296775974,-12.396409884065843)" fill="#fff"><path d="M35.996 40 l-5.8398 0 l-1.8555 -21.27 l-7.1484 21.27 l-3.7891 0 l-7.1484 -21.27 l-1.875 21.27 l-5.8594 0 l2.3633 -28.223 l8.3594 0 l6.0156 17.715 l6.0938 -17.715 l8.3594 0 z M65.2299609375 16.934 l-10.469 0 l0 6.4063 l9.2773 0 l0 5.0977 l-9.2773 0 l0 6.3867 l10.469 0 l0 5.1758 l-16.367 0 l0 -28.223 l16.367 0 l0 5.1563 z M90.497703125 40.39063 c-8.3008 0 -14.434 -5.6445 -14.434 -14.512 s6.1328 -14.492 14.434 -14.492 c6.2891 0 11.328 3.2227 13.34 8.5742 l-5.4688 1.9922 c-1.25 -3.2813 -4.2383 -5.1758 -7.8711 -5.1758 c-4.8633 0 -8.5938 3.3984 -8.5938 9.1016 s3.7305 9.1211 8.5938 9.1211 c3.6328 0 6.6211 -1.9141 7.8711 -5.1953 l5.4688 1.9922 c-2.0117 5.3516 -7.0508 8.5938 -13.34 8.5938 z M127.5826328125 40.39063 c-8.1445 0 -14.141 -5.625 -14.141 -14.434 c0 -8.9258 6.1328 -14.57 14.434 -14.57 c5.4492 0 9.9609 2.4023 12.422 6.6406 l-5.1367 2.7344 c-1.4844 -2.8906 -4.1406 -4.2773 -7.2852 -4.2773 c-4.8828 0 -8.5547 3.3594 -8.5547 9.3359 c0 5.7617 3.4375 9.4727 8.7695 9.4727 c3.6133 0 6.9336 -1.7969 7.7344 -5.918 l-7.7148 0 l0 -4.707 l13.262 0 l0 15.332 l-4.6094 0 l0 -3.9063 c-1.8164 2.6758 -4.8633 4.2969 -9.1797 4.2969 z"/></g><g id="SvgjsG1333" featureKey="sloganFeature-0" transform="matrix(0.9258497952241092,0,0,0.9258497952241092,87.0711601739147,51.54767352619987)" fill="#fff"><path d="M8.9 7.359999999999999 c0.02 -0.66 0 -1.2 0 -1.84 c0 -0.74 -1.34 -0.66 -1.82 -0.64 c-2.14 0.14 -4.18 1.5 -5.16 3.36 c-0.28 0.54 -0.48 1.1 -0.62 1.68 c-0.34 1.36 -0.36 2.8 -0.2 4.18 c0.14 1.3 0.48 2.6 1.28 3.64 c1.38 1.82 3.92 2.46 6.1 2.12 c0.1 -0.02 0.2 -0.04 0.28 -0.1 c0.06 -0.04 0.12 -0.12 0.12 -0.2 l0.06 -1.14 c0.02 -0.36 0 -0.34 0 -0.7 c0 -0.48 -1 -0.12 -1.62 -0.12 c-0.6 0 -1.24 -0.02 -1.78 -0.3 c-0.96 -0.54 -1.5 -1.62 -1.8 -2.64 c-0.34 -1.1 -0.42 -2.28 -0.22 -3.4 c0.24 -1.46 0.94 -3.14 2.48 -3.64 c0.88 -0.3 1.82 -0.2 2.7 -0.1 c0.12 0.02 0.2 -0.06 0.2 -0.16 z M34.836 8.68 c0.42 1.24 0.52 2.58 0.52 3.9 c0 1.1 -0.2 2.16 -0.48 3.22 c-0.36 1.26 -0.96 2.4 -2.04 3.14 c-0.8 0.58 -1.64 0.96 -2.62 1.06 c-0.14 0 -0.26 0.02 -0.4 0.02 c-0.12 0 -0.24 -0.02 -0.38 -0.02 c-0.98 -0.1 -1.82 -0.48 -2.64 -1.06 c-1.06 -0.74 -1.68 -1.88 -2.02 -3.14 c-0.3 -1.06 -0.48 -2.12 -0.48 -3.22 c0 -1.32 0.1 -2.66 0.52 -3.9 c0.74 -2.14 2.78 -3.66 5 -3.7 c2.22 0.04 4.26 1.56 5.02 3.7 z M32.896 14.04 c0.2 -1.22 0.12 -2.46 -0.12 -3.68 c-0.24 -1.1 -0.72 -2.18 -1.64 -2.84 c-0.16 -0.12 -0.34 -0.22 -0.52 -0.28 c-0.26 -0.12 -0.54 -0.16 -0.8 -0.16 s-0.52 0.04 -0.78 0.16 c-0.2 0.06 -0.36 0.16 -0.52 0.28 c-0.94 0.66 -1.42 1.74 -1.64 2.84 c-0.24 1.22 -0.32 2.46 -0.12 3.68 c0.2 1.1 0.6 2.58 1.64 3.14 c0.44 0.24 0.92 0.4 1.42 0.42 c0.5 -0.02 1 -0.18 1.44 -0.42 c1.04 -0.56 1.44 -2.04 1.64 -3.14 z M59.232 5.460000000000001 c0.06 0.28 0.02 13.6 0.02 13.94 c0 0.6 -0.22 0.58 -0.62 0.58 c-0.6 0 -1.44 0.1 -1.62 -0.1 c-0.16 -0.14 -3.12 -7.28 -3.54 -8.18 c-0.04 -0.08 -0.14 -0.28 -0.22 -0.24 c-0.1 0.04 -0.06 0.18 -0.06 0.26 c-0.02 0.7 0.1 6.74 0.1 7.7 c0 0.48 -0.02 0.56 -0.42 0.56 l-1 0 c-0.26 0 -0.58 -0.02 -0.84 0.02 c-0.2 0 -0.3 -0.06 -0.32 -0.26 l0 -1.58 c0.04 -1.68 0 -11.64 0 -12.38 c0 -0.64 0.18 -0.76 0.82 -0.76 c0.44 -0.02 0.88 -0.02 1.32 -0.02 c0.14 0 0.22 0.02 0.3 0.2 c0.54 1.26 2.84 7.04 3.2 7.74 c0.06 0.14 0.28 0.7 0.4 0.76 l0.02 0 c0.08 -0.08 0.06 -0.48 0.06 -0.6 c0 -0.3 -0.16 -7.32 -0.16 -7.46 c0 -0.2 -0.06 -0.38 0.04 -0.52 c0.06 -0.08 0.32 -0.1 0.42 -0.12 c0.56 -0.04 1.22 0.02 1.78 0 c0.28 0 0.26 0.2 0.32 0.46 z M78.70800000000001 4.9 c-0.38 0.02 -0.76 0.08 -1.14 0.2 c-0.82 0.28 -1.56 0.84 -2.06 1.56 c-0.44 0.66 -0.62 1.44 -0.68 2.22 c-0.04 0.6 0.02 1.22 0.3 1.76 c0.3 0.58 0.82 1.08 1.26 1.56 c0.4 0.42 0.8 0.84 1.24 1.22 c0.4 0.38 0.86 0.68 1.26 1.08 c0.58 0.58 0.8 1.9 0.38 2.62 c-0.5 0.8 -1.68 0.92 -2.46 0.66 c-0.4 -0.14 -0.76 -0.44 -1.1 -0.68 c-0.2 -0.14 -0.44 -0.2 -0.58 0.04 c-0.08 0.12 -0.12 0.26 -0.16 0.38 c-0.14 0.5 -0.32 0.96 -0.34 1.5 c-0.02 0.62 1.16 0.8 1.6 0.9 c1.96 0.46 4.32 0.1 5.34 -1.84 c0.2 -0.4 0.34 -0.82 0.42 -1.26 c0.02 -0.16 0.04 -0.3 0.04 -0.46 c0.08 -1.28 -0.44 -2.36 -1.22 -3.32 c-0.84 -1.04 -1.9 -1.76 -2.88 -2.66 c-0.6 -0.56 -0.82 -1.44 -0.64 -2.24 c0.18 -0.86 1.16 -1.08 1.9 -0.86 c0.22 0.06 0.4 0.16 0.6 0.28 c0.12 0.06 0.24 0.14 0.4 0.14 c0.28 0.02 0.32 -0.2 0.38 -0.42 c0.14 -0.5 0.38 -0.9 0.48 -1.38 c0.1 -0.54 -0.34 -0.64 -0.78 -0.78 c-0.52 -0.14 -1.02 -0.24 -1.56 -0.22 z M97.38400000000001 8.28 c0 2.02 0.02 4.06 0.06 6.06 c0.02 1.22 0 2.6 0.58 3.72 c0.74 1.44 2.38 2.08 3.96 1.98 c1.08 -0.08 2.08 -0.36 2.86 -1.16 c1.32 -1.42 1.06 -3.64 1.08 -5.46 c0.04 -2.62 0.1 -5.06 0.1 -7.7 c0 -0.44 -0.14 -0.68 -0.58 -0.7 c-0.54 -0.02 -1.08 0 -1.62 0.04 c-0.22 0 -0.4 0.2 -0.4 0.44 c0.02 1.92 0.06 3.86 0.04 5.8 c-0.02 1.66 0.2 3.5 -0.42 5.08 c-0.24 0.58 -0.78 1.02 -1.42 1.02 c-1.6 -0.04 -1.54 -1.94 -1.6 -3.06 c-0.12 -2.44 0.06 -4.94 0.12 -7.38 c0 -0.46 0 -0.92 0.02 -1.38 c0.02 -0.24 0.06 -0.54 -0.26 -0.56 l-0.36 0 c-0.5 0.04 -1 -0.02 -1.5 0 c-0.48 0.04 -0.64 0.18 -0.64 0.66 c0 0.86 -0.02 1.74 -0.02 2.6 z M121.38000000000002 6.960000000000001 c-0.02 1.24 0.1 10.3 0.08 10.96 c0 0.62 0 1.24 0.02 1.86 c0 0.1 0.06 0.2 0.16 0.2 c1.4 0.06 2.78 -0.06 4.18 -0.04 c0.46 0.02 0.92 0 1.36 0 c0.44 -0.02 0.48 -0.2 0.46 -0.56 c-0.02 -0.56 -0.02 -1.06 -0.02 -1.6 c-0.02 -0.28 -0.18 -0.38 -0.42 -0.38 c-0.82 0.02 -1.64 -0.02 -2.46 0.02 c-0.14 0.02 -0.28 0.02 -0.42 0.02 c-0.24 -0.02 -0.3 -0.08 -0.32 -0.34 l0 -0.3 c-0.06 -1.66 0.06 -3.38 0.06 -5.04 c-0.02 -1.4 0 -2.66 -0.02 -3.9 c0 -0.54 0 -1.08 -0.02 -1.6 c-0.02 -0.32 0 -0.66 -0.08 -0.98 c-0.04 -0.12 -0.1 -0.28 -0.24 -0.28 l-1.88 0 c-0.32 0 -0.42 0.22 -0.44 0.54 l0 1.42 z M145.53600000000003 17.82 c0.02 0.62 0.02 1.24 0.04 1.86 c0 0.28 0.02 0.32 0.3 0.32 l1.8 0 c0.38 0 0.3 -0.64 0.28 -0.98 l0.06 -11.2 c0 -0.3 0.1 -0.4 0.5 -0.4 l1.76 0 c0.42 0 0.32 -0.72 0.32 -1.22 c0 -0.44 0.16 -1.2 -0.32 -1.2 c-0.34 0 -3.6 0 -4.94 0.02 c-0.66 0 -1.2 -0.02 -1.86 -0.02 c-0.5 0 -0.48 0.4 -0.48 1.28 c0 0.56 -0.02 1.12 0.46 1.12 c0.28 0 1.42 0 1.74 0.02 c0.2 0 0.34 0.06 0.38 0.28 c0 0.06 0.02 0.12 0.02 0.18 c0 1.44 -0.1 8.14 -0.06 9.94 z M168.73200000000003 14.84 c-0.06 -2.28 -0.04 -4.7 -0.02 -6.96 c0 -0.7 -0.04 -1.46 -0.04 -2.16 c0 -0.76 -0.3 -0.72 -0.7 -0.74 c-0.58 -0.02 -0.84 -0.02 -1.42 -0.02 c-0.38 -0.02 -0.54 0.08 -0.54 0.46 c0 1.96 -0.06 7.5 -0.04 8.3 s0.1 4.44 0.06 5.24 c-0.02 0.28 0 0.56 0.02 0.84 c0.02 0.1 0.08 0.2 0.24 0.2 c0.66 -0.04 1.28 -0.04 1.94 -0.06 c0.24 -0.02 0.44 -0.08 0.54 -0.34 c0.02 -0.14 -0.04 -3.8 -0.04 -4.76 z M192.64800000000005 5.460000000000001 c0.06 0.28 0.02 13.6 0.02 13.94 c0 0.6 -0.22 0.58 -0.62 0.58 c-0.6 0 -1.44 0.1 -1.62 -0.1 c-0.16 -0.14 -3.12 -7.28 -3.54 -8.18 c-0.04 -0.08 -0.14 -0.28 -0.22 -0.24 c-0.1 0.04 -0.06 0.18 -0.06 0.26 c-0.02 0.7 0.1 6.74 0.1 7.7 c0 0.48 -0.02 0.56 -0.42 0.56 l-1 0 c-0.26 0 -0.58 -0.02 -0.84 0.02 c-0.2 0 -0.3 -0.06 -0.32 -0.26 l0 -1.58 c0.04 -1.68 0 -11.64 0 -12.38 c0 -0.64 0.18 -0.76 0.82 -0.76 c0.44 -0.02 0.88 -0.02 1.32 -0.02 c0.14 0 0.22 0.02 0.3 0.2 c0.54 1.26 2.84 7.04 3.2 7.74 c0.06 0.14 0.28 0.7 0.4 0.76 l0.02 0 c0.08 -0.08 0.06 -0.48 0.06 -0.6 c0 -0.3 -0.16 -7.32 -0.16 -7.46 c0 -0.2 -0.06 -0.38 0.04 -0.52 c0.06 -0.08 0.32 -0.1 0.42 -0.12 c0.56 -0.04 1.22 0.02 1.78 0 c0.28 0 0.26 0.2 0.32 0.46 z M216.98400000000004 16.64 c0.02 0.96 0 1.94 -0.06 2.9 c0 0.08 -0.06 0.16 -0.12 0.2 c-0.08 0.06 -0.18 0.1 -0.28 0.1 c-1.24 0.2 -2.74 0.3 -3.94 -0.1 c-2.7 -0.92 -4.54 -3.94 -4.54 -7.4 c0 -3.74 2.68 -7.38 6.58 -7.52 c0.52 -0.02 2.3 -0.1 2.24 0.78 c-0.04 0.64 0.02 1.16 0 1.82 c0 0.12 -0.08 0.2 -0.2 0.18 c-1.14 -0.14 -2.44 -0.5 -3.54 0.02 c-0.92 0.44 -1.56 1.38 -1.92 2.3 c-0.64 1.52 -0.5 3.28 -0.06 4.84 c0.34 1.24 1.08 2.7 2.56 2.74 c0.08 0.02 0.84 0.06 0.84 -0.02 l-0.06 -2.56 c-0.02 -0.12 -0.02 -0.24 -0.04 -0.36 s-0.1 -0.16 -0.22 -0.18 c-0.32 0 -0.32 -0.02 -0.64 -0.02 c-0.74 0 -0.58 -0.5 -0.6 -0.66 c-0.02 -0.3 0 -0.58 -0.02 -0.88 c-0.02 -0.28 0.06 -0.5 0.34 -0.54 l0.24 0 c1.04 -0.06 2.1 0.02 3.2 0.02 c0.16 0 0.24 0.2 0.24 0.38 c0.02 0.2 0.02 0.34 0.02 0.54 c0.06 0.98 -0.06 1.98 -0.04 2.96 c0.02 0.16 0.02 0.3 0.02 0.46 z"/></g>
+-			</g>
+-		</svg>
+-	
+\ No newline at end of file
++<svg xmlns="http://www.w3.org/2000/svg" width="435" height="104" viewBox="0 0 435 104"><title>Michigan Engineering Consulting Group</title><svg x="0" y="0" width="435" height="104.0" viewBox="0 0 435 104"><svg x="0" y="0" width="100" height="100" viewBox="0 0 96 96"><path d="M56 8H8V64H40V48H24V24H56Z" fill="#FFFFFF"/><path d="M40 32H88V88H40V72H72V48H40Z" fill="#FFFFFF"/></svg><g transform="translate(119 0)"><path d="M78 0V686H271L389 291Q395 271 401.0 247.0Q407 223 412.5 200.5Q418 178 421 162H429Q431 177 435.5 198.5Q440 220 445.5 244.5Q451 269 457 291L576 686H767V0H644V359Q644 401 645.0 445.0Q646 489 647.5 521.5Q649 554 649 562H641Q638 552 630.5 523.5Q623 495 614.5 462.0Q606 429 599 405L476 0H364L241 404Q235 424 227.5 452.0Q220 480 212.5 509.5Q205 539 199 562H192Q193 536 193.5 499.5Q194 463 195.0 426.0Q196 389 196 359V0Z" fill="#FFFFFF" transform="translate(0 91) scale(0.1 -0.1)"/><path d="M78 0V686H612V581H201V403H568V298H201V105H618V0Z" fill="#FFFFFF" transform="translate(82.0 91) scale(0.1 -0.1)"/><path d="M378 -12Q273 -12 199.0 25.5Q125 63 85.5 141.5Q46 220 46 343Q46 524 134.0 611.0Q222 698 378 698Q464 698 532.5 669.0Q601 640 641.0 582.0Q681 524 681 434H556Q556 486 533.5 521.5Q511 557 471.5 575.5Q432 594 380 594Q311 594 264.5 567.0Q218 540 195.5 487.0Q173 434 173 353V332Q173 251 195.5 198.0Q218 145 264.0 118.5Q310 92 380 92Q435 92 475.5 110.0Q516 128 538.0 163.5Q560 199 560 251H681Q681 161 641.0 103.0Q601 45 532.5 16.5Q464 -12 378 -12Z" fill="#FFFFFF" transform="translate(146.8 91) scale(0.1 -0.1)"/><path d="M389 -12Q229 -12 141.5 74.0Q54 160 54 343Q54 463 95.0 542.0Q136 621 214.5 659.5Q293 698 403 698Q470 698 528.0 683.0Q586 668 629.5 637.5Q673 607 697.5 561.0Q722 515 722 452H596Q596 487 581.0 514.0Q566 541 540.0 559.0Q514 577 479.5 585.5Q445 594 407 594Q351 594 308.0 579.5Q265 565 236.5 535.0Q208 505 194.0 459.5Q180 414 180 353V332Q180 248 204.0 195.0Q228 142 276.5 117.0Q325 92 395 92Q458 92 503.5 111.0Q549 130 574.5 166.5Q600 203 600 256V264H376V366H722V0H634L623 78Q594 47 559.5 27.0Q525 7 483.0 -2.5Q441 -12 389 -12Z" fill="#FFFFFF" transform="translate(216.60000000000002 91) scale(0.1 -0.1)"/></g></svg></svg>
+\ No newline at end of file
+diff --git i/scripts/workspace-preview/fixtures.mjs w/scripts/workspace-preview/fixtures.mjs
+index ee0d7f1..c957c4d 100644
+--- i/scripts/workspace-preview/fixtures.mjs
++++ w/scripts/workspace-preview/fixtures.mjs
+@@ -19,6 +19,7 @@ const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCo
+ function rpc(name) {
+   switch (name) {
+     case 'workspace_context': return context;
++    case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
+     case 'is_active_screening_reviewer': return false;
+     case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'my_member_onboarding': case 'cycle_application_questions': return [];
+     case 'is_decision_ready': case 'can_start_application': return false;
+diff --git i/src/app/(marketing)/contact/page.tsx w/src/app/(marketing)/contact/page.tsx
+index 11d4e50..d9a526a 100644
+--- i/src/app/(marketing)/contact/page.tsx
++++ w/src/app/(marketing)/contact/page.tsx
+@@ -11,8 +11,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
+   const exampleQuestion = typeof question === "string" ? question.trim().slice(0, 200) : "";
+   const initialMessage = exampleQuestion ? `Example question we started from: ${exampleQuestion}\n\n` : "";
+   return (
+-    <main id="main-content" className="bg-white text-mecg-navy">
+-      <PageIntro title="Contact Us" copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
++    <main id="main-content" className="identity-contact bg-white text-mecg-navy">
++      <PageIntro label="Start a conversation" title="Contact Us" copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
+         <a href="mailto:mecg-board@umich.edu" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue underline-offset-4 hover:underline">Or email mecg-board@umich.edu</a>
+       </PageIntro>
+       <section id="message" className="scroll-mt-24 px-6 pb-16 sm:px-10 sm:pb-20">
+diff --git i/src/app/(marketing)/home/home.css w/src/app/(marketing)/home/home.css
+index f4a70ed..e220898 100644
+--- i/src/app/(marketing)/home/home.css
++++ w/src/app/(marketing)/home/home.css
+@@ -18,7 +18,7 @@
+ .home-container { width: min(100% - 80px, 1152px); margin-inline: auto; }
+ .home-page h1, .home-page h2, .home-page h3 { text-wrap: balance; }
+ .home-page h2 { font-size: clamp(32px, 3.6vw, 40px); line-height: 1.05; }
+-.home-page .button-primary, .home-page .button-light { font-size: var(--text-base); padding: 12px 20px; border-radius: 8px; }
++.home-page .button-primary, .home-page .button-light { font-size: var(--text-base); padding: 12px 24px; border-radius: var(--identity-radius); }
+ .home-page a, .home-page button { text-underline-offset: 5px; }
+ .home-text-link { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--home-blue); font-weight: 600; font-size: var(--text-base); }
+ .home-text-link svg { flex-shrink: 0; transition: transform 150ms ease-out; }
+diff --git i/src/app/(marketing)/home/page.tsx w/src/app/(marketing)/home/page.tsx
+index 654e3dc..e99ecea 100644
+--- i/src/app/(marketing)/home/page.tsx
++++ w/src/app/(marketing)/home/page.tsx
+@@ -1,8 +1,6 @@
+ import type { Metadata } from "next";
+ import Image from "next/image";
+ import Link from "next/link";
+-import HomePhoto from "@/components/home-photo";
+-import HomeHeroMotion from "@/components/home-hero-motion";
+ import HomeProjectExplorer from "@/components/home-project-explorer";
+ import HomeEngagement from "@/components/home-engagement";
+ import { marketingMetadata } from "@/lib/seo";
+@@ -28,13 +26,20 @@ export default async function HomePage() {
+   return (
+     <main id="main-content" className="home-page">
+       <section className="home-hero" aria-labelledby="home-title">
+-        <HomePhoto />
+-        <HomeHeroMotion />
+         <div className="home-container">
+           <div className="home-hero-stage">
+-            <h1 id="home-title" aria-label="MECG: pro bono consulting, led by Michigan students."><span className="poster-word home-poster-word">{["M", "E", "C", "G"].map(letter => <span key={letter} className="home-letter">{letter}</span>)}</span> <span className="home-hero-rest">Pro bono consulting, led by Michigan students.</span></h1>
+-            <div className="home-hero-actions"><Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
++            <p className="identity-eyebrow">Michigan Engineering Consulting Group</p>
++            <h1 id="home-title" aria-label="Different minds. Clearer decisions.">Different minds.<br /><span>Clearer decisions.</span></h1>
++            <div className="home-hero-bottom">
++              <p className="home-hero-rest">Student-led, pro bono consulting at the University of Michigan. A semester of research, analysis, and practical recommendations for your next decision.</p>
++              <div className="home-hero-actions"><Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
++            </div>
+           </div>
++          <figure className="identity-home-photo">
++            <Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill sizes="(min-width: 1200px) 1152px, 100vw" preload className="object-cover" />
++            <figcaption>Different disciplines. One team.</figcaption>
++            <Image src="/logos/mecg-symbol.svg" alt="" aria-hidden="true" width={120} height={120} className="identity-photo-mark" />
++          </figure>
+           <div className="home-facts">
+             <h2 className="sr-only">MECG at a glance</h2>
+             <dl>{STATS.map(stat => <div key={stat.label}><dt>{stat.label}<span>{stat.context}</span></dt><dd>{stat.value}</dd></div>)}</dl>
+diff --git i/src/app/(marketing)/join/page.tsx w/src/app/(marketing)/join/page.tsx
+index 6cbb18b..bf0e3f6 100644
+--- i/src/app/(marketing)/join/page.tsx
++++ w/src/app/(marketing)/join/page.tsx
+@@ -53,9 +53,7 @@ export default async function JoinPage() {
+ 
+   return (
+     <main id="main-content" className="bg-white text-mecg-navy">
+-      <PageIntro label="Recruitment" title="Join Our Team" copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue" poster posterMedia={
+-        <div className="relative aspect-square overflow-hidden rounded-xl shadow-lift"><Image src={JOIN_PHOTOS[4].src} alt={JOIN_PHOTOS[4].alt} fill sizes="280px" className="object-cover object-[60%_50%]" /></div>
+-      }>
++      <PageIntro label="Join MECG" title="Bring your perspective. Build something useful." copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue">
+         <Link href={action.href} className="button-primary">{action.label} <span aria-hidden="true">→</span></Link>
+         <Link href="#how-we-evaluate" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-white underline-offset-4 hover:underline">How we evaluate <span aria-hidden="true">↓</span></Link>
+       </PageIntro>
+diff --git i/src/app/(marketing)/team/page.tsx w/src/app/(marketing)/team/page.tsx
+index 94b5dc5..b272248 100644
+--- i/src/app/(marketing)/team/page.tsx
++++ w/src/app/(marketing)/team/page.tsx
+@@ -11,16 +11,17 @@ const MEMBERS = STATS.find((stat) => stat.label === "Members")?.value;
+ 
+ export default function TeamPage() {
+   return (
+-    <main id="main-content" className="bg-white text-mecg-navy">
+-      <section className="bg-mecg-blue px-6 pb-31 pt-6 text-white sm:px-10 sm:pb-16" aria-labelledby="team-title">
+-        <div className="mx-auto max-w-6xl [container-type:inline-size]">
+-          <p className="flex items-center justify-between gap-4 border-b border-white/15 pb-3 text-sm text-white"><span>Executive Board, 2026</span><span className="flex items-center gap-4"><span className="hidden sm:inline">{MEMBERS} members · every major</span><Link href="/join" className="button-primary">Join MECG <span aria-hidden="true">→</span></Link></span></p>
+-          <h1 id="team-title" className="mt-10 sm:mt-14"><span className="poster-word text-mecg-orange" style={{ fontSize: "27cqi" }}>Our Team</span></h1>
++    <main id="main-content" className="identity-team bg-white text-mecg-navy">
++      <section className="identity-team-intro px-6 sm:px-10" aria-labelledby="team-title">
++        <div className="mx-auto max-w-6xl">
++          <p className="identity-eyebrow">Our team · Executive Board, 2026</p>
++          <h1 id="team-title">Many perspectives.<br /><span>One chapter.</span></h1>
++          <div className="identity-intro-meta"><p>{MEMBERS} members. Every major. Working together on questions that matter to our clients.</p><Link href="/join" className="button-primary">Join MECG <span aria-hidden="true">→</span></Link></div>
+         </div>
+       </section>
+ 
+       <section className="px-6 pb-16 sm:px-10 sm:pb-20" aria-label="Executive Board">
+-        <div className="mx-auto -mt-28 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:-mt-36 sm:grid-cols-3 lg:grid-cols-5">
++        <div className="identity-portraits mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+           {BOARD.map(({ name, role, src, objectPosition, linkedin }, index) => (
+             <article key={name}>
+               <a href={linkedin} target="_blank" rel="noreferrer" aria-label={`${name}, ${role}, on LinkedIn, opens in a new tab`} className="group block rounded-xl">
+diff --git i/src/app/(marketing)/work/[slug]/page.tsx w/src/app/(marketing)/work/[slug]/page.tsx
+index 792b2c0..35a1e54 100644
+--- i/src/app/(marketing)/work/[slug]/page.tsx
++++ w/src/app/(marketing)/work/[slug]/page.tsx
+@@ -44,7 +44,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
+   ]);
+ 
+   return (
+-    <main id="main-content" className="bg-white text-mecg-navy">
++    <main id="main-content" className="identity-case-study bg-white text-mecg-navy">
+       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }} />
+       <PageIntro
+         label={`${project.industry} · ${project.semester}`}
+diff --git i/src/app/(marketing)/work/page.tsx w/src/app/(marketing)/work/page.tsx
+index e52e353..385e774 100644
+--- i/src/app/(marketing)/work/page.tsx
++++ w/src/app/(marketing)/work/page.tsx
+@@ -39,11 +39,11 @@ export default async function WorkPage() {
+   const publicProjects = await listPublicProjectCards();
+ 
+   return (
+-    <main id="main-content" className="bg-white text-mecg-navy">
++    <main id="main-content" className="identity-work bg-white text-mecg-navy">
+       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BREADCRUMB_JSON_LD) }} />
+       <PageIntro
+         label="Client services"
+-        title="Bring us a decision. We’ll spend a semester on it."
++        title="Your next decision. Our semester’s work."
+         copy="A team of six to eight University of Michigan students researches your question, checks its thinking with your people and hands over a recommendation you can act on."
+       >
+         <Link href="/contact#message" className="button-primary">Discuss a project <span aria-hidden="true">→</span></Link>
+diff --git i/src/app/apple-icon.png w/src/app/apple-icon.png
+index 8894456..e838e2b 100644
+Binary files i/src/app/apple-icon.png and w/src/app/apple-icon.png differ
+diff --git i/src/app/fonts/display.ts w/src/app/fonts/display.ts
+index 1bbe21d..25f177b 100644
+--- i/src/app/fonts/display.ts
++++ w/src/app/fonts/display.ts
+@@ -1,6 +1,6 @@
+ import localFont from "next/font/local";
+ 
+-// Archivo (SIL OFL 1.1, see ARCHIVO-OFL.txt): display type for public pages and workspace titles; body text stays on the system stack.
++// Archivo (SIL OFL 1.1, see ARCHIVO-OFL.txt): editorial headings across public and private routes; Source Sans 3 supplies body text.
+ export const display = localFont({
+   src: "./archivo-latin-variable.woff2",
+   weight: "100 900",
+@@ -8,3 +8,13 @@ export const display = localFont({
+   display: "swap",
+   declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+ });
++
++// Body face supplied with the modern identity. Self-hosted, with explicit fallback.
++export const body = localFont({
++  src: [
++    { path: "./source-sans-3-regular.ttf", weight: "400", style: "normal" },
++    { path: "./source-sans-3-semibold.ttf", weight: "600", style: "normal" },
++  ],
++  variable: "--font-body",
++  display: "swap",
++});
+diff --git i/src/app/icon.png w/src/app/icon.png
+index 201bcdf..e9033ab 100644
+Binary files i/src/app/icon.png and w/src/app/icon.png differ
+diff --git i/src/app/layout.tsx w/src/app/layout.tsx
+index efbebf3..e782794 100644
+--- i/src/app/layout.tsx
++++ w/src/app/layout.tsx
+@@ -7,6 +7,8 @@ import { serializeJsonLd } from "@/lib/json-ld";
+ import { hasClerkFrontendConfiguration } from "@/lib/env";
+ import "./globals.css";
+ import "./studio.css";
++import "./identity.css";
++import { body, display } from "./fonts/display";
+ 
+ export const metadata: Metadata = ROOT_METADATA;
+ 
+@@ -25,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
+       data-scroll-behavior="smooth"
+       className="h-full scroll-smooth antialiased"
+     >
+-      <body className="min-h-full flex flex-col">
++      <body className={`${body.variable} ${display.variable} min-h-full flex flex-col`}>
+         {clerkConfigured ? <ClerkProvider><SessionKeepalive />{content}</ClerkProvider> : content}
+       </body>
+     </html>
+diff --git i/src/components/marketing-section.tsx w/src/components/marketing-section.tsx
+index d7af0c6..318215b 100644
+--- i/src/components/marketing-section.tsx
++++ w/src/components/marketing-section.tsx
+@@ -29,7 +29,7 @@ export default function MarketingSection({
+ }: MarketingSectionProps) {
+   return (
+     <section
+-      className={`${TONES[tone]} px-6 sm:px-10 ${SPACING[spacing]} ${className}`}
++      className={`identity-section ${TONES[tone]} px-6 sm:px-10 ${SPACING[spacing]} ${className}`}
+       {...props}
+     >
+       <div className={`mx-auto max-w-6xl ${innerClassName}`}>{children}</div>
+diff --git i/src/components/page-intro.tsx w/src/components/page-intro.tsx
+index 43365a6..38068c4 100644
+--- i/src/components/page-intro.tsx
++++ w/src/components/page-intro.tsx
+@@ -29,10 +29,10 @@ export default function PageIntro({
+ }) {
+   const blue = tone === "blue";
+   return (
+-    <section className={`px-6 sm:px-10 ${blue ? "bg-mecg-blue text-white" : "bg-public-ground text-mecg-navy"}`}>
+-      <div className={`mx-auto max-w-6xl pt-12 sm:pt-16 ${overlap ? "pb-20 sm:pb-24" : "pb-10 sm:pb-14"} ${aside ? "grid gap-y-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-x-12" : ""}`}>
++    <section className={`identity-intro px-6 sm:px-10 ${blue ? "bg-mecg-blue text-white" : "bg-public-ground text-mecg-navy"}`}>
++      <div className={`identity-intro-inner mx-auto max-w-6xl pt-12 sm:pt-16 ${overlap ? "pb-20 sm:pb-24" : "pb-10 sm:pb-14"} ${aside ? "grid gap-y-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-x-12" : ""}`}>
+         <div>
+-        {label ? <p className={`text-sm font-semibold ${blue ? "text-white" : "text-mecg-blue"}`}>{label}</p> : null}
++        {label ? <p className={`identity-eyebrow text-sm font-semibold ${blue ? "text-white" : "text-mecg-blue"}`}>{label}</p> : null}
+         {poster ? (
+           <div className={`relative ${label ? "mt-4" : ""} [container-type:inline-size]`}>
+             <h1 id={titleId}>
+diff --git i/src/components/portal-shell.tsx w/src/components/portal-shell.tsx
+index af4c87d..9e9c093 100644
+--- i/src/components/portal-shell.tsx
++++ w/src/components/portal-shell.tsx
+@@ -26,7 +26,7 @@ export default function PortalShell({
+     return (
+       <main className="applicant-shell">
+         <header className="applicant-topbar">
+-          <Link href="/home" className="workspace-wordmark" aria-label="MECG home">MECG<span aria-hidden="true">.</span></Link>
++          <Link href="/home" className="workspace-wordmark" aria-label="MECG home"><Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={36} /></Link>
+           <nav aria-label="Applicant navigation"><a href="#current-application">My application</a><a href="#applicant-schedule">Schedule</a><Link href="/home">Public site</Link>{headerAction}</nav>
+         </header>
+         <div className="applicant-page-heading">
+@@ -38,7 +38,7 @@ export default function PortalShell({
+   }
+ 
+   return (
+-    <main className="min-h-dvh bg-public-ground text-mecg-navy">
++    <main className="identity-portal min-h-dvh bg-public-ground text-mecg-navy">
+       <header className={`border-b border-public-rule bg-public-ground/95 ${compact ? "px-5 py-3 sm:px-8" : "px-6 py-3 sm:px-10"}`}>
+         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-4 ${compact ? "min-h-12" : "min-h-14"}`}>
+           <Link href="/home" className="flex min-h-11 items-center rounded-sm" aria-label="MECG home">
+diff --git i/src/components/section-heading.tsx w/src/components/section-heading.tsx
+index b641c04..229d972 100644
+--- i/src/components/section-heading.tsx
++++ w/src/components/section-heading.tsx
+@@ -7,7 +7,7 @@ export default function SectionHeading({
+ }: ComponentPropsWithoutRef<"h2">) {
+   return (
+     <h2
+-      className={`text-balance text-3xl font-semibold tracking-display sm:text-4xl ${className}`}
++      className={`identity-section-heading text-balance text-3xl font-semibold tracking-display sm:text-4xl ${className}`}
+       {...props}
+     >
+       {children}
+diff --git i/src/components/site-footer.tsx w/src/components/site-footer.tsx
+index 7c982a9..7469044 100644
+--- i/src/components/site-footer.tsx
++++ w/src/components/site-footer.tsx
+@@ -10,12 +10,13 @@ const FOOTER_LINKS = [
+ 
+ export default function SiteFooter() {
+   return (
+-    <footer className="bg-public-deep px-6 text-white sm:px-10">
++    <footer className="identity-footer bg-public-deep px-6 text-white sm:px-10">
+       <div className="mx-auto max-w-6xl pb-6 pt-12 sm:pt-16">
++        <p className="identity-footer-title">Clear thinking.<br />Useful work.</p>
+         <div className="grid gap-10 pb-10 md:grid-cols-[1.3fr_1fr_1fr]">
+           <div>
+             <Link href="/home" aria-label="MECG home" className="inline-flex min-h-11 items-center">
+-              <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={44} className="h-10 w-auto" />
++              <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" />
+             </Link>
+             <p className="mt-5 max-w-xs text-base leading-7 text-white/70">Pro bono consulting by University of Michigan students. Open to every major.</p>
+           </div>
+diff --git i/src/components/site-header.tsx w/src/components/site-header.tsx
+index 5a6c6b5..ce05390 100644
+--- i/src/components/site-header.tsx
++++ w/src/components/site-header.tsx
+@@ -58,7 +58,7 @@ export default function SiteHeader() {
+ 
+   return (
+     <header
+-      className="sticky top-0 z-50 border-b border-public-rule bg-public-ground/95 px-6 text-mecg-navy backdrop-blur-sm sm:px-10"
++      className="identity-header sticky top-0 z-50 border-b border-public-rule bg-public-ground/95 px-6 text-mecg-navy backdrop-blur-sm sm:px-10"
+       onKeyDown={(event) => {
+         if (event.key === "Escape" && open) {
+           setOpen(false);
+@@ -68,7 +68,7 @@ export default function SiteHeader() {
+     >
+       <div className="mx-auto flex min-h-18 max-w-6xl items-center justify-between">
+         <Link href="/home" className="flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mecg-blue" aria-label="MECG home">
+-          <Image src="/logos/mecg-color.svg" alt="MECG" width={168} height={44} preload className="h-8 w-auto sm:h-9" style={{ width: "auto" }} />
++          <Image src="/logos/mecg-color.svg" alt="MECG" width={168} height={40} preload className="h-8 w-auto sm:h-9" style={{ width: "auto" }} />
+         </Link>
+         <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-medium lg:flex">
+           {NAV_LINKS.map(({ href, label }) => (
+diff --git i/src/components/workspace-nav.test.ts w/src/components/workspace-nav.test.ts
+index 764dc44..05e83bf 100644
+--- i/src/components/workspace-nav.test.ts
++++ w/src/components/workspace-nav.test.ts
+@@ -32,7 +32,7 @@ test("shared workspace primary/member/admin navigation carries the actual select
+   const { default: Nav } = await import("./workspace-nav");
+   const user = { ...workspaceCycleFixture, memberships: workspaceCycleFixture.memberships.map((membership) => membership.cycleId === "draft-cycle" ? { ...membership, role: "MEMBER" as const } : membership) };
+   const html = renderToStaticMarkup(await Nav({ user, cycleId: "old-cycle", current: "/admin/settings" }));
+-  for (const path of ["/member", "/admin", "/admin/rounds", "/member/group-case", "/member/speed-dating", "/admin/settings", "/admin/people", "/admin/messages"]) assert.ok(html.includes(`href="${path}?cycleId=old-cycle"`), path);
++  for (const path of ["/member", "/admin", "/admin/rounds", "/member/group-case", "/member/speed-dating", "/admin/settings", "/admin/people", "/admin/messages", "/member/benefits", "/member/resources"]) assert.ok(html.includes(`href="${path}?cycleId=old-cycle"`), path);
+   assert.match(html, /value="old-cycle" selected/);
+   assert.match(html, /value="live-cycle"/);
+   assert.doesNotMatch(html, /value="draft-cycle"/, "settings switcher excludes cohorts without manage-cycle capability");
+diff --git i/src/components/workspace-nav.tsx w/src/components/workspace-nav.tsx
+index 86d1154..e972412 100644
+--- i/src/components/workspace-nav.tsx
++++ w/src/components/workspace-nav.tsx
+@@ -98,9 +98,9 @@ export default async function WorkspaceNav({
+         cycle={user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle.name ?? "Current cycle"}
+         account={user.name}
+         groups={[
+-          { label: "My work", links: scoped([...primary.filter(([href]) => href === "/member"), ...myTools.filter(([href]) => href !== "/admin/people" && href !== "/member/refer")]) },
++          { label: "My work", links: scoped([...primary.filter(([href]) => href === "/member"), ...myTools.filter(([href]) => href !== "/admin/people" && href !== "/member/refer" && href !== "/member/benefits" && href !== "/member/resources")]) },
+           { label: "Recruitment", links: scoped(primary.filter(([href]) => href !== "/member")) },
+-          { label: "Community", links: scoped(myTools.filter(([href]) => href === "/admin/people" || href === "/member/refer")) },
++          { label: "Community", links: scoped(myTools.filter(([href]) => href === "/admin/people" || href === "/member/refer" || href === "/member/benefits" || href === "/member/resources")) },
+           { label: "Administration", links: scoped(adminTools) },
+         ]}
+         switcher={cycles.length > 1 ? <WorkspaceCycleSwitcher cycleId={cycleId} cycles={cycles} /> : undefined}
+diff --git i/src/lib/supabase/database.types.ts w/src/lib/supabase/database.types.ts
+index baceb7a..5f9711a 100644
+--- i/src/lib/supabase/database.types.ts
++++ w/src/lib/supabase/database.types.ts
+@@ -2498,6 +2498,11 @@ export type Database = {
+       [_ in never]: never
+     }
+     Functions: {
++      member_tool_workspace: { Args: { c: string; k: string }; Returns: Json }
++      save_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
++      review_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
++      set_member_tool_reviewer: { Args: { c: string; k: string; target_user: string; enabled: boolean }; Returns: boolean }
++
+       actor_can_read_colleague_profile: {
+         Args: { target_user_id: string }
+         Returns: boolean
+diff --git i/src/lib/workspace-navigation.test.ts w/src/lib/workspace-navigation.test.ts
+index f189dad..ae84067 100644
+--- i/src/lib/workspace-navigation.test.ts
++++ w/src/lib/workspace-navigation.test.ts
+@@ -16,6 +16,11 @@ test("live member tools expose screening, voting, and event tasks with the open
+     ["/member/screening", "Read applications · 3"],
+     ["/member/event", "Live event"],
+     ["/member/refer", "Refer someone"],
++    ["/member/benefits", "Benefits"],
++    ["/member/tools/pipeline", "Pipeline"],
++    ["/member/tools/evidence", "Evidence library"],
++    ["/member/tools/lab", "AI lab"],
++    ["/member/resources", "Club resources"],
+     ["/admin/people", "People"],
+   ]);
+ });
+@@ -31,6 +36,11 @@ test("Speed Dating appears for an eligible member without screening access", ()
+   }), [
+     ["/member/speed-dating", "Speed Dating"],
+     ["/member/refer", "Refer someone"],
++    ["/member/benefits", "Benefits"],
++    ["/member/tools/pipeline", "Pipeline"],
++    ["/member/tools/evidence", "Evidence library"],
++    ["/member/tools/lab", "AI lab"],
++    ["/member/resources", "Club resources"],
+     ["/admin/people", "People"],
+   ]);
+ });
+diff --git i/src/lib/workspace-navigation.ts w/src/lib/workspace-navigation.ts
+index eaaebd9..d684167 100644
+--- i/src/lib/workspace-navigation.ts
++++ w/src/lib/workspace-navigation.ts
+@@ -24,6 +24,11 @@ export function workspaceMemberTools({
+       : []),
+     ...(hasGradingEvent ? [["/member/event", "Live event"] as const] : []),
+     ["/member/refer", "Refer someone"],
++    ["/member/benefits", "Benefits"],
++    ["/member/tools/pipeline", "Pipeline"],
++    ["/member/tools/evidence", "Evidence library"],
++    ["/member/tools/lab", "AI lab"],
++    ["/member/resources", "Club resources"],
+     ["/admin/people", "People"],
+   ];
+ }
+diff --git i/src/proxy.test.ts w/src/proxy.test.ts
+index 2471561..d03c0e2 100644
+--- i/src/proxy.test.ts
++++ w/src/proxy.test.ts
+@@ -39,6 +39,14 @@ test("Clerk proxy preserves public, protected-page, protected-API, and signed-in
+   assert.equal(pageResponse.status, 307);
+   assert.equal(pageResponse.headers.get("location"), "http://localhost/login");
+ 
++  const resourcesResponse = await handleProxy(signedOut, request("/member/resources"));
++  assert.equal(resourcesResponse.status, 307);
++  assert.equal(resourcesResponse.headers.get("location"), "http://localhost/login");
++
++  const benefitsResponse = await handleProxy(signedOut, request("/member/benefits"));
++  assert.equal(benefitsResponse.status, 307);
++  assert.equal(benefitsResponse.headers.get("location"), "http://localhost/login");
++
+   for (const pathname of ["/api/member/profile", "/api/applicant/buddy", "/api/apply/resume/start"]) {
+     const response = await handleProxy(signedOut, request(pathname));
+     assert.equal(response.status, 401, pathname);
+diff --git i/tests/e2e/public-journeys.spec.ts w/tests/e2e/public-journeys.spec.ts
+index acdb29c..cdd208b 100644
+--- i/tests/e2e/public-journeys.spec.ts
++++ w/tests/e2e/public-journeys.spec.ts
+@@ -90,9 +90,9 @@ test("a chosen project question carries its area into the contact form", async (
+   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
+ });
+ 
+-test("the homepage leads with the PwC photo, then client evidence, then the project questions", async ({ page }) => {
++test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+   await page.goto("/home");
+-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("MECG Pro bono consulting, led by Michigan students.");
++  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Different minds.Clearer decisions.");
+   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
+diff --git i/tests/e2e/public-smoke.spec.ts w/tests/e2e/public-smoke.spec.ts
+index 8b2a106..3f5e577 100644
+--- i/tests/e2e/public-smoke.spec.ts
++++ w/tests/e2e/public-smoke.spec.ts
+@@ -11,9 +11,9 @@ test("the public entry point redirects to a usable home page", async ({ page })
+   await page.goto("/");
+ 
+   await expect(page).toHaveURL(/\/home$/);
+-  await expect(page.getByRole("heading", { level: 1, name: /MECG: pro bono consulting,\s*led by Michigan students\./ })).toBeVisible();
++  await expect(page.getByRole("heading", { level: 1, name: /Different minds\. Clearer decisions\./ })).toBeVisible();
+   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+-  await expect(page.getByRole("region", { name: /MECG: pro bono consulting,\s*led by Michigan students\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
++  await expect(page.getByRole("region", { name: /Different minds\. Clearer decisions\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+   await expect(page.getByText("70+", { exact: true })).toBeVisible();
+   expect(externalFontRequests).toEqual([]);

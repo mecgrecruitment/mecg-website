@@ -1,0 +1,142 @@
+[
+  {
+    "name": "join-open-menu",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf38449-ec6c9640.png",
+    "values": {
+      "expanded": "true",
+      "current": [
+        "Join MECG"
+      ],
+      "overflow": false
+    }
+  },
+  {
+    "name": "menu-escape",
+    "values": {
+      "closed": true,
+      "focus": "mobile-menu"
+    }
+  },
+  {
+    "name": "client-profile-focused",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf385bo-35064929.png",
+    "values": {
+      "focus": "selected-client-profile",
+      "title": "General Motors",
+      "expanded": "true"
+    }
+  },
+  {
+    "name": "profile-tab",
+    "values": {
+      "focus": "Close organization details"
+    }
+  },
+  {
+    "name": "profile-escape",
+    "values": {
+      "closed": true,
+      "focus": "View information about General Motors"
+    }
+  },
+  {
+    "name": "contact-rest",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf38690-9bad7dfc.png",
+    "values": {
+      "fields": [
+        {
+          "name": "name",
+          "border": "rgb(123, 135, 154)",
+          "width": "1px",
+          "fill": "rgb(245, 248, 253)"
+        },
+        {
+          "name": "email",
+          "border": "rgb(123, 135, 154)",
+          "width": "1px",
+          "fill": "rgb(245, 248, 253)"
+        },
+        {
+          "name": "subject",
+          "border": "rgb(123, 135, 154)",
+          "width": "1px",
+          "fill": "rgb(245, 248, 253)"
+        },
+        {
+          "name": "message",
+          "border": "rgb(123, 135, 154)",
+          "width": "1px",
+          "fill": "rgb(245, 248, 253)"
+        }
+      ]
+    }
+  },
+  {
+    "name": "contact-native-required",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf386vs-afa18520.png",
+    "values": {
+      "focus": "name",
+      "nativeMessage": "Please fill out this field.",
+      "submitted": false
+    }
+  },
+  {
+    "name": "conveyor-paused",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf387qm-21485bb9.png",
+    "values": {
+      "paused": "true",
+      "state": "paused"
+    }
+  },
+  {
+    "name": "reduced-css-branch",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf388cp-828ed01a.png",
+    "values": {
+      "method": "Actual reduced-motion CSS rules applied; OS preference not changed",
+      "animation": "none",
+      "layout": "grid",
+      "duplicate": "none",
+      "count": 5
+    }
+  },
+  {
+    "name": "home-320",
+    "values": {
+      "width": 320,
+      "overflow": false,
+      "hiddenHeadings": 0
+    }
+  },
+  {
+    "name": "work-320",
+    "values": {
+      "width": 320,
+      "overflow": false,
+      "hiddenHeadings": 0
+    }
+  },
+  {
+    "name": "team-320",
+    "values": {
+      "width": 320,
+      "overflow": false,
+      "hiddenHeadings": 0
+    }
+  },
+  {
+    "name": "join-320",
+    "values": {
+      "width": 320,
+      "overflow": false,
+      "hiddenHeadings": 0
+    }
+  },
+  {
+    "name": "contact-320",
+    "values": {
+      "width": 320,
+      "overflow": false,
+      "hiddenHeadings": 0
+    }
+  }
+]

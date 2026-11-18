@@ -1,0 +1,212 @@
+{"workload_admitted": {"id": "afccb02967bf4f7dba060f0b16fbab08", "project": "mecg-website", "queued_at": 1794873669882994286, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794873669883732490, "queue_seconds": 0.0007397269364446402}}
+▲ Next.js 16.3.8 (webpack)
+✓ Running next.config.ts took 98ms
+- Experiments (use with caution):
+  ✓ dynamicOnHover
+  ✓ globalNotFound
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 21.6s
+  Running TypeScript ...
+  Finished TypeScript in 11.0s ...
+  Collecting page data using 31 workers ...
+  Generating static pages using 31 workers (0/104) ...
+  Generating static pages using 31 workers (26/104) 
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+  Generating static pages using 31 workers (52/104) 
+  Generating static pages using 31 workers (78/104) 
+✓ Generating static pages using 31 workers (104/104) in 667ms
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)                                       Revalidate  Expire
+┌ ○ /_not-found
+├ ○ /access-denied
+├ ○ /admin
+├ ƒ /admin/applications/[id]
+├ ƒ /admin/applications/[id]/release-evidence
+├ ƒ /admin/audit
+├ ƒ /admin/events/[id]
+├ ○ /admin/events/new
+├ ○ /admin/group-case
+├ ○ /admin/groups
+├ ○ /admin/hash
+├ ○ /admin/hash/deliberate
+├ ○ /admin/login
+├ ƒ /admin/messages
+├ ƒ /admin/notifications
+├ ○ /admin/operations
+├ ○ /admin/people
+├ ƒ /admin/people/onboarding
+├ ○ /admin/projects
+├ ○ /admin/provisioning
+├ ○ /admin/referrals
+├ ○ /admin/rounds
+├ ƒ /admin/rounds/[roundId]
+├ ○ /admin/screening
+├ ○ /admin/screening/calibrated
+├ ○ /admin/settings
+├ ○ /admin/speed-dating
+├ ƒ /api/account/password
+├ ƒ /api/admin/applications/[id]/headshot
+├ ƒ /api/admin/applications/[id]/resume
+├ ƒ /api/admin/decisions
+├ ƒ /api/admin/events
+├ ƒ /api/admin/events/[id]
+├ ƒ /api/admin/events/[id]/assisted-checkin
+├ ƒ /api/admin/events/[id]/rotate
+├ ƒ /api/admin/export
+├ ƒ /api/admin/hash-results
+├ ƒ /api/admin/hash/live
+├ ƒ /api/admin/login
+├ ƒ /api/admin/logout
+├ ƒ /api/admin/messages
+├ ƒ /api/admin/notifications
+├ ƒ /api/admin/operations
+├ ƒ /api/admin/projects
+├ ƒ /api/admin/provisioning/[id]/resolve
+├ ƒ /api/admin/referrals
+├ ƒ /api/admin/round-close
+├ ƒ /api/admin/rush
+├ ƒ /api/admin/screening
+├ ƒ /api/admin/setup
+├ ƒ /api/applicant/buddy
+├ ƒ /api/applicant/offer
+├ ƒ /api/applicant/rsvp
+├ ƒ /api/applicant/survey
+├ ƒ /api/applicant/withdraw
+├ ƒ /api/apply
+├ ƒ /api/apply/draft
+├ ƒ /api/apply/headshot
+├ ƒ /api/apply/resume
+├ ƒ /api/apply/resume/attach
+├ ƒ /api/apply/resume/cancel
+├ ƒ /api/apply/resume/finalize
+├ ƒ /api/apply/resume/start
+├ ƒ /api/apply/status
+├ ƒ /api/auth/forgot-password
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/reset-password
+├ ƒ /api/auth/signup
+├ ƒ /api/checkin/[token]
+├ ƒ /api/contact
+├ ƒ /api/events/[id]/ics
+├ ƒ /api/health
+├ ƒ /api/interest
+├ ƒ /api/maintenance/notifications
+├ ƒ /api/maintenance/prune-resumes
+├ ƒ /api/maintenance/reminders
+├ ƒ /api/member/buddy
+├ ƒ /api/member/conflicts
+├ ƒ /api/member/consulting
+├ ƒ /api/member/evaluations/[assignmentId]
+├ ƒ /api/member/evaluations/[assignmentId]/draft
+├ ƒ /api/member/group-case/ratings
+├ ƒ /api/member/hash-votes
+├ ƒ /api/member/impressions
+├ ƒ /api/member/profile
+├ ƒ /api/member/referrals
+├ ƒ /api/member/screening
+├ ƒ /api/member/screening/[assignmentId]/resume
+├ ƒ /api/member/screening/draft
+├ ƒ /api/member/speed-dating/ratings
+├ ƒ /api/member/tools
+├ ƒ /api/webhooks/clerk
+├ ○ /apple-icon.png
+├ ƒ /applicant
+├ ƒ /applicant/[token]
+├ ƒ /applicant/onboarding
+├ ƒ /applicant/schedule
+├ ○ /apply
+├ ƒ /apply/test-harness
+├ ƒ /apply/test-harness/cohort
+├ ƒ /apply/test-harness/deck
+├ ƒ /apply/test-harness/evaluation
+├ ƒ /apply/test-harness/group-case
+├ ƒ /apply/test-harness/interest
+├ ƒ /apply/test-harness/navigation/[step]
+├ ƒ /apply/test-harness/notification
+├ ƒ /apply/test-harness/observations
+├ ƒ /apply/test-harness/offer-deadline
+├ ƒ /apply/test-harness/operations
+├ ƒ /apply/test-harness/operator-writes
+├ ƒ /apply/test-harness/people
+├ ƒ /apply/test-harness/pipeline
+├ ƒ /apply/test-harness/pipeline-navigation
+├ ƒ /apply/test-harness/provisioning
+├ ƒ /apply/test-harness/reading
+├ ƒ /apply/test-harness/release
+├ ƒ /apply/test-harness/release-evidence
+├ ƒ /apply/test-harness/rubric
+├ ƒ /apply/test-harness/screening
+├ ƒ /apply/test-harness/sign-out
+├ ƒ /apply/test-harness/usability
+├ ƒ /auth/callback
+├ ƒ /checkin/[token]
+├ ƒ /contact
+├ ○ /forgot-password
+├ ○ /home                                                 1m      1y
+├ ○ /icon.png
+├ ○ /join                                                 1m      1y
+├ ƒ /login/[[...login]]
+├ ƒ /member
+├ ○ /member/benefits
+├ ƒ /member/calibration/[roundId]
+├ ƒ /member/calibration/acknowledge
+├ ○ /member/consulting
+├ ƒ /member/event
+├ ○ /member/group-case
+├ ○ /member/hash
+├ ○ /member/refer
+├ ○ /member/resources
+├ ○ /member/screening
+├ ƒ /member/screening/[assignmentId]
+├ ○ /member/speed-dating
+├ ƒ /member/tools/[tool]
+├ ○ /opengraph-image
+├ ○ /reset-password
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                          1m      1y
+├ ○ /team
+├ ○ /work                                                 1m      1y
+├ ƒ /work/[slug]
+├ ƒ /work/[slug]/opengraph-image-11ulvk
+└ ƒ /work/[slug]/twitter-image-11ulvk
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

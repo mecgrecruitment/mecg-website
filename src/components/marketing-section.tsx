@@ -8,6 +8,8 @@ const TONES = {
   navy: "bg-public-deep text-white",
 } as const;
 
+const SURFACES = { white: "reading", paper: "working", softBlue: "working", blue: "brand", navy: "deep" } as const;
+
 const SPACING = {
   compact: "py-10 sm:py-12",
   standard: "py-16 sm:py-20",
@@ -29,7 +31,9 @@ export default function MarketingSection({
 }: MarketingSectionProps) {
   return (
     <section
-      className={`${TONES[tone]} px-6 sm:px-10 ${SPACING[spacing]} ${className}`}
+      data-spacing={spacing}
+      data-mecg-surface={SURFACES[tone]}
+      className={`identity-section ${TONES[tone]} px-6 sm:px-10 ${SPACING[spacing]} ${className}`}
       {...props}
     >
       <div className={`mx-auto max-w-6xl ${innerClassName}`}>{children}</div>

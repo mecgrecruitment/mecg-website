@@ -1,0 +1,18 @@
+{"workload_admitted": {"id": "ad78dc4c4aa14793a716d0505c5e0c92", "project": "mecg-website", "queued_at": 1794583443594925673, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794583443595430154, "queue_seconds": 0.0005050420295447111}}
+
+> mecgwebsite@0.1.0 build
+> next build
+
+▲ Next.js 16.3.8 (Turbopack)
+✓ Running next.config.ts took 24ms
+- Experiments (use with caution):
+  ✓ dynamicOnHover
+  ✓ globalNotFound
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.8s
+  Running TypeScript ...
+docs/design/interaction-refinement-2026-11-13/before/contact.tsx(4,25): error TS2307: Cannot find module './contact-form' or its corresponding type declarations.
+Failed to type check.
+

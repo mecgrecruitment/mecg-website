@@ -1,0 +1,122 @@
+{
+  "reviewer": "visual",
+  "lens": "typography and composition",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI / Codex",
+  "review_type": "one confirmation in a new native session with stable model/lens; prior visual findings supplied; no peer reviews consulted",
+  "artifact_sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 9,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "Home states the student consulting offer beside its action and real chapter. Join now couples an availability caveat with its neutral action. Member empty state is scoped to assigned work rather than all possible work.",
+    "composition": "Distinct page families remain coherent. Phone home now includes people and action; compact admin stages expose the attention queue earlier. Applicant navigation has an intentional two-row grouping.",
+    "typography": "Visible word boundaries are substantially clearer in fresh home, services, team, contact and applicant captures. Archivo/Source Sans roles remain coherent. No remaining high-impact optical spacing defect observed in these renders.",
+    "color": "Recognizable blue/orange and calm private surfaces remain consistent. Supplied measured core pairs support text contrast; these do not establish every composited/status state.",
+    "imagery_depth": "Real chapter photography is well placed and recognizable on the phone cover; offset frame and inquiry slip provide purposeful depth. Concurrent conveyor is preserved and visibly integrated.",
+    "interaction": "verification.json records native public-menu click/Escape/focus return and engagement focus, plus explorer state/handoff and local contact validation. This supports representative behavior only, not every private action or live persistence.",
+    "responsive_accessibility": "390/1280 visual evidence plus documented 320/768/1440 geometry checks support representative reflow. Focus code and computed evidence improve the known failure, but the named focus PNG does not show the process control; reduced-motion runtime remains unobserved.",
+    "content_honesty": "Genuine chapter imagery, explicit recruitment-unavailable language, actual client provenance limits and synthetic-preview labeling remain intact. No endorsement or conversion proof is inferred."
+  },
+  "closures": [
+    {
+      "id": "VIS-01",
+      "status": "closed in inspected frozen candidate",
+      "evidence": [
+        "r2/home-390.png",
+        "r2/home-1280.png",
+        "r2/work-1280.png",
+        "r2/team-390.png",
+        "r2/contact-390.png",
+        "r2/applicant-390.png"
+      ],
+      "reason": "Word separation is visibly clear; revised tracking/word-space resolves the previous merged shapes."
+    },
+    {
+      "id": "VIS-02",
+      "status": "closed in inspected frozen candidate",
+      "evidence": [
+        "r2/admin-390.png"
+      ],
+      "reason": "Stage summary is now a compact horizontal strip, and attention actions appear in the first phone viewport. Stage access remains in source; full keyboard traversal of all stage links is not supplied."
+    },
+    {
+      "id": "VIS-03",
+      "status": "closed in inspected frozen candidate",
+      "evidence": [
+        "r2/home-390.png"
+      ],
+      "reason": "Recognizable people and primary action are both present in the shown phone cover, with no caption/note collision."
+    },
+    {
+      "id": "VIS-04",
+      "status": "closed in inspected frozen candidate",
+      "evidence": [
+        "r2/applicant-390.png"
+      ],
+      "reason": "The mark occupies its own row and all three task/public destinations form one deliberate navigation row."
+    },
+    {
+      "id": "VIS-05",
+      "status": "closed in inspected frozen candidate",
+      "evidence": [
+        "r2/work-1280.png"
+      ],
+      "reason": "The reduced intro footprint exposes an intentional useful photo fragment while retaining headline, explanatory copy and primary action."
+    }
+  ],
+  "defects": [],
+  "strengths": [
+    "The repair batch addresses the concrete first-round findings rather than replacing the selected identity.",
+    "The real-person evidence now survives the phone composition.",
+    "Private navigation and status are clearer and less dominant than the work.",
+    "The common system adapts to public storytelling and task-oriented forms without collapsing them into one template."
+  ],
+  "unknowns": [
+    "Confirmation applies to the frozen artifact and bound r2 captures. At check time, current checkout bytes diverged from artifact-r2.json for home/page.tsx, join/page.tsx and conveyor.css; those newer bytes are not approved by this confirmation.",
+    "All r2 capture hashes matched the manifest, and artifact SHA matched the supplied value; source-to-browser capture provenance was supplied by the author rather than independently reproduced.",
+    "r2/home-process-focus-390.png shows the hero rather than a focused engagement control, so it does not visually confirm the stated focus-ring repair. Computed/native-key evidence in verification.json supports the repair separately.",
+    "Application harness screenshots appear to capture the step content during its 200ms opacity entrance; they do not establish final settled text appearance. This is an evidence limitation, not a proved static contrast defect.",
+    "Runtime reduced-motion, cross-engine, real-device, screen-reader, every conditional/private state and complete lower-page coverage remain unobserved.",
+    "Production build is queued, not passed. Real identity, database writes, message delivery and user comprehension are not verified by the synthetic preview."
+  ],
+  "what_would_merit_10": [
+    "Supply settled application and correctly framed process-focus captures, without changing the candidate silently.",
+    "Complete the declared remaining motion/platform/state checks and production build, binding them to the exact delivered bytes.",
+    "Resolve or explicitly re-scope current-source drift; this frozen confirmation cannot approve a newer combined implementation."
+  ],
+  "stopping_reason": "One repair batch and one confirmation used. Strong improvement from 7 to 8 for the inspected frozen scope; no unanimity or universal readiness claimed.",
+  "inspected": [
+    "r2/admin-1280.png",
+    "r2/admin-390.png",
+    "r2/applicant-1280.png",
+    "r2/applicant-390.png",
+    "r2/apply-test-harness-1280.png",
+    "r2/apply-test-harness-390.png",
+    "r2/contact-1280.png",
+    "r2/contact-390.png",
+    "r2/home-1280.png",
+    "r2/home-390.png",
+    "r2/home-process-focus-390.png",
+    "r2/home-scroll-1600-1280.png",
+    "r2/home-scroll-2400-1280.png",
+    "r2/home-scroll-3200-1280.png",
+    "r2/home-scroll-800-1280.png",
+    "r2/join-1280.png",
+    "r2/join-390.png",
+    "r2/member-1280.png",
+    "r2/member-390.png",
+    "r2/team-1280.png",
+    "r2/team-390.png",
+    "r2/work-1280.png",
+    "r2/work-390.png"
+  ]
+}

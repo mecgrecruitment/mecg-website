@@ -1,0 +1,35 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/design-language/tokens.mjs",
+      "--check"
+    ],
+    "exit": 0,
+    "stdout": "Language CSS matches canonical JSON and existing MECG brand.\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "node",
+      "node_modules/eslint/bin/eslint.js",
+      "src/app/(marketing)/home/page.tsx",
+      "src/app/(marketing)/join/page.tsx",
+      "src/app/(marketing)/layout.tsx",
+      "src/app/(marketing)/work/page.tsx",
+      "src/components/logo-conveyor.tsx",
+      "src/components/research-canvas.tsx",
+      "tests/e2e/public-cohesion.spec.ts",
+      "scripts/editorial/render.mjs",
+      "scripts/editorial/verify.mjs",
+      "scripts/editorial/focus.mjs",
+      "scripts/editorial/interaction.mjs",
+      "scripts/editorial/residuals.mjs",
+      "scripts/editorial/scene-checks.mjs",
+      "scripts/editorial/capture-element.mjs"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

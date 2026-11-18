@@ -1,0 +1,169 @@
+{
+  "pairs": [
+    {
+      "role": "ink/paper",
+      "foreground": [
+        7,
+        13,
+        31
+      ],
+      "background": [
+        245,
+        248,
+        253
+      ],
+      "ratio": 18.1590720867558,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "muted/paper",
+      "foreground": [
+        82,
+        98,
+        124
+      ],
+      "background": [
+        245,
+        248,
+        253
+      ],
+      "ratio": 5.807617625087417,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "blue/paper",
+      "foreground": [
+        37,
+        79,
+        159
+      ],
+      "background": [
+        245,
+        248,
+        253
+      ],
+      "ratio": 7.312841198327699,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "primary action",
+      "foreground": [
+        7,
+        13,
+        31
+      ],
+      "background": [
+        254,
+        144,
+        77
+      ],
+      "ratio": 8.57025379465297,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "on blue",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "background": [
+        37,
+        79,
+        159
+      ],
+      "ratio": 7.7844191129987355,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "secondary on blue",
+      "foreground": [
+        190.02745098039216,
+        202.5450980392157,
+        226.38823529411766
+      ],
+      "background": [
+        37,
+        79,
+        159
+      ],
+      "ratio": 4.741847961754437,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "secondary on navy",
+      "foreground": [
+        181.08627450980393,
+        182.87450980392157,
+        188.23921568627452
+      ],
+      "background": [
+        7,
+        13,
+        31
+      ],
+      "ratio": 9.626488705714848,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "field edge/paper",
+      "foreground": [
+        123,
+        135,
+        154
+      ],
+      "background": [
+        245,
+        248,
+        253
+      ],
+      "ratio": 3.4164294657522642,
+      "min": 3,
+      "pass": true
+    },
+    {
+      "role": "error on wash",
+      "foreground": [
+        193,
+        0,
+        7
+      ],
+      "background": [
+        254,
+        242,
+        242
+      ],
+      "ratio": 5.869693069440314,
+      "min": 4.5,
+      "pass": true
+    },
+    {
+      "role": "success on wash",
+      "foreground": [
+        0,
+        96,
+        69
+      ],
+      "background": [
+        236,
+        253,
+        245
+      ],
+      "ratio": 7.225299921426654,
+      "min": 4.5,
+      "pass": true
+    }
+  ],
+  "fonts": [
+    "display",
+    "body",
+    "body"
+  ]
+}

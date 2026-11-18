@@ -1,13 +1,16 @@
+import BrandArtwork from "@/components/brand-artwork";
 import type { Metadata } from "next";
 import { MARKETING_METADATA } from "@/lib/seo";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import ApplicationCountdown from "@/components/application-countdown";
+import MemberPlacements from "@/components/member-placements";
+import PageHandoff from "@/components/page-handoff";
 import MarketingSection from "@/components/marketing-section";
 import PageIntro from "@/components/page-intro";
 import Image from "next/image";
 import SectionHeading from "@/components/section-heading";
-import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
+import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
   applicationCycleStatus,
   fetchPublicRecruitment,
@@ -43,7 +46,7 @@ export default async function JoinPage() {
   const events = recruitment.events ?? [];
   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
   const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
-  const action = unavailable ? { href: "/apply", label: "Go to the application" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
+  const action = unavailable ? { href: "/apply", label: "Check application availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
     inactiveHref: "#recruitment-updates",
     inactiveLabel: "Get recruitment updates",
   });
@@ -52,15 +55,14 @@ export default async function JoinPage() {
   const upcomingCycle = recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle) ? recruitment.cycle : null;
 
   return (
-    <main id="main-content" className="bg-white text-mecg-navy">
-      <PageIntro label="Recruitment" title="Join Our Team" copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue" poster posterMedia={
-        <div className="relative aspect-square overflow-hidden rounded-xl shadow-lift"><Image src={JOIN_PHOTOS[4].src} alt={JOIN_PHOTOS[4].alt} fill sizes="280px" className="object-cover object-[60%_50%]" /></div>
-      }>
+    <main id="main-content" className="identity-join bg-white text-mecg-navy">
+      <PageIntro label="Join MECG" title="Bring your perspective." copy="MECG is open to University of Michigan students in every major. No previous consulting experience is required." overlap tone="blue" aside={<figure className="join-cover-photo"><div className="relative aspect-[4/3]"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill preload sizes="(min-width: 1024px) 430px, 100vw" className="object-cover" /></div><figcaption>A chapter to learn with, on and off campus.</figcaption></figure>}>
         <Link href={action.href} className="button-primary">{action.label} <span aria-hidden="true">→</span></Link>
+        {unavailable ? <p className="join-availability" role="status">Availability is unconfirmed. <a href="#recruitment-status">View status and recovery</a>.</p> : status ? <p className="join-availability" role="status">{status.label}. {status.detail}</p> : <p className="join-availability" role="status">No recruitment cycle is currently published.</p>}
         <Link href="#how-we-evaluate" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-white underline-offset-4 hover:underline">How we evaluate <span aria-hidden="true">↓</span></Link>
       </PageIntro>
 
-      <section className="px-6 sm:px-10" aria-label="Recruitment status">
+      <section id="recruitment-status" className="scroll-mt-24 px-6 sm:px-10" aria-label="Recruitment status">
         <div className="mx-auto -mt-16 max-w-6xl"><div className="flex max-w-3xl flex-col justify-between gap-5 rounded-xl border border-public-rule bg-white p-5 shadow-lift sm:p-7 md:flex-row md:items-center">
           <div>
             <h2 className={unavailable ? "text-xl font-semibold" : "text-2xl font-semibold"}>{unavailable ? "This cycle’s dates" : status?.label ?? "Recruitment dates are not available"}</h2>
@@ -73,7 +75,7 @@ export default async function JoinPage() {
       </section>
 
       {unavailable ? null : (
-      <MarketingSection aria-labelledby="timeline-title">
+      <MarketingSection tone="paper" aria-labelledby="timeline-title">
           <SectionHeading id="timeline-title">Recruitment timeline</SectionHeading>
           <div className="relative mt-8 before:absolute before:bottom-6 before:left-4 before:top-6 before:w-px before:bg-mecg-navy/12">
             {events.length === 0 ? (
@@ -99,9 +101,16 @@ export default async function JoinPage() {
       </MarketingSection>
       )}
 
-      <MarketingSection tone="paper">
-          <SectionHeading>Why join MECG?</SectionHeading>
-          <div className="mt-8 grid gap-8 md:grid-cols-3">
+      <nav className="public-page-index join-page-index" aria-label="Membership sections">
+        <a href="#membership">Membership <span aria-hidden="true">↓</span></a>
+        <a href="#how-we-evaluate">Selection <span aria-hidden="true">↓</span></a>
+        <a href="#prepare">Preparation <span aria-hidden="true">↓</span></a>
+        <a href="#faq-title">Questions <span aria-hidden="true">↓</span></a>
+      </nav>
+
+      <MarketingSection id="membership" tone="paper" className="join-benefits">
+          <div className="membership-invitation"><div><SectionHeading>Why join MECG?</SectionHeading></div><BrandArtwork name="join" className="membership-chair" /></div>
+          <div className="join-benefit-grid mt-8 grid gap-8 md:grid-cols-3">
             {JOIN_REASONS.map((reason) => (
               <article key={reason.title} className="border-t-2 border-mecg-blue pt-4">
                 <h3 className="text-xl font-semibold">{reason.title}</h3>
@@ -109,9 +118,13 @@ export default async function JoinPage() {
               </article>
             ))}
           </div>
+          <div className="join-expectations">
+            <h3>Your part in the work.</h3>
+            <dl>{MEMBER_EXPECTATIONS.map(expectation => <div key={expectation.title}><dt>{expectation.title}</dt><dd>{expectation.copy}</dd></div>)}</dl>
+          </div>
       </MarketingSection>
 
-      <MarketingSection id="how-we-evaluate" className="scroll-mt-24" aria-labelledby="evaluation-title">
+      <MarketingSection tone="paper" id="how-we-evaluate" className="scroll-mt-24" aria-labelledby="evaluation-title">
         <div className="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
           <div>
             <SectionHeading id="evaluation-title">Show us how you think.</SectionHeading>
@@ -127,16 +140,16 @@ export default async function JoinPage() {
             ))}
           </ol>
         </div>
-        <figure className="relative mt-14">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-xl sm:aspect-[21/9]"><Image src={JOIN_PHOTOS[3].src} alt={JOIN_PHOTOS[3].alt} fill sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" /></div>
-          <figcaption className="absolute right-3 top-3 rounded-md bg-mecg-navy/75 px-3 py-1 text-sm text-white">Dressed up for a chapter formal.</figcaption>
+        <div className="join-evaluation-support"><figure className="relative mt-14">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-xl sm:aspect-[21/9]"><Image src={JOIN_PHOTOS[3].src} alt={JOIN_PHOTOS[3].alt} fill loading="eager" sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" /></div>
+          <figcaption className="join-evaluation-caption">Dressed up for a chapter formal.</figcaption>
         </figure>
-        <div className="public-lit relative mx-3 -mt-24 rounded-xl p-6 shadow-lift sm:mx-8 sm:-mt-32 sm:p-8 lg:max-w-3xl">
+        <div className="public-lit relative mt-6 rounded-xl p-6 shadow-lift sm:mx-8 sm:p-8 lg:max-w-3xl">
           <h3 className="display-face text-[28px]">What we look for</h3>
           <dl className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">
             {EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt className="font-semibold">{title}</dt><dd className="mt-1 text-base leading-6 text-white">{copy}</dd></div>)}
           </dl>
-        </div>
+        </div></div>
       </MarketingSection>
 
       <MarketingSection id="prepare" tone="paper" className="scroll-mt-24" innerClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
@@ -148,6 +161,8 @@ export default async function JoinPage() {
         </div>
       </MarketingSection>
 
+      <MemberPlacements />
+
       {showInterestForm ? (
         <MarketingSection id="recruitment-updates" className="scroll-mt-24" tone="navy" innerClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
             <div>
@@ -158,7 +173,7 @@ export default async function JoinPage() {
         </MarketingSection>
       ) : null}
 
-      <MarketingSection aria-labelledby="faq-title" innerClassName="grid gap-8 lg:grid-cols-[0.6fr_1.4fr]">
+      <MarketingSection tone="paper" aria-labelledby="faq-title" innerClassName="grid gap-8 lg:grid-cols-[0.6fr_1.4fr]">
           <div><SectionHeading id="faq-title">Frequently asked questions</SectionHeading><Link href={action.href} className="button-primary mt-6">{action.label} <span aria-hidden="true">→</span></Link></div>
           <div className="divide-y divide-line border-y border-line">
             {JOIN_FAQS.map(([question, answer]) => (
@@ -170,6 +185,7 @@ export default async function JoinPage() {
           </div>
       </MarketingSection>
 
+      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet the chapter" />
     </main>
   );
 }

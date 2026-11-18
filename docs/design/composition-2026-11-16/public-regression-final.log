@@ -1,0 +1,130 @@
+{"workload_admitted": {"id": "3d25281898c94bb2934ff85a414fbdb7", "project": "mecg-website", "queued_at": 1794873944312652399, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794873944313243701, "queue_seconds": 0.0005921130068600178}}
+
+Running 46 tests using 2 workers
+
+(node:1844508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1844507) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.9s)
+  ✓   3 [chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (358ms)
+  ✓   2 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.4s)
+  ✓   5 [chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (252ms)
+  ✓   4 [chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (569ms)
+  ✓   6 [chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (236ms)
+  ✓   7 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (265ms)
+  ✓   8 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (238ms)
+  ✓   9 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (207ms)
+  ✓  10 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (251ms)
+  ✓  11 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (212ms)
+  ✓  13 [chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (311ms)
+  ✓  12 [chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (465ms)
+  ✓  15 [chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (322ms)
+  ✓  14 [chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (697ms)
+  ✓  17 [chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (246ms)
+  ✓  16 [chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.3s)
+  ✓  18 [chromium] › tests/e2e/public-journeys.spec.ts:110:5 › every project area fits a narrow phone with its inquiry action visible (800ms)
+  ✓  20 [chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (303ms)
+  ✓  21 [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (20ms)
+  ✓  22 [chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (51ms)
+  ✓  23 [chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (157ms)
+(node:1846155) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.2s)
+  ✓  25 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.7s)
+  ✘  19 [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (5.3s)
+  ✓  26 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (379ms)
+  ✓  27 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (185ms)
+(node:1846911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  28 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (208ms)
+  ✓  30 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (246ms)
+  ✓  31 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (234ms)
+  ✓  29 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (555ms)
+  ✓  32 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (202ms)
+  ✓  33 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (239ms)
+  ✓  34 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (187ms)
+  ✓  35 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (442ms)
+  ✓  36 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (330ms)
+  ✓  38 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (313ms)
+  ✓  37 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (458ms)
+  ✓  40 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (268ms)
+  ✓  41 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:110:5 › every project area fits a narrow phone with its inquiry action visible (749ms)
+  ✓  39 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.3s)
+  ✓  43 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (299ms)
+  ✓  44 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (18ms)
+  ✓  45 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (15ms)
+  ✓  46 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (157ms)
+  ✘  42 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (5.3s)
+
+
+  1) [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 })
+
+
+      12 |
+      13 |   await expect(page).toHaveURL(/\/home$/);
+    > 14 |   await expect(page.getByRole("heading", { level: 1, name: /Your next question\.Our working brief\./ })).toBeVisible();
+         |                                                                                                          ^
+      15 |   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+      16 |   await expect(page.getByRole("region", { name: /Your next question\.Our working brief\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+      17 |   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:14:106
+
+    Error Context: test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: /Your next question\.Our working brief\./, level: 1 })
+
+
+      12 |
+      13 |   await expect(page).toHaveURL(/\/home$/);
+    > 14 |   await expect(page.getByRole("heading", { level: 1, name: /Your next question\.Our working brief\./ })).toBeVisible();
+         |                                                                                                          ^
+      15 |   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+      16 |   await expect(page.getByRole("region", { name: /Your next question\.Our working brief\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+      17 |   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:14:106
+
+    Error Context: test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+    [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+  44 passed (20.0s)

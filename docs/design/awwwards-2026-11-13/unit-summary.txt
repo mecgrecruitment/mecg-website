@@ -1,0 +1,9 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tests 1011
+ℹ suites 0
+ℹ pass 1011
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4638.8009

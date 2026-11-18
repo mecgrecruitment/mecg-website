@@ -1,0 +1,82 @@
+[
+  {
+    "page": "home",
+    "width": 1440,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "work",
+    "width": 1440,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "team",
+    "width": 1440,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "join",
+    "width": 1440,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "contact",
+    "width": 1440,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "home",
+    "width": 390,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "work",
+    "width": 390,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "team",
+    "width": 390,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "join",
+    "width": 390,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  },
+  {
+    "page": "contact",
+    "width": 390,
+    "height": 1000,
+    "overflow": false,
+    "headings": [],
+    "sections": []
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "command": [
+    "node",
+    "node_modules/eslint/bin/eslint.js",
+    "src/app/(marketing)/contact/page.tsx",
+    "src/app/(marketing)/home/page.tsx",
+    "src/app/(marketing)/join/page.tsx",
+    "src/app/(marketing)/layout.tsx",
+    "src/app/(marketing)/work/page.tsx",
+    "src/components/home-project-explorer.tsx",
+    "src/components/working-object.tsx",
+    "tests/e2e/public-journeys.spec.ts",
+    "scripts/composition/render.mjs",
+    "scripts/composition/verify.mjs",
+    "scripts/composition/focus.mjs",
+    "scripts/composition/interaction.mjs"
+  ],
+  "exit": 0,
+  "stdout": "",
+  "stderr": ""
+}

@@ -1,0 +1,181 @@
+{"workload_admitted": {"id": "b8179ce0d9564646a5cd85b087a7aa0f", "project": "mecg-website", "queued_at": 1794878145822612753, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794878145823286079, "queue_seconds": 0.0006742569385096431}}
+Generated shared website/marketing tokens.
+[
+  {
+    name: 'no duplicate hero sheet remains',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'idle is a single static rest pose',
+    pass: true,
+    detail: [ [Object], [Object], [Object], [Object] ]
+  },
+  {
+    name: 'hover triggers finite half-second four-frame sequence',
+    pass: true,
+    detail: [ [Object], [Object], [Object], [Object] ]
+  },
+  {
+    name: 'mid-play visibly selects material frame one',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'hover settles to rest without looping',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'keyboard focus triggers same sequence',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Strategy keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Strategy link name includes action and question',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Strategy whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Operations & Management keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Operations & Management link name includes action and question',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Operations & Management whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Data Analytics keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Data Analytics link name includes action and question',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Data Analytics whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Product Development keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Product Development link name includes action and question',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Product Development whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Marketing keyboard selects one region',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Marketing link name includes action and question',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'Marketing whole sheet has specific contact destination',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'layout 1440 title and independent rows',
+    pass: true,
+    detail: {
+      title: 64,
+      rows: [Array],
+      proof: 828.921875,
+      explorer: 1278,
+      overflow: false
+    }
+  },
+  {
+    name: 'layout 1440 proof before explorer',
+    pass: true,
+    detail: {
+      title: 64,
+      rows: [Array],
+      proof: 828.921875,
+      explorer: 1278,
+      overflow: false
+    }
+  },
+  {
+    name: 'layout 390 title and independent rows',
+    pass: true,
+    detail: {
+      title: 39,
+      rows: [Array],
+      proof: 1172.671875,
+      explorer: 1901.703125,
+      overflow: false
+    }
+  },
+  {
+    name: 'layout 390 proof before explorer',
+    pass: true,
+    detail: {
+      title: 39,
+      rows: [Array],
+      proof: 1172.671875,
+      explorer: 1901.703125,
+      overflow: false
+    }
+  },
+  {
+    name: 'layout 320 title and independent rows',
+    pass: true,
+    detail: {
+      title: 38,
+      rows: [Array],
+      proof: 1223.578125,
+      explorer: 1977.390625,
+      overflow: false
+    }
+  },
+  {
+    name: 'layout 320 proof before explorer',
+    pass: true,
+    detail: {
+      title: 38,
+      rows: [Array],
+      proof: 1223.578125,
+      explorer: 1977.390625,
+      overflow: false
+    }
+  },
+  { name: 'reduced motion is static', pass: true, detail: undefined },
+  {
+    name: 'touch layout is static even when focused',
+    pass: true,
+    detail: undefined
+  }
+]

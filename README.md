@@ -137,3 +137,9 @@ copy; application source and production authentication are untouched. External
 service credentials are removed from the child process. Never deploy the generated
 preview app. Set `WORKSPACE_PREVIEW_PORT` to change the local port. Restart the
 command after source changes to refresh the copied pages.
+
+## Member project tools
+
+The initial pipeline, evidence library and AI consulting lab implementation is documented in
+[member tools](docs/features/member-tools/README.md). Database rollout, explicit reviewer grants,
+and authenticated staging acceptance are required before operational use; see the validation receipt.

@@ -1,0 +1,122 @@
+[
+  {
+    "page": "home",
+    "width": 320,
+    "overflow": false,
+    "h1": "Pro bono consulting, from Michigan.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "work",
+    "width": 320,
+    "overflow": false,
+    "h1": "Research for your next decision.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "team",
+    "width": 320,
+    "overflow": false,
+    "h1": "Different majors. One chapter.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "join",
+    "width": 320,
+    "overflow": false,
+    "h1": "Bring your perspective.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 320,
+    "overflow": false,
+    "h1": "Start with a question.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "home",
+    "width": 768,
+    "overflow": false,
+    "h1": "Pro bono consulting, from Michigan.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "work",
+    "width": 768,
+    "overflow": false,
+    "h1": "Research for your next decision.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "team",
+    "width": 768,
+    "overflow": false,
+    "h1": "Different majors. One chapter.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "join",
+    "width": 768,
+    "overflow": false,
+    "h1": "Bring your perspective.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 768,
+    "overflow": false,
+    "h1": "Start with a question.",
+    "clipped": [],
+    "fonts": [
+      "display",
+      "body",
+      "body"
+    ]
+  }
+]

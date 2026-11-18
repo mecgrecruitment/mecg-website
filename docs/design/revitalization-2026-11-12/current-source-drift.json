@@ -1,0 +1,9 @@
+{
+  "reviewed_artifact": "artifact-r2.json",
+  "current_source_files_outside_review": [
+    "src/app/(marketing)/home/page.tsx",
+    "src/app/(marketing)/join/page.tsx",
+    "src/app/conveyor.css"
+  ],
+  "reason": "Concurrent website work continued after frozen review; do not claim current full checkout was scored."
+}

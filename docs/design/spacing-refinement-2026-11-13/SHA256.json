@@ -1,0 +1,74 @@
+[
+  {
+    "path": "src/app/studio-craft.css",
+    "sha256": "8c3f3de82facfcc7ce3f407a8e421a6bfc290b50f621df9fccc3e2a380a2da07"
+  },
+  {
+    "path": "src/app/(marketing)/home/page.tsx",
+    "sha256": "a2cbd5ab1c8a47a940308360453c36a4e1c2a3cc3ec61dd2c52c99ca2f299a0f"
+  },
+  {
+    "path": "src/app/(marketing)/work/page.tsx",
+    "sha256": "3a2bc3d1445c8d647269272a521d5447512840f0ba0613cad1f9feb191eb128f"
+  },
+  {
+    "path": "src/app/(marketing)/join/page.tsx",
+    "sha256": "bbc64bc378df6ba2e421fc2799b107662277116e6716b2f190981a643c9037fc"
+  },
+  {
+    "path": "src/app/(marketing)/contact/page.tsx",
+    "sha256": "1ed4aa60630d91a1e7764463bc9df7cf83eed1f5c9fdbe0d911b350843dce8d0"
+  },
+  {
+    "path": "src/components/client-project-grid.tsx",
+    "sha256": "967b74415f7898598f4903e66e268ed64f9098b2948562ce8945194bd7cf9fc1"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/home-1440.png",
+    "sha256": "c8fdf0b5754dcb43302d92cfaabb409d48250782e1c2cca62b1bedf58c2539fb"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/work-1440.png",
+    "sha256": "a1ee5b1549f2b2ea6c024ac6608666de439180e07aafe9517972755cce1d3ec2"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/team-1440.png",
+    "sha256": "6c78ac6b7397bc42be41c30e99b5b9f3619739f557d78d425244d7a4724e77cc"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/join-1440.png",
+    "sha256": "52b9910f5c9a9a7308edc2c1d97be0fd3d6a06656154f083fbe5a608e4f57fb0"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/contact-1440.png",
+    "sha256": "eeafe41702a2b0bc68cd929c306fafb55e13cf280dadb1d0272011b154d267cc"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/home-390.png",
+    "sha256": "839894906fab58923be3cb11e4c908606466ea2dd392a18139cd13f122596546"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/work-390.png",
+    "sha256": "2cf1c7098a77584a05c9768318e533420eb5e398339c9de653655f2a6cc3b8cd"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/team-390.png",
+    "sha256": "ad19b7d72f13e8a937e797763dd3eb485523151c66b6a197a20bcb72262de46c"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/join-390.png",
+    "sha256": "1afcacc27449addc2c57b219da7b358b26136a01972aa8e5b843fdd58869cb88"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/contact-390.png",
+    "sha256": "a5d8e08455bc1559aaa377ece6931229a9b5234e6967d35375136afd118bb6c3"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/overview-1440.png",
+    "sha256": "c2c37a6920a74d1d0525923d85a6edba59338044a880da6579feb2427ff4c235"
+  },
+  {
+    "path": "docs/design/spacing-refinement-2026-11-13/overview-390.png",
+    "sha256": "e0743edc07ba6a6d85cfd662ec9083913f9a32f37abcd8bf1748a9e521a7108b"
+  }
+]

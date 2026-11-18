@@ -1,0 +1,30 @@
+[
+  {
+    "command": [
+      "node",
+      "scripts/design-language/tokens.mjs",
+      "--check"
+    ],
+    "exit": 0,
+    "stdout": "Language CSS matches canonical JSON and existing MECG brand.\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "node",
+      "node_modules/eslint/bin/eslint.js",
+      "src/app/(marketing)/home/page.tsx",
+      "src/app/(marketing)/work/page.tsx",
+      "src/components/brand-artwork.tsx",
+      "tests/e2e/public-journeys.spec.ts",
+      "scripts/composition/render.mjs",
+      "scripts/composition/verify.mjs",
+      "scripts/composition/focus.mjs",
+      "scripts/composition/interaction.mjs",
+      "scripts/composition/residuals.mjs"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

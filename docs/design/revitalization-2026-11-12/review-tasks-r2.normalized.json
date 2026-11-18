@@ -1,0 +1,28 @@
+{
+  "reviewer": "tasks",
+  "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 9,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "unresolved": [],
+  "unknowns": [
+    "No new task/content blocker found in the inspected revised states. This does not establish every website route or conditional state as accepted.",
+    "Only representative viewport captures and lower-home slices are supplied, not complete lower-page imagery for every public/private route.",
+    "Open/upcoming/closed/no-cycle recruitment permutations and no-ballot versus open-ballot member permutations are not exhaustively rendered and exercised.",
+    "r2/home-process-focus-390.png actually depicts the home cover rather than a focused process control. The computed white-on-navy native-Tab record exists in verification.json, but the named PNG is not visual corroboration.",
+    "Reduced-motion runtime, cross-engine/real-device/screen-reader checks and actual user comprehension/operator acceptance remain unobserved.",
+    "The production build remains queued/not run in verification.json. No live auth, persistence, authorization, email delivery or deployment result is established by this read-only synthetic preview.",
+    "The concurrent conveyor is visible in the revised packet; its pause/reduced-motion behavior is not part of the supplied runtime evidence reviewed here."
+  ],
+  "raw_evidence": "review-tasks-r2.json",
+  "raw_sha256": "43dae68bfce45f26011d4d61aa97b6844b09ca2668cdebe02aefe64c418fabeb",
+  "normalization": "Field names normalized for check_receipt; raw independent review retained."
+}

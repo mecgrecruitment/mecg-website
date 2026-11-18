@@ -1,0 +1,8 @@
+{
+  "source_mismatches": [],
+  "bundler": "webpack",
+  "isolated_port": 3157,
+  "env_files_copied": false,
+  "production_build_passed": true,
+  "conditional_interest_fixture": "Same src copied to interest-site; local DRAFT RPC only; no writes"
+}

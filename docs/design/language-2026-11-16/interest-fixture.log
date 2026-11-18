@@ -1,0 +1,28 @@
+▲ Next.js 16.3.8 (webpack)
+- Local:         http://127.0.0.1:3159
+- Network:       http://127.0.0.1:3159
+✓ Ready in 205ms
+✓ Running next.config.ts took 31ms
+{"timestamp":"2026-11-16T22:55:27.084Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"MECG_SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY is missing: every admin route that needs the service-role client will fail"}}
+{"timestamp":"2026-11-16T22:55:27.084Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"Clerk configuration is incomplete: authentication or identity reconciliation will fail"}}
+{"timestamp":"2026-11-16T22:55:27.084Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_API_KEY is missing: no applicant email will be sent"}}
+{"timestamp":"2026-11-16T22:55:27.084Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_FROM_EMAIL is missing: no applicant email will be sent"}}
+- Experiments (use with caution):
+  ✓ dynamicOnHover
+  ✓ globalNotFound
+  · staleTimes
+
+Clerk - DEPRECATION WARNING: "createRouteMatcher" is deprecated and will be removed in the next major release.
+Use resource-based auth checks instead. Move auth checks into each page, layout, API route, or Server Function that accesses protected data. Middleware-based auth checks rely on path matching, which can diverge from how Next.js routes requests and leave protected resources reachable. For a migration guide, see: https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher
+○ Compiling /join ...
+ GET /join 200 in 5.0s (next.js: 4.6s, proxy.ts: 115ms, application-code: 320ms)
+[browser] Image with src "http://127.0.0.1:3159/logos/mecg-white.svg" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+Clerk - DEPRECATION WARNING: "createRouteMatcher" is deprecated and will be removed in the next major release.
+Use resource-based auth checks instead. Move auth checks into each page, layout, API route, or Server Function that accesses protected data. Middleware-based auth checks rely on path matching, which can diverge from how Next.js routes requests and leave protected resources reachable. For a migration guide, see: https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher
+ GET /join 200 in 146ms (next.js: 2ms, proxy.ts: 52ms, application-code: 92ms)
+[browser] Image with src "http://127.0.0.1:3159/logos/mecg-white.svg" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+ GET /join 200 in 113ms (next.js: 1.6ms, proxy.ts: 6ms, application-code: 105ms)
+[browser] Image with src "http://127.0.0.1:3159/logos/mecg-white.svg" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+ GET /join 200 in 94ms (next.js: 1.7ms, proxy.ts: 3ms, application-code: 89ms)
+[browser] Image with src "http://127.0.0.1:3159/logos/mecg-white.svg" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+[?25h

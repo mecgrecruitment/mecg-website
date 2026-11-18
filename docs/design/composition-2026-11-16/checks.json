@@ -1,0 +1,2353 @@
+{
+  "at": "2026-11-17T00:45:29.191Z",
+  "checks": 220,
+  "passed": 220,
+  "failed": [],
+  "results": [
+    {
+      "name": "home/1440 response",
+      "pass": true
+    },
+    {
+      "name": "home/1440 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 528.359375,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "home/1440 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "home/1440 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "work/1440 response",
+      "pass": true
+    },
+    {
+      "name": "work/1440 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 607.1875,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "work/1440 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "work/1440 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "team/1440 response",
+      "pass": true
+    },
+    {
+      "name": "team/1440 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 624.796875,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "team/1440 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "team/1440 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "join/1440 response",
+      "pass": true
+    },
+    {
+      "name": "join/1440 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 518,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "join/1440 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "join/1440 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "contact/1440 response",
+      "pass": true
+    },
+    {
+      "name": "contact/1440 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 441.59375,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "contact/1440 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "contact/1440 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "home/768 response",
+      "pass": true
+    },
+    {
+      "name": "home/768 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 297.671875,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "home/768 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "home/768 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "work/768 response",
+      "pass": true
+    },
+    {
+      "name": "work/768 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 343.1875,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "work/768 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "work/768 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "team/768 response",
+      "pass": true
+    },
+    {
+      "name": "team/768 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 343.1875,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "team/768 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "team/768 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "join/768 response",
+      "pass": true
+    },
+    {
+      "name": "join/768 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 322,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "join/768 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "join/768 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "contact/768 response",
+      "pass": true
+    },
+    {
+      "name": "contact/768 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 249.59375,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "48px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "contact/768 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "contact/768 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "home/390 response",
+      "pass": true
+    },
+    {
+      "name": "home/390 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 342,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "home/390 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "home/390 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "work/390 response",
+      "pass": true
+    },
+    {
+      "name": "work/390 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 342,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "work/390 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "work/390 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "team/390 response",
+      "pass": true
+    },
+    {
+      "name": "team/390 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 342,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "team/390 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "team/390 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "join/390 response",
+      "pass": true
+    },
+    {
+      "name": "join/390 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 322,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "join/390 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "join/390 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "contact/390 response",
+      "pass": true
+    },
+    {
+      "name": "contact/390 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 276,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "contact/390 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "contact/390 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "home/320 response",
+      "pass": true
+    },
+    {
+      "name": "home/320 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 272,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "home/320 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "home/320 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "work/320 response",
+      "pass": true
+    },
+    {
+      "name": "work/320 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 272,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "work/320 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "work/320 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "team/320 response",
+      "pass": true
+    },
+    {
+      "name": "team/320 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 272,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "team/320 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "team/320 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "join/320 response",
+      "pass": true
+    },
+    {
+      "name": "join/320 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 272,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "join/320 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "join/320 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "contact/320 response",
+      "pass": true
+    },
+    {
+      "name": "contact/320 no overflow",
+      "pass": true,
+      "detail": {
+        "overflow": false,
+        "h1": 272,
+        "body": "18px",
+        "container": "1200px",
+        "gutter": "24px",
+        "fonts": true
+      }
+    },
+    {
+      "name": "contact/320 canonical content role",
+      "pass": true,
+      "detail": "1200px"
+    },
+    {
+      "name": "contact/320 public body 18px",
+      "pass": true,
+      "detail": "18px"
+    },
+    {
+      "name": "mobile menu opens",
+      "pass": true
+    },
+    {
+      "name": "Escape closes and returns focus",
+      "pass": true
+    },
+    {
+      "name": "keyboard changes service",
+      "pass": true
+    },
+    {
+      "name": "selected service has matching reviewed artwork",
+      "pass": true
+    },
+    {
+      "name": "question carried into contact",
+      "pass": true
+    },
+    {
+      "name": "example context retained",
+      "pass": true
+    },
+    {
+      "name": "sending locks fieldset and its inputs",
+      "pass": true,
+      "detail": {
+        "fieldset": true,
+        "input": true
+      }
+    },
+    {
+      "name": "sending label visible",
+      "pass": true
+    },
+    {
+      "name": "recoverable failure keeps entered data",
+      "pass": true
+    },
+    {
+      "name": "retry preserves delivery request identity",
+      "pass": true
+    },
+    {
+      "name": "success clears Name/Email and restores prefilled Subject/Message",
+      "pass": true,
+      "detail": {
+        "name": "",
+        "email": "",
+        "subject": "Data Analytics project inquiry",
+        "message": "Example question we started from: What is our data telling us?\n\n"
+      }
+    },
+    {
+      "name": "server field error is associated and focused",
+      "pass": true
+    },
+    {
+      "name": "contact control follows size roles",
+      "pass": true,
+      "detail": {
+        "height": 50,
+        "font": "16px",
+        "radius": "4px"
+      }
+    },
+    {
+      "name": "reduced motion removes explorer transition",
+      "pass": true
+    },
+    {
+      "name": "no new decorative artwork focus stops",
+      "pass": true
+    },
+    {
+      "name": "marketing shares exact tokens.json",
+      "pass": true
+    },
+    {
+      "name": "marketing shares exact language-tokens.css",
+      "pass": true
+    },
+    {
+      "name": "recruitment correct export dimensions",
+      "pass": true,
+      "detail": {
+        "format": "png",
+        "mediaType": "image/png",
+        "width": 1080,
+        "height": 1080,
+        "space": "srgb",
+        "channels": 3,
+        "depth": "uchar",
+        "density": 72,
+        "isProgressive": false,
+        "isPalette": false,
+        "bitsPerSample": 8,
+        "hasProfile": false,
+        "hasAlpha": false,
+        "autoOrient": {
+          "width": 1080,
+          "height": 1080
+        }
+      }
+    },
+    {
+      "name": "recruitment copy clears footer and remains readable",
+      "pass": true,
+      "detail": {
+        "copy": 871.59375,
+        "footer": 910.21875,
+        "body": 44,
+        "images": true
+      }
+    },
+    {
+      "name": "project-question correct export dimensions",
+      "pass": true,
+      "detail": {
+        "format": "png",
+        "mediaType": "image/png",
+        "width": 1080,
+        "height": 1350,
+        "space": "srgb",
+        "channels": 3,
+        "depth": "uchar",
+        "density": 72,
+        "isProgressive": false,
+        "isPalette": false,
+        "bitsPerSample": 8,
+        "hasProfile": false,
+        "hasAlpha": false,
+        "autoOrient": {
+          "width": 1080,
+          "height": 1350
+        }
+      }
+    },
+    {
+      "name": "project-question copy clears footer and remains readable",
+      "pass": true,
+      "detail": {
+        "copy": 1158.5625,
+        "footer": 1180.21875,
+        "body": 44,
+        "images": true
+      }
+    },
+    {
+      "name": "engagement correct export dimensions",
+      "pass": true,
+      "detail": {
+        "format": "png",
+        "mediaType": "image/png",
+        "width": 1200,
+        "height": 630,
+        "space": "srgb",
+        "channels": 3,
+        "depth": "uchar",
+        "density": 72,
+        "isProgressive": false,
+        "isPalette": false,
+        "bitsPerSample": 8,
+        "hasProfile": false,
+        "hasAlpha": false,
+        "autoOrient": {
+          "width": 1200,
+          "height": 630
+        }
+      }
+    },
+    {
+      "name": "engagement copy clears footer and remains readable",
+      "pass": true,
+      "detail": {
+        "copy": 444.875,
+        "footer": 460.21875,
+        "body": 40,
+        "images": true
+      }
+    },
+    {
+      "name": "specimen no phone overflow",
+      "pass": true
+    },
+    {
+      "name": "specimen form clearly sends nothing",
+      "pass": true
+    },
+    {
+      "name": "no browser runtime errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "ink/paper contrast",
+      "pass": true,
+      "detail": 18.1590720867558
+    },
+    {
+      "name": "muted/paper contrast",
+      "pass": true,
+      "detail": 5.807617625087417
+    },
+    {
+      "name": "blue/paper contrast",
+      "pass": true,
+      "detail": 7.312841198327699
+    },
+    {
+      "name": "ink/orange contrast",
+      "pass": true,
+      "detail": 8.57025379465297
+    },
+    {
+      "name": "control-edge/paper contrast",
+      "pass": true,
+      "detail": 3.4164294657522642
+    },
+    {
+      "name": "orange-ink/white contrast",
+      "pass": true,
+      "detail": 6.252142946601001
+    },
+    {
+      "name": "white/blue contrast",
+      "pass": true,
+      "detail": 7.7844191129987355
+    },
+    {
+      "name": "white/deep contrast",
+      "pass": true,
+      "detail": 13.746682494741588
+    },
+    {
+      "name": "home/1440 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "home/1440 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 colored focus 10",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/1440 paper-panel focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(37, 79, 159)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(245, 248, 253)",
+        "focusVisible": true,
+        "role": "working",
+        "tag": "A",
+        "label": "Example question · StrategyWhere should we grow next?Explore customers, competit",
+        "contrast": 7.312841198327699
+      }
+    },
+    {
+      "name": "home/1440 navy conveyor focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "home/1440 blue footer focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/1440 closing CTA focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/1440 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Check application availability →",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "View status and recovery",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "How we evaluate ↓",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "join/1440 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 10",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 11",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 colored focus 12",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/1440 hero CTA focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Check application availability →",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/1440 light input focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(37, 79, 159)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(255, 255, 255)",
+        "focusVisible": true,
+        "role": "reading",
+        "tag": "INPUT",
+        "label": "email",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "home/390 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 colored focus 10",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "home/390 paper-panel focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(37, 79, 159)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(245, 248, 253)",
+        "focusVisible": true,
+        "role": "working",
+        "tag": "A",
+        "label": "Example question · StrategyWhere should we grow next?Explore customers, competit",
+        "contrast": 7.312841198327699
+      }
+    },
+    {
+      "name": "home/390 navy conveyor focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "home/390 blue footer focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "work/390 closing CTA focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Discuss a project",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "team/390 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Check application availability →",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "View status and recovery",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "How we evaluate ↓",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(254, 144, 77)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(7, 13, 31)",
+        "focusVisible": true,
+        "role": "navy",
+        "tag": "BUTTON",
+        "label": "Pause belt",
+        "contrast": 8.57025379465297
+      }
+    },
+    {
+      "name": "join/390 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 9",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 10",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 11",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 colored focus 12",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "join/390 hero CTA focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Check application availability →",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 1",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "MECG home",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 2",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Client Services",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 3",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 4",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Join Our Team",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 5",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Contact Us",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 6",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "mecg-board@umich.edu",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 7",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "Instagram opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 colored focus 8",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(255, 255, 255)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(37, 79, 159)",
+        "focusVisible": true,
+        "role": "brand",
+        "tag": "A",
+        "label": "LinkedIn opens in a new tab",
+        "contrast": 7.7844191129987355
+      }
+    },
+    {
+      "name": "contact/390 light input focus",
+      "pass": true,
+      "detail": {
+        "outline": "rgb(37, 79, 159)",
+        "width": 2,
+        "style": "solid",
+        "surface": "rgb(255, 255, 255)",
+        "focusVisible": true,
+        "role": "reading",
+        "tag": "INPUT",
+        "label": "email",
+        "contrast": 7.7844191129987355
+      }
+    }
+  ]
+}

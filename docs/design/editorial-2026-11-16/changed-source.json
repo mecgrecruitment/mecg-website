@@ -1,0 +1,10 @@
+[
+  "src/app/(marketing)/home/page.tsx",
+  "src/app/(marketing)/join/page.tsx",
+  "src/app/(marketing)/layout.tsx",
+  "src/app/(marketing)/work/page.tsx",
+  "src/app/public-editorial.css",
+  "src/components/logo-conveyor.tsx",
+  "src/components/research-canvas.tsx",
+  "tests/e2e/public-cohesion.spec.ts"
+]

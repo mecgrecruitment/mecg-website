@@ -1,0 +1,8 @@
+{
+  "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf3dqty-b4c24b30.png",
+  "question": "Who can apply?",
+  "open": true,
+  "method": "Native DOM click, then explicit scroll to open details. No fallback CUA browser available. Pointer click behavior is covered by passing Playwright tests.",
+  "viewport": 320,
+  "priorCapture": "faq-state-initial-capture.json preserves earlier cover screenshot; it did not visually show the open FAQ."
+}

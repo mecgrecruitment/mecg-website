@@ -1,0 +1,43 @@
+{"workload_admitted": {"id": "7ac04c3c5cb54e0190c47a1ebc0a9b0f", "project": "mecg-website", "queued_at": 1794875339546584920, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794875339547111132, "queue_seconds": 0.000527004012838006}}
+Generated shared website/marketing tokens.
+Checked route home 1440
+Checked route work 1440
+Checked route team 1440
+Checked route join 1440
+Checked route contact 1440
+Checked route home 768
+Checked route work 768
+Checked route team 768
+Checked route join 768
+Checked route contact 768
+Checked route home 390
+Checked route work 390
+Checked route team 390
+Checked route join 390
+Checked route contact 390
+Checked route home 320
+Checked route work 320
+Checked route team 320
+Checked route join 320
+Checked route contact 320
+Contact validity [
+  { name: 'name', valid: true, message: '' },
+  { name: 'email', valid: true, message: '' },
+  { name: 'subject', valid: true, message: '' },
+  { name: 'message', valid: true, message: '' },
+  { name: 'website', valid: true, message: '' },
+  { name: '', valid: true, message: '' }
+]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.
+    at eval (eval at evaluate (:370:30), <anonymous>:1:169)
+    at UtilityScript.evaluate (<anonymous>:372:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/rahil/mecg-website/scripts/composition/verify.mjs:42:24 {
+  log: []
+}
+
+Node.js v24.22.0
