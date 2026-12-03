@@ -81,7 +81,7 @@ function decisionEmail(outcome: string, rawName: string) {
   const cta = { label: "View your status", href: "https://mecgmichigan.com/applicant" };
   if (outcome === "OFFER") return {
     subject: "Your MECG rush decision: offer",
-    html: wrapEmail(`<p>Hi ${name},</p><p>Congratulations! MECG is excited to offer you a spot in our chapter. A board member will follow up with next steps soon.</p>`, cta),
+    html: wrapEmail(`<p>Hi ${name},</p><p>Congratulations! MECG is excited to offer you a spot in our club. A board member will follow up with next steps soon.</p>`, cta),
   };
   if (outcome === "REJECT") return {
     subject: "Your MECG rush decision",

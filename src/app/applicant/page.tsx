@@ -335,7 +335,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
       description={`${heroApplication.cycle_name} · Attendance and coffee chats are never scores.`}
       workspace
       headerAction={<LogoutButton />}
-      heroPhoto={heroApplication.released_outcome === "OFFER" && heroApplication.offer_response !== "DECLINED" ? { src: "/mecg/formal-group-2026.jpeg", alt: "MECG members together at the 2026 chapter formal" } : undefined}
+      heroPhoto={heroApplication.released_outcome === "OFFER" && heroApplication.offer_response !== "DECLINED" ? { src: "/mecg/formal-group-2026.jpeg", alt: "MECG members together at the 2026 club formal" } : undefined}
       heroExtra={heroEditable
         ? <p className="applicant-hero-flag">{heroEditable.label}</p>
         : heroApplication.display_status === "WITHDRAWN" && !heroApplication.released_outcome

@@ -33,7 +33,7 @@ export const metadata: Metadata = MARKETING_METADATA.join;
 const REASON_PHOTOS = [
   { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One" },
   { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
-  { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a chapter formal" },
+  { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a club formal" },
 ];
 
 function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }

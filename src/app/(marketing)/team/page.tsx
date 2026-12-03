@@ -14,7 +14,7 @@ export default function TeamPage() {
   return (
     <main id="main-content" data-rush className="identity-team">
       <section className="rush-hero rush-hero-team" aria-labelledby="team-title">
-        <Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at the 2026 chapter formal" fill preload sizes="100vw" />
+        <Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at the 2026 club formal" fill preload sizes="100vw" />
         <div className="rush-hero-copy">
           <h1 id="team-title" className="rush-display"><span>Meet the</span>{" "}<span className="rush-hot">club.</span></h1>
           <div className="rush-reel-side">
@@ -57,7 +57,7 @@ export default function TeamPage() {
         </div>
       </section>
 
-      <PageHandoff label="Your next step" title="Find your place in the chapter." href="/join" action="How to join" />
+      <PageHandoff label="Your next step" title="Find your place in the club." href="/join" action="How to join" />
     </main>
   );
 }
