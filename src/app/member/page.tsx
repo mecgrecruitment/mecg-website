@@ -408,8 +408,8 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
           </div>
         </details>
         <figure className="member-community">
-          <div className="member-community-image"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members together at a chapter presentation" fill sizes="(min-width: 1024px) 216px, 360px" /></div>
-          <figcaption>MECG members at a chapter presentation.</figcaption>
+          <div className="member-community-image"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members together at a club presentation" fill sizes="(min-width: 1024px) 216px, 360px" /></div>
+          <figcaption>MECG members at a club presentation.</figcaption>
           <Link href="/team">Meet the club <span className="ml-2" aria-hidden="true">→</span></Link>
         </figure>
       </aside>

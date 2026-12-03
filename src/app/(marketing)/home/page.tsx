@@ -27,13 +27,13 @@ const REEL: ReelFrame[] = [
 const TABLE: TablePhoto[] = [
   { src: "/mecg/rush/gameday.jpg", alt: "Members together at a gameday tailgate", caption: "Gameday", x: 0.44, y: 0.08, r: -5, w: 300 },
   { src: "/mecg/rush/halloween.jpg", alt: "Members in Halloween costumes, one holding a Mona Lisa frame", caption: "Halloween", tall: true, x: 0.72, y: 0.04, r: 5, w: 230 },
-  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The chapter at a long dinner table", caption: "Chapter dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
+  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
   { src: "/mecg/rush/ann-arbor-friends.jpg", alt: "Three members on a street in Ann Arbor", caption: "Ann Arbor", tall: true, x: 0.84, y: 0.4, r: 7, w: 210 },
   { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Night out", x: 0.36, y: 0.6, r: 6, w: 260 },
   { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize and blue", x: 0.7, y: 0.7, r: -7, w: 270 },
 ];
 
-// Real chapter photos not used elsewhere on home, dealt into the table on each visit.
+// Real club photos not used elsewhere on home, dealt into the table on each visit.
 const SPARES: SparePrint[] = [
   { src: "/mecg/community-green-day.jpeg", alt: "Five members in green on a street in Ann Arbor", caption: "St. Patrick's Day" },
   { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Jersey day" },
@@ -42,7 +42,7 @@ const SPARES: SparePrint[] = [
 
 const STEP_PHOTOS = [
   { src: "/mecg/rush/laptop-session.jpg", alt: "Two members working together at a laptop" },
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The chapter in suits looking up at the camera in downtown Chicago" },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago" },
   { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors" },
   { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation" },
 ];

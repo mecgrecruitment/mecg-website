@@ -24,7 +24,7 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
 
 type Motion = { x: number; y: number; r: number; vx: number; vy: number; raf: number };
 
-// Real chapter prints on a table. Visitors drag and throw them; arrow keys move the focused print.
+// Real club prints on a table. Visitors drag and throw them; arrow keys move the focused print.
 // The prints are ordinary figures in the HTML, so without JavaScript they still sit where the layout puts them.
 export default function PhotoTable({ photos: basePhotos, spares = [], children }: { photos: TablePhoto[]; spares?: readonly SparePrint[]; children: React.ReactNode }) {
   const [photos, setPhotos] = useState(basePhotos);

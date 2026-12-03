@@ -254,7 +254,7 @@
 .rush-footer-base { max-width: 1320px; margin: 56px auto 0; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
 [data-marketing]:has(:is(.identity-team, .identity-join, .identity-work, .identity-contact, .identity-case-study)) .rush-footer-invite { display: none; }
 
-/* Team: the chapter photo, then the board as portraits. Each portrait links to LinkedIn. */
+/* Team: the club photo, then the board as portraits. Each portrait links to LinkedIn. */
 .rush-board { scroll-margin-top: 96px; padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; max-width: 1320px; margin: 0 auto 40px; }
 .rush-board-head h2 { margin: 0; font-size: clamp(56px, 7vw, 112px); }

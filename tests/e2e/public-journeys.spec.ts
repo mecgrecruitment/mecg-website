@@ -52,12 +52,12 @@ test("clients can inspect engagement terms and receive an inquiry confirmation",
   await expect(page.getByRole("status")).toContainText("Your message was sent");
 });
 
-test("home opens on the chapter reel and a photo table visitors can move", async ({ page }) => {
+test("home opens on the club reel and a photo table visitors can move", async ({ page }) => {
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to MECG.");
   const caption = page.locator(".rush-caption");
   await expect(caption).toContainText("Chicago trek");
-  await page.getByRole("group", { name: "Chapter photos" }).getByRole("button").nth(1).click();
+  await page.getByRole("group", { name: "Club photos" }).getByRole("button").nth(1).click();
   await expect(caption).toContainText("McKinsey", { timeout: 5000 });
   // Spare photos are dealt into random slots on each visit, so pick a print by position, not by photo.
   const print = page.locator(".rush-print").first();
