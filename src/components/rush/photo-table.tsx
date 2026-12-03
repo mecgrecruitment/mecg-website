@@ -36,6 +36,9 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
   const prints = useRef<(HTMLElement | null)[]>([]);
   const motion = useRef<Motion[]>(photos.map(() => ({ x: 0, y: 0, r: 0, vx: 0, vy: 0, raf: 0 })));
   const top = useRef(10);
+  // "Tidy" lines the prints up in straight rows; pressing again scatters them back. A drag leaves tidy mode.
+  const [tidy, setTidy] = useState(false);
+  const mode = useRef<"scatter" | "tidy">("scatter");
 
   const paint = (i: number) => {
     const el = prints.current[i], m = motion.current[i];
@@ -45,7 +48,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     el.style.setProperty("--r", `${m.r.toFixed(1)}deg`);
   };
 
-  const layout = useCallback(() => {
+  const scatter = useCallback(() => {
     const box = table.current;
     if (!box) return;
     const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
@@ -68,12 +71,61 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     });
   }, [photos]);
 
+  // Straight rows in the open part of the table: beside the heading on wide screens, under it on phones.
+  const straighten = useCallback(() => {
+    const box = table.current;
+    if (!box) return;
+    const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
+    const cols = 3, gap = phone ? 8 : 24, pad = phone ? 16 : 32;
+    const left = phone ? pad : Math.round(width * 0.4);
+    const area = width - left - pad;
+    const printHeight = (w: number, tall?: boolean) => 48 + (w - 24) * (tall ? 4 / 3 : 3 / 4);
+    let w = Math.floor((area - gap * (cols - 1)) / cols);
+    const rows = Math.ceil(photos.length / cols);
+    const rowHeight = (row: number, size: number) => Math.max(...photos.slice(row * cols, row * cols + cols).map((photo) => printHeight(size, photo.tall)));
+    // Rows start level with the heading (clear of the floating header) and stop above the button.
+    const start = phone ? height - 404 : (box.querySelector<HTMLElement>(".rush-table-copy")?.offsetTop ?? pad);
+    const room = phone ? 404 - 88 : height - start - 96;
+    const fullHeight = (size: number) => Array.from({ length: rows }, (_, row) => rowHeight(row, size)).reduce((a, b) => a + b, 0) + gap * (rows - 1);
+    while (w > 80 && fullHeight(w) > room) w -= 8;
+    const inset = Math.max(0, Math.floor((area - (cols * w + gap * (cols - 1))) / 2));
+    let y = start;
+    photos.forEach((photo, i) => {
+      const el = prints.current[i];
+      if (!el) return;
+      const col = i % cols, row = Math.floor(i / cols);
+      if (col === 0 && row > 0) y += rowHeight(row - 1, w) + gap;
+      el.style.setProperty("--w", `${w}px`);
+      const m = motion.current[i];
+      cancelAnimationFrame(m.raf);
+      m.x = left + inset + col * (w + gap);
+      m.y = y;
+      m.r = 0;
+      paint(i);
+    });
+  }, [photos]);
+
+  const arrange = useCallback(() => (mode.current === "tidy" ? straighten() : scatter()), [straighten, scatter]);
+
   useEffect(() => {
-    layout();
-    const observer = new ResizeObserver(layout);
+    arrange();
+    const observer = new ResizeObserver(arrange);
     if (table.current) observer.observe(table.current);
     return () => observer.disconnect();
-  }, [layout]);
+  }, [arrange]);
+
+  // The button glides every print to its new place, so the change is visible even when nothing was moved.
+  const toggleTidy = () => {
+    const box = table.current;
+    const next = mode.current === "tidy" ? "scatter" : "tidy";
+    mode.current = next;
+    setTidy(next === "tidy");
+    if (box && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      box.dataset.gliding = "true";
+      window.setTimeout(() => { delete box.dataset.gliding; }, 700);
+    }
+    if (next === "tidy") straighten(); else scatter();
+  };
 
   const raise = (i: number) => { const el = prints.current[i]; if (el) el.style.zIndex = String(++top.current); };
 
@@ -82,6 +134,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     cancelAnimationFrame(m.raf);
     el.setPointerCapture(event.pointerId);
     el.dataset.lift = "true";
+    if (mode.current === "tidy") { mode.current = "scatter"; setTidy(false); }
     raise(i);
     const start = { x: event.clientX, y: event.clientY, ox: m.x, oy: m.y };
     let last = { x: event.clientX, y: event.clientY, t: performance.now() };
@@ -151,7 +204,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
           <figcaption>{photo.caption}</figcaption>
         </figure>
       ))}
-      <button type="button" className="rush-table-reset" onClick={layout}>Tidy the table</button>
+      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy the table"}</button>
     </section>
   );
 }
