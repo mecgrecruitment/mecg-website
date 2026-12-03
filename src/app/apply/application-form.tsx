@@ -36,7 +36,10 @@ type UploadState =
   | { kind: "uploading"; label: string }
   | { kind: "uploaded"; label: string; size?: number; pageCount?: number }
   | { kind: "error"; message: string };
-type SubmitState = { kind: "idle" } | { kind: "submitting" } | { kind: "error"; message: string };
+// Phases track real milestones of the one submit request, not a timer: the resume
+// is already stored by the Materials step, so there is nothing else to show.
+type SubmitPhase = "sending" | "confirming" | "done";
+type SubmitState = { kind: "idle" } | { kind: "submitting"; phase: SubmitPhase } | { kind: "error"; message: string };
 type RecoveryDecision = { kind: "checking" } | { kind: "ready" } | { kind: "choice"; draft: ApplicationDraftRecovery; step: Step };
 type PendingSave = { payload: ApplicationServerDraft; sequence: number; focusFailure: boolean };
 
@@ -488,8 +491,10 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
     pendingSave.current = null;
     saveSequence.current += 1;
     submissionInFlight.current = true;
-    setSubmitState({ kind: "submitting" });
+    setSubmitState({ kind: "submitting", phase: "sending" });
+    const confirming = () => setSubmitState({ kind: "submitting", phase: "confirming" });
     const finishSubmission = (applicationId: string) => {
+      setSubmitState({ kind: "submitting", phase: "done" });
       const storage = applicationRecoveryStorage();
       if (storage) {
         clearApplicationDraftRecovery(storage);
@@ -507,6 +512,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
         ({ response, body } = await fetchJsonWithTimeout("/api/apply", request, SUBMIT_TIMEOUT_MS));
       } catch (error) {
         if (!(error instanceof RequestTimeoutError) && !(error instanceof TypeError)) throw error;
+        confirming();
         const applicationId = cycleId ? await reconcileSubmittedApplication({ cycleId }) : null;
         if (applicationId) {
           finishSubmission(applicationId);
@@ -514,6 +520,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
         }
         throw new RequestTimeoutError();
       }
+      confirming();
       if (response.status === 409) {
         const result = parseApplicationDraftSaveResult(body);
         if (result?.kind === "conflict") {
@@ -755,8 +762,9 @@ function ReviewStep({ values, questions, answers, resumeLabel, headshotStatus, c
   {consentNotice && <p role="status" className="mt-3 rounded-xl bg-warning-wash p-3 text-sm text-warning">{consentNotice}</p>}
   {submitState.kind === "error" && <div className="mt-4"><FieldError id="submit-error" alert>{submitState.message}</FieldError></div>}
   <p id="submission-guidance" className="mt-4 text-sm leading-6 text-muted">Saving a draft does not submit your application. After submission is confirmed, you will see your applicant status page.</p>
-  <p className="sr-only" role="status" aria-live="polite">{submitState.kind === "submitting" ? "Submitting your application. Please wait." : ""}</p>
-  <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><button type="button" onClick={() => changeStep("materials")} className="min-h-12 rounded-xl px-5 font-semibold text-muted">Back</button><button type="button" onClick={() => void submit()} disabled={submitState.kind === "submitting" || uploading} aria-busy={submitState.kind === "submitting"} className="button-primary" aria-describedby="submission-guidance">{submitState.kind === "submitting" ? "Submitting application..." : "Submit application"}</button></div></>;
+  <p className="sr-only" role="status" aria-live="polite">{submitState.kind === "submitting" ? SUBMIT_PHASES.find(([phase]) => phase === submitState.phase)![2] : ""}</p>
+  <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between"><button type="button" onClick={() => changeStep("materials")} className="min-h-12 rounded-xl px-5 font-semibold text-muted">Back</button><button type="button" onClick={() => void submit()} disabled={submitState.kind === "submitting" || uploading} aria-busy={submitState.kind === "submitting"} className="button-primary" aria-describedby="submission-guidance">{submitState.kind === "submitting" ? SUBMIT_PHASES.find(([phase]) => phase === submitState.phase)![1] : "Submit application"}</button></div>
+  {submitState.kind === "submitting" && <SubmitProgress phase={submitState.phase} />}</>;
 }
 
 function ReviewItem({ label, value, preserveWhitespace = false }: { label: string; value: string; preserveWhitespace?: boolean }) {
@@ -765,4 +773,23 @@ function ReviewItem({ label, value, preserveWhitespace = false }: { label: strin
 
 function ReviewCard({ title, edit, children }: { title: string; edit: () => void; children: React.ReactNode }) {
   return <section className="rounded-xl bg-wash p-5"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">{title}</h3><button type="button" onClick={edit} aria-label={`Edit ${title.toLowerCase()}`} className="min-h-11 px-2 text-sm font-semibold text-mecg-blue underline underline-offset-2">Edit</button></div><div className="mt-3 text-sm leading-6">{children}</div></section>;
+}
+
+const SUBMIT_PHASES: [SubmitPhase, string, string][] = [
+  ["sending", "Sending your application…", "Sending your application. Please wait."],
+  ["confirming", "Confirming it arrived…", "Confirming the board received your application."],
+  ["done", "Submitted", "Application submitted. Opening your status page."],
+];
+
+function SubmitProgress({ phase }: { phase: SubmitPhase }) {
+  const current = SUBMIT_PHASES.findIndex(([id]) => id === phase);
+  return (
+    <ol className="submit-progress mt-5" aria-hidden="true">
+      {SUBMIT_PHASES.map(([id, label], index) => (
+        <li key={id} data-state={index < current || phase === "done" ? "done" : index === current ? "active" : "todo"}>
+          {id === "sending" ? "Send" : id === "confirming" ? "Confirm receipt" : label}
+        </li>
+      ))}
+    </ol>
+  );
 }
