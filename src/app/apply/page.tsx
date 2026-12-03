@@ -227,7 +227,7 @@ export default async function ApplyPage() {
           <ProcessAside />
           </div>
         ) : clerkConfigured ? (
-          <div className="apply-workspace">
+          <div className="apply-workspace is-signup">
             <div className="apply-start">
               <div className="surface-card bg-white p-7 text-left sm:p-9">
                 <ApplicantSignupForm />
