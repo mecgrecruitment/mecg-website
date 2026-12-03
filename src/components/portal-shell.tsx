@@ -42,7 +42,7 @@ export default function PortalShell({
     );
   }
 
-  // Sign-in: the form on the left, a real chapter photo on the right from laptop width up.
+  // Sign-in: the form on the left, a real club photo on the right from laptop width up.
   if (compact) {
     return (
       <main className="identity-portal portal-split min-h-dvh bg-public-ground text-mecg-navy">

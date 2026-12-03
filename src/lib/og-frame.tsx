@@ -1,5 +1,5 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
-// Shared frame for share images: the site's two faces, the deep ground and a real chapter photo.
+// Shared frame for share images: the site's two faces, the deep ground and a real club photo.
 // Satori reads only static TTF/OTF/WOFF, so src/app/fonts carries 800 and 500 cuts of the variable fonts.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

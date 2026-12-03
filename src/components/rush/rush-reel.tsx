@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type ReelFrame = { src: string; alt: string; title: string; detail: string };
 
-// The first screen: real chapter photos fill the viewport and change as the visitor scrolls through a
+// The first screen: real club photos fill the viewport and change as the visitor scrolls through a
 // sticky stage. Every frame is in the HTML, so the page reads and screenshots correctly without JavaScript.
 export default function RushReel({ frames, children }: { frames: ReelFrame[]; children: ReactNode }) {
   const section = useRef<HTMLElement>(null);
@@ -49,7 +49,7 @@ export default function RushReel({ frames, children }: { frames: ReelFrame[]; ch
           </figure>
         ))}
         <div className="rush-reel-meta">
-          <div className="rush-dots" role="group" aria-label="Chapter photos">
+          <div className="rush-dots" role="group" aria-label="Club photos">
             {frames.map((item, index) => (
               <button key={item.src} type="button" aria-label={`${item.title}: ${item.detail}`} aria-current={index === current} onClick={() => jump(index)} />
             ))}

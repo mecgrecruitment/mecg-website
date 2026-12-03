@@ -233,7 +233,7 @@ export default async function ApplyPage() {
             headshotSupported={!isMissingSchemaObject(headshotError)}
             gradBaseYear={gradTermBaseYear(new Date())}
           />
-          {/* Real chapter photo and the same process copy as Join, so the form never feels like a dead end. */}
+          {/* Real club photo and the same process copy as Join, so the form never feels like a dead end. */}
           <aside className="apply-aside" aria-label="About the process">
             <div className="apply-aside-photo"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits in front of their presentation slides" fill sizes="300px" /></div>
             <h2>What we look for</h2>

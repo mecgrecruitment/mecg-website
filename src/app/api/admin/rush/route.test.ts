@@ -84,9 +84,9 @@ test("owner can deactivate a cycle membership with an audit reason", async (t) =
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
   const { POST } = await route("deactivate");
-  const response = await POST(request({ action: "DEACTIVATE_MEMBERSHIP", cycleId: "cycle-1", userId: "member-1", reason: "Left the chapter" }));
+  const response = await POST(request({ action: "DEACTIVATE_MEMBERSHIP", cycleId: "cycle-1", userId: "member-1", reason: "Left the club" }));
   assert.equal(response.status, 201);
-  assert.deepEqual(fake.calls, [{ name: "deactivate_cycle_membership", args: { target_user_id: "member-1", target_cycle_id: "cycle-1", revocation_reason: "Left the chapter" } }]);
+  assert.deepEqual(fake.calls, [{ name: "deactivate_cycle_membership", args: { target_user_id: "member-1", target_cycle_id: "cycle-1", revocation_reason: "Left the club" } }]);
 });
 
 test("board cannot deactivate a membership", async (t) => {
