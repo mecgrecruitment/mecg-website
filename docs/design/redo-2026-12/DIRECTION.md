@@ -138,3 +138,16 @@ Five additions (member video clips were built, then removed at the owner's reque
 - Resume and photo sit as a pair of file tiles; buttons are pills, like the public site.
 - Message history and answers open with a + marker. Withdraw is small, at the bottom of the card.
 - Bookings show a calendar tile; same-day times read "6:00 PM ET to 8:00 PM ET" without repeating the date.
+
+## Rush tools, second round (December 3, 2026)
+
+- **Founders on Team**: "How MECG started." beside the 2024 photo of Jonathan Fay and Aaryan Singh. The text is the club's own published history from the earlier About page, lightly edited, in the third person. `FOUNDERS_MESSAGE` in `src/lib/site-content.ts` is `null` and renders nothing; when the founders send a statement in their own words, set it there and it appears as a quote. Nobody should write it for them.
+- **Rush calendar feed**: `/api/events/calendar.ics` serves every public event of the current cycle as one subscribable calendar (refreshes every 6 hours in most apps). Join and the rush-week card offer "Subscribe" (webcal) and "Add to Google Calendar". The single-event `.ics` route now uses the same builder, which folds long lines as RFC 5545 requires.
+- **Applications-open banner**: a dismissible pill at the bottom of every public page while the cycle is taking applications, counting down to the deadline and linking to /apply. It disappears by itself when the window closes. The marketing layout revalidates every 60 seconds so the banner follows the cycle.
+- **Paste the rush calendar**: Admin → Interviews → Add events. Paste rows from the sheet (Date, Event, Time, Location), check the preview, pick kinds and create them all. Check-in opens 30 minutes before each event and closes when it ends.
+- **Check-in screen**: after creating or rotating an event's code, "Open check-in screen" shows a full-screen QR code and a live count for a laptop or projector at the door. It shows no names.
+- **Rush funnel**: Admin → Rush links now starts with how many people joined the interest list, checked in, started and submitted an application, and the link table follows each link's sign-ups to check-in and application (matched by email).
+- **Thank-you email**: a student's first check-in at an event sends a thank-you that names the next public event with a calendar link, and links to /apply while applications are open.
+- **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-draft-reminders.mjs`.
+- **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-coffee-chats.mjs`.
+- **Not built**: "find someone in your major" on Team. The board list has no majors, and member majors are not published anywhere. The coffee chat form asks for a major so the Board can match by it instead.

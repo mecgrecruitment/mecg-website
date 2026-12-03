@@ -24,7 +24,7 @@ test("GET /api/events/[id]/ics escapes commas, semicolons, backslashes, and newl
   const { GET } = await importRoute("escaping");
   const res = await GET(new Request("http://localhost/api/events/event-1/ics"), params("event-1"));
   assert.equal(res.status, 200);
-  const body = await res.text();
+  const body = (await res.text()).replace(/\r\n /g, ""); // unfold RFC 5545 continuation lines
   assert.equal(body.includes("SUMMARY:Info Night\\, Round 2\\; \"Bring a friend\"\\nRSVP required"), true);
   assert.equal(body.includes("LOCATION:Chrysler Center\\, Room 220\\; ask for MECG"), true);
   // Unescaped structural characters must not appear inside the SUMMARY/LOCATION values.
@@ -41,7 +41,7 @@ test("GET /api/events/[id]/ics escapes a literal backslash", async (t) => {
   });
   const { GET } = await importRoute("backslash");
   const res = await GET(new Request("http://localhost/api/events/event-1/ics"), params("event-1"));
-  const body = await res.text();
+  const body = (await res.text()).replace(/\r\n /g, ""); // unfold RFC 5545 continuation lines
   assert.equal(body.includes("SUMMARY:Case night \\\\ prep"), true);
 });
 
@@ -72,7 +72,7 @@ test("GET /api/events/[id]/ics uses an applicant-owned invite slot when it is no
   const { GET } = await importRoute("owned-invite");
   const res = await GET(new Request("http://localhost/api/events/invite-1/ics"), params("invite-1"));
   assert.equal(res.status, 200);
-  const body = await res.text();
+  const body = (await res.text()).replace(/\r\n /g, ""); // unfold RFC 5545 continuation lines
   assert.equal(body.includes("SUMMARY:Invite interview"), true);
   assert.equal(body.includes("DTSTART:20260912T140000Z"), true);
 });

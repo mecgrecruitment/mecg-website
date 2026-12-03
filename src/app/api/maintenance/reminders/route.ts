@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasValidCronAuthorization } from "@/lib/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, sendEmail, wrapEmail } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import { reminderEmail } from "@/lib/reminder-email";
 import { operationalLog } from "@/lib/operational-log";
 
 // Sends the nudges rush.pending_reminders identifies. Postgres cannot call the
@@ -32,7 +33,7 @@ function parseReminders(value: unknown): Reminder[] | null {
     const row = entry as Record<string, unknown>;
     const text = (field: unknown) => (typeof field === "string" ? field : "");
     const dueAt = text(row.dueAt);
-    if (row.kind !== "EVALUATION_DUE" || !text(row.email) || !text(row.subjectId) || !text(row.recipientId)
+    if ((row.kind !== "EVALUATION_DUE" && row.kind !== "APPLICATION_DRAFT") || !text(row.email) || !text(row.subjectId) || !text(row.recipientId)
         || !dueAt || Number.isNaN(new Date(dueAt).getTime())) return null;
     reminders.push({
       kind: row.kind,
@@ -95,14 +96,7 @@ async function run(request: NextRequest) {
     const due = reminder.dueAt
       ? new Date(reminder.dueAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: "America/Detroit" })
       : "soon";
-    const delivered = await sendEmail({
-      to: reminder.email,
-      subject: `Evaluations for ${reminder.detail} close ${due}`,
-      html: wrapEmail(
-        `<p>Hi ${escapeHtml(reminder.name)},</p><p>You still have evaluations open for ${escapeHtml(reminder.detail)}. The round closes ${escapeHtml(due)}.</p>`,
-        { label: "Open your evaluations", href: "https://mecgmichigan.com/member" },
-      ),
-    });
+    const delivered = await sendEmail({ to: reminder.email, ...reminderEmail(reminder, due) });
     if (!delivered) {
       failed += 1;
       // Hand the claim back so the next run retries. Losing the reminder takes

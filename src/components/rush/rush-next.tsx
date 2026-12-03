@@ -1,6 +1,8 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import Link from "next/link";
 import { formatRecruitmentEventTime } from "@/lib/public-recruitment";
+import { rushCalendarLinks } from "@/lib/ics";
+import { SITE_URL } from "@/lib/seo";
 import { mapsUrl, type NextRushEvent } from "@/lib/rush-week";
 import EventCountdown from "./event-countdown";
 
@@ -22,6 +24,7 @@ export default function RushNext({ next }: { next: NextRushEvent }) {
         <div className="rush-next-actions">
           {event.location ? <a href={mapsUrl(event.location)} target="_blank" rel="noreferrer" className="rush-button">Get directions <span className="sr-only">(opens Google Maps in a new tab)</span></a> : null}
           <a href={`/api/events/${event.id}/ics`} className="rush-button rush-button-ghost">Add to calendar</a>
+          <a href={rushCalendarLinks(SITE_URL).webcal} className="rush-link">Subscribe to all rush dates</a>
           <Link href="/join#rush-dates" className="rush-link">All rush dates</Link>
         </div>
       </div>

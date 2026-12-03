@@ -408,6 +408,51 @@ export type Database = {
         }
         Relationships: []
       }
+      coffee_chat_requests: {
+        Row: {
+          availability: string | null
+          created_at: string
+          cycle_id: string
+          email: string
+          id: string
+          major: string | null
+          matched_with: string | null
+          name: string
+          status: string
+          topics: string | null
+          uniqname: string | null
+          updated_at: string
+        }
+        Insert: {
+          availability?: string | null
+          created_at?: string
+          cycle_id: string
+          email: string
+          id?: string
+          major?: string | null
+          matched_with?: string | null
+          name: string
+          status?: string
+          topics?: string | null
+          uniqname?: string | null
+          updated_at?: string
+        }
+        Update: {
+          availability?: string | null
+          created_at?: string
+          cycle_id?: string
+          email?: string
+          id?: string
+          major?: string | null
+          matched_with?: string | null
+          name?: string
+          status?: string
+          topics?: string | null
+          uniqname?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       clerk_webhook_identity_state: {
         Row: {
           issuer: string
@@ -2517,6 +2562,17 @@ export type Database = {
     }
     Functions: {
       member_tool_workspace: { Args: { c: string; k: string }; Returns: Json }
+      request_coffee_chat: {
+        Args: {
+          availability?: string
+          email: string
+          full_name: string
+          major?: string
+          topics?: string
+          uniqname?: string
+        }
+        Returns: string
+      }
       save_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       review_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       set_member_tool_reviewer: { Args: { c: string; k: string; target_user: string; enabled: boolean }; Returns: boolean }
@@ -3151,6 +3207,10 @@ export type Database = {
       }
       set_hash_presenting: {
         Args: { target_application_id: string | null; target_cycle_id: string }
+        Returns: undefined
+      }
+      set_coffee_chat_status: {
+        Args: { matched_member?: string; new_status: string; request_id: string }
         Returns: undefined
       }
       set_cycle_status: {

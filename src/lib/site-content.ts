@@ -180,3 +180,19 @@ export const CLIENT_FAQS = [
   ["Can MECG sign an NDA?", "Yes. Bring confidentiality needs into the first conversation so they can be included in project scoping."],
   ["What happens after I inquire?", "The MECG board reviews the context and replies within one week to discuss fit and a possible next step."],
 ] as const;
+
+// MECG's founding story, as the club published it on its earlier About page.
+export const FOUNDERS = {
+  names: "Jonathan Fay and Aaryan Singh",
+  photo: "/mecg/founders-2024.jpg",
+  photoAlt: "MECG founders Jonathan Fay and Aaryan Singh in the stands at the 2024 national championship game",
+  story: [
+    "Michigan Engineering Consulting Group was founded in 2023 by Jonathan Fay (Mechanical Engineering, Class of 2026) and Aaryan Singh (Industrial and Operations Engineering, Class of 2026) to give students a place to grow personally, professionally and socially. What began as an idea between two students took shape quickly, and by Winter 2024 MECG welcomed its first cohort.",
+    "At the time, Michigan had few ways for students outside the business school to try consulting. MECG filled that gap: students of every major could build business sense, work on real projects and collaborate, whatever their background or year.",
+    "As the club grew, members took on technical and business projects, met over coffee chats, built teams across disciplines and toured top firms. Each semester MECG has become more than a consulting club: a place where students make their own paths while doing meaningful work and building a closer community.",
+  ],
+} as const;
+
+// A first-person message from the founders, in their own words. Leave null until they send one;
+// the Team page shows it as a quote once it is set. Never write it for them.
+export const FOUNDERS_MESSAGE: { text: string; signedBy: string } | null = null;

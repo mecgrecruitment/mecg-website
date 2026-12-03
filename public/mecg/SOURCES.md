@@ -11,3 +11,4 @@ The photographs listed below come from the repository's `mecg-pictures` folder. 
 | `formal-social-2026.jpeg` | `WhatsApp Image 2026-07-12 at 14.59.45 (1).jpeg` |
 | `community-green-day.jpeg` | `WhatsApp Image 2026-07-12 at 14.59.48 (5).jpeg` |
 | `community-maize-day.jpeg` | `WhatsApp Image 2026-07-12 at 14.59.47.jpeg` |
+| `founders-2024.jpg` | `about__founders.jpg` from the club's earlier About page (commit d2daf77), resized; Jonathan Fay and Aaryan Singh at the 2024 national championship game |

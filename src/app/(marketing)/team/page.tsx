@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA } from "@/lib/seo";
 import PageHandoff from "@/components/page-handoff";
-import { BOARD, STATS } from "@/lib/site-content";
+import { BOARD, FOUNDERS, FOUNDERS_MESSAGE, STATS } from "@/lib/site-content";
 
 export const metadata: Metadata = MARKETING_METADATA.team;
 
@@ -40,6 +40,21 @@ export default function TeamPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="rush-founders" aria-labelledby="founders-title">
+        <figure className="rush-founders-photo">
+          <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 100vw, 45vw" />
+          <figcaption>{FOUNDERS.names}, founders</figcaption>
+        </figure>
+        <div className="rush-founders-copy">
+          <p className="rush-kicker">Since 2023</p>
+          <h2 id="founders-title" className="rush-display">How MECG <span className="rush-hot">started.</span></h2>
+          {FOUNDERS_MESSAGE ? (
+            <blockquote><p>{FOUNDERS_MESSAGE.text}</p><footer>{FOUNDERS_MESSAGE.signedBy}</footer></blockquote>
+          ) : null}
+          {FOUNDERS.story.map(paragraph => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
+        </div>
       </section>
 
       <PageHandoff label="Your next step" title="Find your place in the chapter." href="/join" action="How to join" />

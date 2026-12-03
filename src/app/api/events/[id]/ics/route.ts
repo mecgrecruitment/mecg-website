@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeHumanLocation } from "@/app/applicant/safe-location";
+import { buildCalendar } from "@/lib/ics";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,14 +23,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ? { id, name: bookedEvent.eventName, startsAt: bookedEvent.startsAt, endsAt: bookedEvent.endsAt, location: bookedEvent.location }
     : publicEvent;
   if (!event) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const start = new Date(event.startsAt);
-  const end = new Date(event.endsAt ?? start.getTime() + 60 * 60 * 1000);
-  const stamp = (date: Date) => date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  // RFC 5545 3.3.11: backslash, comma, semicolon, and newline are structural in TEXT
-  // values and must be backslash-escaped before interpolation into an ICS field.
-  const escapeIcsText = (value: string) =>
-    value.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\r?\n/g, "\\n");
-  const safeLocation = safeHumanLocation(event.location);
-  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","BEGIN:VEVENT",`UID:${event.id}@mecg`,`DTSTART:${stamp(start)}`,`DTEND:${stamp(end)}`,`SUMMARY:${escapeIcsText(event.name)}`, safeLocation ? `LOCATION:${escapeIcsText(safeLocation)}` : "", "END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const ics = buildCalendar([event]);
   return new NextResponse(ics, { headers: { "Content-Type": "text/calendar", "Content-Disposition": `attachment; filename="mecg-event.ics"` } });
 }

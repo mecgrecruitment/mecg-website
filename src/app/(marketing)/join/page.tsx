@@ -2,7 +2,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { MARKETING_METADATA } from "@/lib/seo";
+import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
+import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
 import PageHandoff from "@/components/page-handoff";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
 import InterestForm from "./interest-form";
+import CoffeeChatForm from "./coffee-chat-form";
 
 // This page reads one public RPC and no session, so it is served from the
 // ISR cache instead of rendering cold on every visit. The Supabase client is
@@ -39,6 +41,7 @@ export default async function JoinPage() {
   const recruitment = await fetchPublicRecruitment();
   const unavailable = recruitment.kind === "unavailable";
   const events = recruitment.events ?? [];
+  const calendar = rushCalendarLinks(SITE_URL);
   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
   const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
   const action = unavailable ? { href: "/apply", label: "Check application availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
@@ -90,6 +93,13 @@ export default async function JoinPage() {
             ))}
           </ol>
         )}
+        {!unavailable && events.length > 0 ? (
+          <p className="rush-subscribe">
+            <span>Get every rush event in your calendar, kept up to date.</span>
+            <a href={calendar.webcal} className="rush-link">Subscribe</a>
+            <a href={calendar.google} target="_blank" rel="noreferrer" className="rush-link">Add to Google Calendar <span className="sr-only">(opens in a new tab)</span></a>
+          </p>
+        ) : null}
         {showInterestForm ? (
           <div id="recruitment-updates" className="rush-interest">
             <h3 className="rush-display">Get the dates by email</h3>
@@ -144,6 +154,19 @@ export default async function JoinPage() {
       </section>
 
       <MemberPlacements />
+
+      {recruitment.cycle ? (
+        <section id="coffee-chat" className="rush-chat" aria-labelledby="chat-title">
+          <div className="rush-chat-photo">
+            <Image src="/mecg/rush/ann-arbor-friends.jpg" alt="MECG members out together in Ann Arbor" fill sizes="(max-width: 900px) 100vw, 40vw" />
+          </div>
+          <div className="rush-chat-copy">
+            <h2 id="chat-title" className="rush-display">Coffee chat <span className="rush-hot">before you apply.</span></h2>
+            <p>Ask a member anything about MECG over twenty minutes and a coffee. We match you with someone, ideally in your major, and they email you to set a time.</p>
+            <CoffeeChatForm />
+          </div>
+        </section>
+      ) : null}
 
       <section className="rush-faq" aria-labelledby="faq-title">
         <div>

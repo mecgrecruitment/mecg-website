@@ -11,9 +11,12 @@ import { PUBLIC_ROBOTS } from "@/lib/seo";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
 import LinkSourceTracker from "@/components/link-source-tracker";
+import RushBannerSlot from "@/components/rush/rush-banner-slot";
 import { display } from "../fonts/display";
 
 export const metadata: Metadata = { robots: PUBLIC_ROBOTS };
+// The rush banner reads the published cycle, so every public page refreshes it at most a minute late.
+export const revalidate = 60;
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -28,6 +31,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       {/* Moving between public pages crossfades the content; the header and footer stay put. */}
       <ViewTransition>{children}</ViewTransition>
       <SiteFooter />
+      <RushBannerSlot />
       <LinkSourceTracker />
     </div>
   );
