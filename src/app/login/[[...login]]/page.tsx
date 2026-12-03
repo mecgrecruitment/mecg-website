@@ -61,26 +61,35 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           options: { logoPlacement: "none" },
           elements: {
             rootBox: { width: "100%" },
-            cardBox: { width: "100%", maxWidth: "none", border: "none", boxShadow: "none", background: "transparent" },
-            // 2px of inline padding, not 0: at full card width the clip boundary
-            // shaved the "E" off the "Email address" label on the live widget.
-            card: { width: "100%", border: "none", boxShadow: "none", background: "transparent", padding: "0 2px" },
+            // overflow stays visible: Clerk clips the card box, which shaved the "E" off
+            // "Email address" and cut the left edge of the input's focus outline.
+            cardBox: { width: "100%", maxWidth: "none", border: "none", boxShadow: "none", background: "transparent", overflow: "visible" },
+            card: { width: "100%", border: "none", boxShadow: "none", background: "transparent", padding: 0, margin: 0, gap: "1.5rem" },
             // Without these the form keeps Clerk's own ~400px column and sits in
             // the left half of the shell card with dead space beside it.
             main: { width: "100%" },
             form: { width: "100%" },
             header: { display: "none" },
-            footer: { background: "none", boxShadow: "none", padding: "1.25rem 0 0" },
+            footer: { background: "none", boxShadow: "none", padding: 0, margin: 0 },
             footerItem: { display: "none" },
-            footerAction: { justifyContent: "center" },
+            // One line, centred on the 44px link target, instead of the text riding
+            // the top of its box while the link sits 13px lower.
+            footerAction: { justifyContent: "center", alignItems: "center", flexWrap: "wrap", columnGap: "0.375rem", padding: 0 },
+            footerActionText: { display: "inline-flex", alignItems: "center" },
             footerActionLink: { display: "inline-flex", minHeight: "44px", alignItems: "center" },
-            formFieldInput: { minHeight: "44px", fontSize: "1rem" },
+            // A single navy ring that sits on the field's edge, replacing the global
+            // offset outline stacked on Clerk's own hairline ring.
+            formFieldInput: {
+              minHeight: "44px",
+              fontSize: "1rem",
+              "&:focus, &:focus-visible": { outline: "2px solid #0b1428", outlineOffset: "0px", boxShadow: "none" },
+            },
             formButtonPrimary: { minHeight: "44px", borderRadius: "999px", fontWeight: 700, textTransform: "none", letterSpacing: "normal" },
           },
         }}
         fallback={<ClerkLoadingFallback />}
       />
-      <p className="mt-5 text-center text-xs text-muted">Secure authentication powered by Clerk.</p>
+      <p className="mt-4 text-center text-xs text-muted">Secure authentication powered by Clerk.</p>
     </PortalShell>
   );
 }
