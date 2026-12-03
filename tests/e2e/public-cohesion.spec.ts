@@ -37,16 +37,13 @@ test("Join presents member contributions and preparation before employer outcome
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Join MECG", exact: true })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
-  const caption = page.locator(".join-evaluation-caption");
-  await caption.scrollIntoViewIfNeeded();
-  const image = await caption.locator("..").getByRole("img").boundingBox();
-  const captionBox = await caption.boundingBox();
-  const criteria = await page.getByRole("heading", { name: "What we look for", exact: true }).boundingBox();
-  expect(image && captionBox && criteria).toBeTruthy();
-  if (image && captionBox && criteria) {
-    expect(captionBox.y).toBeGreaterThanOrEqual(image.y + image.height);
-    expect(criteria.y).toBeGreaterThan(captionBox.y + captionBox.height);
-  }
+  // The criteria sit with the rounds they score, after the four steps.
+  const criteria = page.getByRole("heading", { name: "What we look for", exact: true });
+  await criteria.scrollIntoViewIfNeeded();
+  await expect(criteria).toBeVisible();
+  const lastStep = await page.getByRole("heading", { name: "Group Case", exact: true }).boundingBox();
+  const criteriaBox = await criteria.boundingBox();
+  expect(lastStep && criteriaBox && criteriaBox.y > lastStep.y).toBe(true);
 });
 
 test("student and client pages keep one contextual ending and a complete footer directory", async ({ page }) => {

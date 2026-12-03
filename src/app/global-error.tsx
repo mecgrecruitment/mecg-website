@@ -1,13 +1,15 @@
 "use client";
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 
 import type { CSSProperties } from "react";
+import { body, display } from "./fonts/display";
 
 // A global error replaces the root layout, so globals.css is unavailable here.
 const colors = {
-  navy: "#070d1f",
+  navy: "#0b1428",
   orange: "#fe904d",
   orangeInk: "#a83e0b",
-  paper: "#f5f8fd",
+  paper: "#eff3fb",
   white: "#ffffff",
 } as const;
 
@@ -16,7 +18,7 @@ const pageStyle: CSSProperties = {
   background: colors.paper,
   color: colors.navy,
   display: "flex",
-  fontFamily: '"Avenir Next", Avenir, "Segoe UI", Helvetica, Arial, sans-serif',
+  fontFamily: 'var(--font-body), "Segoe UI", Helvetica, Arial, sans-serif',
   justifyContent: "center",
   margin: 0,
   minHeight: "100vh",
@@ -26,7 +28,7 @@ const pageStyle: CSSProperties = {
 const panelStyle: CSSProperties = {
   background: colors.white,
   borderRadius: "28px",
-  boxShadow: "0 24px 80px rgba(7, 13, 31, 0.09), inset 0 0 0 1px rgba(7, 13, 31, 0.05)",
+  boxShadow: "0 24px 80px rgba(11, 20, 40, 0.09), inset 0 0 0 1px rgba(11, 20, 40, 0.05)",
   maxWidth: "560px",
   padding: "36px",
   width: "100%",
@@ -35,14 +37,14 @@ const panelStyle: CSSProperties = {
 const actionStyle: CSSProperties = {
   alignItems: "center",
   border: 0,
-  borderRadius: "2px",
+  borderRadius: "999px",
   cursor: "pointer",
   display: "inline-flex",
   font: "inherit",
   fontWeight: 600,
   justifyContent: "center",
   minHeight: "44px",
-  padding: "11px 22px",
+  padding: "12px 24px",
   textDecoration: "none",
 };
 
@@ -53,27 +55,24 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body style={pageStyle}>
         <title>MECG could not load</title>
         <main style={panelStyle}>
           <p
             style={{
               color: colors.orangeInk,
-              fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-              fontSize: "11px",
+              fontSize: "14px",
               fontWeight: 600,
-              letterSpacing: "0.16em",
               margin: 0,
-              textTransform: "uppercase",
             }}
           >
-            System / Interrupted
+            Something went wrong
           </p>
-          <h1 style={{ fontSize: "36px", letterSpacing: "-0.035em", lineHeight: 1.05, margin: "14px 0 0" }}>
+          <h1 style={{ fontFamily: 'var(--font-display), "Arial Narrow", sans-serif', fontSize: "48px", fontWeight: 800, lineHeight: 0.95, margin: "12px 0 0", textTransform: "uppercase" }}>
             MECG could not load this page.
           </h1>
-          <p style={{ color: "rgba(7, 13, 31, 0.68)", lineHeight: 1.7, margin: "16px 0 0" }}>
+          <p style={{ color: "rgba(11, 20, 40, 0.68)", lineHeight: 1.7, margin: "16px 0 0" }}>
             The problem may be temporary. Try again, or return to the public site.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "28px" }}>
@@ -88,7 +87,7 @@ export default function GlobalError({
               href="/home"
               style={{
                 ...actionStyle,
-                boxShadow: "inset 0 0 0 1px rgba(7, 13, 31, 0.18)",
+                boxShadow: "inset 0 0 0 1px rgba(11, 20, 40, 0.18)",
                 color: colors.navy,
               }}
             >

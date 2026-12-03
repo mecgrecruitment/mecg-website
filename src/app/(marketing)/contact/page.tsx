@@ -1,6 +1,6 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
 import { MARKETING_METADATA } from "@/lib/seo";
-import PageIntro from "@/components/page-intro";
 import ContactForm from "./contact-form";
 
 export const metadata: Metadata = MARKETING_METADATA.contact;
@@ -11,45 +11,41 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const exampleQuestion = typeof question === "string" ? question.trim().slice(0, 200) : "";
   const initialMessage = exampleQuestion ? `Example question we started from: ${exampleQuestion}\n\n` : "";
   return (
-    <main id="main-content" className="identity-contact bg-white text-mecg-navy">
-      <div className="contact-layout">
-      <PageIntro label="Start a conversation" title="Start with a question." copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
-        <a href="mailto:mecg-board@umich.edu" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue underline-offset-4 hover:underline">Or email mecg-board@umich.edu</a>
-      </PageIntro>
-      <section id="message" className="scroll-mt-24">
-        <div className="mx-auto -mt-16 grid max-w-6xl items-start gap-10 lg:grid-cols-[1.25fr_0.75fr] lg:gap-14">
-          <div className="contact-form-panel rounded-xl border border-public-rule bg-white p-6 shadow-lift sm:p-8 [&_:is(input,textarea)]:bg-public-ground">
-            <h2 className="sr-only">Send us a message</h2>
-            {exampleQuestion ? (
-              <div data-mecg-surface="brand" className="public-lit mb-6 rounded-xl p-5">
-                <p className="text-sm text-white">Your question{initialSubject ? ` · ${initialSubject.replace(/ project inquiry$/, "")}` : ""}</p>
-                <p className="display-face mt-1 text-balance text-[26px] leading-[1.05] sm:text-[32px]">{exampleQuestion}</p>
-              </div>
-            ) : null}
-            <ContactForm initialSubject={initialSubject} initialMessage={initialMessage} />
-          </div>
+    <main id="main-content" data-rush className="identity-contact">
+      <section className="rush-contact" aria-labelledby="contact-title">
+        <div className="rush-contact-head">
+          <h1 id="contact-title" className="rush-display"><span>Get in</span>{" "}<span className="rush-hot">touch.</span></h1>
+          <p>Ask about a project or about joining. The board replies by email.</p>
+          <a href="mailto:mecg-board@umich.edu" className="rush-link">mecg-board@umich.edu</a>
+        </div>
 
-          <aside className="contact-followup lg:pt-16">
-            <div className="contact-next border-y border-line py-6">
-              <h2 className="text-lg font-semibold">What happens next</h2>
-              <p className="mt-3 leading-7 text-muted">The board reviews your message and replies by email. For a project inquiry, the first conversation covers fit, timing, and what a useful answer would look like.</p>
-              <p className="mt-3 text-base leading-6 text-muted">No consulting fee. A semester of collaboration. Confidentiality needs can be discussed before scoping.</p>
+        <div id="message" className="contact-form-panel rush-contact-form">
+          <h2 className="sr-only">Send us a message</h2>
+          {exampleQuestion ? (
+            <div className="rush-contact-question">
+              <p>Your question{initialSubject ? ` · ${initialSubject.replace(/ project inquiry$/, "")}` : ""}</p>
+              <p className="rush-display">{exampleQuestion}</p>
             </div>
-            <div id="socials" className="contact-socials scroll-mt-24 border-b border-line py-6">
-              <h2 className="text-lg font-semibold">Follow MECG</h2>
-              <div className="mt-3 flex flex-col items-start gap-2">
-                <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-mecg-blue">Instagram <span className="sr-only">opens in a new tab</span></a>
-                <a href="https://www.linkedin.com/company/michigan-engineering-consulting-group" target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-mecg-blue">LinkedIn <span className="sr-only">opens in a new tab</span></a>
-              </div>
-            </div>
-            <address className="contact-address border-b border-line py-6 not-italic">
-              <h2 className="text-lg font-semibold">University of Michigan</h2>
-              <p className="mt-3 leading-7 text-muted">College of Engineering<br />1221 Beal Ave<br />Ann Arbor, MI 48109</p>
-            </address>
-          </aside>
+          ) : null}
+          <ContactForm initialSubject={initialSubject} initialMessage={initialMessage} />
+        </div>
+
+        <div className="rush-contact-details">
+          <div>
+            <h2>What happens next</h2>
+            <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing and what a useful answer would look like. No consulting fee, and confidentiality needs can be discussed before scoping.</p>
+          </div>
+          <div id="socials">
+            <h2>Follow MECG</h2>
+            <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer">Instagram <span className="sr-only">opens in a new tab</span></a>
+            <a href="https://www.linkedin.com/company/michigan-engineering-consulting-group" target="_blank" rel="noreferrer">LinkedIn <span className="sr-only">opens in a new tab</span></a>
+          </div>
+          <address>
+            <h2>University of Michigan</h2>
+            <p>College of Engineering<br />1221 Beal Ave<br />Ann Arbor, MI 48109</p>
+          </address>
         </div>
       </section>
-      </div>
     </main>
   );
 }

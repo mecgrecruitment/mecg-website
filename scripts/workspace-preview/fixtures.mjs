@@ -14,16 +14,19 @@ const applicationResponses = applications.flatMap(application => [
   { application_id: application.id, question_key: 'teamwork', question_text: 'Tell us about a problem you worked through with a team.', question_word_limit: 250, response_text: response + '\n\nWe disagreed about whether to optimize the first prototype or try a simpler design. I asked everyone to write down what evidence would change their recommendation. That gave us a shared test plan and helped us separate our preferences from the actual constraints.\n\nAfter testing, we chose the simpler approach. I documented the remaining tradeoffs so the next team could understand our reasoning. This is fictional sample text for reviewing the reading layout.' },
   { application_id: application.id, question_key: 'motivation', question_text: 'What would you like to contribute to MECG?', question_word_limit: 200, response_text: 'I would bring a habit of asking precise questions, documenting decisions, and involving teammates early. I enjoy translating a complicated problem into a few testable assumptions.\n\nI also want to learn how teams turn technical work into recommendations a client can act on. In this fictional application, I am particularly interested in projects where engineering constraints and business needs affect each other.' },
 ]);
-const tableData = { application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
+// Fictional rush-link counts for /admin/links, dated relative to today so the 7-day column fills.
+const previewDay = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+const linkVisits = [['sample-diag-flyer', 1, 14], ['sample-diag-flyer', 9, 22], ['sample-ig-story', 0, 37], ['sample-mass-meeting', 3, 9]].map(([source, daysAgo, visits]) => ({ source, day: previewDay(daysAgo), visits }));
+const interestSignups = [{ how_heard: 'link:sample-diag-flyer' }, { how_heard: 'A friend · link:sample-diag-flyer' }, { how_heard: 'link:sample-ig-story' }];
+const tableData = { link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
 const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCount: 3, openEvaluationCount: 2, openCalibrationCount: 0, openLiveEventCount: 0, openTaskCount: 2, hasGradingEvent: false, hasSpeedDatingRound: true, hasGroupCaseWork: true };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
-    case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'my_member_onboarding': case 'cycle_application_questions': return [];
+    case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'cycle_application_questions': return [];
     case 'is_decision_ready': case 'can_start_application': return false;
-    case 'my_offer_deadlines': return {};
     case 'member_applicants': return applications.map(a => ({ id: a.id, name: a.pnms.name }));
     case 'cycle_directory': return members.map(m => ({ id: m.user_id, name: m.profiles.display_name, email: m.profiles.primary_email, major: 'Engineering', gradTerm: 'Winter 2028', position: m.role === 'BOARD' ? 'Recruitment' : 'Member', bio: '', roles: [m.role] }));
     case 'my_speed_dating_roster': return { roundId: 'preview-speed', roundName: 'Speed Dating', roundStatus: 'ACTIVE', criterion: { id: 'impression', name: 'Overall impression', description: 'Rate the conversation using observed evidence.' }, rubricReady: true, progress: { scored: 2, total: names.length }, applicants: names.map((name, i) => ({ applicationId: applications[i].id, name, score: i < 2 ? 4 : null, note: i === 0 ? 'Explained their reasoning clearly.' : '', session: i < 3 ? 1 : 2, savedAt: i < 2 ? '2026-10-16T15:00:00Z' : null })) };
@@ -35,12 +38,28 @@ function rpc(name) {
     case 'group_case_results': return { roundId: 'preview-group', roundName: 'Group Case', roundStatus: 'ACTIVE', criteria, summary: { applicants: 6, graded: 0, graders: 0, evaluations: 0, saved: 0, savedEvaluations: 0 }, applicants: applications.map(a => ({ applicationId: a.id, name: a.pnms.name, status: a.status, groupName: 'Team A', count: 0, savedCount: 0, completionStatus: 'PENDING', mean: null, criterionMeans: {}, evaluations: [] })), graders: [] };
     case 'recruitment_analytics': return { available: false, minimumCohort: 5 };
     case 'applicant_prior_cycles': return [];
+    case 'intake_schema': return { open: true, cycleId: cycle.id, cycleName: cycle.name, questions: [{ key: 'motivation', prompt: 'Why MECG?', inputType: 'long_text', required: true, options: [], maxWords: 250 }, { key: 'problem', prompt: 'Tell us about a problem you worked through with a team.', inputType: 'long_text', required: true, options: [], maxWords: 250 }], draft: null };
+    case 'is_applicant': return false;
+    case 'my_headshot': return false;
     case 'speed_dating_results': return [];
     case 'hash_tally': return applications.map(a => ({ application_id: a.id, yes_count: 2, no_count: 0, unsure_count: 1, total_votes: 3, quorum: 2, outcome: 'PENDING' }));
     case 'hash_ballot': return applications.filter(a => a.status === 'GROUP_CASE').map(a => ({ id: a.id, application_id: a.id, name: a.pnms.name, major: a.pnms.major, class_year: 'JUNIOR', status: a.status }));
-    case 'applicant_dashboard': return [{ application_id: 'preview-app-4', applicant_name: 'Taylor Brooks', cycle_name: cycle.name, display_status: 'GROUP_CASE', released_outcome: null, offer_response: null, has_resume: true, responses: [{ key: 'motivation', prompt: 'Why MECG?', answer: response }] }];
+    // PREVIEW_APPLICANT_OUTCOME=OFFER|ACCEPTED|WAITLIST|REJECT previews the decision states.
+    case 'applicant_dashboard': {
+      const outcome = process.env.PREVIEW_APPLICANT_OUTCOME;
+      const released = outcome === 'ACCEPTED' ? 'OFFER' : outcome || null;
+      return [{ application_id: 'preview-app-4', applicant_name: 'Taylor Brooks', cycle_name: cycle.name, display_status: released ? 'DECIDED' : 'GROUP_CASE', released_outcome: released, offer_response: outcome === 'ACCEPTED' ? 'ACCEPTED' : null, survey_submitted: false, has_resume: true, responses: [{ key: 'motivation', prompt: 'Why MECG?', answer: response }] }];
+    }
+    case 'my_offer_deadlines': return process.env.PREVIEW_APPLICANT_OUTCOME === 'OFFER' ? { 'preview-app-4': new Date(Date.now() + 3 * 864e5).toISOString() } : {};
+    case 'my_member_onboarding': return process.env.PREVIEW_APPLICANT_OUTCOME === 'ACCEPTED' ? ['CONTACT_CONFIRMATION', 'PROFILE_SETUP', 'ORIENTATION', 'COMMUNICATIONS_CHANNEL', 'BOARD_HANDOFF'].map((key, i) => ({ applicationId: 'preview-app-4', key, completedAt: i === 0 ? '2026-11-20T15:00:00Z' : null, ownerName: i > 1 ? 'Bailey Board' : null, contact: 'board@example.invalid', cycleName: cycle.name })) : [];
     case 'applicant_schedule': return { rsvps: [{ slotId: 'preview-slot', eventId: event.id, eventName: event.name, startsAt: event.starts_at, endsAt: event.ends_at, location: event.location }], slots: [], buddies: [] };
-    case 'public_recruitment': return { cycle: { id: cycle.id, name: cycle.name, status: cycle.status }, events: [{ id: event.id, name: event.name, startsAt: event.starts_at, location: event.location }] };
+    // PREVIEW_RUSH_WEEK=1 shows rush-week mode: a fictional event later today and one in three days.
+    case 'public_recruitment': return process.env.PREVIEW_RUSH_WEEK === '1'
+      ? { cycle: { name: 'Sample rush', status: 'OPEN', opensAt: null, closesAt: null }, events: [
+        { id: 'preview-rush-1', name: 'Sample info night', kind: 'INFO_SESSION', startsAt: new Date(Date.now() + 3 * 3600000).toISOString(), endsAt: new Date(Date.now() + 4.5 * 3600000).toISOString(), location: 'GG Brown 1504', visibility: 'PUBLIC' },
+        { id: 'preview-rush-2', name: 'Sample coffee chats', kind: 'SOCIAL', startsAt: new Date(Date.now() + 74 * 3600000).toISOString(), endsAt: null, location: 'Duderstadt Center', visibility: 'PUBLIC' },
+      ] }
+      : { cycle: { id: cycle.id, name: cycle.name, status: cycle.status }, events: [{ id: event.id, name: event.name, startsAt: event.starts_at, location: event.location }] };
     default: console.log(`Preview RPC without sample: ${name}`); return [];
   }
 }

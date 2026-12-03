@@ -32,7 +32,7 @@ const PROJECT: PublicProjectDetail = {
   memberWork: ["Built the demand model"],
 };
 
-test("a case study leads with its question on the light intro, not white-on-light text", async (t) => {
+test("a case study leads with its question on a solid blue card, never white text on a light ground", async (t) => {
   t.mock.module("next/link", { defaultExport: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => createElement("a", { href, className }, children) });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("not found"); } } });
   t.mock.module("@/lib/projects/public-projects", { namedExports: { getPublicProject: async () => PROJECT } });
@@ -41,6 +41,7 @@ test("a case study leads with its question on the light intro, not white-on-ligh
   assert.match(html, /The question we started from/);
   assert.match(html, /Should the bakery open a second store or expand wholesale\?/);
   assert.match(html, /For Synthetic Bakery/);
-  assert.match(html, /bg-public-ground/);
+  // The question card is solid logo blue (white text at 5.8:1); the head around it is deep blue.
+  assert.match(html, /class="rush-case-head"[\s\S]*class="rush-case-question"[\s\S]*Should the bakery/);
   assert.doesNotMatch(html, /text-white\/70">Synthetic Bakery/);
 });

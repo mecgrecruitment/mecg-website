@@ -1,16 +1,16 @@
 /* Generated from src/design/mecg-language.json. Run node scripts/design-language/tokens.mjs.
  * design-owner: MECG; website and marketing share these roles. */
 [data-marketing], .mecg-language {
-  --mecg-color-ink: #070d1f;
-  --mecg-color-blue: #254f9f;
+  --mecg-color-ink: #0b1428;
+  --mecg-color-blue: #3f63af;
   --mecg-color-orange: #fe904d;
   --mecg-color-orange-ink: #a83e0b;
-  --mecg-color-paper: #f5f8fd;
+  --mecg-color-paper: #eff3fb;
   --mecg-color-white: #ffffff;
-  --mecg-color-muted: #52627c;
-  --mecg-color-rule: #d8e1ed;
+  --mecg-color-muted: #3f4d69;
+  --mecg-color-rule: #d2dff9;
   --mecg-color-control-edge: #7b879a;
-  --mecg-color-deep: #142c57;
+  --mecg-color-deep: #102042;
   --mecg-color-danger: #b91c1c;
   --mecg-color-danger-wash: #fef2f2;
   --mecg-space-1: 4px;

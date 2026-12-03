@@ -85,13 +85,15 @@ const nextConfig: NextConfig = {
   // otherwise deployments contain pdf.mjs but omit pdf.worker.mjs.
   outputFileTracingIncludes: {
     "/api/apply/resume/finalize": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    // Case-study share images render per request and read these through fs (src/lib/og-frame.tsx).
+    "/work/[slug]/opengraph-image": ["./src/app/fonts/*.ttf", "./public/mecg/chapter-presentation-2026.jpeg"],
   },
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   poweredByHeader: false,
   async redirects() {
     return [
       { source: "/", destination: "/home", permanent: true },
-      { source: "/about", destination: "/home#our-history", permanent: true },
+      { source: "/about", destination: "/team", permanent: true },
       { source: "/socials", destination: "/contact#socials", permanent: true },
     ];
   },

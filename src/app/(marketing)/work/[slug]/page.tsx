@@ -1,11 +1,9 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
 import { marketingMetadata, marketingBreadcrumbs } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import MarketingSection from "@/components/marketing-section";
-import PageIntro from "@/components/page-intro";
-import SectionHeading from "@/components/section-heading";
-import SectionLabel from "@/components/section-label";
+import PageHandoff from "@/components/page-handoff";
 import { getPublicProject } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
 
@@ -44,77 +42,52 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   ]);
 
   return (
-    <main id="main-content" className="identity-case-study bg-white text-mecg-navy">
+    <main id="main-content" data-rush className="identity-case-study">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }} />
-      <PageIntro
-        label={`${project.industry} · ${project.semester}`}
-        title={project.title}
-        copy={`For ${project.clientLabel}`}
-        aside={
-          <div className="public-lit rounded-xl p-6 shadow-lift sm:p-7">
-            <p className="text-sm text-white">The question we started from</p>
-            <p className="display-face mt-2 text-balance text-[26px] leading-[1.05] sm:text-[36px]">{project.decision}</p>
-          </div>
-        }
-      >
-        <Link href="/contact#message" className="button-primary">Discuss a similar project <span aria-hidden="true">→</span></Link>
-      </PageIntro>
+      <section className="rush-case-head" aria-labelledby="case-title">
+        <Link href="/work" className="rush-link">← Client work</Link>
+        <p className="rush-case-meta">{`${project.industry} · ${project.semester} · For ${project.clientLabel}`}</p>
+        <h1 id="case-title" className="rush-display">{project.title}</h1>
+        <div className="rush-case-question">
+          <p>The question we started from</p>
+          <p className="rush-display">{project.decision}</p>
+        </div>
+      </section>
 
-      <MarketingSection aria-labelledby="context-title" className="pt-32! lg:pt-44!" innerClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <SectionLabel>Context</SectionLabel>
-            <SectionHeading id="context-title" className="mt-4">The decision came first.</SectionHeading>
-          </div>
-          <div>
-            <p className="text-xl leading-8 text-muted">{project.context}</p>
-            {project.constraints.length > 0 ? (
-              <ul className="mt-7 divide-y divide-line border-y border-line">
-                {project.constraints.map((constraint) => <li key={constraint} className="py-4 leading-7 text-muted">{constraint}</li>)}
-              </ul>
-            ) : null}
-          </div>
-      </MarketingSection>
+      <section className="rush-case-row" aria-labelledby="context-title">
+        <h2 id="context-title" className="rush-display">Context</h2>
+        <div>
+          <p className="rush-case-lead">{project.context}</p>
+          {project.constraints.length > 0 ? <ul>{project.constraints.map(constraint => <li key={constraint}>{constraint}</li>)}</ul> : null}
+        </div>
+      </section>
 
-      <MarketingSection tone="softBlue" aria-labelledby="work-title">
-          <SectionLabel>How the team worked</SectionLabel>
-          <SectionHeading id="work-title" className="mt-4 max-w-2xl">What the team did to answer it.</SectionHeading>
-          <ol className="mt-8 grid gap-4 md:grid-cols-2">
-            {project.methods.map((method, index) => (
-              <li key={method} className="rounded-xl bg-white p-6 shadow-lift">
-                <span className="text-base font-semibold tabular-nums text-mecg-blue">0{index + 1}</span>
-                <p className="mt-5 leading-7 text-muted">{method}</p>
-              </li>
-            ))}
-          </ol>
-      </MarketingSection>
+      <section className="rush-engagement" aria-labelledby="method-title">
+        <h2 id="method-title" className="rush-display">How the team worked</h2>
+        <ol>
+          {project.methods.map((method, index) => (
+            <li key={method}>
+              <span aria-hidden="true">{index + 1}</span>
+              <p>{method}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <MarketingSection aria-labelledby="deliverables-title" innerClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <SectionLabel>The handoff</SectionLabel>
-            <SectionHeading id="deliverables-title" className="mt-4">What MECG delivered.</SectionHeading>
-          </div>
-          <div>
-            <ul className="divide-y divide-line border-y border-line">
-              {project.deliverables.map((deliverable) => <li key={deliverable} className="flex gap-3 py-5 leading-7 text-muted"><span className="text-mecg-blue" aria-hidden="true">→</span><span>{deliverable}</span></li>)}
-            </ul>
-            {project.handoff ? <p className="mt-7 text-lg leading-8 text-muted">{project.handoff}</p> : null}
-          </div>
-      </MarketingSection>
+      <section className="rush-case-row" aria-labelledby="deliverables-title">
+        <h2 id="deliverables-title" className="rush-display">What MECG delivered</h2>
+        <div>
+          <ul>{project.deliverables.map(deliverable => <li key={deliverable}>{deliverable}</li>)}</ul>
+          {project.handoff ? <p className="rush-case-lead">{project.handoff}</p> : null}
+        </div>
+      </section>
 
-      <MarketingSection tone="navy" aria-labelledby="member-work-title" innerClassName="grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
-          <div>
-            <SectionLabel dark>Member ownership</SectionLabel>
-            <SectionHeading id="member-work-title" className="mt-4">The work students owned.</SectionHeading>
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {project.memberWork.map((item) => <li key={item} className="rounded-xl bg-white/10 p-5 leading-7 text-white/70">{item}</li>)}
-          </ul>
-      </MarketingSection>
+      <section className="rush-case-row rush-case-row-wash" aria-labelledby="member-work-title">
+        <h2 id="member-work-title" className="rush-display">The work students owned</h2>
+        <ul>{project.memberWork.map(item => <li key={item}>{item}</li>)}</ul>
+      </section>
 
-      <MarketingSection spacing="compact" innerClassName="flex flex-wrap items-center justify-between gap-5">
-          <Link href="/work" className="font-semibold text-mecg-blue">← Back to client work</Link>
-          <Link href="/contact#message" className="button-primary">Discuss a similar project <span aria-hidden="true">→</span></Link>
-      </MarketingSection>
+      <PageHandoff label="Start a project" title="Have a similar question?" href="/contact#message" action="Discuss a similar project" />
     </main>
   );
 }

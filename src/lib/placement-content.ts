@@ -34,3 +34,20 @@ export const MEMBER_PLACEMENTS: readonly MemberPlacement[] = [
     source: "https://www.linkedin.com/in/jandy-arias",
   },
 ];
+
+/** People on the placements wall. Add someone only after they agree to appear; `consentedOn` records when
+ * (an ISO date) and is required so nobody lands on the public site by accident. While this list is empty,
+ * Join shows the employer logo row above instead. Photos go in public/mecg/placements/ (square, ~600px). */
+export type PersonPlacement = {
+  readonly name: string;
+  readonly classYear: string;
+  readonly major: string;
+  readonly photo: string;
+  readonly role: string;
+  readonly employer: string;
+  readonly employerLogo?: string;
+  readonly kind: "Internship" | "Full-time";
+  readonly consentedOn: string;
+};
+
+export const PEOPLE_PLACEMENTS: readonly PersonPlacement[] = [];

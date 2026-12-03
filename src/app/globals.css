@@ -3,16 +3,15 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #070d1f;
+  --foreground: #0b1428;
   /*
-   * Two typefaces, both from the system, no webfont to download.
-   * --font-ui carries every word in the interface; --font-numeric is for
-   * figures only (see .tabular). The old names claimed Montserrat and Geist
-   * Mono, neither of which was ever loaded.
+   * --font-ui carries every word in the interface. identity.css points it at Public Sans (--font-body);
+   * this system stack is only the fallback. --font-numeric is for figures only (see .tabular).
+   * Colours follow the gear logo (December 2026): the logo blue, the gear orange and shades of the logo blue.
    */
   --font-ui: "Avenir Next", Avenir, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-numeric: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --paper: #f5f8fd;
+  --paper: #eff3fb;
   --t-control: 150ms;
   --t-panel: 200ms;
   --t-detent: var(--t-control);
@@ -25,17 +24,17 @@
 }
 
 @theme {
-  --color-mecg-blue: #254f9f;
+  --color-mecg-blue: #3f63af;
   --color-mecg-orange: #fe904d;
   --color-mecg-orange-ink: #a83e0b;
-  --color-mecg-navy: #070d1f;
-  --color-public-ground: #f5f8fd;
-  --color-public-rule: #d8e1ed;
+  --color-mecg-navy: #0b1428;
+  --color-public-ground: #eff3fb;
+  --color-public-rule: #d2dff9;
   --color-public-edge: #b1bfd5;
-  --color-public-deep: #142c57;
+  --color-public-deep: #102042;
 
   /* Roles. docs/DESIGN.md §0 lists the whole palette; scripts/design-tokens.mjs keeps classes on it. */
-  --color-muted: #52627c;
+  --color-muted: #3f4d69;
   --color-line: rgb(7 13 31 / 12%);
   --color-line-strong: rgb(7 13 31 / 22%);
   --color-wash: rgb(7 13 31 / 4%);
@@ -56,8 +55,8 @@
 
 /* Roles CSS rules read through var(); static so Tailwind emits them even when no class uses them. */
 @theme static {
-  --color-tint: rgb(37 79 159 / 10%);
-  --color-tint-edge: rgb(37 79 159 / 25%);
+  --color-tint: rgb(63 99 175 / 10%);
+  --color-tint-edge: rgb(63 99 175 / 25%);
   --color-on-dark-muted: rgb(255 255 255 / 70%);
   --color-on-dark-fill: rgb(255 255 255 / 10%);
   --color-on-dark-line: rgb(255 255 255 / 20%);
@@ -65,9 +64,9 @@
   --color-unsure: #fbbf24;
   --color-success-on-dark: #6ee7b7;
   --color-danger-on-dark: #fda4af;
-  --color-public-lit-glow: rgb(66 120 210 / 55%);
-  --color-public-lit-from: #2a58ab;
-  --color-public-lit-to: #1f4690;
+  --color-public-lit-glow: rgb(144 183 252 / 45%);
+  --color-public-lit-from: #4a6fbd;
+  --color-public-lit-to: #3f63af;
 }
 
 @theme inline {
@@ -137,7 +136,7 @@ textarea:focus-visible {
   outline-color: var(--color-mecg-orange);
 }
 
-/* Navy is under 3:1 on the deeper #254f9f blue field. */
+/* Navy focus rings are under 3:1 on the MECG blue field, so they turn white there. */
 [class~="bg-mecg-blue"] :focus-visible {
   outline-color: white;
 }
@@ -616,22 +615,18 @@ details[open] > summary .disclosure-chevron {
   }
 }
 
-/* Public headings speak in the display face; body copy stays on the system stack. */
-/* Archivo's compressed widths shrink its word space; open it back up at text and heading sizes. */
+/* Public headings speak in the display face (Big Shoulders); body copy stays on Public Sans. */
 [data-marketing] main :is(h1, h2) {
   font-family: var(--font-display), var(--font-ui);
-  font-stretch: 88%;
-  font-weight: 760;
+  font-weight: 800;
   letter-spacing: var(--tracking-heading);
-  word-spacing: 0.1em;
 }
 
 .display-face {
   font-family: var(--font-display), var(--font-ui);
-  font-stretch: 88%;
-  font-weight: 760;
+  font-weight: 800;
   letter-spacing: var(--tracking-heading);
-  word-spacing: 0.1em;
+  line-height: 0.95;
 }
 
 /* One poster word per page: compressed, heavy, set to fill the width. */

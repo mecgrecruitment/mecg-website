@@ -1,10 +1,6 @@
 /* Shared language roles: use proximity for related content and space for new ideas. */
 [data-marketing] { font-size: var(--mecg-type-body); line-height: 1.6; }
 [data-marketing] :where(.max-w-6xl) { max-width: var(--mecg-content); }
-[data-marketing] .home-container { width: min(100% - 2 * var(--mecg-gutter),var(--mecg-content)); }
-[data-marketing] .identity-section { padding-block: var(--mecg-section); }
-[data-marketing] .identity-section[data-spacing=compact] { padding-block: var(--mecg-section-compact); }
-[data-marketing] :where(.home-cover-note,.language-intro-copy) > p { max-width: var(--mecg-reading); }
 [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { min-height: var(--mecg-space-12); padding: var(--mecg-space-3) var(--mecg-space-6); font-size: var(--mecg-type-control); line-height: 1.5; font-weight: 600; border-radius: var(--mecg-radius-control); }
 [data-marketing] :is(a,button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--mecg-focus); outline-offset: 4px; }
 [data-marketing] ::selection { color: var(--color-mecg-navy); background: var(--color-mecg-orange); }
@@ -16,24 +12,5 @@
 [data-marketing] .public-contact-form :is([role=alert],[role=status]) { line-height: 1.5; }
 [data-marketing] .public-contact-form .workspace-field-group :is([id$=error],[id$=hint]) { font-size: var(--mecg-type-caption); line-height: 1.5; }
 [data-marketing] .public-contact-form label { font-size: var(--mecg-type-caption); font-weight: 600; }
-[data-marketing] .brand-artwork { display: block; width: 100%; height: auto; object-fit: contain; }
-[data-marketing] .home-question.public-lit { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--mecg-space-6); align-content: start; }
-[data-marketing] .home-question .service-artwork { width: 240px; max-width: 70%; justify-self: end; margin-block: calc(-1 * var(--mecg-space-6)); }
-[data-marketing] .home-question-actions { margin-top: 0; gap: var(--mecg-space-4); }
-[data-marketing] .contact-artwork { width: 240px; max-width: 100%; margin-top: var(--mecg-space-6); }
-[data-marketing] .identity-contact .language-intro-copy > div:has(.contact-artwork) { display: block; }
-[data-marketing] .home-cover-photo figcaption { font-size: var(--mecg-type-caption); }
-[data-marketing] .identity-work #capabilities > div > div:first-child { gap: var(--mecg-space-6) var(--mecg-space-16); }
-@media(max-width:767px) {
-  [data-marketing] .home-cover { padding-block: var(--mecg-space-8) var(--mecg-space-16); }
-  [data-marketing] .home-cover-photo { margin-top: var(--mecg-space-8); }
-  [data-marketing] .home-cover-photo figcaption { bottom: calc(-1 * var(--mecg-space-8)); }
-  [data-marketing] .contact-artwork { display: none; }
-  [data-marketing] .home-question .service-artwork { width: 180px; max-width: 60%; margin-block: calc(-1 * var(--mecg-space-4)); }
-  [data-marketing] .identity-work #capabilities li > a { grid-template-columns: minmax(0,1fr); gap: var(--mecg-space-4); }
-}
 
 /* Shared arrows have the same feedback; reduced motion removes travel. */
-[data-marketing] #capabilities li > a svg { flex-shrink: 0; transition: transform var(--mecg-motion-feedback) var(--mecg-ease); }
-@media(hover:hover) and (pointer:fine) { [data-marketing] #capabilities li > a:hover svg { transform: translateX(3px); } }
-@media(prefers-reduced-motion:reduce) { [data-marketing] #capabilities li > a svg { transition: none; transform: none; } }

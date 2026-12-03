@@ -52,43 +52,29 @@ test("clients can inspect engagement terms and receive an inquiry confirmation",
   await expect(page.getByRole("status")).toContainText("Your message was sent");
 });
 
-test("the engagement steps connect each station to its handoff", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("home opens on the chapter reel and a photo table visitors can move", async ({ page }) => {
   await page.goto("/home");
-  const disclosure = page.getByRole("button", { name: "Explore the four steps", exact: true });
-  if (await disclosure.isVisible()) {
-    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
-    await disclosure.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: "Close the engagement bench" })).toHaveAttribute("aria-expanded", "true");
-  }
-  await expect(page.locator(".home-topic-arrow").first()).toHaveCSS("transition-property", "none");
-  const stations = page.getByRole("group", { name: "Engagement stations" });
-  const handoff = stations.getByRole("button", { name: "04 Recommend and hand off" });
-  await handoff.click();
-  await expect(handoff).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("figure", { name: "Explore the four steps of a MECG engagement" }).locator("figcaption > div:visible")).toContainText("A decision brief, supporting files, and implementation plan.");
-  await stations.getByRole("button", { name: "01 Explore fit" }).click();
-  await expect(page.getByRole("figure", { name: "Explore the four steps of a MECG engagement" }).locator("figcaption > div:visible")).toContainText("A shared view of whether MECG is the right team.");
-  await expect(page.locator(".home-step-content")).toHaveCSS("animation-name", "none");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to MECG.");
+  const caption = page.locator(".rush-caption");
+  await expect(caption).toContainText("Chicago trek");
+  await page.getByRole("group", { name: "Chapter photos" }).getByRole("button").nth(1).click();
+  await expect(caption).toContainText("McKinsey", { timeout: 5000 });
+  // Spare photos are dealt into random slots on each visit, so pick a print by position, not by photo.
+  const print = page.locator(".rush-print").first();
+  await print.scrollIntoViewIfNeeded();
+  const before = await print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"));
+  await print.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"))).not.toBe(before);
+  await expect(page.getByRole("button", { name: "Tidy the table" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("a chosen project question carries its area into the contact form", async ({ page }) => {
-  await page.goto("/home");
-  const areas = page.getByRole("group", { name: "Explore a project area" });
-  const data = areas.getByRole("button", { name: "Data Analytics", exact: true });
-  await data.focus();
+test("a chosen client question carries its area into the contact form", async ({ page }) => {
+  await page.goto("/work");
+  const question = page.getByRole("link", { name: /What is our data telling us\?/ });
+  await question.focus();
   await page.keyboard.press("Enter");
-  await expect(data).toHaveAttribute("aria-pressed", "true");
-  await expect(areas.getByRole("button", { name: "Strategy", exact: true })).toHaveAttribute("aria-pressed", "false");
-  const approach = page.getByRole("region", { name: "Project approach" });
-  await expect(approach.getByRole("heading")).toHaveText("What is our data telling us?");
-  await expect(data).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(approach.getByRole("link", { name: "Discuss this question" })).toBeFocused();
-  await approach.getByRole("link", { name: "Discuss this question" }).click();
   await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: What is our data telling us?\n\n");
@@ -96,38 +82,14 @@ test("a chosen project question carries its area into the contact form", async (
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
 });
 
-test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
-  await page.goto("/home");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
-  await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
-  await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
-  const sections = await page.locator("main > section").evaluateAll(elements => elements.map(element => element.getAttribute("aria-labelledby")));
-  expect(sections.indexOf("home-title")).toBeLessThan(sections.indexOf("partners-title"));
-  expect(sections.indexOf("partners-title")).toBeLessThan(sections.indexOf("questions-title"));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
-test("every project area fits a narrow phone with its inquiry action visible", async ({ page }) => {
+test("every client question fits a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto("/home");
-  const areas = page.getByRole("group", { name: "Explore a project area" });
-  const approach = page.getByRole("region", { name: "Project approach" });
-  for (const area of await areas.getByRole("button").all()) {
-    await area.click();
-    await expect(area).toHaveAttribute("aria-pressed", "true");
-    await expect(approach.getByRole("link", { name: "Discuss this question" })).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    const bounds = await approach.boundingBox();
-    expect(bounds).not.toBeNull();
-    if (bounds) {
-      expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
-      const control = await areas.getByRole("button").last().boundingBox();
-      expect(control).not.toBeNull();
-      if (control) {
-        expect(bounds.y).toBeGreaterThanOrEqual(control.y + control.height);
-        expect(bounds.y - control.y - control.height).toBeLessThanOrEqual(32);
-      }
-    }
+  await page.goto("/work");
+  const links = page.locator("#questions a");
+  expect(await links.count()).toBeGreaterThan(3);
+  for (const link of await links.all()) {
+    const box = await link.boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 320).toBe(true);
   }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

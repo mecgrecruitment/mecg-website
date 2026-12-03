@@ -28,6 +28,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/events(.*)",
   "/api/health",
   "/api/interest",
+  "/api/links/visit",
   "/api/maintenance(.*)",
 ]);
 
@@ -99,6 +100,7 @@ const isSessionFreeRoute = createRouteMatcher([
   "/api/contact",
   "/api/health",
   "/api/interest",
+  "/api/links/visit",
 ]);
 
 export function proxy(request: NextRequest, event: NextFetchEvent) {

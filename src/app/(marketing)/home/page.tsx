@@ -1,79 +1,102 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import ResearchCanvas from "@/components/research-canvas";
-import PublicArrow from "@/components/public-arrow";
-import MemberPlacements from "@/components/member-placements";
-import HomeProjectExplorer from "@/components/home-project-explorer";
-import HomeEngagement from "@/components/home-engagement";
+import RushReel, { type ReelFrame } from "@/components/rush/rush-reel";
+import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/photo-table";
 import { marketingMetadata } from "@/lib/seo";
-import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
-import { CLIENT_FAQS, PAST_PROJECTS, SEMESTER_FACTS, STATS } from "@/lib/site-content";
-import "./home.css";
+import { nextRushEvent } from "@/lib/rush-week";
+import RushNext from "@/components/rush/rush-next";
+import { PAST_PROJECTS, STATS } from "@/lib/site-content";
+import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
 export const revalidate = 60;
 export const metadata: Metadata = marketingMetadata({
   title: "Michigan Engineering Consulting Group",
-  description: "Student-led, pro-bono consulting at the University of Michigan. Research, analysis, and practical recommendations for your next decision. Open to all majors.",
+  description: "Welcome to MECG, Michigan's student consulting club: real clients, every major, no experience needed. See how rush works.",
   path: "/home",
 });
 
-function Arrow() { return <PublicArrow />; }
+const REEL: ReelFrame[] = [
+  { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago trek", detail: "The Bean, in suits" },
+  { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office visit", detail: "McKinsey & Company" },
+  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago trek", detail: "On the river, after" },
+];
+
+const TABLE: TablePhoto[] = [
+  { src: "/mecg/rush/gameday.jpg", alt: "Members together at a gameday tailgate", caption: "Gameday", x: 0.44, y: 0.08, r: -5, w: 300 },
+  { src: "/mecg/rush/halloween.jpg", alt: "Members in Halloween costumes, one holding a Mona Lisa frame", caption: "Halloween", tall: true, x: 0.72, y: 0.04, r: 5, w: 230 },
+  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The chapter at a long dinner table", caption: "Chapter dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
+  { src: "/mecg/rush/ann-arbor-friends.jpg", alt: "Three members on a street in Ann Arbor", caption: "Ann Arbor", tall: true, x: 0.84, y: 0.4, r: 7, w: 210 },
+  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Night out", x: 0.36, y: 0.6, r: 6, w: 260 },
+  { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize and blue", x: 0.7, y: 0.7, r: -7, w: 270 },
+];
+
+// Real chapter photos not used elsewhere on home, dealt into the table on each visit.
+const SPARES: SparePrint[] = [
+  { src: "/mecg/community-green-day.jpeg", alt: "Five members in green on a street in Ann Arbor", caption: "St. Patrick's Day" },
+  { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Jersey day" },
+  { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National champs", tall: true },
+];
+
+const STEP_PHOTOS = [
+  { src: "/mecg/rush/laptop-session.jpg", alt: "Two members working together at a laptop" },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The chapter in suits looking up at the camera in downtown Chicago" },
+  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors" },
+  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation" },
+];
+
+function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
 
 export default async function HomePage() {
-  const [recruitment, featured] = await Promise.all([fetchPublicRecruitment(), getFeaturedPublicProject()]);
-  const studentAction = recruitmentAction(recruitment.cycle);
+  const recruitment = await fetchPublicRecruitment();
+  const next = nextRushEvent(recruitment.events ?? []);
+  const studentAction = recruitmentAction(recruitment.cycle, { inactiveHref: "/join", inactiveLabel: "How rush works" });
   return (
-    <main id="main-content" className="home-page">
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-container home-cover">
-          <div className="home-cover-heading">
-            <p className="home-kicker">Michigan Engineering Consulting Group</p>
-            <h1 id="home-title">Pro bono consulting, <br />from <span className="home-headline-accent">Michigan.</span></h1>
-          </div>
-          <div className="home-cover-note">
-            <p>We’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.</p>
-            <Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link>
-            <Link href={studentAction.href} className="home-text-link">For students: {studentAction.label} <Arrow /></Link>
-            <p className="hero-proof">30+ organizations since 2023.</p>
-          </div>
-          <ResearchCanvas />
-
+    <main id="main-content" data-rush>
+      <RushReel frames={REEL}>
+        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
+        <div className="rush-reel-side">
+          <p>Michigan’s student consulting club. Real clients, every major, no experience needed.</p>
+          <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
-      </section>
-      <section className="home-facts home-container" aria-labelledby="home-facts-title">
-        <h2 id="home-facts-title" className="proof-heading">MECG at a glance</h2>
-        <dl>{STATS.map(stat => <div key={stat.label}><dt>{stat.label}<span>{stat.context}</span></dt><dd>{stat.value}</dd></div>)}</dl>
-      </section>
+      </RushReel>
 
-      <section className="home-partners home-container" aria-labelledby="partners-title">
-        <h2 id="partners-title">A few of our clients</h2>
-        <ul className="home-partner-list">{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><div className="home-partner-logo"><Image src={client.logo} alt="" fill loading="eager" sizes="56px" className="object-contain" /></div><p>{client.name}<span>{client.industry}</span></p></li>)}</ul>
-        <p className="home-small-note">Some of the 30+ organizations we’ve worked with. Case studies are published with client approval. <Link href="/work" className="home-text-link">See our work <Arrow /></Link></p>
-        {featured && <article className="home-featured"><div><h3>{featured.decision || featured.title}</h3><p>{featured.clientLabel} · {featured.semester}</p></div><p>{featured.context}</p><Link href={`/work/${featured.slug}`} className="home-text-link">Read the engagement <Arrow /></Link></article>}
-      </section>
+      {next ? <RushNext next={next} /> : null}
 
-      <section className="home-questions home-container" id="project-questions" aria-labelledby="questions-title">
-        <div className="home-section-heading"><p className="home-kicker">Your question</p><h2 id="questions-title">What are you working on?</h2></div>
-        <p className="home-questions-intro">Explore the kinds of questions a student team can help you work through.</p>
-        <HomeProjectExplorer />
-      </section>
-
-      <section data-mecg-surface="brand" className="home-process" aria-labelledby="process-title">
-        <div className="home-container">
-          <div className="home-process-grid"><div><p className="home-kicker">The investigation</p><h2 id="process-title">How a project works</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
-          <div className="home-faqs">{[CLIENT_FAQS[2], CLIENT_FAQS[3], CLIENT_FAQS[6]].map(([question, answer]) => <details key={question}><summary>{question}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 9 6 6 6-6" /></svg></summary><p>{answer}</p></details>)}</div>
+      <section className="rush-work" aria-labelledby="rush-work-title">
+        <div className="rush-work-card">
+          <h2 id="rush-work-title" className="rush-display">Then you do real work.</h2>
+          <p>A team of 6–8 answers one client’s question in a semester.</p>
+          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
+        </div>
+        <div className="rush-clients">
+          <h3>Recent clients</h3>
+          <ul>{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><span className="rush-client-logo"><Image src={client.logo} alt="" fill sizes="44px" className="object-contain p-1" /></span>{client.name}</li>)}</ul>
         </div>
       </section>
 
-      <section className="home-community home-container" aria-labelledby="people-title">
-        <figure className="home-community-figure"><div className="home-community-photo"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill loading="eager" sizes="(min-width: 768px) 50vw, 100vw" /></div><figcaption>The chapter in Chicago.</figcaption></figure>
-        <div><p className="home-kicker">The people</p><h2 id="people-title">The people on your team</h2><p>Teams mix majors, so you work beside people who think differently. Members learn through education sessions, mentorship and client work.</p><p>There’s also a chapter to be part of, from professional trips to time together around Ann Arbor.</p><Link href="/team" className="home-text-link">Meet the chapter <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
+      <PhotoTable photos={TABLE} spares={SPARES}>
+        <h2 id="rush-table-title" className="rush-display">Come meet the rest of us.</h2>
+        <p className="rush-hint">Pick up a photo and throw it.</p>
+      </PhotoTable>
+
+      <section className="rush-steps" aria-labelledby="rush-steps-title">
+        <div className="rush-steps-head">
+          <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
+          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
+        </div>
+        <ol>
+          {RECRUITMENT_STEPS.map((step, i) => (
+            <li key={step.title} className="rush-step">
+              <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
+              <h3>{step.title}</h3>
+              <small>{step.eyebrow}</small>
+            </li>
+          ))}
+        </ol>
       </section>
-
-
-      <MemberPlacements />
     </main>
   );
 }

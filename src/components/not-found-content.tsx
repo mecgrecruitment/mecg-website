@@ -4,7 +4,7 @@ import PortalShell from "@/components/portal-shell";
 export default function NotFoundContent() {
   return (
     <PortalShell
-      eyebrow="404 / Route unavailable"
+      eyebrow="Page not found"
       title="This page does not exist."
       description="The link may be old, or the page may have moved. Choose a route below to continue."
       centered

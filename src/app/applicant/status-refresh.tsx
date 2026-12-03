@@ -127,7 +127,7 @@ export default function ApplicantStatusRefresh() {
       <p role="status" aria-live="polite">{statusMessage}</p>
       <button
         type="button"
-        className="min-h-11 rounded-lg px-3 font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 rounded-full px-4 font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10 disabled:cursor-not-allowed disabled:opacity-50"
         disabled={!online || isRefreshing || pendingActions > 0}
         onClick={requestRefresh}
       >

@@ -39,7 +39,7 @@ for (const scenario of ["outage", "no-cycle", "empty-events"]) {
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
       assert.doesNotMatch(html, /for this cycle yet/);
     } else {
-      assert.match(html, /No event dates are published for this cycle yet/);
+      assert.match(html, /Dates go up here as soon as the Board sets them/);
       assert.match(html, /Join the interest list/);
       assert.doesNotMatch(html, /We couldn’t load this cycle’s dates/);
     }

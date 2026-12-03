@@ -1203,6 +1203,24 @@ export type Database = {
           },
         ]
       }
+      link_visits: {
+        Row: {
+          day: string
+          source: string
+          visits: number
+        }
+        Insert: {
+          day: string
+          source: string
+          visits?: number
+        }
+        Update: {
+          day?: string
+          source?: string
+          visits?: number
+        }
+        Relationships: []
+      }
       member_checkins: {
         Row: {
           checked_in_at: string

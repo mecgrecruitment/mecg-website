@@ -62,7 +62,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
         schedule = scheduleState; events = scheduleState === "booked";
         const html = await render("app-current");
         assert.match(html, editableStatus === "DRAFT" ? /<h1[^>]*>Your application is a draft\.<\/h1>/ : /<h1[^>]*>Your application needs changes\.<\/h1>/);
-        assert.match(html, editableStatus === "DRAFT" ? /Current application · Draft · Not submitted/ : /Current application · Changes requested · Resubmission needed/);
+        assert.match(html, editableStatus === "DRAFT" ? />Your application<\/span><span[^>]*>[^<]* · Draft · Not submitted</ : />Your application<\/span><span[^>]*>[^<]* · Changes requested · Resubmission needed</);
         assert.match(html, editableStatus === "DRAFT" ? /href="\/apply"[^>]*>Continue application/ : /href="\/apply"[^>]*>Review and resubmit/);
         assert.doesNotMatch(html, /caught up|No action needed|moving through review|Application received/);
         const hero = html.slice(html.indexOf("<h1")).split("</section>")[0]; assert.doesNotMatch(hero, /<ol|Submitted|aria-current="step"/);
@@ -85,8 +85,8 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
     });
     await t.test(`${editableStatus} earlier history stays truthful beside a genuinely submitted current application`, async () => {
       status = editableStatus; access = "open"; historyEditable = true; olderDecision = false; schedule = "empty";
-      const html = await render(); const earlier = html.slice(html.indexOf('Earlier synthetic cycle'));
-      assert.match(earlier, editableStatus === "DRAFT" ? /Earlier application · Draft · Not submitted/ : /Earlier application · Changes requested · Resubmission needed/);
+      const html = await render(); const earlier = html.slice(html.indexOf('>Earlier application<'));
+      assert.match(earlier, editableStatus === "DRAFT" ? />Earlier application<\/span><span[^>]*>[^<]* · Draft · Not submitted</ : />Earlier application<\/span><span[^>]*>[^<]* · Changes requested · Resubmission needed</);
       assert.doesNotMatch(earlier.split('</details>')[0], /moving through review|Submitted|aria-current="step"|href="\/apply"/);
       assert.match(html, /Your application is moving through review/); assert.match(html, /Earlier private answer/);
     });

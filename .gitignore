@@ -78,3 +78,6 @@ next-env.d.ts
 
 # Application-level rush backups (scripts/backup-rush.mjs). Applicant PII, never commit.
 /backups/
+
+# Raw photos recovered for the redesign; only resized picks in public/mecg/rush ship.
+docs/design/redo-2026-12/photos-incoming/

@@ -12,9 +12,6 @@
 [data-marketing] main :is(h1,h2),[data-marketing] .display-face { word-spacing: normal; letter-spacing: var(--tracking-display); }
 [data-marketing] :is(h2[id],section[id]) { scroll-margin-top: 104px; }
 [data-marketing] p { text-wrap: pretty; }
-[data-marketing] .identity-eyebrow { display: block; letter-spacing: var(--tracking-label); font-size: var(--mecg-type-caption); }
-[data-marketing] .identity-eyebrow::before { content: none; }
-[data-marketing] .identity-section-heading { font-size: var(--craft-heading); line-height: 1.15; max-width: 25ch; }
 /* Lines divide actual lists and controls. They do not frame every block. */
 [data-marketing] .identity-header { border-bottom-color: var(--color-public-rule); }
 [data-marketing] .identity-header nav a:not([class*="button-"]) { position: relative; }

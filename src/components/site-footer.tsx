@@ -1,6 +1,6 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 import Image from "next/image";
 import Link from "next/link";
-import PublicArrow from "@/components/public-arrow";
 
 const FOOTER_LINKS = [
   ["Client Services", "/work"],
@@ -11,36 +11,29 @@ const FOOTER_LINKS = [
 
 export default function SiteFooter() {
   return (
-    <footer data-mecg-surface="brand" className="identity-footer bg-public-deep px-6 text-white sm:px-10">
-      <div className="mx-auto max-w-6xl pb-6 pt-12 sm:pt-16">
-        <div className="identity-footer-invitation"><div><p className="home-kicker">Michigan Engineering Consulting Group</p><p className="identity-footer-title">Let’s talk about<br />your project.</p></div><Link href="/contact#message" className="button-primary">Discuss a project <PublicArrow direction="diagonal" /></Link></div>
-        <div className="grid gap-10 pb-10 md:grid-cols-[1.3fr_1fr_1fr]">
-          <div>
-            <Link href="/home" aria-label="MECG home" className="inline-flex min-h-11 items-center">
-              <Image src="/logos/mecg-white.svg" loading="eager" alt="MECG" width={168} height={40} className="h-10 w-auto" style={{ width: "auto" }} />
-            </Link>
-            <p className="mt-5 max-w-xs text-base leading-7 text-white/70">Pro bono consulting by University of Michigan students. Open to every major.</p>
-          </div>
-          <nav aria-label="Footer navigation" className="grid content-start text-sm">
-            {FOOTER_LINKS.map(([label, href]) => (
-              <Link key={href} href={href} className="flex min-h-11 items-center justify-between border-b border-white/15 text-white transition-colors duration-150 hover:text-mecg-orange">{label}<PublicArrow direction="diagonal" /></Link>
-            ))}
-          </nav>
-          <div className="text-sm">
-            <p className="font-semibold">Start a conversation</p>
-            <a href="mailto:mecg-board@umich.edu" className="mt-2 flex min-h-11 items-center break-all text-white hover:text-mecg-orange">mecg-board@umich.edu</a>
-            <div className="mt-3 flex flex-wrap gap-x-6">
-              <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-white/70 hover:text-white">Instagram <span className="sr-only">opens in a new tab</span></a>
-              <a href="https://www.linkedin.com/company/michigan-engineering-consulting-group" target="_blank" rel="noreferrer" className="flex min-h-11 items-center text-white/70 hover:text-white">LinkedIn <span className="sr-only">opens in a new tab</span></a>
-            </div>
-          </div>
+    <footer data-rush data-mecg-surface="brand" className="identity-footer rush-footer">
+      {/* Only the home page shows this; the other pages end on their own handoff. */}
+      <div className="identity-footer-invitation rush-footer-invite">
+        <p className="rush-display">Have a project for us?</p>
+        <Link href="/contact#message" className="rush-button">Discuss a project <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
+      </div>
+      <div className="rush-footer-main">
+        <div>
+          <Link href="/home" aria-label="MECG home" className="rush-footer-logo">
+            <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" style={{ width: "auto", height: 40 }} />
+          </Link>
+          <p>Pro bono consulting by University of Michigan students. Open to every major.</p>
         </div>
-        <div className="grid border-y border-white/15 text-xs sm:grid-cols-[1.5fr_1fr_auto]">
-          <p className="py-4 font-mono text-white/70">MICHIGAN ENGINEERING CONSULTING GROUP</p>
-          <p className="border-t border-white/15 py-4 font-mono text-white/70 sm:border-l sm:border-t-0 sm:px-5">ANN ARBOR, MICHIGAN</p>
-          <p className="border-t border-white/15 py-4 text-white/70 sm:border-l sm:border-t-0 sm:pl-5">© 2026 MECG</p>
+        <nav aria-label="Footer navigation">
+          {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+        </nav>
+        <div className="rush-footer-contact">
+          <a href="mailto:mecg-board@umich.edu">mecg-board@umich.edu</a>
+          <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer">Instagram <span className="sr-only">opens in a new tab</span></a>
+          <a href="https://www.linkedin.com/company/michigan-engineering-consulting-group" target="_blank" rel="noreferrer">LinkedIn <span className="sr-only">opens in a new tab</span></a>
         </div>
       </div>
+      <p className="rush-footer-base">© 2026 Michigan Engineering Consulting Group · Ann Arbor, Michigan</p>
     </footer>
   );
 }

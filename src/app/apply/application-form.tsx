@@ -658,7 +658,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
       </aside>
 
       <section onChangeCapture={handleApplicationChange} onBlurCapture={handleApplicationBlur} className="surface-card order-1 min-w-0 bg-white p-6 sm:p-8 lg:order-2">
-        <div ref={mobileStepsRef} className="sticky top-0 z-10 -mx-6 -mt-6 mb-6 rounded-t-[28px] border-b border-line bg-white/95 px-6 pb-4 pt-5 backdrop-blur lg:hidden">
+        <div ref={mobileStepsRef} className="sticky top-0 z-10 -mx-6 -mt-6 mb-6 rounded-t-xl border-b border-line bg-white/95 px-6 pb-4 pt-5 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between gap-4">
             <button ref={mobileStepsToggleRef} type="button" onClick={() => setMobileStepsOpen((open) => !open)} aria-expanded={mobileStepsOpen} aria-controls="mobile-application-steps" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-mecg-orange-ink">Step {currentIndex + 1} of {STEPS.length}<span className={`text-xs transition-transform ${mobileStepsOpen ? "rotate-180" : ""}`} aria-hidden="true">▾</span><span className="sr-only">, show all steps</span></button>
             <p className="text-xs font-semibold text-muted" aria-live="polite">
@@ -684,14 +684,14 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
         </div>
         </fieldset>
 
-        {step !== "review" && <div className="sticky bottom-0 z-10 -mx-6 mt-7 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-6 pb-4 pt-5 backdrop-blur sm:static sm:mx-0 sm:px-0 sm:pb-0"><button type="button" onClick={() => changeStep(STEPS[Math.max(0, currentIndex - 1)].id)} disabled={currentIndex === 0} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-muted disabled:invisible">Back</button><button type="button" onClick={() => void move(returnToReview ? "review" : STEPS[currentIndex + 1].id)} disabled={uploading || headshotUploading} aria-busy={uploading || headshotUploading} className="button-dark flex-1 bg-mecg-navy sm:flex-none">{uploading ? "Uploading resume..." : headshotUploading ? "Uploading photo..." : returnToReview ? "Save and return to review" : "Continue"}</button></div>}
+        {step !== "review" && <div className="sticky bottom-0 z-10 -mx-6 mt-7 flex items-center justify-between gap-3 border-t border-line bg-white/95 px-6 pb-4 pt-5 backdrop-blur sm:static sm:mx-0 sm:px-0 sm:pb-0"><button type="button" onClick={() => changeStep(STEPS[Math.max(0, currentIndex - 1)].id)} disabled={currentIndex === 0} className="min-h-11 rounded-full px-5 text-sm font-semibold text-muted hover:bg-wash disabled:invisible">Back</button><button type="button" onClick={() => void move(returnToReview ? "review" : STEPS[currentIndex + 1].id)} disabled={uploading || headshotUploading} aria-busy={uploading || headshotUploading} className="button-primary apply-continue flex-1 sm:flex-none">{uploading ? "Uploading resume..." : headshotUploading ? "Uploading photo..." : returnToReview ? "Save and return to review" : "Continue"}</button></div>}
       </section>
     </div>
   );
 }
 
 function StepHeading({ children }: { children: React.ReactNode }) {
-  return <h2 id="application-step-heading" tabIndex={-1} className="mt-3 text-balance text-3xl font-semibold tracking-display outline-none">{children}</h2>;
+  return <h2 id="application-step-heading" tabIndex={-1} className="display-face mt-3 text-balance text-4xl uppercase outline-none sm:text-5xl">{children}</h2>;
 }
 
 function DetailsStep({ values, setters, email, errors, gradBaseYear }: { values: Record<string, string>; setters: Record<string, (value: string) => void>; email: string; errors: Record<string, string>; gradBaseYear: number }) {

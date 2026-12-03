@@ -18,6 +18,17 @@ function NavigationIcon({ href }: { href: string }) {
     : path.includes("messages") ? "M3 5h18v14H3z M3 6l9 7 9-7"
     : path.includes("people") || path.includes("refer") ? "M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7 M17 8h5 M19.5 5.5v5"
     : path.includes("settings") || path.includes("operations") ? "M4 7h16 M4 17h16 M8 4v6 M16 14v6"
+    : path.includes("/links") ? "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+    : path.includes("speed-dating") ? "M3 5h11v8H7l-4 3z M10 16h7l4 3V10h-4"
+    : path.includes("group-case") ? "M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M5 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5 M19 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5 M3 21v-2a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2"
+    : path.includes("pipeline") ? "M3 4h18l-7 8v7l-4 2v-9z"
+    : path.includes("evidence") ? "M3 6h7l2 2h9v12H3z"
+    : path.includes("lab") ? "M9 3h6 M10 3v6l-6 10a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3 M7 15h10"
+    : path.includes("projects") ? "M3 8h18v12H3z M8 8V5h8v3 M3 13h18"
+    : path.includes("audit") ? "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18 M12 7v5l3 2"
+    : path.includes("benefits") ? "M4 11h16v10H4z M3 7h18v4H3z M12 7v14 M12 7c-2-4-6-3-6 0 M12 7c2-4 6-3 6 0"
+    : path.includes("resources") ? "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7"
+    : path.includes("applications") || path.includes("review") ? "M4 4h16v6H4z M4 14h16v6H4z M8 7h4 M8 17h4"
     : "M5 4h14v17H5z M9 8h6 M9 12h6 M9 16h4";
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }

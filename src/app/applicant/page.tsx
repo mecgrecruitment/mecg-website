@@ -31,20 +31,39 @@ function pipelineStage(displayStatus: string, released: boolean) {
   return 0; // Submitted applications; editable states do not render this stepper.
 }
 
+function easternDay(value: string) {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
+}
+
+function easternTime(value: string) {
+  return `${new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" }).format(new Date(value))} ET`;
+}
+
 function DateTimeRange({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
+  const sameDay = easternDay(startsAt) === easternDay(endsAt);
   return (
     <>
       <time dateTime={startsAt}>{formatEasternDateTime(startsAt)}</time>
       {" to "}
-      <time dateTime={endsAt}>{formatEasternDateTime(endsAt)}</time>
+      <time dateTime={endsAt}>{sameDay ? easternTime(endsAt) : formatEasternDateTime(endsAt)}</time>
     </>
   );
 }
 
-function applicationHeadline(application: { display_status: string; released_outcome: string | null }) {
+// A calendar page for a booking: month over day, in Eastern time.
+function DateTile({ value }: { value: string }) {
+  const date = new Date(value);
+  const month = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", month: "short" }).format(date);
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", day: "numeric" }).format(date);
+  return <span className="applicant-date-tile" aria-hidden="true"><span>{month}</span><b>{day}</b></span>;
+}
+
+function applicationHeadline(application: { display_status: string; released_outcome: string | null; offer_response?: string | null }) {
   const editable = editableApplicationStatus(application);
   if (editable) return editable.headline;
   if (application.display_status === "WITHDRAWN" && !application.released_outcome) return "Application withdrawn";
+  if (application.released_outcome === "OFFER" && application.offer_response === "ACCEPTED") return "Welcome to MECG.";
+  if (application.released_outcome === "OFFER" && application.offer_response === "DECLINED") return "Thank you for considering MECG.";
   if (application.released_outcome === "OFFER") return "You have an offer to join MECG.";
   if (application.released_outcome === "WAITLIST") return "You're on the waitlist.";
   if (application.released_outcome === "REJECT") return "We won't be extending an offer this cycle.";
@@ -61,10 +80,10 @@ function LocationLink({ location }: { location: string | null | undefined }) {
 
 function NextActionCard({ action }: { action: NextAction }) {
   return (
-    <section className="applicant-next-action rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-6" aria-labelledby="next-action-heading">
-      <p className="text-sm font-semibold text-mecg-orange-ink">{action.eyebrow}</p>
-      <h2 id="next-action-heading" className="mt-2 text-xl font-semibold tracking-heading">{action.title}</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{action.detail}</p>
+    <section className="applicant-next-action" data-has-action={Boolean(action.href && action.label)} aria-labelledby="next-action-heading">
+      <p className="applicant-next-eyebrow">{action.eyebrow}</p>
+      <h2 id="next-action-heading">{action.title}</h2>
+      <p className="applicant-next-detail">{action.detail}</p>
       {action.href && action.label && (
         <Link href={action.href} className="button-primary mt-4 inline-flex text-sm">
           {action.label}
@@ -80,14 +99,14 @@ function scheduleFromJson(value: Json): ApplicantSchedule {
 
 function StatusStepper({ stage, dark = false }: { stage: number; dark?: boolean }) {
   return (
-    <ol className="mt-5 flex items-center">
+    <ol className={`mt-5 flex items-start ${dark ? "applicant-progress" : ""}`} aria-label="Application progress">
       {STAGE_LABELS.map((label, index) => {
         const state = index < stage ? "done" : index === stage ? "current" : "upcoming";
         return (
-          <li key={label} aria-current={state === "current" ? "step" : undefined} className="flex flex-1 items-center last:flex-none">
+          <li key={label} aria-current={state === "current" ? "step" : undefined} className="flex flex-1 items-start last:flex-none">
             <div className="flex flex-col items-center gap-2">
               <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full tabular text-xs ${
+                className={`grid size-8 shrink-0 place-items-center rounded-full tabular text-xs ${
                   state === "current"
                     ? "bg-mecg-orange font-semibold text-mecg-navy"
                     : state === "done"
@@ -109,7 +128,7 @@ function StatusStepper({ stage, dark = false }: { stage: number; dark?: boolean 
                 {label}{state === "current" && <span className="block font-semibold">Current</span>}
               </span>
             </div>
-            {index < STAGE_LABELS.length - 1 && <div className={`mx-2 mb-4 h-px flex-1 ${index < stage ? (dark ? "bg-white/25" : "bg-mecg-navy/25") : (dark ? "bg-white/10" : "bg-mecg-navy/10")}`} />}
+            {index < STAGE_LABELS.length - 1 && <div className={`mx-2 mt-4 h-px flex-1 ${index < stage ? (dark ? "bg-white/25" : "bg-mecg-navy/25") : (dark ? "bg-white/10" : "bg-mecg-navy/10")}`} />}
           </li>
         );
       })}
@@ -120,7 +139,7 @@ function StatusStepper({ stage, dark = false }: { stage: number; dark?: boolean 
 function OutcomeCard({ outcome }: { outcome: string }) {
   if (outcome === "OFFER") {
     return (
-      <div className="mt-1">
+      <div className="applicant-offer mt-1">
         <p className="text-sm text-mecg-orange-ink">Decision released</p>
         <h2 className="mt-2 text-2xl font-semibold">You have an offer to join MECG.</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">The Board reviewed your full file and would like to bring you into the group. Accept below to lock in your spot, or decline if it&rsquo;s not the right fit right now.</p>
@@ -141,7 +160,7 @@ function OutcomeCard({ outcome }: { outcome: string }) {
       <div className="mt-1 rounded-xl bg-wash p-4 inset-ring inset-ring-line">
         <p className="text-sm text-muted">Decision released</p>
         <h2 className="mt-2 text-xl font-semibold">We won&rsquo;t be extending an offer this cycle.</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Thank you for the time you put into your application. There is nothing further you need to submit for this cycle.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Thank you for the time you put into your application. There is nothing further you need to submit for this cycle. You are welcome to apply again in a future cycle.</p>
       </div>
     );
   }
@@ -316,9 +335,15 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
       description={`${heroApplication.cycle_name} · Attendance and coffee chats are never scores.`}
       workspace
       headerAction={<LogoutButton />}
-      heroExtra={heroEditable ? <p className="text-sm font-semibold text-mecg-orange-ink">{heroEditable.label}</p> : undefined}
+      heroPhoto={heroApplication.released_outcome === "OFFER" && heroApplication.offer_response !== "DECLINED" ? { src: "/mecg/formal-group-2026.jpeg", alt: "MECG members together at the 2026 chapter formal" } : undefined}
+      heroExtra={heroEditable
+        ? <p className="applicant-hero-flag">{heroEditable.label}</p>
+        : heroApplication.display_status === "WITHDRAWN" && !heroApplication.released_outcome
+          ? undefined
+          : <StatusStepper stage={pipelineStage(heroApplication.display_status, Boolean(heroApplication.released_outcome))} dark />}
     >
       <div className="applicant-dashboard-layout">
+        <div className="applicant-main">
         {submissionConfirmed && (
           <section role="status" className="panel-seat rounded-xl bg-success-wash p-6 text-success inset-ring inset-ring-success/15">
             <p className="text-sm text-success">Application received</p>
@@ -340,11 +365,11 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
           const withdrawn = application.display_status === "WITHDRAWN" && !application.released_outcome;
           const isCurrentApplication = application.application_id === heroApplication.application_id;
           return (
-            <details id={isCurrentApplication ? "current-application" : undefined} key={application.application_id} open={isCurrentApplication} className="scroll-mt-6 rounded-xl bg-wash p-6 inset-ring inset-ring-line">
+            <details id={isCurrentApplication ? "current-application" : undefined} key={application.application_id} open={isCurrentApplication} className="applicant-application scroll-mt-6">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 marker:content-none">
                 <span>
-                  <span className="block text-sm font-semibold text-muted">{application.cycle_name}</span>
-                  <span className="mt-1 block text-sm text-muted">{isCurrentApplication ? "Current application" : "Earlier application"}{editable ? ` · ${editable.label}` : ""}</span>
+                  <span className="applicant-card-title">{isCurrentApplication ? "Your application" : "Earlier application"}</span>
+                  <span className="mt-1 block text-sm text-muted">{application.cycle_name}{editable ? ` · ${editable.label}` : ""}</span>
                 </span>
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="disclosure-chevron shrink-0 text-mecg-blue" aria-hidden="true">
                   <path d="M5 8l5 5 5-5" />
@@ -365,7 +390,8 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                 </>
               ) : application.released_outcome ? (
                 <>
-                  <OutcomeCard outcome={application.released_outcome} />
+                  {/* Once an offer is answered, the response box below says what happened; the "accept below" copy would be stale. */}
+                  {!(application.released_outcome === "OFFER" && application.offer_response) && <OutcomeCard outcome={application.released_outcome} />}
                   {application.application_id !== heroApplication.application_id && <StatusStepper stage={pipelineStage(application.display_status, true)} />}
                 </>
               ) : (
@@ -375,15 +401,23 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                   <ApplicantStatusRefresh />
                 </>
               )}
-              <p className="mt-4 text-sm text-muted">{application.has_resume ? "Resume on file." : "No resume on file."}</p>
               {/* The RPCs refuse a replacement once a screening packet exists or
                   the window closes; this only hides the control for files that
                   are already finished either way. */}
-              {!withdrawn && !editable && !application.released_outcome && application.display_status !== "REJECTED" && (
-                <>
-                  <ResumeReplace hasResume={application.has_resume} />
-                  <HeadshotUpload />
-                </>
+              {!withdrawn && !editable && !application.released_outcome && application.display_status !== "REJECTED" ? (
+                <div className="applicant-files">
+                  <h3>Your files</h3>
+                  <div className="applicant-file">
+                    <p className="applicant-file-state" data-on-file={application.has_resume}>{application.has_resume ? "Resume on file." : "No resume on file."}</p>
+                    <ResumeReplace hasResume={application.has_resume} />
+                  </div>
+                  <div className="applicant-file">
+                    <p className="applicant-file-state">Photo</p>
+                    <HeadshotUpload />
+                  </div>
+                </div>
+              ) : (
+                application.released_outcome ? null : <p className="mt-4 text-sm text-muted">{application.has_resume ? "Resume on file." : "No resume on file."}</p>
               )}
               {application.released_outcome === "OFFER" && (
                 <>
@@ -411,14 +445,6 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                   })()}
                   {(deadlinesAvailable || application.offer_response) && <OfferButtons applicationId={application.application_id} initialResponse={application.offer_response as "ACCEPTED" | "DECLINED" | null} />}
                 </>
-              )}
-              {/* The RPC refuses DRAFT, WITHDRAWN and REJECTED; mirror that here
-                  so the option only appears when it would actually work. An
-                  answered offer is already a final decision either way. */}
-              {!withdrawn
-                && !["DRAFT", "REJECTED"].includes(application.display_status)
-                && !application.offer_response && (
-                <WithdrawButton applicationId={application.application_id} />
               )}
               {(messagesByApplication.get(application.application_id)?.length ?? 0) > 0 && (
                 <details className="applicant-record-disclosure mt-5">
@@ -449,13 +475,23 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                   </dl>
                 </details>
               )}
+              {/* The RPC refuses DRAFT, WITHDRAWN and REJECTED; mirror that here
+                  so the option only appears when it would actually work. An
+                  answered offer is already a final decision either way. */}
+              {!withdrawn
+                && !["DRAFT", "REJECTED"].includes(application.display_status)
+                && !application.offer_response && (
+                <div className="applicant-withdraw"><WithdrawButton applicationId={application.application_id} /></div>
+              )}
               </div>
             </details>
           );
         })}
+        </div>
+        <div className="applicant-side">
         <section id="applicant-schedule" className="scroll-mt-6 rounded-xl p-6 inset-ring inset-ring-line">
           <h2 className="text-lg font-semibold">Your schedule</h2>
-          <p className="mt-1 text-xs text-muted">All times are Eastern. Calendar downloads are a snapshot of the event.</p>
+          <p className="mt-1 text-sm text-muted">All times are Eastern. Calendar downloads are a snapshot of the event.</p>
           {scheduleState.kind === "unavailable" ? (
             <div role="alert" className="mt-4">
               <p className="font-semibold">Your schedule could not be loaded</p>
@@ -469,11 +505,12 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
             </div>
           ) : (
             <>
-              <p className="mt-1 text-sm text-muted">Confirmed</p>
-              <ul className="mt-2 space-y-2">
+              <p className="applicant-schedule-label">Confirmed</p>
+              <ul className="mt-2 space-y-3">
                 {(plan.rsvps ?? []).map((item) => (
-                  <li key={item.slotId} className="flex flex-col gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line sm:flex-row sm:items-center sm:justify-between">
-                    <div><span className="font-medium">{item.eventName}</span><span className="text-muted"> · <DateTimeRange startsAt={item.startsAt} endsAt={item.endsAt} /></span><div className="mt-1 flex flex-wrap gap-3"><LocationLink location={item.location} /><a href={`/api/events/${item.eventId}/ics`} className="inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">Add to calendar</a></div></div>
+                  <li key={item.slotId} className="applicant-booking">
+                    <DateTile value={item.startsAt} />
+                    <div className="min-w-0"><span className="applicant-booking-name">{item.eventName}</span><span className="applicant-booking-when"><DateTimeRange startsAt={item.startsAt} endsAt={item.endsAt} /></span><div className="applicant-booking-links"><LocationLink location={item.location} /><a href={`/api/events/${item.eventId}/ics`} className="inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">Add to calendar</a></div></div>
                     {new Date(item.startsAt).getTime() > now && <ScheduleActionButton action="CANCEL_RSVP" currentSlotId={item.slotId} label="Cancel RSVP" confirmationText={`${item.eventName} · ${formatEasternDateTime(item.startsAt)}. This removes your booking.`} />}
                   </li>
                 ))}
@@ -542,6 +579,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
             )}
           </section>
         )}
+        </div>
       </div>
     </PortalShell>
   );
