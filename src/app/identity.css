@@ -174,16 +174,16 @@ body {
 .application-intake > .apply-hero { max-width: none; padding-top: 0; background: var(--color-mecg-navy); color: white; }
 .apply-hero-inner { max-width: 1320px; margin: 0 auto; padding: 48px 24px 40px; }
 @media (min-width: 640px) { .apply-hero-inner { padding-inline: 40px; } }
-.apply-hero-inner.is-centered { max-width: 672px; text-align: center; }
 .apply-hero-eyebrow { font-size: var(--text-sm); font-weight: 700; color: var(--color-mecg-orange); }
 .application-intake .apply-hero h1 { margin-top: 12px; color: white; font-family: var(--font-display), var(--font-ui); font-size: clamp(44px, 6vw, 80px); font-weight: 800; line-height: 0.92; text-transform: uppercase; letter-spacing: var(--tracking-heading); }
 .application-intake .apply-hero .apply-hero-line { max-width: 60ch; margin-top: 16px; color: color-mix(in srgb, white 76%, transparent); font-size: var(--text-base); line-height: 1.6; }
-.apply-hero-inner.is-centered .apply-hero-line { margin-inline: auto; }
 .apply-hero-status { display: inline-flex; margin-top: 20px; padding: 8px 16px; border-radius: 999px; background: var(--color-mecg-orange); color: var(--color-mecg-navy); font-size: var(--text-sm); font-weight: 700; }
 .apply-hero-status[data-state="closed"] { background: color-mix(in srgb, white 14%, transparent); color: white; }
 .apply-hero-countdown { margin-top: 16px; }
 .application-intake > .apply-body { max-width: 1320px; padding-top: 32px; }
-.application-intake > .apply-body.is-narrow { max-width: 672px; }
+.apply-start { display: grid; gap: 20px; }
+/* A sign-up form needs ~40-60 characters per field, not the full applicant workspace width. */
+.apply-workspace.is-signup { max-width: 1000px; }
 .apply-prep { padding: 24px; border: 1px solid var(--workspace-border); border-radius: 16px; background: white; }
 
 .apply-workspace { display: grid; gap: 24px; align-items: start; }
@@ -203,6 +203,15 @@ body {
 .apply-aside ol b { color: var(--color-mecg-navy); }
 
 .application-editor > .surface-card { border-top: 0; border: 1px solid var(--workspace-border); border-radius: 16px; }
+.submit-progress { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--text-sm); color: var(--color-muted); }
+.submit-progress li { display: inline-flex; align-items: center; gap: 8px; }
+.submit-progress li::before { content: ""; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--color-line); }
+.submit-progress li[data-state="active"] { color: var(--color-mecg-navy); font-weight: 600; }
+.submit-progress li[data-state="active"]::before { box-shadow: inset 0 0 0 2px var(--color-mecg-orange); animation: submit-pulse 1s ease-in-out infinite alternate; }
+.submit-progress li[data-state="done"] { color: var(--color-success); }
+.submit-progress li[data-state="done"]::before { background: var(--color-success); box-shadow: none; }
+@keyframes submit-pulse { to { background: var(--color-mecg-orange); } }
+@media (prefers-reduced-motion: reduce) { .submit-progress li[data-state="active"]::before { animation: none; background: var(--color-mecg-orange); } }
 .application-intake .application-editor .apply-continue { border-radius: 999px; padding-inline: 28px; background: var(--color-mecg-orange); color: var(--color-mecg-navy); font-weight: 700; }
 .application-intake .application-editor .apply-continue:hover { background: color-mix(in srgb, var(--color-mecg-orange) 88%, var(--color-mecg-navy)); }
 .application-step-guide button[aria-current="step"] { background: white; box-shadow: inset 0 0 0 1px var(--workspace-border); }

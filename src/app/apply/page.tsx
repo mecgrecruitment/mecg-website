@@ -156,16 +156,19 @@ export default async function ApplyPage() {
 
       {/* The welcome band matches the applicant home: navy, the display face and one orange status pill. */}
       <div className="apply-hero">
-        <div className={`apply-hero-inner ${user ? "" : "is-centered"}`}>
-          <p className="apply-hero-eyebrow">{schema?.cycleName ?? "Winter rush"}</p>
+        <div className="apply-hero-inner">
+          {/* The cycle's own name, never a hard-coded season: "Winter rush" above
+              "Applications closed September 11" read as a contradiction. */}
+          <p className="apply-hero-eyebrow">{schema?.cycleName ?? recruitment?.cycle?.name ?? "MECG recruitment"}</p>
           <h1>Apply to MECG.</h1>
           <p className="apply-hero-line">
             {user
               ? "Your work saves automatically. Take your time, review everything, then submit once."
               : cycleStatus && !cycleStatus.isOpen
                 ? cycleStatus.detail
-                : "Create an account to begin the application."}
+                : `Create an account to begin. ${cycleStatus?.isOpen ? cycleStatus.detail : ""}`.trim()}
           </p>
+          {!user && cycleStatus?.isOpen && <p className="apply-hero-status" data-state="open">Applications open · About 15 minutes</p>}
           {user && !schemaUnavailable && (typeof schema?.open === "boolean" || preOpenLabel) && (
             <p className="apply-hero-status" data-state={schema?.open ? "open" : preOpenLabel ? "soon" : "closed"}>
               {schema?.open ? "Applications open · About 15 minutes" : preOpenLabel ?? (openingTimelineUnavailable ? "Not accepting submissions" : "Applications closed")}
@@ -175,19 +178,7 @@ export default async function ApplyPage() {
         </div>
       </div>
 
-      <div className={`apply-body mx-auto px-6 pb-14 sm:px-10 ${user ? "" : "is-narrow"}`}>
-        {!user && (
-          <section aria-labelledby="application-materials" className="apply-prep mt-8 text-left">
-            <h2 id="application-materials" className="font-semibold">Before you create an account</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
-              <li>Have a resume ready as a PDF, up to 10 MB.</li>
-              <li>Prepare your written responses and a photo if requested by the application.</li>
-              <li>You can save a draft, return to it, and review before submitting.</li>
-            </ul>
-            <Link href="/join#how-we-evaluate" className="mt-3 inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">See the process and evaluation criteria</Link>
-          </section>
-        )}
-
+      <div className="apply-body mx-auto px-6 pb-14 sm:px-10">
         {user && schema?.needsInfo === true && (
           <div className="mt-5">
             <OperationNotice kind="info">The board asked for a bit more before deciding — please review and resubmit below.</OperationNotice>
@@ -233,18 +224,25 @@ export default async function ApplyPage() {
             headshotSupported={!isMissingSchemaObject(headshotError)}
             gradBaseYear={gradTermBaseYear(new Date())}
           />
-          {/* Real club photo and the same process copy as Join, so the form never feels like a dead end. */}
-          <aside className="apply-aside" aria-label="About the process">
-            <div className="apply-aside-photo"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits in front of their presentation slides" fill sizes="300px" /></div>
-            <h2>What we look for</h2>
-            <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
-            <h2>After you submit</h2>
-            <ol>{RECRUITMENT_STEPS.slice(1).map(step => <li key={step.number}><b>{step.title}</b> {step.copy}</li>)}</ol>
-          </aside>
+          <ProcessAside />
           </div>
         ) : clerkConfigured ? (
-          <div className="surface-card mx-auto mt-8 max-w-xl bg-white p-7 text-left sm:p-9">
-            <ApplicantSignupForm />
+          <div className="apply-workspace is-signup">
+            <div className="apply-start">
+              <div className="surface-card bg-white p-7 text-left sm:p-9">
+                <ApplicantSignupForm />
+              </div>
+              <section aria-labelledby="application-materials" className="apply-prep text-left">
+                <h2 id="application-materials" className="font-semibold">Before you create an account</h2>
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
+                  <li>Have a resume ready as a PDF, up to 10 MB.</li>
+                  <li>Prepare your written responses and a photo if requested by the application.</li>
+                  <li>You can save a draft, return to it, and review before submitting.</li>
+                </ul>
+                <Link href="/join#how-we-evaluate" className="mt-3 inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">See the process and evaluation criteria</Link>
+              </section>
+            </div>
+            <ProcessAside />
           </div>
         ) : (
           <div className="mx-auto mt-8 max-w-xl">
@@ -255,5 +253,19 @@ export default async function ApplyPage() {
         )}
       </div>
     </main>
+  );
+}
+
+// Real club photo and the same process copy as Join, beside the form for signed-in and
+// signed-out visitors alike, so neither view is a bare form.
+function ProcessAside() {
+  return (
+    <aside className="apply-aside" aria-label="About the process">
+      <div className="apply-aside-photo"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits in front of their presentation slides" fill sizes="300px" /></div>
+      <h2>What we look for</h2>
+      <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
+      <h2>After you submit</h2>
+      <ol>{RECRUITMENT_STEPS.slice(1).map(step => <li key={step.number}><b>{step.title}</b> {step.copy}</li>)}</ol>
+    </aside>
   );
 }
