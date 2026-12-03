@@ -28,7 +28,8 @@ export default async function CoffeeChatsPage() {
     .select("id,name,email,uniqname,major,topics,availability,status,matched_with,created_at")
     .eq("cycle_id", cycleId)
     .order("created_at", { ascending: true });
-  if (error) throw error;
+  // Until the coffee chat migration is applied the table does not exist; say so instead of failing.
+  if (error) console.error("coffee chat list failed", error);
   const requests = data ?? [];
 
   return (
@@ -39,7 +40,11 @@ export default async function CoffeeChatsPage() {
         description="Students who asked to talk with a member before applying. Pick a member, ideally in the same major, mark the request matched, and have them email the student to set a time."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/coffee-chats" />
-      {GROUPS.map((group) => {
+      {error ? (
+        <p role="alert" className="rounded-xl bg-mecg-orange/15 p-4 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">
+          Coffee chat requests could not be loaded. If this is new, the database update for coffee chats has not been applied yet; the Join page hides the form until it is.
+        </p>
+      ) : GROUPS.map((group) => {
         const rows = requests.filter((request) => request.status === group.status);
         if (group.status === "DECLINED" && !rows.length) return null;
         return (

@@ -140,6 +140,4 @@ command after source changes to refresh the copied pages.
 
 ## Member project tools
 
-The initial pipeline, evidence library and AI consulting lab implementation is documented in
-[member tools](docs/features/member-tools/README.md). Database rollout, explicit reviewer grants,
-and authenticated staging acceptance are required before operational use; see the validation receipt.
+See [member tools](docs/features/member-tools/README.md) for private pipeline, evidence and AI lab workflows, access boundaries and validation.

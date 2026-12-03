@@ -30,11 +30,11 @@ test("resource page checks membership before exposing Drive links", async (t) =>
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceMembership: async () => member ? { cycleId: "fixture" } : null } });
   t.mock.module("@/components/workspace-nav", { defaultExport: () => null });
   const { default: ResourcesPage } = await import("./page.tsx");
-  await assert.rejects(ResourcesPage({}), /SIGN_IN_REQUIRED/);
+  await assert.rejects(ResourcesPage(), /SIGN_IN_REQUIRED/);
   signedIn = true;
-  assert.equal(await ResourcesPage({}), null);
+  assert.equal(await ResourcesPage(), null);
   member = true;
-  const html = renderToStaticMarkup(await ResourcesPage({}));
+  const html = renderToStaticMarkup(await ResourcesPage());
   assert.match(html, /Consulting templates/);
   assert.match(html, /Workshop materials/);
   assert.match(html, /Neither is designated as the master/);

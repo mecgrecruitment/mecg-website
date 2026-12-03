@@ -29,7 +29,8 @@ export default async function RushLinksPage() {
     supabase.from("checkins").select("pnm_id,pnms(normalized_contact),events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     supabase.from("applications").select("pnm_id,status,pnms(normalized_contact)").eq("cycle_id", cycleId),
   ]);
-  if (visitsResult.error) throw visitsResult.error;
+  // link_visits arrives with its own migration; until then the page still shows sign-ups and the funnel.
+  if (visitsResult.error) console.error("link visit counts failed", visitsResult.error);
   if (signupsResult.error) throw signupsResult.error;
   if (checkinsResult.error) console.error("funnel checkins failed", checkinsResult.error);
   if (applicationsResult.error) console.error("funnel applications failed", applicationsResult.error);
@@ -84,6 +85,11 @@ export default async function RushLinksPage() {
         <p className="mt-3 text-xs text-muted">People can skip steps: walk-ins check in without joining the list and some apply without coming to an event, so a later step can be larger. The table below follows interest-list sign-ups through each link.</p>
       </section>
 
+      {visitsResult.error ? (
+        <p role="alert" className="rounded-xl bg-mecg-orange/15 p-4 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">
+          Link visit counts could not be loaded. If this is new, the database update for rush links has not been applied yet. Links still work and sign-ups through them are still recorded.
+        </p>
+      ) : null}
       <LinkMaker siteUrl={SITE_URL} />
 
       <section aria-labelledby="link-results-title" className="rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-6">
