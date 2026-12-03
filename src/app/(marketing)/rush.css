@@ -115,8 +115,11 @@
 .rush-print-img img { object-fit: cover; filter: saturate(0.92) contrast(1.03); }
 .rush-print[data-tall="true"] .rush-print-img { aspect-ratio: 3 / 4; }
 .rush-print figcaption { position: absolute; inset: auto 12px 8px; overflow: hidden; color: var(--rush-muted); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.rush-table-reset { position: absolute; z-index: 6; right: var(--rush-gutter); bottom: 24px; min-height: 44px; padding: 0 16px; border: 1px solid var(--rush-muted); border-radius: var(--rush-radius-pill); background: var(--rush-ground); color: var(--rush-ink); font: 600 var(--text-sm) var(--rush-text); cursor: pointer; }
+.rush-table-reset { position: absolute; z-index: 1000; right: var(--rush-gutter); bottom: 24px; min-height: 44px; padding: 0 16px; border: 1px solid var(--rush-muted); border-radius: var(--rush-radius-pill); background: var(--rush-ground); color: var(--rush-ink); font: 600 var(--text-sm) var(--rush-text); cursor: pointer; }
 .rush-table-reset:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 2px; }
+.rush-table-reset:hover { background: var(--rush-white); }
+/* Only while the button rearranges the table, so dragging stays immediate. */
+.rush-table[data-gliding] .rush-print { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* 4. How rush works: a poster band of the four steps, each with its own photo. */
 .rush-steps { padding: 96px var(--rush-gutter) 104px; background: var(--rush-white); }

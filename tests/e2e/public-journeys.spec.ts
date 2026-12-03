@@ -66,7 +66,15 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await print.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"))).not.toBe(before);
-  await expect(page.getByRole("button", { name: "Tidy the table" })).toBeVisible();
+  // Tidy straightens every print into rows even when nothing was moved, and pressing again scatters them.
+  const tidy = page.getByRole("button", { name: "Tidy the table" });
+  await tidy.click();
+  const scatter = page.getByRole("button", { name: "Scatter them again" });
+  await expect(scatter).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.every(element => (element as HTMLElement).style.getPropertyValue("--r") === "0.0deg"))).toBe(true);
+  await scatter.click();
+  await expect(tidy).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.some(element => (element as HTMLElement).style.getPropertyValue("--r") !== "0.0deg"))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
