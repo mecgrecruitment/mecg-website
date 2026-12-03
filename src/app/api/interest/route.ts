@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { howHeardWithSource, LINK_SOURCE_COOKIE, normalizeLinkSource } from "@/lib/link-source";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -41,7 +42,8 @@ export async function POST(req: NextRequest) {
     email,
     uniqname: optional.uniqname,
     class_year: optional.classYear,
-    how_heard: optional.howHeard,
+    // The rush link tag the student arrived through (set by LinkSourceTracker), appended to what they typed.
+    how_heard: howHeardWithSource(optional.howHeard, normalizeLinkSource(req.cookies.get(LINK_SOURCE_COOKIE)?.value)),
   });
   if (error) {
     console.error("submit_interest failed", error);

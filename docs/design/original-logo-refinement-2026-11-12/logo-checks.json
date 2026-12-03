@@ -1,0 +1,22 @@
+[
+  {
+    "path": "public/logos/mecg-color.svg",
+    "matches_original": true,
+    "sha256": "136e9d5b7f8fe5db97da81608204e40f1176badc7122db8dd273d8cb59c2cf39"
+  },
+  {
+    "path": "public/logos/mecg-white.svg",
+    "matches_original": true,
+    "sha256": "f8fc086a3eac20e9051d14734bf94114bf690e71c5b8024bfa51852aad8d4868"
+  },
+  {
+    "path": "src/app/icon.png",
+    "matches_original": true,
+    "sha256": "424ac1391cb158e026b5b0eed6ed5e516dae345b917dfc4fdf980d40f15d3469"
+  },
+  {
+    "path": "src/app/apple-icon.png",
+    "matches_original": true,
+    "sha256": "a014d305f75875a8286c86287327ef3ce3b58dad4a1f70c8b2741bd6773f454b"
+  }
+]

@@ -1,0 +1,57 @@
+ M README.md
+ M docs/DESIGN.md
+ M package.json
+ M public/logos/mecg-color.svg
+ M public/logos/mecg-white.svg
+ M scripts/workspace-preview/fixtures.mjs
+ M src/app/(marketing)/contact/page.tsx
+ M src/app/(marketing)/home/home.css
+ M src/app/(marketing)/home/page.tsx
+ M src/app/(marketing)/join/page.tsx
+ M src/app/(marketing)/team/page.tsx
+ M src/app/(marketing)/work/[slug]/page.tsx
+ M src/app/(marketing)/work/page.tsx
+ M src/app/apple-icon.png
+ M src/app/fonts/display.ts
+ M src/app/icon.png
+ M src/app/layout.tsx
+ M src/components/marketing-section.tsx
+ M src/components/page-intro.tsx
+ M src/components/portal-shell.tsx
+ M src/components/section-heading.tsx
+ M src/components/site-footer.tsx
+ M src/components/site-header.tsx
+ M src/components/workspace-nav.test.ts
+ M src/components/workspace-nav.tsx
+ M src/lib/supabase/database.types.ts
+ M src/lib/workspace-navigation.test.ts
+ M src/lib/workspace-navigation.ts
+ M src/proxy.test.ts
+ M tests/e2e/public-journeys.spec.ts
+ M tests/e2e/public-smoke.spec.ts
+?? docs/brand/
+?? docs/design/2026-11-design-standardization-prompt.md
+?? docs/design/2026-11-public-site-plan.md
+?? docs/design/modern-rollout/
+?? docs/features/
+?? docs/research/2026-10-mecg-brand-kit/
+?? docs/research/consulting-resources-2026-11-12.md
+?? output/
+?? public/logos/mecg-symbol.svg
+?? scripts/member-tools/
+?? scripts/verify-member-tools-ui.mjs
+?? scripts/verify-member-tools.mjs
+?? src/app/api/member/consulting/
+?? src/app/api/member/tools/
+?? src/app/fonts/SOURCE-SANS-3-LICENSE.md
+?? src/app/fonts/source-sans-3-regular.ttf
+?? src/app/fonts/source-sans-3-semibold.ttf
+?? src/app/identity.css
+?? src/app/member/benefits/
+?? src/app/member/consulting/
+?? src/app/member/resources/
+?? src/app/member/tools/
+?? src/lib/consulting-workbench/
+?? src/lib/member-tools/
+?? supabase/migrations/20261112120000_member_operations_tools.sql
+?? supabase/tests/member_tools.sql

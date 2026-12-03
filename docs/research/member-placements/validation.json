@@ -1,0 +1,37 @@
+[
+  {
+    "route": "home",
+    "status": 200,
+    "placements": true
+  },
+  {
+    "route": "join",
+    "status": 200,
+    "placements": true
+  },
+  {
+    "asset": "crowe.png",
+    "status": 200,
+    "type": "image/png"
+  },
+  {
+    "asset": "pg.svg",
+    "status": 200,
+    "type": "image/svg+xml"
+  },
+  {
+    "asset": "milwaukee.svg",
+    "status": 200,
+    "type": "image/svg+xml"
+  },
+  {
+    "asset": "comcast.png",
+    "status": 200,
+    "type": "image/png"
+  },
+  {
+    "asset": "rand.png",
+    "status": 200,
+    "type": "image/png"
+  }
+]

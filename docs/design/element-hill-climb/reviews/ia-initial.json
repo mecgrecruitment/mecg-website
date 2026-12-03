@@ -1,0 +1,239 @@
+{
+  "reviewer": "ia",
+  "provider": "OpenAI/Codex",
+  "model": "gpt-6.1-sol",
+  "lens": "Useful restraint / information architecture",
+  "sha256": "c90e44e30b572cc56be1ae497dd395f5c628dbe660e94ec5cd99c95e52e4aa6a",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 8,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 8,
+    "interaction": null,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "Clients get a concrete pro bono offer and question-to-inquiry path. Student pages lose hierarchy to repeated client invitations and delay practical material behind the employer belt.",
+    "composition": "Covers, source labels, photos and whitespace cohere; repeated large closing invitations weaken the ending as an ensemble.",
+    "typography": "The full-page sequence uses legible, recognizable heading/body roles; no specific typography repair is required from this lens.",
+    "color": "Blue/orange role continuity is clear in the inspected images. Actual contrast for every state was not independently measured in this review.",
+    "imagery_depth": "Authentic chapter/portrait imagery is a strength. Employer identification is clear, but its early Join placement has more visual priority than practical membership information.",
+    "interaction": "Source semantics and prior test evidence were read, but current-hash live keyboard, selected-profile, pending-form and belt motion states were not independently exercised by this reviewer.",
+    "responsive_accessibility": "390px sequences are coherent and source uses semantic labels, disclosures and explicit states. Current320px/current-state keyboard verification remains absent from my direct evidence.",
+    "content_honesty": "Client and employer records are explicitly separated; release gates are preserved; unavailable dates are honest. Written membership expectations are unused, and underlying shared summary facts have some page-local display duplication."
+  },
+  "elements": {
+    "1": {
+      "name": "Brand mark/header lockup",
+      "score": 9,
+      "reason": "Recognizable retained identity and a clear home link; tiny descriptor legibility at physical device scale was not independently tested."
+    },
+    "2": {
+      "name": "Desktop navigation/current marker",
+      "score": 9,
+      "reason": "Concise main choices and useful current underline. Join remains an action rather than a current-marked nav item; not a blocker."
+    },
+    "3": {
+      "name": "Mobile menu, focus and navigation",
+      "score": null,
+      "reason": "Trigger is clear and source contains Escape/focus return, but no menu-open or keyboard render/interaction was inspected by this reviewer."
+    },
+    "4": {
+      "name": "Cover headlines/type ladder",
+      "score": 9,
+      "reason": "Clear differences between offer, client research, chapter, recruitment and inquiry covers; full width and phone line breaks read coherently."
+    },
+    "5": {
+      "name": "Body copy, line length and label hierarchy",
+      "score": 9,
+      "reason": "Readable supporting paragraphs and restrained label roles; duplicated recruitment failure copy is an avoidable exception (IA-04)."
+    },
+    "6": {
+      "name": "Page grid/gutters/vertical rhythm",
+      "score": 8,
+      "reason": "Consistent contained rhythm, but Join gives a full visual chapter to employers before useful membership/application material (IA-03)."
+    },
+    "7": {
+      "name": "Primary/secondary buttons and arrow feedback",
+      "score": 8,
+      "reason": "Actions are legible and differentiated, but repeated closing primary actions compete with the preceding page-specific next step (IA-01). Motion/pressed behavior not directly observed."
+    },
+    "8": {
+      "name": "Text links, anchors and page index",
+      "score": 9,
+      "reason": "Work index is clear and maps to practical sections; inquiry and preparation anchors use useful labels."
+    },
+    "9": {
+      "name": "Photographs, crops and captions",
+      "score": 9,
+      "reason": "Real photos and honest captions reinforce chapter context. No new content problem found; current hover/crop response is unobserved."
+    },
+    "10": {
+      "name": "Home service index/selected state/question panel",
+      "score": 9,
+      "reason": "The selected category, concrete question and inquiry action form an understandable unit in desktop/phone stills and source."
+    },
+    "11": {
+      "name": "Client logo tiles/profile disclosure/evidence hierarchy",
+      "score": 9,
+      "reason": "Source separates organization description from pending engagement detail and preserves publication boundary. Selected-profile behavior is not direct evidence here."
+    },
+    "12": {
+      "name": "Engagement process/selectors/scope figures",
+      "score": 9,
+      "reason": "Cost, duration, team and handoff are discoverable and terms repeat consistently. A page-local FIGURES display array duplicates facts already held in shared content, an improvement opportunity rather than a demonstrated contradiction."
+    },
+    "13": {
+      "name": "Team portraits/names/roles/outbound links",
+      "score": 9,
+      "reason": "Directory scan is straightforward and all roles are visible; page ends then weaken the student route (IA-01)."
+    },
+    "14": {
+      "name": "Recruitment status/timeline/fallbacks",
+      "score": 8,
+      "reason": "Failure is honestly distinguished from closed/empty, but the same failure is explained twice in adjacent cover/status blocks (IA-04). Live dates are unavailable."
+    },
+    "15": {
+      "name": "Preparation/evaluation/FAQ structure",
+      "score": 8,
+      "reason": "Useful practical material is present but delayed; stored MEMBER_EXPECTATIONS never reaches the page (IA-02, IA-03)."
+    },
+    "16": {
+      "name": "Contact form/validation/recovery/next step",
+      "score": 9,
+      "reason": "Purpose, labels and next-step expectation are explicit; source distinguishes unknown delivery and retry intent. Live current-hash pending/error keyboard behavior was not exercised."
+    },
+    "17": {
+      "name": "Employer conveyor/pause/static alternative",
+      "score": 8,
+      "reason": "Honest category labeling, visible pause and source-backed employers are strong. Placement within Join outranks more immediately useful information (IA-03); motion/static branch not directly exercised here."
+    },
+    "18": {
+      "name": "Footer/handoffs/cross-page cohesion",
+      "score": 7,
+      "reason": "Generic client-project invitation immediately follows student-specific handoffs and duplicates Work closing CTA (IA-01)."
+    }
+  },
+  "ensembles": {
+    "Home": {
+      "score": 9,
+      "reason": "Offer, evidence, services, process and people create a clear client-first sequence with a visible student entry."
+    },
+    "Work": {
+      "score": 8,
+      "reason": "Offer, terms, client evidence and example questions are well organized; repeated closing project invitations leave a weak ending (IA-01)."
+    },
+    "Team": {
+      "score": 8,
+      "reason": "Chapter and directory feel connected; student handoff is immediately undercut by client-project invitation (IA-01)."
+    },
+    "Join": {
+      "score": 7,
+      "reason": "Good recruitment/evaluation/prep content, but employer-first middle order, omitted contribution expectations, repeated status and generic client footer weaken the practical student path (IA-01 through04)."
+    },
+    "Contact": {
+      "score": 9,
+      "reason": "Form and reply expectation are the main job; removal of generic invitation is a good coherent precedent for other contextual endings."
+    },
+    "cross_page_system": {
+      "score": 8,
+      "reason": "Identity and shared primitives cohere; the last action on each page is not consistently matched to the reader."
+    },
+    "information_architecture": {
+      "score": 8,
+      "reason": "Strong separation of clients, employers, dates and project release data. Some stored educational/membership content is unused and Join sequence prioritizes evidence over prerequisites."
+    }
+  },
+  "strengths": [
+    "Client versus student entry points are explicit without inventing different organizations or overcomplicating the main navigation.",
+    "Source content is sensibly centralized in site-content.ts and join-content.ts, employer records carry separate provenance, and live/project boundaries are distinguished from static brand copy.",
+    "Inquiry examples carry subject and question into the real form; source preserves delivery intent and uncertainty rather than treating a local click as email delivery.",
+    "The visual language stays recognizable from covers through lower sections and works in the inspected390px sequence.",
+    "Contact shows the value of a contextual ending: its form is not followed by another giant client invitation."
+  ],
+  "defects": [
+    {
+      "id": "IA-01",
+      "severity": "medium",
+      "rank": 1,
+      "location": "/work closing; /team and /join handoff-to-footer boundary;1440px and390px",
+      "observation": "Work has a large blue project inquiry card followed immediately by a second large blue project inquiry invitation. Team/Join have purpose-built student next-step handoffs followed immediately by a larger generic client-project invitation.",
+      "consequence": "The page ending does not reinforce one useful next step; student intent is visually displaced and Work repeats itself. This reduces ensemble cohesion even though all links function.",
+      "evidence": [
+        "baseline/screenshots.json work1440 y4250/y5100",
+        "baseline/screenshots.json team1440 y2550",
+        "baseline/screenshots.json join1440 y4250/y5100",
+        "source-baseline/src/components/site-footer.tsx",
+        "source-baseline/src/app/(marketing)/team/page.tsx"
+      ],
+      "proposed_change": "Use one contextual closing invitation per route. Retain the directory footer; suppress its generic invitation where a page-specific handoff or closing card already provides the next step. Keep student handoffs student-focused.",
+      "verification": "Inspect the last two viewports of Work, Team and Join at1440/390. Each should show one dominant next-step invitation, with no new loss of contact or navigation links."
+    },
+    {
+      "id": "IA-02",
+      "severity": "medium",
+      "rank": 2,
+      "location": "/join; source information ownership; all viewports",
+      "observation": "join-content.ts stores MEMBER_EXPECTATIONS (come prepared, question your first answer, own part of the work), but Join never imports/renders them. Current page explains benefits and evaluation, yet does not surface those practical member contribution expectations.",
+      "consequence": "The stored information does not complete the membership decision. A prospective student must infer what participation requires from the recruitment rubric.",
+      "evidence": [
+        "source-baseline/src/lib/join-content.ts MEMBER_EXPECTATIONS",
+        "source-baseline/src/app/(marketing)/join/page.tsx",
+        "baseline/screenshots.json join390 y1700/y2550/y4250"
+      ],
+      "proposed_change": "Expose the existing source-backed expectations near Why join or preparation, as a compact complementary what-you-bring group. Reuse the canonical data; do not invent hours, dues or policy.",
+      "verification": "Check that all three canonical expectation titles and copy appear once on Join, close to the benefits/preparation path, and remain readable at320/390 without adding false facts."
+    },
+    {
+      "id": "IA-03",
+      "severity": "medium",
+      "rank": 3,
+      "location": "/join between recruitment status and Why join; especially390px y850\u20131700",
+      "observation": "The employer conveyor occupies the first complete content chapter after recruitment status, before Why join, evaluation steps and preparation. On390px it consumes roughly the next full viewport, so practical membership/application information is pushed substantially farther down.",
+      "consequence": "A visually prominent proof-of-outcomes object outranks the information students need to decide and prepare. Its prominence is not aligned with the page task.",
+      "evidence": [
+        "baseline/screenshots.json join390 y850/y1700",
+        "source-baseline/src/app/(marketing)/join/page.tsx MemberPlacements position"
+      ],
+      "proposed_change": "Keep the requested conveyor, but move it below the essential benefits/contribution and evaluation/preparation content; optionally add a compact in-page path at the cover so dates, preparation and placements remain findable.",
+      "verification": "Read the390px page sequence top to bottom. Eligibility/status must lead to benefits/expectations and how to prepare before the large employer strip, with all original placement records retained."
+    },
+    {
+      "id": "IA-04",
+      "severity": "low",
+      "rank": 4,
+      "location": "/join unavailable recruitment state;1440px cover and390px top/y850",
+      "observation": "The cover says recruitment dates could not load and points to email, then the immediately following status card says the same dates could not load and points to email again. The detailed card adds Reload but repeats most of the earlier explanation.",
+      "consequence": "An honest fallback is useful, but duplicated error prose and contacts make the unavailable state noisier and visually emphasize system failure twice.",
+      "evidence": [
+        "baseline/screenshots.json join1440 y0",
+        "baseline/screenshots.json join390 y0/y850",
+        "source-baseline/src/app/(marketing)/join/page.tsx join-availability and Recruitment status"
+      ],
+      "proposed_change": "Keep a concise availability cue near the primary action and one canonical detailed status/recovery block. A short anchor to that block is preferable to repeating the same explanation; preserve Reload and board contact.",
+      "verification": "In unavailable, empty, closed and open fixtures, verify one authoritative detailed status explanation and reachable recovery/action. The top primary action must still disclose that availability is unknown when retrieval fails."
+    }
+  ],
+  "unresolved": [
+    "IA-01 contextual endings and duplicate invitations",
+    "IA-02 stored membership expectations are absent from Join",
+    "IA-03 employer belt precedes practical Join content",
+    "IA-04 unavailable recruitment copy duplicated"
+  ],
+  "unknowns": [
+    "This reviewer did not directly exercise current-hash keyboard/menu/form/selector/belt states; prior test reports and source are supportive but not fresh behavior proof.",
+    "Real cycle/events and approved published case study were not available in the packet.",
+    "Physical phones, Safari, screen readers and human comprehension are outside the observed review.",
+    "No independent exhaustive contrast measurement was performed by this information-architecture lens."
+  ],
+  "inspection": {
+    "screenshots": "All65 source tiles viewed as10 full-page contact sheets; five relevant originals opened full size for CTA endings, recruitment ordering and contact hierarchy.",
+    "source": "Frozen Home, Work, Join, header, footer, membership content and relevant shared components.",
+    "no_peer_reviews_read": true,
+    "read_only_implementation": true
+  },
+  "what_would_merit_10": "Resolve the four concrete hierarchy/cohesion issues without adding content debt or losing useful features, then supply exact revised-hash behavior/contrast/geometry evidence for the frozen matrix. A static source/image review alone cannot justify10 for interaction."
+}

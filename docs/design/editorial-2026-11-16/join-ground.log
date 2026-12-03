@@ -1,0 +1,114 @@
+{"workload_admitted": {"id": "019b75d27be54128abaca825991508a5", "project": "mecg-website", "queued_at": 1794880901264433682, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794880901264957430, "queue_seconds": 0.0005244399653747678}}
+Generated shared website/marketing tokens.
+[
+  {
+    name: 'join/1440 paper through preparation and closing gutters',
+    pass: true,
+    detail: {
+      main: 'rgb(245, 248, 253)',
+      prepare: 'rgb(245, 248, 253)',
+      closing: 'rgb(245, 248, 253)',
+      gutterAncestor: 'rgb(245, 248, 253)',
+      outsidePoint: 'rgb(245, 248, 253)',
+      closingBox: [Object],
+      overflow: false
+    }
+  },
+  {
+    name: 'join/1024 paper through preparation and closing gutters',
+    pass: true,
+    detail: {
+      main: 'rgb(245, 248, 253)',
+      prepare: 'rgb(245, 248, 253)',
+      closing: 'rgb(245, 248, 253)',
+      gutterAncestor: 'rgb(245, 248, 253)',
+      outsidePoint: 'rgb(245, 248, 253)',
+      closingBox: [Object],
+      overflow: false
+    }
+  },
+  {
+    name: 'join/768 paper through preparation and closing gutters',
+    pass: true,
+    detail: {
+      main: 'rgb(245, 248, 253)',
+      prepare: 'rgb(245, 248, 253)',
+      closing: 'rgb(245, 248, 253)',
+      gutterAncestor: 'rgb(245, 248, 253)',
+      outsidePoint: 'rgb(245, 248, 253)',
+      closingBox: [Object],
+      overflow: false
+    }
+  },
+  {
+    name: 'join/390 paper through preparation and closing gutters',
+    pass: true,
+    detail: {
+      main: 'rgb(245, 248, 253)',
+      prepare: 'rgb(245, 248, 253)',
+      closing: 'rgb(245, 248, 253)',
+      gutterAncestor: 'rgb(245, 248, 253)',
+      outsidePoint: 'rgb(245, 248, 253)',
+      closingBox: [Object],
+      overflow: false
+    }
+  },
+  {
+    name: 'join/320 paper through preparation and closing gutters',
+    pass: true,
+    detail: {
+      main: 'rgb(245, 248, 253)',
+      prepare: 'rgb(245, 248, 253)',
+      closing: 'rgb(245, 248, 253)',
+      gutterAncestor: 'rgb(245, 248, 253)',
+      outsidePoint: 'rgb(245, 248, 253)',
+      closingBox: [Object],
+      overflow: false
+    }
+  },
+  {
+    name: 'prefilled Contact/1440 focused field inside sheet',
+    pass: true,
+    detail: {
+      focus: true,
+      outline: 'rgb(37, 79, 159)',
+      width: '2px',
+      inside: true
+    }
+  },
+  {
+    name: 'prefilled Contact/1440 question visibly rendered',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'prefilled Contact/390 focused field inside sheet',
+    pass: true,
+    detail: {
+      focus: true,
+      outline: 'rgb(37, 79, 159)',
+      width: '2px',
+      inside: true
+    }
+  },
+  {
+    name: 'prefilled Contact/390 question visibly rendered',
+    pass: true,
+    detail: undefined
+  },
+  {
+    name: 'prefilled Contact/320 focused field inside sheet',
+    pass: true,
+    detail: {
+      focus: true,
+      outline: 'rgb(37, 79, 159)',
+      width: '2px',
+      inside: true
+    }
+  },
+  {
+    name: 'prefilled Contact/320 question visibly rendered',
+    pass: true,
+    detail: undefined
+  }
+]

@@ -1,0 +1,3193 @@
+{
+  "results": [
+    {
+      "name": "headline spacing 1440",
+      "pass": true
+    },
+    {
+      "name": "contained selectors 1440 Strategy",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496,
+          "bottom": 592,
+          "text": [
+            {
+              "top": 518.90625,
+              "bottom": 539.90625,
+              "left": 171,
+              "right": 230
+            },
+            {
+              "top": 548.5,
+              "bottom": 569.5,
+              "left": 171,
+              "right": 365
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592,
+          "bottom": 688,
+          "text": [
+            {
+              "top": 614.90625,
+              "bottom": 635.90625,
+              "left": 170,
+              "right": 352
+            },
+            {
+              "top": 644.5,
+              "bottom": 665.5,
+              "left": 170,
+              "right": 383
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688,
+          "bottom": 784,
+          "text": [
+            {
+              "top": 710.90625,
+              "bottom": 731.90625,
+              "left": 170,
+              "right": 267
+            },
+            {
+              "top": 740.5,
+              "bottom": 761.5,
+              "left": 170,
+              "right": 350
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784,
+          "bottom": 880,
+          "text": [
+            {
+              "top": 806.90625,
+              "bottom": 827.90625,
+              "left": 170,
+              "right": 320
+            },
+            {
+              "top": 836.5,
+              "bottom": 857.5,
+              "left": 170,
+              "right": 353
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880,
+          "bottom": 976,
+          "text": [
+            {
+              "top": 902.90625,
+              "bottom": 923.90625,
+              "left": 170,
+              "right": 239
+            },
+            {
+              "top": 932.5,
+              "bottom": 953.5,
+              "left": 170,
+              "right": 403
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1440 Operations & Management",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496,
+          "bottom": 592,
+          "text": [
+            {
+              "top": 518.90625,
+              "bottom": 539.90625,
+              "left": 170,
+              "right": 229
+            },
+            {
+              "top": 548.5,
+              "bottom": 569.5,
+              "left": 170,
+              "right": 364
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592,
+          "bottom": 688,
+          "text": [
+            {
+              "top": 614.90625,
+              "bottom": 635.90625,
+              "left": 171,
+              "right": 353
+            },
+            {
+              "top": 644.5,
+              "bottom": 665.5,
+              "left": 171,
+              "right": 384
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688,
+          "bottom": 784,
+          "text": [
+            {
+              "top": 710.90625,
+              "bottom": 731.90625,
+              "left": 170,
+              "right": 267
+            },
+            {
+              "top": 740.5,
+              "bottom": 761.5,
+              "left": 170,
+              "right": 350
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784,
+          "bottom": 880,
+          "text": [
+            {
+              "top": 806.90625,
+              "bottom": 827.90625,
+              "left": 170,
+              "right": 320
+            },
+            {
+              "top": 836.5,
+              "bottom": 857.5,
+              "left": 170,
+              "right": 353
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880,
+          "bottom": 976,
+          "text": [
+            {
+              "top": 902.90625,
+              "bottom": 923.90625,
+              "left": 170,
+              "right": 239
+            },
+            {
+              "top": 932.5,
+              "bottom": 953.5,
+              "left": 170,
+              "right": 403
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1440 Data Analytics",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496,
+          "bottom": 592,
+          "text": [
+            {
+              "top": 518.90625,
+              "bottom": 539.90625,
+              "left": 170,
+              "right": 229
+            },
+            {
+              "top": 548.5,
+              "bottom": 569.5,
+              "left": 170,
+              "right": 364
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592,
+          "bottom": 688,
+          "text": [
+            {
+              "top": 614.90625,
+              "bottom": 635.90625,
+              "left": 170,
+              "right": 352
+            },
+            {
+              "top": 644.5,
+              "bottom": 665.5,
+              "left": 170,
+              "right": 383
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688,
+          "bottom": 784,
+          "text": [
+            {
+              "top": 710.90625,
+              "bottom": 731.90625,
+              "left": 171,
+              "right": 268
+            },
+            {
+              "top": 740.5,
+              "bottom": 761.5,
+              "left": 171,
+              "right": 351
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784,
+          "bottom": 880,
+          "text": [
+            {
+              "top": 806.90625,
+              "bottom": 827.90625,
+              "left": 170,
+              "right": 320
+            },
+            {
+              "top": 836.5,
+              "bottom": 857.5,
+              "left": 170,
+              "right": 353
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880,
+          "bottom": 976,
+          "text": [
+            {
+              "top": 902.90625,
+              "bottom": 923.90625,
+              "left": 170,
+              "right": 239
+            },
+            {
+              "top": 932.5,
+              "bottom": 953.5,
+              "left": 170,
+              "right": 403
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1440 Product Development",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496,
+          "bottom": 592,
+          "text": [
+            {
+              "top": 518.90625,
+              "bottom": 539.90625,
+              "left": 170,
+              "right": 229
+            },
+            {
+              "top": 548.5,
+              "bottom": 569.5,
+              "left": 170,
+              "right": 364
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592,
+          "bottom": 688,
+          "text": [
+            {
+              "top": 614.90625,
+              "bottom": 635.90625,
+              "left": 170,
+              "right": 352
+            },
+            {
+              "top": 644.5,
+              "bottom": 665.5,
+              "left": 170,
+              "right": 383
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688,
+          "bottom": 784,
+          "text": [
+            {
+              "top": 710.90625,
+              "bottom": 731.90625,
+              "left": 170,
+              "right": 267
+            },
+            {
+              "top": 740.5,
+              "bottom": 761.5,
+              "left": 170,
+              "right": 350
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784,
+          "bottom": 880,
+          "text": [
+            {
+              "top": 806.90625,
+              "bottom": 827.90625,
+              "left": 171,
+              "right": 321
+            },
+            {
+              "top": 836.5,
+              "bottom": 857.5,
+              "left": 171,
+              "right": 354
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880,
+          "bottom": 976,
+          "text": [
+            {
+              "top": 902.90625,
+              "bottom": 923.90625,
+              "left": 170,
+              "right": 239
+            },
+            {
+              "top": 932.5,
+              "bottom": 953.5,
+              "left": 170,
+              "right": 403
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1440 Marketing",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496,
+          "bottom": 592,
+          "text": [
+            {
+              "top": 518.90625,
+              "bottom": 539.90625,
+              "left": 170,
+              "right": 229
+            },
+            {
+              "top": 548.5,
+              "bottom": 569.5,
+              "left": 170,
+              "right": 364
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592,
+          "bottom": 688,
+          "text": [
+            {
+              "top": 614.90625,
+              "bottom": 635.90625,
+              "left": 170,
+              "right": 352
+            },
+            {
+              "top": 644.5,
+              "bottom": 665.5,
+              "left": 170,
+              "right": 383
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688,
+          "bottom": 784,
+          "text": [
+            {
+              "top": 710.90625,
+              "bottom": 731.90625,
+              "left": 170,
+              "right": 267
+            },
+            {
+              "top": 740.5,
+              "bottom": 761.5,
+              "left": 170,
+              "right": 350
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784,
+          "bottom": 880,
+          "text": [
+            {
+              "top": 806.90625,
+              "bottom": 827.90625,
+              "left": 170,
+              "right": 320
+            },
+            {
+              "top": 836.5,
+              "bottom": 857.5,
+              "left": 170,
+              "right": 353
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880,
+          "bottom": 976,
+          "text": [
+            {
+              "top": 902.90625,
+              "bottom": 923.90625,
+              "left": 171,
+              "right": 240
+            },
+            {
+              "top": 932.5,
+              "bottom": 953.5,
+              "left": 171,
+              "right": 404
+            }
+          ],
+          "left": 120,
+          "right": 528.796875
+        }
+      ]
+    },
+    {
+      "name": "four Work headings aligned 1440",
+      "pass": true,
+      "detail": [
+        3270.84375,
+        3270.84375,
+        3270.84375,
+        3270.84375
+      ]
+    },
+    {
+      "name": "Work handoff loaded 1440",
+      "pass": true
+    },
+    {
+      "name": "headline spacing 1024",
+      "pass": true
+    },
+    {
+      "name": "contained selectors 1024 Strategy",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496.40625,
+          "bottom": 592.40625,
+          "text": [
+            {
+              "top": 519.3125,
+              "bottom": 540.3125,
+              "left": 99,
+              "right": 158
+            },
+            {
+              "top": 548.90625,
+              "bottom": 569.90625,
+              "left": 99,
+              "right": 293
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.40625,
+          "bottom": 688.40625,
+          "text": [
+            {
+              "top": 615.3125,
+              "bottom": 636.3125,
+              "left": 98,
+              "right": 280
+            },
+            {
+              "top": 644.90625,
+              "bottom": 665.90625,
+              "left": 98,
+              "right": 311
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688.40625,
+          "bottom": 784.40625,
+          "text": [
+            {
+              "top": 711.3125,
+              "bottom": 732.3125,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 740.90625,
+              "bottom": 761.90625,
+              "left": 98,
+              "right": 278
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784.40625,
+          "bottom": 880.40625,
+          "text": [
+            {
+              "top": 807.3125,
+              "bottom": 828.3125,
+              "left": 98,
+              "right": 248
+            },
+            {
+              "top": 836.90625,
+              "bottom": 857.90625,
+              "left": 98,
+              "right": 281
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880.40625,
+          "bottom": 994.1875,
+          "text": [
+            {
+              "top": 899.40625,
+              "bottom": 920.40625,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 929,
+              "bottom": 950,
+              "left": 98,
+              "right": 274
+            },
+            {
+              "top": 954.59375,
+              "bottom": 975.59375,
+              "left": 98,
+              "right": 152
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1024 Operations & Management",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496.40625,
+          "bottom": 592.40625,
+          "text": [
+            {
+              "top": 519.3125,
+              "bottom": 540.3125,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 548.90625,
+              "bottom": 569.90625,
+              "left": 98,
+              "right": 292
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.40625,
+          "bottom": 688.40625,
+          "text": [
+            {
+              "top": 615.3125,
+              "bottom": 636.3125,
+              "left": 99,
+              "right": 281
+            },
+            {
+              "top": 644.90625,
+              "bottom": 665.90625,
+              "left": 99,
+              "right": 312
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688.40625,
+          "bottom": 784.40625,
+          "text": [
+            {
+              "top": 711.3125,
+              "bottom": 732.3125,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 740.90625,
+              "bottom": 761.90625,
+              "left": 98,
+              "right": 278
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784.40625,
+          "bottom": 880.40625,
+          "text": [
+            {
+              "top": 807.3125,
+              "bottom": 828.3125,
+              "left": 98,
+              "right": 248
+            },
+            {
+              "top": 836.90625,
+              "bottom": 857.90625,
+              "left": 98,
+              "right": 281
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880.40625,
+          "bottom": 994.1875,
+          "text": [
+            {
+              "top": 899.40625,
+              "bottom": 920.40625,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 929,
+              "bottom": 950,
+              "left": 98,
+              "right": 274
+            },
+            {
+              "top": 954.59375,
+              "bottom": 975.59375,
+              "left": 98,
+              "right": 152
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1024 Data Analytics",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496.40625,
+          "bottom": 592.40625,
+          "text": [
+            {
+              "top": 519.3125,
+              "bottom": 540.3125,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 548.90625,
+              "bottom": 569.90625,
+              "left": 98,
+              "right": 292
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.40625,
+          "bottom": 688.40625,
+          "text": [
+            {
+              "top": 615.3125,
+              "bottom": 636.3125,
+              "left": 98,
+              "right": 280
+            },
+            {
+              "top": 644.90625,
+              "bottom": 665.90625,
+              "left": 98,
+              "right": 311
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688.40625,
+          "bottom": 784.40625,
+          "text": [
+            {
+              "top": 711.3125,
+              "bottom": 732.3125,
+              "left": 99,
+              "right": 196
+            },
+            {
+              "top": 740.90625,
+              "bottom": 761.90625,
+              "left": 99,
+              "right": 279
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784.40625,
+          "bottom": 880.40625,
+          "text": [
+            {
+              "top": 807.3125,
+              "bottom": 828.3125,
+              "left": 98,
+              "right": 248
+            },
+            {
+              "top": 836.90625,
+              "bottom": 857.90625,
+              "left": 98,
+              "right": 281
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880.40625,
+          "bottom": 994.1875,
+          "text": [
+            {
+              "top": 899.40625,
+              "bottom": 920.40625,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 929,
+              "bottom": 950,
+              "left": 98,
+              "right": 274
+            },
+            {
+              "top": 954.59375,
+              "bottom": 975.59375,
+              "left": 98,
+              "right": 152
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1024 Product Development",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496.40625,
+          "bottom": 592.40625,
+          "text": [
+            {
+              "top": 519.3125,
+              "bottom": 540.3125,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 548.90625,
+              "bottom": 569.90625,
+              "left": 98,
+              "right": 292
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.40625,
+          "bottom": 688.40625,
+          "text": [
+            {
+              "top": 615.3125,
+              "bottom": 636.3125,
+              "left": 98,
+              "right": 280
+            },
+            {
+              "top": 644.90625,
+              "bottom": 665.90625,
+              "left": 98,
+              "right": 311
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688.40625,
+          "bottom": 784.40625,
+          "text": [
+            {
+              "top": 711.3125,
+              "bottom": 732.3125,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 740.90625,
+              "bottom": 761.90625,
+              "left": 98,
+              "right": 278
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784.40625,
+          "bottom": 880.40625,
+          "text": [
+            {
+              "top": 807.3125,
+              "bottom": 828.3125,
+              "left": 99,
+              "right": 249
+            },
+            {
+              "top": 836.90625,
+              "bottom": 857.90625,
+              "left": 99,
+              "right": 282
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880.40625,
+          "bottom": 994.1875,
+          "text": [
+            {
+              "top": 899.40625,
+              "bottom": 920.40625,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 929,
+              "bottom": 950,
+              "left": 98,
+              "right": 274
+            },
+            {
+              "top": 954.59375,
+              "bottom": 975.59375,
+              "left": 98,
+              "right": 152
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 1024 Marketing",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 496.40625,
+          "bottom": 592.40625,
+          "text": [
+            {
+              "top": 519.3125,
+              "bottom": 540.3125,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 548.90625,
+              "bottom": 569.90625,
+              "left": 98,
+              "right": 292
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.40625,
+          "bottom": 688.40625,
+          "text": [
+            {
+              "top": 615.3125,
+              "bottom": 636.3125,
+              "left": 98,
+              "right": 280
+            },
+            {
+              "top": 644.90625,
+              "bottom": 665.90625,
+              "left": 98,
+              "right": 311
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 688.40625,
+          "bottom": 784.40625,
+          "text": [
+            {
+              "top": 711.3125,
+              "bottom": 732.3125,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 740.90625,
+              "bottom": 761.90625,
+              "left": 98,
+              "right": 278
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 784.40625,
+          "bottom": 880.40625,
+          "text": [
+            {
+              "top": 807.3125,
+              "bottom": 828.3125,
+              "left": 98,
+              "right": 248
+            },
+            {
+              "top": 836.90625,
+              "bottom": 857.90625,
+              "left": 98,
+              "right": 281
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 880.40625,
+          "bottom": 994.1875,
+          "text": [
+            {
+              "top": 899.40625,
+              "bottom": 920.40625,
+              "left": 99,
+              "right": 168
+            },
+            {
+              "top": 929,
+              "bottom": 950,
+              "left": 99,
+              "right": 275
+            },
+            {
+              "top": 954.59375,
+              "bottom": 975.59375,
+              "left": 99,
+              "right": 153
+            }
+          ],
+          "left": 48,
+          "right": 361.59375
+        }
+      ]
+    },
+    {
+      "name": "four Work headings aligned 1024",
+      "pass": true,
+      "detail": [
+        3031.78125,
+        3031.78125,
+        3031.78125,
+        3031.78125
+      ]
+    },
+    {
+      "name": "Work handoff loaded 1024",
+      "pass": true
+    },
+    {
+      "name": "headline spacing 768",
+      "pass": true
+    },
+    {
+      "name": "contained selectors 768 Strategy",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 487.390625,
+          "bottom": 601.171875,
+          "text": [
+            {
+              "top": 506.390625,
+              "bottom": 527.390625,
+              "left": 99,
+              "right": 158
+            },
+            {
+              "top": 535.984375,
+              "bottom": 556.984375,
+              "left": 99,
+              "right": 216
+            },
+            {
+              "top": 561.578125,
+              "bottom": 582.578125,
+              "left": 99,
+              "right": 173
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 601.171875,
+          "bottom": 740.546875,
+          "text": [
+            {
+              "top": 620.171875,
+              "bottom": 641.171875,
+              "left": 98,
+              "right": 188
+            },
+            {
+              "top": 645.765625,
+              "bottom": 666.765625,
+              "left": 98,
+              "right": 187
+            },
+            {
+              "top": 675.359375,
+              "bottom": 696.359375,
+              "left": 98,
+              "right": 222
+            },
+            {
+              "top": 700.953125,
+              "bottom": 721.953125,
+              "left": 98,
+              "right": 184
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 740.546875,
+          "bottom": 854.328125,
+          "text": [
+            {
+              "top": 759.546875,
+              "bottom": 780.546875,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 789.140625,
+              "bottom": 810.140625,
+              "left": 98,
+              "right": 207
+            },
+            {
+              "top": 814.734375,
+              "bottom": 835.734375,
+              "left": 98,
+              "right": 166
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 854.328125,
+          "bottom": 993.703125,
+          "text": [
+            {
+              "top": 873.328125,
+              "bottom": 894.328125,
+              "left": 98,
+              "right": 153
+            },
+            {
+              "top": 898.921875,
+              "bottom": 919.921875,
+              "left": 98,
+              "right": 190
+            },
+            {
+              "top": 928.515625,
+              "bottom": 949.515625,
+              "left": 98,
+              "right": 206
+            },
+            {
+              "top": 954.109375,
+              "bottom": 975.109375,
+              "left": 98,
+              "right": 170
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 993.703125,
+          "bottom": 1107.484375,
+          "text": [
+            {
+              "top": 1012.703125,
+              "bottom": 1033.703125,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 1042.296875,
+              "bottom": 1063.296875,
+              "left": 98,
+              "right": 214
+            },
+            {
+              "top": 1067.890625,
+              "bottom": 1088.890625,
+              "left": 98,
+              "right": 212
+            }
+          ],
+          "left": 48,
+          "right": 272
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 768 Operations & Management",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 487.390625,
+          "bottom": 601.171875,
+          "text": [
+            {
+              "top": 506.390625,
+              "bottom": 527.390625,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 535.984375,
+              "bottom": 556.984375,
+              "left": 98,
+              "right": 215
+            },
+            {
+              "top": 561.578125,
+              "bottom": 582.578125,
+              "left": 98,
+              "right": 172
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 601.171875,
+          "bottom": 740.546875,
+          "text": [
+            {
+              "top": 620.171875,
+              "bottom": 641.171875,
+              "left": 99,
+              "right": 189
+            },
+            {
+              "top": 645.765625,
+              "bottom": 666.765625,
+              "left": 99,
+              "right": 188
+            },
+            {
+              "top": 675.359375,
+              "bottom": 696.359375,
+              "left": 99,
+              "right": 223
+            },
+            {
+              "top": 700.953125,
+              "bottom": 721.953125,
+              "left": 99,
+              "right": 185
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 740.546875,
+          "bottom": 854.328125,
+          "text": [
+            {
+              "top": 759.546875,
+              "bottom": 780.546875,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 789.140625,
+              "bottom": 810.140625,
+              "left": 98,
+              "right": 207
+            },
+            {
+              "top": 814.734375,
+              "bottom": 835.734375,
+              "left": 98,
+              "right": 166
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 854.328125,
+          "bottom": 993.703125,
+          "text": [
+            {
+              "top": 873.328125,
+              "bottom": 894.328125,
+              "left": 98,
+              "right": 153
+            },
+            {
+              "top": 898.921875,
+              "bottom": 919.921875,
+              "left": 98,
+              "right": 190
+            },
+            {
+              "top": 928.515625,
+              "bottom": 949.515625,
+              "left": 98,
+              "right": 206
+            },
+            {
+              "top": 954.109375,
+              "bottom": 975.109375,
+              "left": 98,
+              "right": 170
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 993.703125,
+          "bottom": 1107.484375,
+          "text": [
+            {
+              "top": 1012.703125,
+              "bottom": 1033.703125,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 1042.296875,
+              "bottom": 1063.296875,
+              "left": 98,
+              "right": 214
+            },
+            {
+              "top": 1067.890625,
+              "bottom": 1088.890625,
+              "left": 98,
+              "right": 212
+            }
+          ],
+          "left": 48,
+          "right": 272
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 768 Data Analytics",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 487.390625,
+          "bottom": 601.171875,
+          "text": [
+            {
+              "top": 506.390625,
+              "bottom": 527.390625,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 535.984375,
+              "bottom": 556.984375,
+              "left": 98,
+              "right": 215
+            },
+            {
+              "top": 561.578125,
+              "bottom": 582.578125,
+              "left": 98,
+              "right": 172
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 601.171875,
+          "bottom": 740.546875,
+          "text": [
+            {
+              "top": 620.171875,
+              "bottom": 641.171875,
+              "left": 98,
+              "right": 188
+            },
+            {
+              "top": 645.765625,
+              "bottom": 666.765625,
+              "left": 98,
+              "right": 187
+            },
+            {
+              "top": 675.359375,
+              "bottom": 696.359375,
+              "left": 98,
+              "right": 222
+            },
+            {
+              "top": 700.953125,
+              "bottom": 721.953125,
+              "left": 98,
+              "right": 184
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 740.546875,
+          "bottom": 854.328125,
+          "text": [
+            {
+              "top": 759.546875,
+              "bottom": 780.546875,
+              "left": 99,
+              "right": 196
+            },
+            {
+              "top": 789.140625,
+              "bottom": 810.140625,
+              "left": 99,
+              "right": 208
+            },
+            {
+              "top": 814.734375,
+              "bottom": 835.734375,
+              "left": 99,
+              "right": 167
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 854.328125,
+          "bottom": 993.703125,
+          "text": [
+            {
+              "top": 873.328125,
+              "bottom": 894.328125,
+              "left": 98,
+              "right": 153
+            },
+            {
+              "top": 898.921875,
+              "bottom": 919.921875,
+              "left": 98,
+              "right": 190
+            },
+            {
+              "top": 928.515625,
+              "bottom": 949.515625,
+              "left": 98,
+              "right": 206
+            },
+            {
+              "top": 954.109375,
+              "bottom": 975.109375,
+              "left": 98,
+              "right": 170
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 993.703125,
+          "bottom": 1107.484375,
+          "text": [
+            {
+              "top": 1012.703125,
+              "bottom": 1033.703125,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 1042.296875,
+              "bottom": 1063.296875,
+              "left": 98,
+              "right": 214
+            },
+            {
+              "top": 1067.890625,
+              "bottom": 1088.890625,
+              "left": 98,
+              "right": 212
+            }
+          ],
+          "left": 48,
+          "right": 272
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 768 Product Development",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 487.390625,
+          "bottom": 601.171875,
+          "text": [
+            {
+              "top": 506.390625,
+              "bottom": 527.390625,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 535.984375,
+              "bottom": 556.984375,
+              "left": 98,
+              "right": 215
+            },
+            {
+              "top": 561.578125,
+              "bottom": 582.578125,
+              "left": 98,
+              "right": 172
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 601.171875,
+          "bottom": 740.546875,
+          "text": [
+            {
+              "top": 620.171875,
+              "bottom": 641.171875,
+              "left": 98,
+              "right": 188
+            },
+            {
+              "top": 645.765625,
+              "bottom": 666.765625,
+              "left": 98,
+              "right": 187
+            },
+            {
+              "top": 675.359375,
+              "bottom": 696.359375,
+              "left": 98,
+              "right": 222
+            },
+            {
+              "top": 700.953125,
+              "bottom": 721.953125,
+              "left": 98,
+              "right": 184
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 740.546875,
+          "bottom": 854.328125,
+          "text": [
+            {
+              "top": 759.546875,
+              "bottom": 780.546875,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 789.140625,
+              "bottom": 810.140625,
+              "left": 98,
+              "right": 207
+            },
+            {
+              "top": 814.734375,
+              "bottom": 835.734375,
+              "left": 98,
+              "right": 166
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 854.328125,
+          "bottom": 993.703125,
+          "text": [
+            {
+              "top": 873.328125,
+              "bottom": 894.328125,
+              "left": 99,
+              "right": 154
+            },
+            {
+              "top": 898.921875,
+              "bottom": 919.921875,
+              "left": 99,
+              "right": 191
+            },
+            {
+              "top": 928.515625,
+              "bottom": 949.515625,
+              "left": 99,
+              "right": 207
+            },
+            {
+              "top": 954.109375,
+              "bottom": 975.109375,
+              "left": 99,
+              "right": 171
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 993.703125,
+          "bottom": 1107.484375,
+          "text": [
+            {
+              "top": 1012.703125,
+              "bottom": 1033.703125,
+              "left": 98,
+              "right": 167
+            },
+            {
+              "top": 1042.296875,
+              "bottom": 1063.296875,
+              "left": 98,
+              "right": 214
+            },
+            {
+              "top": 1067.890625,
+              "bottom": 1088.890625,
+              "left": 98,
+              "right": 212
+            }
+          ],
+          "left": 48,
+          "right": 272
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 768 Marketing",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 380.390625,
+          "bottom": 494.171875,
+          "text": [
+            {
+              "top": 399.390625,
+              "bottom": 420.390625,
+              "left": 98,
+              "right": 157
+            },
+            {
+              "top": 428.984375,
+              "bottom": 449.984375,
+              "left": 98,
+              "right": 215
+            },
+            {
+              "top": 454.578125,
+              "bottom": 475.578125,
+              "left": 98,
+              "right": 172
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 494.171875,
+          "bottom": 633.546875,
+          "text": [
+            {
+              "top": 513.171875,
+              "bottom": 534.171875,
+              "left": 98,
+              "right": 188
+            },
+            {
+              "top": 538.765625,
+              "bottom": 559.765625,
+              "left": 98,
+              "right": 187
+            },
+            {
+              "top": 568.359375,
+              "bottom": 589.359375,
+              "left": 98,
+              "right": 222
+            },
+            {
+              "top": 593.953125,
+              "bottom": 614.953125,
+              "left": 98,
+              "right": 184
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 633.546875,
+          "bottom": 747.328125,
+          "text": [
+            {
+              "top": 652.546875,
+              "bottom": 673.546875,
+              "left": 98,
+              "right": 195
+            },
+            {
+              "top": 682.140625,
+              "bottom": 703.140625,
+              "left": 98,
+              "right": 207
+            },
+            {
+              "top": 707.734375,
+              "bottom": 728.734375,
+              "left": 98,
+              "right": 166
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 747.328125,
+          "bottom": 886.703125,
+          "text": [
+            {
+              "top": 766.328125,
+              "bottom": 787.328125,
+              "left": 98,
+              "right": 153
+            },
+            {
+              "top": 791.921875,
+              "bottom": 812.921875,
+              "left": 98,
+              "right": 190
+            },
+            {
+              "top": 821.515625,
+              "bottom": 842.515625,
+              "left": 98,
+              "right": 206
+            },
+            {
+              "top": 847.109375,
+              "bottom": 868.109375,
+              "left": 98,
+              "right": 170
+            }
+          ],
+          "left": 48,
+          "right": 272
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 886.703125,
+          "bottom": 1000.484375,
+          "text": [
+            {
+              "top": 905.703125,
+              "bottom": 926.703125,
+              "left": 99,
+              "right": 168
+            },
+            {
+              "top": 935.296875,
+              "bottom": 956.296875,
+              "left": 99,
+              "right": 215
+            },
+            {
+              "top": 960.890625,
+              "bottom": 981.890625,
+              "left": 99,
+              "right": 213
+            }
+          ],
+          "left": 48,
+          "right": 272
+        }
+      ]
+    },
+    {
+      "name": "paired Work headings aligned 768",
+      "pass": true,
+      "detail": [
+        3643.90625,
+        3643.90625,
+        4053.90625,
+        4053.90625
+      ]
+    },
+    {
+      "name": "Work handoff loaded 768",
+      "pass": true
+    },
+    {
+      "name": "headline spacing 390",
+      "pass": true
+    },
+    {
+      "name": "contained selectors 390 Strategy",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 504.484375,
+          "bottom": 584.484375,
+          "text": [
+            {
+              "top": 532.1875,
+              "bottom": 553.1875,
+              "left": 75,
+              "right": 134
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 584.484375,
+          "bottom": 672.671875,
+          "text": [
+            {
+              "top": 603.484375,
+              "bottom": 624.484375,
+              "left": 74,
+              "right": 256
+            },
+            {
+              "top": 633.078125,
+              "bottom": 654.078125,
+              "left": 74,
+              "right": 287
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 672.671875,
+          "bottom": 760.859375,
+          "text": [
+            {
+              "top": 691.671875,
+              "bottom": 712.671875,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 721.265625,
+              "bottom": 742.265625,
+              "left": 74,
+              "right": 254
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 760.859375,
+          "bottom": 849.046875,
+          "text": [
+            {
+              "top": 779.859375,
+              "bottom": 800.859375,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 809.453125,
+              "bottom": 830.453125,
+              "left": 74,
+              "right": 257
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 849.046875,
+          "bottom": 937.234375,
+          "text": [
+            {
+              "top": 868.046875,
+              "bottom": 889.046875,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 897.640625,
+              "bottom": 918.640625,
+              "left": 74,
+              "right": 307
+            }
+          ],
+          "left": 24,
+          "right": 366
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 390 Operations & Management",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 504.484375,
+          "bottom": 592.671875,
+          "text": [
+            {
+              "top": 523.484375,
+              "bottom": 544.484375,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 553.078125,
+              "bottom": 574.078125,
+              "left": 74,
+              "right": 268
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.671875,
+          "bottom": 672.671875,
+          "text": [
+            {
+              "top": 620.375,
+              "bottom": 641.375,
+              "left": 75,
+              "right": 257
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 672.671875,
+          "bottom": 760.859375,
+          "text": [
+            {
+              "top": 691.671875,
+              "bottom": 712.671875,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 721.265625,
+              "bottom": 742.265625,
+              "left": 74,
+              "right": 254
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 760.859375,
+          "bottom": 849.046875,
+          "text": [
+            {
+              "top": 779.859375,
+              "bottom": 800.859375,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 809.453125,
+              "bottom": 830.453125,
+              "left": 74,
+              "right": 257
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 849.046875,
+          "bottom": 937.234375,
+          "text": [
+            {
+              "top": 868.046875,
+              "bottom": 889.046875,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 897.640625,
+              "bottom": 918.640625,
+              "left": 74,
+              "right": 307
+            }
+          ],
+          "left": 24,
+          "right": 366
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 390 Data Analytics",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 504.484375,
+          "bottom": 592.671875,
+          "text": [
+            {
+              "top": 523.484375,
+              "bottom": 544.484375,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 553.078125,
+              "bottom": 574.078125,
+              "left": 74,
+              "right": 268
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.671875,
+          "bottom": 680.859375,
+          "text": [
+            {
+              "top": 611.671875,
+              "bottom": 632.671875,
+              "left": 74,
+              "right": 256
+            },
+            {
+              "top": 641.265625,
+              "bottom": 662.265625,
+              "left": 74,
+              "right": 287
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 680.859375,
+          "bottom": 760.859375,
+          "text": [
+            {
+              "top": 708.5625,
+              "bottom": 729.5625,
+              "left": 75,
+              "right": 172
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 760.859375,
+          "bottom": 849.046875,
+          "text": [
+            {
+              "top": 779.859375,
+              "bottom": 800.859375,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 809.453125,
+              "bottom": 830.453125,
+              "left": 74,
+              "right": 257
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 849.046875,
+          "bottom": 937.234375,
+          "text": [
+            {
+              "top": 868.046875,
+              "bottom": 889.046875,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 897.640625,
+              "bottom": 918.640625,
+              "left": 74,
+              "right": 307
+            }
+          ],
+          "left": 24,
+          "right": 366
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 390 Product Development",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 504.484375,
+          "bottom": 592.671875,
+          "text": [
+            {
+              "top": 523.484375,
+              "bottom": 544.484375,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 553.078125,
+              "bottom": 574.078125,
+              "left": 74,
+              "right": 268
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.671875,
+          "bottom": 680.859375,
+          "text": [
+            {
+              "top": 611.671875,
+              "bottom": 632.671875,
+              "left": 74,
+              "right": 256
+            },
+            {
+              "top": 641.265625,
+              "bottom": 662.265625,
+              "left": 74,
+              "right": 287
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 680.859375,
+          "bottom": 769.046875,
+          "text": [
+            {
+              "top": 699.859375,
+              "bottom": 720.859375,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 729.453125,
+              "bottom": 750.453125,
+              "left": 74,
+              "right": 254
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 769.046875,
+          "bottom": 849.046875,
+          "text": [
+            {
+              "top": 796.75,
+              "bottom": 817.75,
+              "left": 75,
+              "right": 225
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 849.046875,
+          "bottom": 937.234375,
+          "text": [
+            {
+              "top": 868.046875,
+              "bottom": 889.046875,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 897.640625,
+              "bottom": 918.640625,
+              "left": 74,
+              "right": 307
+            }
+          ],
+          "left": 24,
+          "right": 366
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 390 Marketing",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 504.484375,
+          "bottom": 592.671875,
+          "text": [
+            {
+              "top": 523.484375,
+              "bottom": 544.484375,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 553.078125,
+              "bottom": 574.078125,
+              "left": 74,
+              "right": 268
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 592.671875,
+          "bottom": 680.859375,
+          "text": [
+            {
+              "top": 611.671875,
+              "bottom": 632.671875,
+              "left": 74,
+              "right": 256
+            },
+            {
+              "top": 641.265625,
+              "bottom": 662.265625,
+              "left": 74,
+              "right": 287
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 680.859375,
+          "bottom": 769.046875,
+          "text": [
+            {
+              "top": 699.859375,
+              "bottom": 720.859375,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 729.453125,
+              "bottom": 750.453125,
+              "left": 74,
+              "right": 254
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 769.046875,
+          "bottom": 857.234375,
+          "text": [
+            {
+              "top": 788.046875,
+              "bottom": 809.046875,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 817.640625,
+              "bottom": 838.640625,
+              "left": 74,
+              "right": 257
+            }
+          ],
+          "left": 24,
+          "right": 366
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 857.234375,
+          "bottom": 937.234375,
+          "text": [
+            {
+              "top": 884.9375,
+              "bottom": 905.9375,
+              "left": 75,
+              "right": 144
+            }
+          ],
+          "left": 24,
+          "right": 366
+        }
+      ]
+    },
+    {
+      "name": "Work handoff loaded 390",
+      "pass": true
+    },
+    {
+      "name": "headline spacing 320",
+      "pass": true
+    },
+    {
+      "name": "contained selectors 320 Strategy",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 503.5,
+          "bottom": 583.5,
+          "text": [
+            {
+              "top": 531.203125,
+              "bottom": 552.203125,
+              "left": 75,
+              "right": 134
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 583.5,
+          "bottom": 722.875,
+          "text": [
+            {
+              "top": 602.5,
+              "bottom": 623.5,
+              "left": 74,
+              "right": 164
+            },
+            {
+              "top": 628.09375,
+              "bottom": 649.09375,
+              "left": 74,
+              "right": 163
+            },
+            {
+              "top": 657.6875,
+              "bottom": 678.6875,
+              "left": 74,
+              "right": 236
+            },
+            {
+              "top": 683.28125,
+              "bottom": 704.28125,
+              "left": 74,
+              "right": 122
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 722.875,
+          "bottom": 836.65625,
+          "text": [
+            {
+              "top": 741.875,
+              "bottom": 762.875,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 771.46875,
+              "bottom": 792.46875,
+              "left": 74,
+              "right": 228
+            },
+            {
+              "top": 797.0625,
+              "bottom": 818.0625,
+              "left": 74,
+              "right": 97
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 836.65625,
+          "bottom": 950.4375,
+          "text": [
+            {
+              "top": 855.65625,
+              "bottom": 876.65625,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 885.25,
+              "bottom": 906.25,
+              "left": 74,
+              "right": 220
+            },
+            {
+              "top": 910.84375,
+              "bottom": 931.84375,
+              "left": 74,
+              "right": 108
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 950.4375,
+          "bottom": 1064.21875,
+          "text": [
+            {
+              "top": 969.4375,
+              "bottom": 990.4375,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 999.03125,
+              "bottom": 1020.03125,
+              "left": 74,
+              "right": 250
+            },
+            {
+              "top": 1024.625,
+              "bottom": 1045.625,
+              "left": 74,
+              "right": 128
+            }
+          ],
+          "left": 24,
+          "right": 296
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 320 Operations & Management",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 503.5,
+          "bottom": 617.28125,
+          "text": [
+            {
+              "top": 522.5,
+              "bottom": 543.5,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 552.09375,
+              "bottom": 573.09375,
+              "left": 74,
+              "right": 229
+            },
+            {
+              "top": 577.6875,
+              "bottom": 598.6875,
+              "left": 74,
+              "right": 110
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 617.28125,
+          "bottom": 705.46875,
+          "text": [
+            {
+              "top": 636.28125,
+              "bottom": 657.28125,
+              "left": 75,
+              "right": 165
+            },
+            {
+              "top": 661.875,
+              "bottom": 682.875,
+              "left": 75,
+              "right": 164
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 705.46875,
+          "bottom": 819.25,
+          "text": [
+            {
+              "top": 724.46875,
+              "bottom": 745.46875,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 754.0625,
+              "bottom": 775.0625,
+              "left": 74,
+              "right": 228
+            },
+            {
+              "top": 779.65625,
+              "bottom": 800.65625,
+              "left": 74,
+              "right": 97
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 819.25,
+          "bottom": 933.03125,
+          "text": [
+            {
+              "top": 838.25,
+              "bottom": 859.25,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 867.84375,
+              "bottom": 888.84375,
+              "left": 74,
+              "right": 220
+            },
+            {
+              "top": 893.4375,
+              "bottom": 914.4375,
+              "left": 74,
+              "right": 108
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 933.03125,
+          "bottom": 1046.8125,
+          "text": [
+            {
+              "top": 952.03125,
+              "bottom": 973.03125,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 981.625,
+              "bottom": 1002.625,
+              "left": 74,
+              "right": 250
+            },
+            {
+              "top": 1007.21875,
+              "bottom": 1028.21875,
+              "left": 74,
+              "right": 128
+            }
+          ],
+          "left": 24,
+          "right": 296
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 320 Data Analytics",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 503.5,
+          "bottom": 617.28125,
+          "text": [
+            {
+              "top": 522.5,
+              "bottom": 543.5,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 552.09375,
+              "bottom": 573.09375,
+              "left": 74,
+              "right": 229
+            },
+            {
+              "top": 577.6875,
+              "bottom": 598.6875,
+              "left": 74,
+              "right": 110
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 617.28125,
+          "bottom": 756.65625,
+          "text": [
+            {
+              "top": 636.28125,
+              "bottom": 657.28125,
+              "left": 74,
+              "right": 164
+            },
+            {
+              "top": 661.875,
+              "bottom": 682.875,
+              "left": 74,
+              "right": 163
+            },
+            {
+              "top": 691.46875,
+              "bottom": 712.46875,
+              "left": 74,
+              "right": 236
+            },
+            {
+              "top": 717.0625,
+              "bottom": 738.0625,
+              "left": 74,
+              "right": 122
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 756.65625,
+          "bottom": 836.65625,
+          "text": [
+            {
+              "top": 784.359375,
+              "bottom": 805.359375,
+              "left": 75,
+              "right": 172
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 836.65625,
+          "bottom": 950.4375,
+          "text": [
+            {
+              "top": 855.65625,
+              "bottom": 876.65625,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 885.25,
+              "bottom": 906.25,
+              "left": 74,
+              "right": 220
+            },
+            {
+              "top": 910.84375,
+              "bottom": 931.84375,
+              "left": 74,
+              "right": 108
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 950.4375,
+          "bottom": 1064.21875,
+          "text": [
+            {
+              "top": 969.4375,
+              "bottom": 990.4375,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 999.03125,
+              "bottom": 1020.03125,
+              "left": 74,
+              "right": 250
+            },
+            {
+              "top": 1024.625,
+              "bottom": 1045.625,
+              "left": 74,
+              "right": 128
+            }
+          ],
+          "left": 24,
+          "right": 296
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 320 Product Development",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 503.5,
+          "bottom": 617.28125,
+          "text": [
+            {
+              "top": 522.5,
+              "bottom": 543.5,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 552.09375,
+              "bottom": 573.09375,
+              "left": 74,
+              "right": 229
+            },
+            {
+              "top": 577.6875,
+              "bottom": 598.6875,
+              "left": 74,
+              "right": 110
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 617.28125,
+          "bottom": 756.65625,
+          "text": [
+            {
+              "top": 636.28125,
+              "bottom": 657.28125,
+              "left": 74,
+              "right": 164
+            },
+            {
+              "top": 661.875,
+              "bottom": 682.875,
+              "left": 74,
+              "right": 163
+            },
+            {
+              "top": 691.46875,
+              "bottom": 712.46875,
+              "left": 74,
+              "right": 236
+            },
+            {
+              "top": 717.0625,
+              "bottom": 738.0625,
+              "left": 74,
+              "right": 122
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 756.65625,
+          "bottom": 870.4375,
+          "text": [
+            {
+              "top": 775.65625,
+              "bottom": 796.65625,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 805.25,
+              "bottom": 826.25,
+              "left": 74,
+              "right": 228
+            },
+            {
+              "top": 830.84375,
+              "bottom": 851.84375,
+              "left": 74,
+              "right": 97
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 870.4375,
+          "bottom": 950.4375,
+          "text": [
+            {
+              "top": 898.140625,
+              "bottom": 919.140625,
+              "left": 75,
+              "right": 225
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 950.4375,
+          "bottom": 1064.21875,
+          "text": [
+            {
+              "top": 969.4375,
+              "bottom": 990.4375,
+              "left": 74,
+              "right": 143
+            },
+            {
+              "top": 999.03125,
+              "bottom": 1020.03125,
+              "left": 74,
+              "right": 250
+            },
+            {
+              "top": 1024.625,
+              "bottom": 1045.625,
+              "left": 74,
+              "right": 128
+            }
+          ],
+          "left": 24,
+          "right": 296
+        }
+      ]
+    },
+    {
+      "name": "contained selectors 320 Marketing",
+      "pass": true,
+      "detail": [
+        {
+          "name": "01StrategyWhere should we grow next?",
+          "top": 439.5,
+          "bottom": 553.28125,
+          "text": [
+            {
+              "top": 458.5,
+              "bottom": 479.5,
+              "left": 74,
+              "right": 133
+            },
+            {
+              "top": 488.09375,
+              "bottom": 509.09375,
+              "left": 74,
+              "right": 229
+            },
+            {
+              "top": 513.6875,
+              "bottom": 534.6875,
+              "left": 74,
+              "right": 110
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "02Operations & ManagementCould this process work better?",
+          "top": 553.28125,
+          "bottom": 692.65625,
+          "text": [
+            {
+              "top": 572.28125,
+              "bottom": 593.28125,
+              "left": 74,
+              "right": 164
+            },
+            {
+              "top": 597.875,
+              "bottom": 618.875,
+              "left": 74,
+              "right": 163
+            },
+            {
+              "top": 627.46875,
+              "bottom": 648.46875,
+              "left": 74,
+              "right": 236
+            },
+            {
+              "top": 653.0625,
+              "bottom": 674.0625,
+              "left": 74,
+              "right": 122
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "03Data AnalyticsWhat is our data telling us?",
+          "top": 692.65625,
+          "bottom": 806.4375,
+          "text": [
+            {
+              "top": 711.65625,
+              "bottom": 732.65625,
+              "left": 74,
+              "right": 171
+            },
+            {
+              "top": 741.25,
+              "bottom": 762.25,
+              "left": 74,
+              "right": 228
+            },
+            {
+              "top": 766.84375,
+              "bottom": 787.84375,
+              "left": 74,
+              "right": 97
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "04Product DevelopmentWhat should we build first?",
+          "top": 806.4375,
+          "bottom": 920.21875,
+          "text": [
+            {
+              "top": 825.4375,
+              "bottom": 846.4375,
+              "left": 74,
+              "right": 224
+            },
+            {
+              "top": 855.03125,
+              "bottom": 876.03125,
+              "left": 74,
+              "right": 220
+            },
+            {
+              "top": 880.625,
+              "bottom": 901.625,
+              "left": 74,
+              "right": 108
+            }
+          ],
+          "left": 24,
+          "right": 296
+        },
+        {
+          "name": "05MarketingHow do we reach the right people?",
+          "top": 920.21875,
+          "bottom": 1000.21875,
+          "text": [
+            {
+              "top": 947.921875,
+              "bottom": 968.921875,
+              "left": 75,
+              "right": 144
+            }
+          ],
+          "left": 24,
+          "right": 296
+        }
+      ]
+    },
+    {
+      "name": "320 text-spacing rows accommodate content",
+      "pass": true
+    },
+    {
+      "name": "Work handoff loaded 320",
+      "pass": true
+    },
+    {
+      "name": "disclosure equals body size",
+      "pass": true,
+      "detail": {
+        "body": "44px",
+        "disclosure": "44px"
+      }
+    }
+  ],
+  "passed": 40,
+  "failed": []
+}

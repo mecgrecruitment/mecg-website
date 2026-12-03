@@ -1,0 +1,526 @@
+[
+  {
+    "page": "home",
+    "width": 1440,
+    "height": 4314,
+    "overflow": false,
+    "h1": "Pro bono consulting, from Michigan.",
+    "headings": [
+      {
+        "text": "Pro bono consulting, from Michigan.",
+        "size": "64px",
+        "line": "66.56px",
+        "x": 144,
+        "width": 506.0390625
+      },
+      {
+        "text": "MECG at a glance",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 143,
+        "width": 1
+      },
+      {
+        "text": "A few of our clients",
+        "size": "16px",
+        "line": "16.96px",
+        "x": 144,
+        "width": 1152
+      },
+      {
+        "text": "How we can help",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 144,
+        "width": 1152
+      },
+      {
+        "text": "How a project works",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 144,
+        "width": 482.3984375
+      },
+      {
+        "text": "The people on your team",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 779.1953125,
+        "width": 516.796875
+      },
+      {
+        "text": "Where our members go next.",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 144,
+        "width": 1152
+      }
+    ]
+  },
+  {
+    "page": "work",
+    "width": 1440,
+    "height": 5023,
+    "overflow": false,
+    "h1": "Research for your next decision.",
+    "headings": [
+      {
+        "text": "Research for your next decision.",
+        "size": "64px",
+        "line": "67.84px",
+        "x": 144,
+        "width": 589.59375
+      },
+      {
+        "text": "Organizations we’ve worked with",
+        "size": "40px",
+        "line": "44.8px",
+        "x": 144,
+        "width": 552
+      },
+      {
+        "text": "Questions clients bring us",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 575
+      },
+      {
+        "text": "How an engagement works",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 575
+      },
+      {
+        "text": "A few practical questions.",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 436.796875
+      },
+      {
+        "text": "Have a decision coming up next semester?",
+        "size": "40px",
+        "line": "40.8px",
+        "x": 184,
+        "width": 728
+      }
+    ]
+  },
+  {
+    "page": "team",
+    "width": 1440,
+    "height": 3204,
+    "overflow": false,
+    "h1": "Different majors. One chapter.",
+    "headings": [
+      {
+        "text": "Different majors. One chapter.",
+        "size": "64px",
+        "line": "66.56px",
+        "x": 144,
+        "width": 1152
+      },
+      {
+        "text": "Your executive board",
+        "size": "24px",
+        "line": "32px",
+        "x": 144,
+        "width": 217.5078125
+      },
+      {
+        "text": "The rest of the chapter.",
+        "size": "40px",
+        "line": "46px",
+        "x": 806.3984375,
+        "width": 489.6015625
+      },
+      {
+        "text": "Find your place in the chapter.",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 507.5
+      }
+    ]
+  },
+  {
+    "page": "join",
+    "width": 1440,
+    "height": 5219,
+    "overflow": false,
+    "h1": "Bring your perspective.",
+    "headings": [
+      {
+        "text": "Bring your perspective.",
+        "size": "64px",
+        "line": "67.84px",
+        "x": 144,
+        "width": 518
+      },
+      {
+        "text": "This cycle’s dates",
+        "size": "18px",
+        "line": "25.2px",
+        "x": 144,
+        "width": 400
+      },
+      {
+        "text": "Why join MECG?",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 380.796875
+      },
+      {
+        "text": "Show us how you think.",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 380.796875
+      },
+      {
+        "text": "A little preparation helps.",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 380.796875
+      },
+      {
+        "text": "Where our members go next.",
+        "size": "40px",
+        "line": "44px",
+        "x": 144,
+        "width": 1152
+      },
+      {
+        "text": "Frequently asked questions",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 336
+      },
+      {
+        "text": "Meet the people you’ll learn with.",
+        "size": "40px",
+        "line": "46px",
+        "x": 144,
+        "width": 558.5
+      }
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 1440,
+    "height": 1462,
+    "overflow": false,
+    "h1": "Start with a question.",
+    "headings": [
+      {
+        "text": "Start with a question.",
+        "size": "64px",
+        "line": "67.84px",
+        "x": 144,
+        "width": 444
+      },
+      {
+        "text": "Send us a message",
+        "size": "16px",
+        "line": "24px",
+        "x": 669.3984375,
+        "width": 1
+      },
+      {
+        "text": "What happens next",
+        "size": "18px",
+        "line": "28px",
+        "x": 670.3984375,
+        "width": 625.6015625
+      },
+      {
+        "text": "Email",
+        "size": "18px",
+        "line": "28px",
+        "x": 0,
+        "width": 0
+      },
+      {
+        "text": "Follow MECG",
+        "size": "18px",
+        "line": "28px",
+        "x": 670.3984375,
+        "width": 296.796875
+      },
+      {
+        "text": "University of Michigan",
+        "size": "18px",
+        "line": "28px",
+        "x": 999.1953125,
+        "width": 296.8046875
+      }
+    ]
+  },
+  {
+    "page": "home",
+    "width": 390,
+    "height": 5989,
+    "overflow": false,
+    "h1": "Pro bono consulting, from Michigan.",
+    "headings": [
+      {
+        "text": "Pro bono consulting, from Michigan.",
+        "size": "38px",
+        "line": "39.52px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "MECG at a glance",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 23,
+        "width": 1
+      },
+      {
+        "text": "A few of our clients",
+        "size": "16px",
+        "line": "16.96px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "How we can help",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "How a project works",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "The people on your team",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Where our members go next.",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 24,
+        "width": 342
+      }
+    ]
+  },
+  {
+    "page": "work",
+    "width": 390,
+    "height": 7388,
+    "overflow": false,
+    "h1": "Research for your next decision.",
+    "headings": [
+      {
+        "text": "Research for your next decision.",
+        "size": "40px",
+        "line": "42.4px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Organizations we’ve worked with",
+        "size": "30px",
+        "line": "33.6px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Questions clients bring us",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "How an engagement works",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "A few practical questions.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Have a decision coming up next semester?",
+        "size": "30px",
+        "line": "30.6px",
+        "x": 48,
+        "width": 294
+      }
+    ]
+  },
+  {
+    "page": "team",
+    "width": 390,
+    "height": 4219,
+    "overflow": false,
+    "h1": "Different majors. One chapter.",
+    "headings": [
+      {
+        "text": "Different majors. One chapter.",
+        "size": "40px",
+        "line": "41.6px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Your executive board",
+        "size": "24px",
+        "line": "32px",
+        "x": 24,
+        "width": 217.5078125
+      },
+      {
+        "text": "The rest of the chapter.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Find your place in the chapter.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      }
+    ]
+  },
+  {
+    "page": "join",
+    "width": 390,
+    "height": 6916,
+    "overflow": false,
+    "h1": "Bring your perspective.",
+    "headings": [
+      {
+        "text": "Bring your perspective.",
+        "size": "40px",
+        "line": "42.4px",
+        "x": 24,
+        "width": 322
+      },
+      {
+        "text": "This cycle’s dates",
+        "size": "18px",
+        "line": "25.2px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Why join MECG?",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Show us how you think.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "A little preparation helps.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Where our members go next.",
+        "size": "30px",
+        "line": "33px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Frequently asked questions",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 315
+      },
+      {
+        "text": "Meet the people you’ll learn with.",
+        "size": "30px",
+        "line": "34.5px",
+        "x": 24,
+        "width": 342
+      }
+    ]
+  },
+  {
+    "page": "contact",
+    "width": 390,
+    "height": 2129,
+    "overflow": false,
+    "h1": "Start with a question.",
+    "headings": [
+      {
+        "text": "Start with a question.",
+        "size": "40px",
+        "line": "42.4px",
+        "x": 24,
+        "width": 276
+      },
+      {
+        "text": "Send us a message",
+        "size": "16px",
+        "line": "24px",
+        "x": 23,
+        "width": 1
+      },
+      {
+        "text": "What happens next",
+        "size": "18px",
+        "line": "28px",
+        "x": 24,
+        "width": 342
+      },
+      {
+        "text": "Email",
+        "size": "18px",
+        "line": "28px",
+        "x": 0,
+        "width": 0
+      },
+      {
+        "text": "Follow MECG",
+        "size": "18px",
+        "line": "28px",
+        "x": 24,
+        "width": 159
+      },
+      {
+        "text": "University of Michigan",
+        "size": "18px",
+        "line": "28px",
+        "x": 207,
+        "width": 159
+      }
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+{
+  "reviewer": "craft",
+  "lens": "interaction, responsive accessibility and digital craft",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI / Codex",
+  "review_type": "single confirmation by a fresh native same-model/lens reviewer; not a resumed human reviewer; no peer scores consulted",
+  "artifact_sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "Member status now names assigned work rather than all work; recruitment availability is beside the action; mobile stage summary no longer dominates the dashboard.",
+    "composition": "Applicant navigation is intentionally grouped; real people and primary action coexist on the phone home cover; distinct public and private compositions remain coherent.",
+    "typography": "The revised home phone image visibly separates for and your, and relaxed spacing improves word shapes across inspected covers.",
+    "color": "Primary token pairs have recorded contrast; frozen CSS supplies white process focus and blue focus on the inquiry slip. All composited and conditional pairs are not measured.",
+    "imagery_depth": "Genuine chapter imagery, captions and a restrained overlap explain the chapter without fabricated proof.",
+    "interaction": "Native browser click/Escape focus-return and Tab focus evidence now exists, plus explorer/handoff/contact validation observations. This supports the inspected interactions, not live persistence or exhaustive keyboard traversal.",
+    "responsive_accessibility": "390/1280 captures, 23 geometry rows at 320/768/1440 and private route checks strengthen evidence. Reduced-motion runtime and cross-engine/screen-reader testing remain absent.",
+    "content_honesty": "The packet distinguishes synthetic preview, pending build, source-only motion inspection and unavailable real-user evidence clearly."
+  },
+  "closures": [
+    {
+      "id": "C1",
+      "status": "closed_for_inspected_native_Tab_state",
+      "evidence": [
+        "frozen-r2/src/app/(marketing)/home/home.css.txt",
+        "verification.json behavior: keyboard process focus",
+        "evidence/home-process-focus-390.png"
+      ],
+      "result": "The frozen CSS and runtime report are corroborated by the supplemental image: a clearly visible white ring surrounds Scope the project on navy. The original r2 focus-named image remains misframed and is not used as proof. This closes the observed focus defect for the inspected step; exhaustive focus traversal remains unproved."
+    },
+    {
+      "id": "C2",
+      "status": "closed",
+      "evidence": [
+        "r2/home-390.png",
+        "verification.json matrix heading strings",
+        "frozen-r2/src/app/(marketing)/home/page.tsx.txt"
+      ],
+      "result": "Visible word separation now agrees with intended source/DOM text. Current capture hash matches artifact manifest."
+    },
+    {
+      "id": "C3",
+      "status": "closed_for_shown_default_state",
+      "evidence": [
+        "r2/admin-1280.png",
+        "frozen-r2/src/app/admin/pipeline-board.tsx.txt"
+      ],
+      "result": "Referrals and bulk selection are visibly separate; gap and nonshrinking padded bulk action are present. Long-count/selected bulk-action stress states remain unobserved."
+    },
+    {
+      "id": "C4",
+      "status": "closed_for_shown_open_ballot_state",
+      "evidence": [
+        "r2/member-1280.png",
+        "r2/member-390.png",
+        "frozen-r2/src/app/member/page.tsx.txt"
+      ],
+      "result": "No assigned work waiting and 0 assigned tasks no longer imply the open ballot is complete. Ballot construction/eligibility is unchanged. No-ballot alternate state not rendered in this packet."
+    }
+  ],
+  "defects": [],
+  "unknowns": [
+    "Production build is queued and has not run; development rendering and TypeScript success are not production-build proof.",
+    "Reduced-motion CSS branches were inspected but runtime prefers-reduced-motion rendering, conveyor pause/resume behavior and offscreen motion behavior were not demonstrated to this reviewer.",
+    "Geometry rows establish no whole-document horizontal overflow at recorded widths; they do not by themselves prove every label/state is unclipped or accessible.",
+    "Full keyboard traversal, every FAQ focus state, all form steps/errors, selected bulk-action/long-count states, all conditional private states and lower sections of every interior route are unobserved.",
+    "Linux Chromium/synthetic read-only preview cannot prove real authentication, authorization, persistence, email delivery, Safari/Firefox/Windows/physical-device rendering or screen-reader behavior.",
+    "No actual student, client or operator comprehension/acceptance test is supplied.",
+    "Manifest and archived-source/capture hashes match the frozen packet. This validates local consistency, not the truth of all capture provenance or every external asset claim.",
+    "Parent reports later concurrent edits to home, join and conveyor.css for MemberPlacements. This review is confined to frozen-r2 and the explicitly described supplemental states; the latest working tree is not hash-approved by this confirmation."
+  ],
+  "gate_assessment": {
+    "identity_content": "pass for inspected source and supplied stills; external factual verification and real authorization outside review",
+    "assets_type": "visibly loaded in supplied captures; source manifest present, runtime font status recorded",
+    "contrast": "core token-pair evidence and repaired focus condition support inspected scope; full state matrix incomplete",
+    "responsive_geometry": "pass for recorded geometry rows and inspected representative stills; not exhaustive state acceptance",
+    "interaction_access": "partial pass for supplied runtime observations; exhaustive keyboard/assistive-tech checks absent",
+    "motion": "unknown runtime; source branch only",
+    "artifact_capture_binding": "Frozen manifest/source/capture hashes match. Misframed original focus PNG is disclosed; supplemental image and hashes are recorded separately. Later working-tree divergence is not approved."
+  },
+  "inspected_captures": [
+    "home-390.png",
+    "home-process-focus-390.png",
+    "home-scroll-800-1280.png",
+    "home-scroll-1600-1280.png",
+    "home-scroll-2400-1280.png",
+    "home-scroll-3200-1280.png",
+    "admin-1280.png",
+    "admin-390.png",
+    "member-1280.png",
+    "applicant-390.png",
+    "join-390.png",
+    "work-1280.png",
+    "contact-390.png",
+    "apply-test-harness-390.png"
+  ],
+  "what_would_merit_10": "All declared hard gates would need observed evidence, including reduced-motion runtime, complete relevant keyboard/state coverage and production validation. Later source changes would need their own exact-artifact validation before inheriting any readiness claim. The one repair/confirmation budget is spent; preserve the useful verified candidate and report limits rather than restarting to chase 10.",
+  "supplemental_evidence": [
+    {
+      "path": "evidence/home-process-focus-390.png",
+      "sha256": "12e922ac6248f9b6bbc87e385574afba63aa418098318a3efcd6d8ebeec9b4bd",
+      "inspected": true
+    },
+    {
+      "path": "evidence/application-settled-390.png",
+      "sha256": "58e2dbb00b39b422d7f3c26ef937df6f5549de4c3f2f4afbcc7fc35cbd5cf9e6",
+      "inspected": true
+    },
+    {
+      "path": "evidence/application-settled-1280.png",
+      "sha256": "17f94d76e3d6e2e308204b6e30cc45a00d538e5aa5506e204bd0f7f377b4eeea",
+      "inspected": true
+    }
+  ],
+  "supplemental_note": "These additional captures were inspected during this same still-running confirmation. They are not silently substituted into artifact-r2.json. The focus image supports the unchanged process styling; settled application images remove the transient capture-opacity uncertainty. They do not approve unrelated subsequent source changes."
+}

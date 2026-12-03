@@ -11,6 +11,7 @@ export default function PortalShell({
   workspace = false,
   headerAction,
   heroExtra,
+  heroPhoto,
 }: {
   eyebrow: string;
   title: string;
@@ -21,6 +22,7 @@ export default function PortalShell({
   workspace?: boolean;
   headerAction?: React.ReactNode;
   heroExtra?: React.ReactNode;
+  heroPhoto?: { src: string; alt: string };
 }) {
   if (workspace) {
     return (
@@ -29,10 +31,39 @@ export default function PortalShell({
           <Link href="/home" className="workspace-wordmark" aria-label="MECG home"><Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={36} /></Link>
           <nav aria-label="Applicant navigation"><a href="#current-application">My application</a><a href="#applicant-schedule">Schedule</a><Link href="/home">Public site</Link>{headerAction}</nav>
         </header>
-        <div className="applicant-page-heading">
-          <p>{eyebrow}</p><h1>{title}</h1><p>{description}</p>{heroExtra}
+        <div className="applicant-hero" data-photo={heroPhoto ? "true" : undefined}>
+          <div className="applicant-page-heading">
+            <div className="applicant-hero-copy"><p>{eyebrow}</p><h1>{title}</h1><p>{description}</p>{heroExtra}</div>
+            {heroPhoto ? <div className="applicant-hero-photo"><Image src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="(max-width: 900px) 100vw, 480px" /></div> : null}
+          </div>
         </div>
         <div className="applicant-page-content">{children}</div>
+      </main>
+    );
+  }
+
+  // Sign-in: the form on the left, a real chapter photo on the right from laptop width up.
+  if (compact) {
+    return (
+      <main className="identity-portal portal-split min-h-dvh bg-public-ground text-mecg-navy">
+        <section className="portal-split-form">
+          <header className="portal-split-head">
+            <Link href="/home" className="flex min-h-11 items-center rounded-sm" aria-label="MECG home">
+              <Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={45} preload className="h-9 w-auto" style={{ width: "auto" }} />
+            </Link>
+            <Link href="/home" className="flex min-h-11 items-center text-sm text-muted transition-colors duration-150 hover:text-mecg-blue">Back to site</Link>
+          </header>
+          <div className="portal-split-body">
+            <p className="text-sm font-semibold text-mecg-orange-ink">{eyebrow}</p>
+            <h1 className="mt-3 text-balance text-5xl">{title}</h1>
+            <p className="mt-3 max-w-md text-pretty text-lg leading-7 text-muted">{description}</p>
+            <div className="mt-8 text-left">{children}</div>
+          </div>
+        </section>
+        <aside className="portal-split-photo" aria-hidden="true">
+          <Image src="/mecg/chapter-presentation-2026.jpeg" alt="" fill sizes="50vw" />
+          <p>Welcome to <span>MECG.</span></p>
+        </aside>
       </main>
     );
   }
@@ -42,7 +73,7 @@ export default function PortalShell({
       <header className={`border-b border-public-rule bg-public-ground/95 ${compact ? "px-5 py-3 sm:px-8" : "px-6 py-3 sm:px-10"}`}>
         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-4 ${compact ? "min-h-12" : "min-h-14"}`}>
           <Link href="/home" className="flex min-h-11 items-center rounded-sm" aria-label="MECG home">
-            <Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={45} priority className={`${compact ? "h-9" : "h-10"} w-auto`} style={{ width: "auto" }} />
+            <Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={45} preload className={`${compact ? "h-9" : "h-10"} w-auto`} style={{ width: "auto" }} />
           </Link>
           <Link href="/home" className="flex min-h-11 items-center text-base text-muted transition-colors duration-150 hover:text-mecg-blue">
             Back to site

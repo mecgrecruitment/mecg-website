@@ -1,0 +1,334 @@
+{
+  "results": [
+    {
+      "name": "home/320 factual hero not duplicated Strategy",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 240,
+        "overlap": 24,
+        "objects": 0
+      }
+    },
+    {
+      "name": "home/320 primary photo and limited overlap",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 240,
+        "overlap": 24,
+        "objects": 0
+      }
+    },
+    {
+      "name": "contact/320 actual padded blue edge",
+      "pass": true,
+      "detail": {
+        "padding": 24,
+        "border": 3,
+        "color": "rgb(37, 79, 159)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "contact/320 prefilled question readable",
+      "pass": true
+    },
+    {
+      "name": "work/320 no duplicate hero artifact",
+      "pass": true
+    },
+    {
+      "name": "work/320 blue process and unboxed close",
+      "pass": true,
+      "detail": {
+        "process": "rgb(37, 79, 159)",
+        "surface": "brand",
+        "closing": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "join/320 responsibility separation",
+      "pass": true,
+      "detail": 32
+    },
+    {
+      "name": "home/390 factual hero not duplicated Strategy",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 240,
+        "overlap": 24,
+        "objects": 0
+      }
+    },
+    {
+      "name": "home/390 primary photo and limited overlap",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 240,
+        "overlap": 24,
+        "objects": 0
+      }
+    },
+    {
+      "name": "contact/390 actual padded blue edge",
+      "pass": true,
+      "detail": {
+        "padding": 24,
+        "border": 3,
+        "color": "rgb(37, 79, 159)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "contact/390 prefilled question readable",
+      "pass": true
+    },
+    {
+      "name": "work/390 no duplicate hero artifact",
+      "pass": true
+    },
+    {
+      "name": "work/390 blue process and unboxed close",
+      "pass": true,
+      "detail": {
+        "process": "rgb(37, 79, 159)",
+        "surface": "brand",
+        "closing": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "join/390 responsibility separation",
+      "pass": true,
+      "detail": 32
+    },
+    {
+      "name": "home/768 factual hero not duplicated Strategy",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "home/768 primary photo and limited overlap",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "contact/768 actual padded blue edge",
+      "pass": true,
+      "detail": {
+        "padding": 32,
+        "border": 3,
+        "color": "rgb(37, 79, 159)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "contact/768 prefilled question readable",
+      "pass": true
+    },
+    {
+      "name": "work/768 no duplicate hero artifact",
+      "pass": true
+    },
+    {
+      "name": "work/768 blue process and unboxed close",
+      "pass": true,
+      "detail": {
+        "process": "rgb(37, 79, 159)",
+        "surface": "brand",
+        "closing": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "join/768 responsibility separation",
+      "pass": true,
+      "detail": 48
+    },
+    {
+      "name": "home/1024 factual hero not duplicated Strategy",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "home/1024 primary photo and limited overlap",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "contact/1024 actual padded blue edge",
+      "pass": true,
+      "detail": {
+        "padding": 32,
+        "border": 3,
+        "color": "rgb(37, 79, 159)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "contact/1024 prefilled question readable",
+      "pass": true
+    },
+    {
+      "name": "work/1024 no duplicate hero artifact",
+      "pass": true
+    },
+    {
+      "name": "work/1024 blue process and unboxed close",
+      "pass": true,
+      "detail": {
+        "process": "rgb(37, 79, 159)",
+        "surface": "brand",
+        "closing": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "join/1024 responsibility separation",
+      "pass": true,
+      "detail": 48
+    },
+    {
+      "name": "home/1440 factual hero not duplicated Strategy",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "home/1440 primary photo and limited overlap",
+      "pass": true,
+      "detail": {
+        "text": "MICHIGAN ENGINEERING CONSULTING GROUP\n\nPro bono consulting, from Michigan.\n\nWe’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.\n\nDiscuss a project\nFor students: Join MECG\n\n30+ organizations since 2023.\n\nMECG at PwC, Chicago\n\nWorking with MECG\n\nPro bono. One semester.\n\nA team of 6–8 Michigan students.\n\nConfidentiality needs? NDAs supported.",
+        "height": 380,
+        "overlap": 48,
+        "objects": 0
+      }
+    },
+    {
+      "name": "contact/1440 actual padded blue edge",
+      "pass": true,
+      "detail": {
+        "padding": 32,
+        "border": 3,
+        "color": "rgb(37, 79, 159)",
+        "background": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "contact/1440 prefilled question readable",
+      "pass": true
+    },
+    {
+      "name": "work/1440 no duplicate hero artifact",
+      "pass": true
+    },
+    {
+      "name": "work/1440 blue process and unboxed close",
+      "pass": true,
+      "detail": {
+        "process": "rgb(37, 79, 159)",
+        "surface": "brand",
+        "closing": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "name": "join/1440 responsibility separation",
+      "pass": true,
+      "detail": 48
+    },
+    {
+      "name": "placement logos pause",
+      "pass": true
+    },
+    {
+      "name": "placement logos resume",
+      "pass": true
+    },
+    {
+      "name": "placement reduced motion static",
+      "pass": true
+    },
+    {
+      "name": "recruitment footer not nested in campaign body",
+      "pass": true
+    },
+    {
+      "name": "recruitment drawing never covers documentary photo",
+      "pass": true,
+      "detail": {
+        "art": {
+          "x": 80,
+          "right": 280,
+          "y": 710,
+          "bottom": 880
+        },
+        "photo": {
+          "x": 516,
+          "right": 1016,
+          "y": 410,
+          "bottom": 770
+        }
+      }
+    },
+    {
+      "name": "project-question footer not nested in campaign body",
+      "pass": true
+    },
+    {
+      "name": "project explanation retains outcome",
+      "pass": true
+    },
+    {
+      "name": "engagement footer not nested in campaign body",
+      "pass": true
+    },
+    {
+      "name": "engagement actual white arrow and correct display font",
+      "pass": true,
+      "detail": {
+        "arrow": "rgb(255, 255, 255)",
+        "font": "MECGDisplay, sans-serif",
+        "title": 44,
+        "support": 34,
+        "gap": 102.046875
+      }
+    },
+    {
+      "name": "engagement legible secondary type and clearance",
+      "pass": true,
+      "detail": {
+        "arrow": "rgb(255, 255, 255)",
+        "font": "MECGDisplay, sans-serif",
+        "title": 44,
+        "support": 34,
+        "gap": 102.046875
+      }
+    }
+  ],
+  "passed": 45,
+  "failed": []
+}

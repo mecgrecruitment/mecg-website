@@ -62,13 +62,14 @@ function mockRpc(
   t: test.TestContext,
   calls: Array<{ name: string; args?: Record<string, unknown> }>,
   results: Record<string, { data: unknown; error: unknown }>,
+  pending: unknown[] = [reminder],
 ) {
   t.mock.module("@/lib/supabase/admin", {
     namedExports: {
       createAdminClient: () => ({
         rpc: async (name: string, args?: Record<string, unknown>) => {
           calls.push({ name, args });
-          if (name === "pending_reminders") return { data: [reminder], error: null };
+          if (name === "pending_reminders") return { data: pending, error: null };
           return results[name] ?? { data: null, error: null };
         },
       }),
@@ -200,4 +201,20 @@ test("reminders refuse to run when CRON_SECRET is blank", async (t) => {
 
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "Not configured" });
+});
+
+test("an application draft reminder is claimed under its own kind and links to /apply", async (t) => {
+  const rpcCalls: Array<{ name: string; args?: Record<string, unknown> }> = [];
+  const draft = { ...reminder, kind: "APPLICATION_DRAFT", subjectId: "application-1", recipientId: "applicant-1", name: "Sam Rivera", detail: "Winter 2027" };
+  mockRpc(t, rpcCalls, { claim_reminder: { data: true, error: null } }, [draft]);
+  const sent: Array<{ subject: string; html: string }> = [];
+  mockEmail(t, (async (params: { subject: string; html: string }) => { sent.push(params); return true; }) as () => Promise<boolean>);
+  const { GET } = await withCronSecret(() => importRoute("application-draft"));
+  const response = await withCronSecret(() => GET(request()));
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(rpcCalls[1].args, { reminder_kind: "APPLICATION_DRAFT", subject_id: "application-1", recipient_id: "applicant-1" });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /still a draft/);
+  assert.match(sent[0].html, /Winter 2027/);
 });

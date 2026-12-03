@@ -1,0 +1,91 @@
+{
+  "version": "1.1.0",
+  "owner": "MECG",
+  "colors": {
+    "ink": "#0b1428",
+    "blue": "#3f63af",
+    "orange": "#fe904d",
+    "orange-ink": "#a83e0b",
+    "paper": "#eff3fb",
+    "white": "#ffffff",
+    "muted": "#3f4d69",
+    "rule": "#d2dff9",
+    "control-edge": "#7b879a",
+    "deep": "#102042",
+    "danger": "#b91c1c",
+    "danger-wash": "#fef2f2"
+  },
+  "space": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "6": 24,
+    "8": 32,
+    "12": 48,
+    "16": 64,
+    "24": 96
+  },
+  "radius": {
+    "control": 4,
+    "surface": 8,
+    "overlay": 12
+  },
+  "width": {
+    "content": 1200,
+    "reading": "68ch",
+    "form": "42rem"
+  },
+  "type": {
+    "caption": 14,
+    "control": 16,
+    "body": 18,
+    "lead": 20,
+    "subheading": 24
+  },
+  "motion": {
+    "feedback": 150,
+    "disclosure": 200
+  },
+  "marketing": {
+    "title": 76,
+    "body": 40,
+    "label": 32,
+    "margin": 72,
+    "gap": 48
+  },
+  "surface": {
+    "reading": {
+      "background": "white",
+      "text": "ink",
+      "link": "blue"
+    },
+    "working": {
+      "background": "paper",
+      "text": "ink",
+      "link": "blue"
+    },
+    "brand": {
+      "background": "blue",
+      "text": "white",
+      "link": "white"
+    },
+    "deep": {
+      "background": "deep",
+      "text": "white",
+      "link": "white"
+    },
+    "navy": {
+      "background": "ink",
+      "text": "white",
+      "link": "white"
+    }
+  },
+  "focus": {
+    "reading": "blue",
+    "working": "blue",
+    "brand": "white",
+    "deep": "orange",
+    "navy": "orange"
+  }
+}

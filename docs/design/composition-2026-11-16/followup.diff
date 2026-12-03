@@ -1,0 +1,75 @@
+--- followup-baseline/src/app/(marketing)/home/page.tsx
++++ src/app/(marketing)/home/page.tsx
+@@ -29,7 +29,7 @@
+         <div className="home-container home-cover">
+           <div className="home-cover-heading">
+             <p className="home-kicker">Michigan Engineering Consulting Group</p>
+-            <h1 id="home-title">Pro bono consulting,<br />from <span className="home-headline-accent">Michigan.</span></h1>
++            <h1 id="home-title">Pro bono consulting, <br />from <span className="home-headline-accent">Michigan.</span></h1>
+           </div>
+           <div className="home-cover-note">
+             <p>We’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.</p>
+--- followup-baseline/src/app/(marketing)/work/page.tsx
++++ src/app/(marketing)/work/page.tsx
+@@ -129,10 +129,9 @@
+           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
+             <li key={title} className="flex flex-col border-b border-public-rule py-6 sm:row-span-4 sm:grid sm:grid-rows-subgrid sm:pr-8 lg:border-b-0">
+               <span className="display-face text-[40px] leading-none text-mecg-blue">{number}</span>
+-              {number === "04" ? <BrandArtwork name="handoff" className="handoff-step-art" /> : null}
+               <h3 className="mt-4 text-xl font-semibold">{title}</h3>
+               <p className="mt-3 leading-7 text-muted">{body}</p>
+-              <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span></p>
++              <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span>{number === "04" ? <BrandArtwork name="handoff" className="handoff-step-art" /> : null}</p>
+             </li>
+           ))}
+         </ol>
+--- followup-baseline/src/app/public-composition.css
++++ src/app/public-composition.css
+@@ -9,7 +9,7 @@
+ [data-marketing] .home-section-heading .home-kicker { display: none; }
+ [data-marketing] .home-explorer { display: grid; grid-template-columns: .7fr 1.3fr; grid-template-rows: auto; gap: 32px; align-items: start; }
+ [data-marketing] .service-selectors { display: grid; align-content: start; border-top: 1px solid var(--color-public-rule); }
+-[data-marketing] .service-selectors > button { grid-column: auto; min-height: 96px; height: 96px; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; }
++[data-marketing] .service-selectors > button { grid-column: auto; min-height: 96px; height: auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; }
+ [data-marketing] .service-selectors .home-topic-title { align-self: end; }
+ [data-marketing] .service-selectors .home-topic-question { align-self: start; }
+ [data-marketing] .service-selectors > button[aria-pressed=true] { border-left: 3px solid var(--color-mecg-orange); }
+@@ -28,7 +28,6 @@
+ [data-marketing] .home-process { background: white; border-top: 1px solid var(--color-public-rule); }
+ [data-marketing] .home-step-handoff { background: var(--color-paper); border-left: 3px solid var(--color-mecg-orange); padding: 24px; }
+ [data-marketing] .handoff-step-art { width: 180px; margin-block: 12px; }
+-[data-marketing] .process-steps li:has(.handoff-step-art) { display: flex; flex-direction: column; }
+ [data-marketing] .membership-invitation { display: flex; align-items: center; gap: 32px; }
+ [data-marketing] .membership-invitation > div { flex: 1; }
+ [data-marketing] .membership-invitation p { max-width: 42ch; margin-top: 16px; }
+@@ -52,7 +51,7 @@
+  [data-marketing] .home-cover h1 { font-size: clamp(38px,9.5vw,52px); }
+  [data-marketing] .home-cover-photo { margin-top: 24px; }
+  [data-marketing] .home-explorer { grid-template-columns: minmax(0,1fr); gap: 24px; }
+- [data-marketing] .service-selectors > button { min-height: 80px; height: 80px; }
++ [data-marketing] .service-selectors > button { min-height: 80px; height: auto; }
+  [data-marketing] .question-composition { grid-template-columns: minmax(0,1fr); padding: 24px; gap: 12px; }
+  [data-marketing] .home-question h3 { font-size: 32px; }
+  [data-marketing] .home-question .working-object { width: 270px; max-width: 100%; justify-self: end; margin: -12px 0; }
+--- followup-baseline/src/components/brand-artwork.tsx
++++ src/components/brand-artwork.tsx
+@@ -14,7 +14,7 @@
+ 
+ /** Conceptual supporting art only. Adjacent live text supplies the meaning. */
+ export default function BrandArtwork({ name, className = "" }: { readonly name: ArtworkName; readonly className?: string }) {
+-  return <Image src={`/brand/working-materials/${name}.svg`} width={800} height={680} alt="" className={`brand-artwork ${className}`} />;
++  return <Image src={`/brand/working-materials/${name}.svg`} width={800} height={680} loading="eager" alt="" className={`brand-artwork ${className}`} />;
+ }
+ 
+ export function ServiceArtwork({ title }: { readonly title: ServiceTitle }) {
+--- followup-baseline/tests/e2e/public-journeys.spec.ts
++++ tests/e2e/public-journeys.spec.ts
+@@ -98,7 +98,7 @@
+ 
+ test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+   await page.goto("/home");
+-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Pro bono consulting,\s*from Michigan\./);
++  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
+   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();

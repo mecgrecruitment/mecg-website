@@ -1,0 +1,24 @@
+{
+  "contact_field_rest": {
+    "fill_rgb": [
+      245,
+      248,
+      253
+    ],
+    "inset_rgb": [
+      193,
+      196,
+      204
+    ],
+    "border_width": "0px",
+    "inset_alpha": 0.22,
+    "contrast_to_fill": 1.6391514944470902,
+    "contrast_to_white": 1.7448542743403603
+  },
+  "contact_invalid_submission": {
+    "network": "No request; native required-field validation blocked submission",
+    "focus": "name",
+    "aria_invalid": [],
+    "native_message": "Please fill out this field."
+  }
+}

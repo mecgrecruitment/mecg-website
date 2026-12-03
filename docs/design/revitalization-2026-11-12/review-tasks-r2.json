@@ -1,0 +1,101 @@
+{
+  "reviewer": "tasks",
+  "lens": "Content/task clarity and useful restraint",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI / Codex",
+  "review_type": "One confirmation in a fresh native session using the same model/lens; not a resumed human reviewer",
+  "artifact": "artifact-r2.json",
+  "artifact_sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "prior_review": "review-tasks-r1.json",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 9,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "score_notes": {
+    "task_clarity": "The two previously observed priority problems are resolved in the supplied unavailable-recruitment and synthetic dashboard states. Primary actions and uncertainty now appear together.",
+    "interaction": "Reviewed the reported native click/Tab/Escape focus-return results and explorer/handoff/prefill/validation records. This is limited runtime evidence, not a reviewer-operated end-to-end acceptance test or live save/delivery proof.",
+    "responsive_accessibility": "Phone/desktop captures are readable, and reported 320/768/1440 geometry has no page overflow. Full accessibility, reduced-motion runtime and conditional-state evidence remain incomplete. The focus-named PNG does not depict the process focus state.",
+    "content_honesty": "The concrete student consulting offer, genuine imagery, example-question labels and unreleased-outcome wording remain honest in inspected source/captures; no independent audit of every inherited operational fact is claimed."
+  },
+  "closures": [
+    {
+      "id": "TASK-01",
+      "status": "resolved_for_inspected_unavailable_state",
+      "evidence": [
+        "r2/join-390.png",
+        "r2/join-1280.png",
+        "frozen-r2/src/app/(marketing)/join/page.tsx.txt"
+      ],
+      "finding": "Check application availability retains /apply, and the date-loading caveat plus email alternative sits immediately adjacent to the primary action, before the photograph. The requested uncertainty context is now visible on phone and desktop.",
+      "remaining_verification": "Open/upcoming/closed/no-cycle render and behavior permutations were not supplied as screenshots or end-to-end results."
+    },
+    {
+      "id": "TASK-02",
+      "status": "resolved_for_inspected_phone_state",
+      "evidence": [
+        "r2/admin-390.png",
+        "frozen-r2/src/app/identity.css.txt",
+        "verification.json"
+      ],
+      "finding": "The eight-stage matrix is a compact horizontal link strip. The attention queue begins inside the shown initial phone viewport, with the first actionable item visible. Stage counts and destinations remain present in source.",
+      "remaining_verification": "No direct keyboard traversal of every stage link or filter-result state was supplied; reported 320px geometry establishes page fit, not complete task success."
+    }
+  ],
+  "strengths": [
+    "The phone homepage now exposes real chapter faces and the consulting action in the initial view, with visibly separated words in its heading.",
+    "Recruitment makes data unavailability explicit at the point of action instead of burying it after the photograph.",
+    "The mobile admin dashboard gives more space to concrete attention items while preserving stage navigation.",
+    "The member empty state is explicitly about assigned work, while open voting remains visible separately; this avoids the broader claim that all work is finished.",
+    "The public offer, practical engagement steps, example-question framing and applicant status remain easy to interpret without invented outcomes."
+  ],
+  "defects": [],
+  "unknowns": [
+    "No new task/content blocker found in the inspected revised states. This does not establish every website route or conditional state as accepted.",
+    "Only representative viewport captures and lower-home slices are supplied, not complete lower-page imagery for every public/private route.",
+    "Open/upcoming/closed/no-cycle recruitment permutations and no-ballot versus open-ballot member permutations are not exhaustively rendered and exercised.",
+    "r2/home-process-focus-390.png actually depicts the home cover rather than a focused process control. The computed white-on-navy native-Tab record exists in verification.json, but the named PNG is not visual corroboration.",
+    "Reduced-motion runtime, cross-engine/real-device/screen-reader checks and actual user comprehension/operator acceptance remain unobserved.",
+    "The production build remains queued/not run in verification.json. No live auth, persistence, authorization, email delivery or deployment result is established by this read-only synthetic preview.",
+    "The concurrent conveyor is visible in the revised packet; its pause/reduced-motion behavior is not part of the supplied runtime evidence reviewed here."
+  ],
+  "integrity_check": {
+    "artifact_sha256_verified": true,
+    "capture_hashes_checked": 23,
+    "capture_hash_mismatches": [],
+    "verification_sha256_matches_manifest": true
+  },
+  "inspected": [
+    "r2/admin-1280.png",
+    "r2/admin-390.png",
+    "r2/applicant-1280.png",
+    "r2/applicant-390.png",
+    "r2/apply-test-harness-1280.png",
+    "r2/apply-test-harness-390.png",
+    "r2/contact-1280.png",
+    "r2/contact-390.png",
+    "r2/home-1280.png",
+    "r2/home-390.png",
+    "r2/home-process-focus-390.png",
+    "r2/home-scroll-1600-1280.png",
+    "r2/home-scroll-2400-1280.png",
+    "r2/home-scroll-3200-1280.png",
+    "r2/home-scroll-800-1280.png",
+    "r2/join-1280.png",
+    "r2/join-390.png",
+    "r2/member-1280.png",
+    "r2/member-390.png",
+    "r2/team-1280.png",
+    "r2/team-390.png",
+    "r2/work-1280.png",
+    "r2/work-390.png"
+  ],
+  "what_would_merit_10": "Complete the declared hard-gate evidence on the exact revised artifact, including correctly bound focus/reduced-motion evidence, relevant conditional task states, the production build and real target-user task acceptance. Further cosmetic churn is not justified by this task/content review; the single repair batch is spent.",
+  "stopping_reason": "One batched repair and one confirmation completed. The inspected task defects are resolved, with verification limitations retained and no unanimous-10 claim."
+}

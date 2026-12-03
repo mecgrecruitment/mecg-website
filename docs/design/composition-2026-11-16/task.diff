@@ -1,0 +1,286 @@
+--- baseline/src/app/(marketing)/contact/page.tsx
++++ src/app/(marketing)/contact/page.tsx
+@@ -2,7 +2,6 @@
+ import { MARKETING_METADATA } from "@/lib/seo";
+ import PageIntro from "@/components/page-intro";
+ import ContactForm from "./contact-form";
+-import BrandArtwork from "@/components/brand-artwork";
+ 
+ export const metadata: Metadata = MARKETING_METADATA.contact;
+ 
+@@ -16,7 +15,6 @@
+       <div className="contact-layout">
+       <PageIntro label="Start a conversation" title="Start with a question." copy="Tell us the question you’re working on, or ask about joining. The board replies by email." overlap>
+         <a href="mailto:mecg-board@umich.edu" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue underline-offset-4 hover:underline">Or email mecg-board@umich.edu</a>
+-        <BrandArtwork name="contact" className="contact-artwork" />
+       </PageIntro>
+       <section id="message" className="scroll-mt-24">
+         <div className="mx-auto -mt-16 grid max-w-6xl items-start gap-10 lg:grid-cols-[1.25fr_0.75fr] lg:gap-14">
+--- baseline/src/app/(marketing)/home/page.tsx
++++ src/app/(marketing)/home/page.tsx
+@@ -29,12 +29,13 @@
+         <div className="home-container home-cover">
+           <div className="home-cover-heading">
+             <p className="home-kicker">Michigan Engineering Consulting Group</p>
+-            <h1 id="home-title">Pro bono consulting, <br />from <span className="home-headline-accent">Michigan.</span></h1>
++            <h1 id="home-title">Pro bono consulting,<br />from <span className="home-headline-accent">Michigan.</span></h1>
+           </div>
+           <div className="home-cover-note">
+             <p>We’re a student-led consulting group at the University of Michigan. Our teams spend a semester researching your business question and developing practical recommendations.</p>
+             <Link href="/contact#message" className="button-primary">Discuss a project <Arrow /></Link>
+             <Link href={studentAction.href} className="home-text-link">For students: {studentAction.label} <Arrow /></Link>
++            <p className="hero-proof">30+ organizations since 2023.</p>
+           </div>
+           <figure className="home-cover-photo">
+             <Image src="/mecg/members-professional.jpeg" alt="MECG members visiting PwC in Chicago" fill sizes="(min-width: 1200px) 720px, (min-width: 768px) 60vw, 100vw" preload className="object-cover" />
+@@ -44,7 +45,7 @@
+         </div>
+       </section>
+       <section className="home-facts home-container" aria-labelledby="home-facts-title">
+-        <h2 id="home-facts-title" className="sr-only">MECG at a glance</h2>
++        <h2 id="home-facts-title" className="proof-heading">MECG at a glance</h2>
+         <dl>{STATS.map(stat => <div key={stat.label}><dt>{stat.label}<span>{stat.context}</span></dt><dd>{stat.value}</dd></div>)}</dl>
+       </section>
+ 
+@@ -56,21 +57,21 @@
+       </section>
+ 
+       <section className="home-questions home-container" id="project-questions" aria-labelledby="questions-title">
+-        <div className="home-section-heading"><p className="home-kicker">Where we can help</p><h2 id="questions-title">How we can help</h2></div>
++        <div className="home-section-heading"><p className="home-kicker">Your question</p><h2 id="questions-title">What are you working on?</h2></div>
+         <p className="home-questions-intro">Explore the kinds of questions a student team can help you work through.</p>
+         <HomeProjectExplorer />
+       </section>
+ 
+       <section className="home-process" aria-labelledby="process-title">
+         <div className="home-container">
+-          <div className="home-process-grid"><div><p className="home-kicker">The engagement</p><h2 id="process-title">How a project works</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
++          <div className="home-process-grid"><div><p className="home-kicker">The investigation</p><h2 id="process-title">How a project works</h2><p>You bring the context. We bring a student team and a structured research process. Here’s how a question becomes a recommendation.</p><dl className="home-semester-facts">{SEMESTER_FACTS.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><HomeEngagement /></div>
+           <div className="home-faqs">{[CLIENT_FAQS[2], CLIENT_FAQS[3], CLIENT_FAQS[6]].map(([question, answer]) => <details key={question}><summary>{question}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m6 9 6 6 6-6" /></svg></summary><p>{answer}</p></details>)}</div>
+         </div>
+       </section>
+ 
+       <section className="home-community home-container" aria-labelledby="people-title">
+         <figure className="home-community-figure"><div className="home-community-photo"><Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members together by the Chicago River" fill loading="eager" sizes="(min-width: 768px) 50vw, 100vw" /></div><figcaption>The chapter in Chicago.</figcaption></figure>
+-        <div><h2 id="people-title">The people on your team</h2><p>Teams mix majors, so you work beside people who think differently. Members learn through education sessions, mentorship and client work.</p><p>There’s also a chapter to be part of, from professional trips to time together around Ann Arbor.</p><Link href="/team" className="home-text-link">Meet the chapter <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
++        <div><p className="home-kicker">The people</p><h2 id="people-title">The people on your team</h2><p>Teams mix majors, so you work beside people who think differently. Members learn through education sessions, mentorship and client work.</p><p>There’s also a chapter to be part of, from professional trips to time together around Ann Arbor.</p><Link href="/team" className="home-text-link">Meet the chapter <Arrow /></Link><Link href={studentAction.href} className="home-text-link">{studentAction.label} <Arrow /></Link></div>
+       </section>
+ 
+ 
+--- baseline/src/app/(marketing)/join/page.tsx
++++ src/app/(marketing)/join/page.tsx
+@@ -1,3 +1,4 @@
++import BrandArtwork from "@/components/brand-artwork";
+ import type { Metadata } from "next";
+ import { MARKETING_METADATA } from "@/lib/seo";
+ import type { CSSProperties } from "react";
+@@ -108,7 +109,7 @@
+       </nav>
+ 
+       <MarketingSection id="membership" tone="paper" className="join-benefits">
+-          <SectionHeading>Why join MECG?</SectionHeading>
++          <div className="membership-invitation"><div><SectionHeading>Why join MECG?</SectionHeading><p>Open to every major. No previous consulting experience required.</p></div><BrandArtwork name="join" className="membership-chair" /></div>
+           <div className="mt-8 grid gap-8 md:grid-cols-3">
+             {JOIN_REASONS.map((reason) => (
+               <article key={reason.title} className="border-t-2 border-mecg-blue pt-4">
+--- baseline/src/app/(marketing)/layout.tsx
++++ src/app/(marketing)/layout.tsx
+@@ -5,6 +5,7 @@
+ import "../public-pages.css";
+ import "../public-responsive.css";
+ import "../public-language.css";
++import "../public-composition.css";
+ import type { Metadata } from "next";
+ import { PUBLIC_ROBOTS } from "@/lib/seo";
+ import SiteHeader from "@/components/site-header";
+--- baseline/src/app/(marketing)/work/page.tsx
++++ src/app/(marketing)/work/page.tsx
+@@ -2,6 +2,7 @@
+ import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
+ import Image from "next/image";
+ import Link from "next/link";
++import BrandArtwork from "@/components/brand-artwork";
+ import PublicArrow from "@/components/public-arrow";
+ import ClientProjectGrid from "@/components/client-project-grid";
+ import MarketingSection from "@/components/marketing-section";
+@@ -128,6 +129,7 @@
+           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
+             <li key={title} className="flex flex-col border-b border-public-rule py-6 sm:row-span-4 sm:grid sm:grid-rows-subgrid sm:pr-8 lg:border-b-0">
+               <span className="display-face text-[40px] leading-none text-mecg-blue">{number}</span>
++              {number === "04" ? <BrandArtwork name="handoff" className="handoff-step-art" /> : null}
+               <h3 className="mt-4 text-xl font-semibold">{title}</h3>
+               <p className="mt-3 leading-7 text-muted">{body}</p>
+               <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span></p>
+--- baseline/src/app/public-composition.css
++++ src/app/public-composition.css
+@@ -0,0 +1,62 @@
++/* One interactive question field; documentary images carry evidence, objects explain work. */
++[data-marketing] .home-cover { padding-block: 48px 40px; }
++[data-marketing] .home-cover h1 { font-size: clamp(40px,4.6vw,64px); }
++[data-marketing] .home-cover-note .hero-proof { margin-top: 20px; font-size: 14px; font-weight: 600; color: var(--color-mecg-blue); }
++[data-marketing] .home-facts { padding-block: 24px; }
++[data-marketing] .home-page #home-facts-title { font-family: var(--font-ui); font-size: 16px; font-weight: 600; margin-bottom: 20px; }
++[data-marketing] .home-partners { padding-block: 24px 32px; }
++[data-marketing] .home-questions { padding-block: 48px 64px; }
++[data-marketing] .home-section-heading .home-kicker { display: none; }
++[data-marketing] .home-explorer { display: grid; grid-template-columns: .7fr 1.3fr; grid-template-rows: auto; gap: 32px; align-items: start; }
++[data-marketing] .service-selectors { display: grid; align-content: start; border-top: 1px solid var(--color-public-rule); }
++[data-marketing] .service-selectors > button { grid-column: auto; min-height: 96px; height: 96px; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; }
++[data-marketing] .service-selectors .home-topic-title { align-self: end; }
++[data-marketing] .service-selectors .home-topic-question { align-self: start; }
++[data-marketing] .service-selectors > button[aria-pressed=true] { border-left: 3px solid var(--color-mecg-orange); }
++[data-marketing] .service-selectors > button[aria-pressed=true] .home-topic-arrow { transform: none; }
++[data-marketing] .home-question.public-lit { display: block; grid-column: auto; grid-row: auto; padding: 0; border: 0; }
++[data-marketing] .question-composition { display: grid; grid-template-columns: 1fr .9fr; gap: 20px; padding: 32px; color: var(--color-mecg-navy); text-decoration: none; }
++[data-marketing] .home-question h3 { font-family: var(--font-display),sans-serif; font-size: 36px; font-weight: 600; line-height: 1.1; margin-top: 16px; }
++[data-marketing] .home-question-content > p:last-child { margin-top: 16px; }
++[data-marketing] .working-object { position: relative; display: block; width: 100%; aspect-ratio: 800/680; }
++[data-marketing] .working-object img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
++[data-marketing] .material-frame:not(.material-frame-0) { opacity: 0; }
++[data-marketing] .home-question .working-object { align-self: center; width: 125%; margin-left: -12%; }
++[data-marketing] .home-question-actions { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--color-public-rule); padding-top: 20px; gap: 16px; }
++[data-marketing] .home-question .button-light { display: inline-flex; align-items: center; gap: 16px; background: var(--color-mecg-blue); color: white; }
++[data-marketing] .home-example-note { max-width: 34ch; font-size: 14px; }
++[data-marketing] .home-process { background: white; border-top: 1px solid var(--color-public-rule); }
++[data-marketing] .home-step-handoff { background: var(--color-paper); border-left: 3px solid var(--color-mecg-orange); padding: 24px; }
++[data-marketing] .handoff-step-art { width: 180px; margin-block: 12px; }
++[data-marketing] .process-steps li:has(.handoff-step-art) { display: flex; flex-direction: column; }
++[data-marketing] .membership-invitation { display: flex; align-items: center; gap: 32px; }
++[data-marketing] .membership-invitation > div { flex: 1; }
++[data-marketing] .membership-invitation p { max-width: 42ch; margin-top: 16px; }
++[data-marketing] .membership-invitation .membership-chair { width: 200px; }
++[data-marketing] .identity-join .identity-intro h1 { font-size: clamp(40px,4.6vw,64px); }
++@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
++ [data-marketing] .material-scene:is(:hover,:focus-within) .material-frame-0 { animation: material-rest 500ms steps(1,end) 1; }
++ [data-marketing] .material-scene:is(:hover,:focus-within) .material-frame-1 { animation: material-one 500ms steps(1,end) 1; }
++ [data-marketing] .material-scene:is(:hover,:focus-within) .material-frame-2 { animation: material-two 500ms steps(1,end) 1; }
++ [data-marketing] .material-scene:is(:hover,:focus-within) .material-frame-3 { animation: material-three 500ms steps(1,end) 1; }
++ [data-marketing] .material-scene .sheet-foot svg,[data-marketing] .question-composition .button-light svg { transition: transform 150ms; }
++ [data-marketing] .material-scene:is(:hover,:focus-within) .sheet-foot svg,[data-marketing] .question-composition:is(:hover,:focus-within) .button-light svg { transform: translateX(3px); }
++}
++@keyframes material-rest { 0%,100% { opacity: 1; } 25%,99.99% { opacity: 0; } }
++@keyframes material-one { 0%,50%,100% { opacity: 0; } 25% { opacity: 1; } }
++@keyframes material-two { 0%,75%,100% { opacity: 0; } 50% { opacity: 1; } }
++@keyframes material-three { 0%,100% { opacity: 0; } 75% { opacity: 1; } }
++
++@media(max-width:767px) {
++ [data-marketing] .home-cover { padding-block: 32px 56px; }
++ [data-marketing] .home-cover h1 { font-size: clamp(38px,9.5vw,52px); }
++ [data-marketing] .home-cover-photo { margin-top: 24px; }
++ [data-marketing] .home-explorer { grid-template-columns: minmax(0,1fr); gap: 24px; }
++ [data-marketing] .service-selectors > button { min-height: 80px; height: 80px; }
++ [data-marketing] .question-composition { grid-template-columns: minmax(0,1fr); padding: 24px; gap: 12px; }
++ [data-marketing] .home-question h3 { font-size: 32px; }
++ [data-marketing] .home-question .working-object { width: 270px; max-width: 100%; justify-self: end; margin: -12px 0; }
++ [data-marketing] .home-question-actions { flex-direction: column; align-items: start; }
++ [data-marketing] .membership-invitation { gap: 8px; align-items: start; }
++ [data-marketing] .membership-invitation .membership-chair { width: 104px; }
++}
+--- baseline/src/components/home-project-explorer.tsx
++++ src/components/home-project-explorer.tsx
+@@ -1,43 +1,24 @@
+ "use client";
+-
+ import Link from "next/link";
+-import { ServiceArtwork } from "@/components/brand-artwork";
++import WorkingObject from "@/components/working-object";
+ import PublicArrow from "@/components/public-arrow";
+-import { Fragment, useId, useState } from "react";
++import { useId, useState } from "react";
+ import { SERVICES } from "@/lib/site-content";
+-
++const objects = { Strategy: "strategy", "Operations & Management": "operations", "Data Analytics": "analytics", "Product Development": "product", Marketing: "marketing" } as const;
+ type Service = (typeof SERVICES)[number];
+-
+ export default function HomeProjectExplorer() {
+-  const [service, setService] = useState<Service>(SERVICES[0]);
+-  const panelId = useId();
+-  const headingId = useId();
+-  return (
+-    <div className="home-explorer home-topic-list" role="group" aria-label="Explore a project area">
+-      {SERVICES.map((item, index) => (
+-        <Fragment key={item.title}>
+-          <button type="button" aria-pressed={service === item} aria-expanded={service === item} aria-controls={service === item ? panelId : undefined} onClick={() => setService(item)}>
+-            <span className="home-topic-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+-            <span className="home-topic-title">{item.title}</span>
+-            <span className="home-topic-question" aria-hidden="true">{item.question}</span>
+-            <span className="home-topic-arrow" aria-hidden="true"><PublicArrow direction="diagonal" /></span>
+-          </button>
+-          {service === item ? (
+-            <div id={panelId} className="home-question public-lit" data-mecg-surface="working" role="region" aria-label="Project approach" aria-describedby={headingId}>
+-              <div className="home-question-content">
+-                <p className="home-example-label">Example question · {service.title}</p>
+-                <h3 id={headingId}>{service.question}</h3>
+-                <p>{service.approach}</p>
+-              </div>
+-              <ServiceArtwork title={service.title} />
+-              <div className="home-question-actions">
+-                <Link href={`/contact?subject=${encodeURIComponent(`${service.title} project inquiry`)}&question=${encodeURIComponent(service.question)}#message`} className="button-light">Discuss this question <PublicArrow /></Link>
+-                <p className="home-example-note">A possible starting point. We’ll define the scope together.</p>
+-              </div>
+-            </div>
+-          ) : null}
+-        </Fragment>
+-      ))}
+-    </div>
+-  );
++ const [service, setService] = useState<Service>(SERVICES[0]);
++ const id = useId();
++ return <div className="home-explorer" role="group" aria-label="Explore a project area">
++  <div className="service-selectors home-topic-list">{SERVICES.map((item,index)=><button key={item.title} type="button" aria-pressed={service===item} aria-expanded={service===item} aria-controls={id} onClick={()=>setService(item)}>
++   <span className="home-topic-number" aria-hidden="true">{String(index+1).padStart(2,"0")}</span><span className="home-topic-title">{item.title}</span><span className="home-topic-question" aria-hidden="true">{item.question}</span><span className="home-topic-arrow" aria-hidden="true"><PublicArrow /></span>
++  </button>)}</div>
++  <div id={id} className="home-question public-lit" data-mecg-surface="working" role="region" aria-label="Project approach" aria-describedby={`${id}-heading`}>
++   <Link className="question-composition material-scene" aria-labelledby={`${id}-action ${id}-heading`} aria-describedby={`${id}-approach`} href={`/contact?subject=${encodeURIComponent(`${service.title} project inquiry`)}&question=${encodeURIComponent(service.question)}#message`}>
++    <div className="home-question-content"><p className="home-example-label">Example question · {service.title}</p><h3 id={`${id}-heading`}>{service.question}</h3><p id={`${id}-approach`}>{service.approach}</p></div>
++    <WorkingObject name={objects[service.title]} />
++    <div className="home-question-actions"><span id={`${id}-action`} className="button-light">Discuss this question <PublicArrow /></span><p className="home-example-note">A possible starting point. We’ll define the scope together.</p></div>
++   </Link>
++  </div>
++ </div>;
+ }
+--- baseline/src/components/working-object.tsx
++++ src/components/working-object.tsx
+@@ -0,0 +1,7 @@
++import Image from "next/image";
++
++type ObjectName = "strategy" | "operations" | "analytics" | "product" | "marketing" | "handoff" | "join" | "brief" | "research";
++/** Decorative, finite material swaps. Parent interaction owns focus; never an extra keyboard stop. */
++export default function WorkingObject({ name }: { readonly name: ObjectName }) {
++  return <span className="working-object" aria-hidden="true">{[0, 1, 2, 3].map(frame => <Image key={frame} src={`/brand/working-materials/${name}${frame ? `-frame-${frame}` : ""}.svg`} alt="" width={800} height={680} className={`material-frame material-frame-${frame}`} />)}</span>;
++}
+--- baseline/tests/e2e/public-journeys.spec.ts
++++ tests/e2e/public-journeys.spec.ts
+@@ -85,6 +85,8 @@
+   await expect(approach.getByRole("heading")).toHaveText("What is our data telling us?");
+   await expect(data).toHaveAttribute("aria-expanded", "true");
+   await page.keyboard.press("Tab");
++  await page.keyboard.press("Tab");
++  await page.keyboard.press("Tab");
+   await expect(approach.getByRole("link", { name: "Discuss this question" })).toBeFocused();
+   await approach.getByRole("link", { name: "Discuss this question" }).click();
+   await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
+@@ -96,7 +98,7 @@
+ 
+ test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+   await page.goto("/home");
+-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
++  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Pro bono consulting,\s*from Michigan\./);
+   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
+@@ -120,9 +122,12 @@
+     expect(bounds).not.toBeNull();
+     if (bounds) {
+       expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
+-      const control = await area.boundingBox();
++      const control = await areas.getByRole("button").last().boundingBox();
+       expect(control).not.toBeNull();
+-      if (control) expect(Math.abs(bounds.y - control.y - control.height)).toBeLessThanOrEqual(1);
++      if (control) {
++        expect(bounds.y).toBeGreaterThanOrEqual(control.y + control.height);
++        expect(bounds.y - control.y - control.height).toBeLessThanOrEqual(32);
++      }
+     }
+   }
+ });

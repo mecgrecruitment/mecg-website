@@ -1,0 +1,1 @@
+Completed local integrated website/marketing composition and residual corrections; allthree seats approve. Current rules docs/brand/COMPOSITION.md, evidence reviews/COUNCIL.md. Source remains local, no PR/commit/deploy. Original baselines and task/followup diffs retained.

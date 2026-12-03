@@ -1,0 +1,213 @@
+[
+  {
+    "route": "/work",
+    "phase": "before",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecfj14-b5759a81.png"
+  },
+  {
+    "route": "/join",
+    "phase": "before",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecfku4-141be37b.png"
+  },
+  {
+    "route": "/contact",
+    "phase": "before",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecfmjz-a5f96c80.png"
+  },
+  {
+    "route": "/team",
+    "phase": "before",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecfp15-508f3d5c.png"
+  },
+  {
+    "route": "/home",
+    "phase": "candidate",
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecg6uq-4423c0d6.png"
+  },
+  {
+    "route": "/home",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecgjfm-b6549d08.png"
+  },
+  {
+    "route": "/work",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwech4om-3c6aa19d.png"
+  },
+  {
+    "route": "/team",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwech5p2-b9f1a9ad.png"
+  },
+  {
+    "route": "/join",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwech7aw-634d30f8.png"
+  },
+  {
+    "route": "/contact",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwech8mf-6e2f8a36.png"
+  },
+  {
+    "route": "/admin",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwechzn0-a49e49ce.png"
+  },
+  {
+    "route": "/member",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweci815-dd9f4ecd.png"
+  },
+  {
+    "route": "/apply/test-harness",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecia43-6005e3ad.png"
+  },
+  {
+    "route": "/applicant",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecic6t-65e834d8.png"
+  },
+  {
+    "route": "/member/resources",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecidyv-a88f95fd.png"
+  },
+  {
+    "route": "/member/benefits",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecigsb-8d8a569c.png"
+  },
+  {
+    "route": "/applicant-correct-role",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecj8y5-54873a65.png"
+  },
+  {
+    "route": "/admin",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecjztf-ef05a8e0.png"
+  },
+  {
+    "route": "/member",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweck0mp-73eee21f.png"
+  },
+  {
+    "route": "/applicant",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweck1da-61f090d7.png"
+  },
+  {
+    "route": "/apply/test-harness",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweck23j-65cd3c6c.png"
+  },
+  {
+    "route": "/home",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweck2us-f55a1711.png"
+  },
+  {
+    "route": "/home",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecl06h-683d5ed3.png"
+  },
+  {
+    "route": "/work",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecl23x-3c026402.png"
+  },
+  {
+    "route": "/team",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecl37w-6e54807f.png"
+  },
+  {
+    "route": "/join",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecl56b-76dda36d.png"
+  },
+  {
+    "route": "/contact",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecl5zb-c255ef82.png"
+  },
+  {
+    "route": "/home",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweclyve-bcbce36c.png"
+  },
+  {
+    "route": "/work",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mweclzm4-12110d13.png"
+  },
+  {
+    "route": "/team",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm0cx-fda61276.png"
+  },
+  {
+    "route": "/join",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm14a-5ffbe004.png"
+  },
+  {
+    "route": "/contact",
+    "phase": "candidate",
+    "width": 390,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm34z-75b307d5.png"
+  },
+  {
+    "route": "/home-scroll-750",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm50m-f690415f.png"
+  },
+  {
+    "route": "/home-scroll-1500",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm5rn-6f917b4e.png"
+  },
+  {
+    "route": "/home-scroll-2250",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm6w3-6813aee9.png"
+  },
+  {
+    "route": "/home-scroll-3000",
+    "phase": "candidate",
+    "width": 1280,
+    "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwecm87v-471f96fa.png"
+  }
+]

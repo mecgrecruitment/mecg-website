@@ -1,0 +1,18 @@
+{"workload_admitted": {"id": "de2648a22acd48baabeff698f1c83d46", "project": "mecg-website", "queued_at": 1794867888376668508, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794867888377328002, "queue_seconds": 0.000660776044242084}}
+Generated shared website/marketing tokens.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.getAttribute: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Menu', exact: true })[22m
+
+    at /home/rahil/mecg-website/scripts/design-language/verify.mjs:19:119 {
+  log: [
+    "  - waiting for getByRole('button', { name: 'Menu', exact: true })"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.0

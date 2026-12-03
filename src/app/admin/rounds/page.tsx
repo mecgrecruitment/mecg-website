@@ -115,7 +115,7 @@ export default async function RoundsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {canExport && <a href={`/api/admin/export?cycleId=${cycleId}`} className="button-secondary text-sm">Export attendance</a>}
-            <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-primary text-sm">New event</Link>
+            <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-primary text-sm">Add events</Link>
           </div>
         </div>
         <div className="mt-4 divide-y divide-line border-y border-line">

@@ -1,0 +1,27 @@
+{
+  "reviewer": "visual",
+  "sha256": "939c6f6f7ea4ce07aa53978ef3a3533ebd6be9bf728dfdd32ffedc6cf8b0aff8",
+  "overall": 8,
+  "scores": {
+    "task_clarity": 9,
+    "composition": 8,
+    "typography": 8,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": 8,
+    "responsive_accessibility": 8,
+    "content_honesty": 9
+  },
+  "unresolved": [],
+  "unknowns": [
+    "Confirmation applies to the frozen artifact and bound r2 captures. At check time, current checkout bytes diverged from artifact-r2.json for home/page.tsx, join/page.tsx and conveyor.css; those newer bytes are not approved by this confirmation.",
+    "All r2 capture hashes matched the manifest, and artifact SHA matched the supplied value; source-to-browser capture provenance was supplied by the author rather than independently reproduced.",
+    "r2/home-process-focus-390.png shows the hero rather than a focused engagement control, so it does not visually confirm the stated focus-ring repair. Computed/native-key evidence in verification.json supports the repair separately.",
+    "Application harness screenshots appear to capture the step content during its 200ms opacity entrance; they do not establish final settled text appearance. This is an evidence limitation, not a proved static contrast defect.",
+    "Runtime reduced-motion, cross-engine, real-device, screen-reader, every conditional/private state and complete lower-page coverage remain unobserved.",
+    "Production build is queued, not passed. Real identity, database writes, message delivery and user comprehension are not verified by the synthetic preview."
+  ],
+  "raw_evidence": "review-visual-r2.json",
+  "raw_sha256": "c832318478679e50e117852856a5e38bad06b3c67704519176208b2892799a43",
+  "normalization": "Field names normalized for check_receipt; raw independent review retained."
+}

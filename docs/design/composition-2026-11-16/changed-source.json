@@ -1,0 +1,11 @@
+[
+  "src/app/(marketing)/contact/page.tsx",
+  "src/app/(marketing)/home/page.tsx",
+  "src/app/(marketing)/join/page.tsx",
+  "src/app/(marketing)/layout.tsx",
+  "src/app/(marketing)/work/page.tsx",
+  "src/app/public-composition.css",
+  "src/components/home-project-explorer.tsx",
+  "src/components/working-object.tsx",
+  "tests/e2e/public-journeys.spec.ts"
+]

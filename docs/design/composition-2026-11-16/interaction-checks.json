@@ -1,0 +1,240 @@
+{
+  "results": [
+    {
+      "name": "no duplicate hero sheet remains",
+      "pass": true
+    },
+    {
+      "name": "idle is a single static rest pose",
+      "pass": true,
+      "detail": [
+        {
+          "opacity": "1",
+          "animation": "none"
+        },
+        {
+          "opacity": "0",
+          "animation": "none"
+        },
+        {
+          "opacity": "0",
+          "animation": "none"
+        },
+        {
+          "opacity": "0",
+          "animation": "none"
+        }
+      ]
+    },
+    {
+      "name": "hover triggers finite half-second four-frame sequence",
+      "pass": true,
+      "detail": [
+        {
+          "name": "material-rest",
+          "duration": "0.5s",
+          "count": "1"
+        },
+        {
+          "name": "material-one",
+          "duration": "0.5s",
+          "count": "1"
+        },
+        {
+          "name": "material-two",
+          "duration": "0.5s",
+          "count": "1"
+        },
+        {
+          "name": "material-three",
+          "duration": "0.5s",
+          "count": "1"
+        }
+      ]
+    },
+    {
+      "name": "mid-play visibly selects material frame one",
+      "pass": true
+    },
+    {
+      "name": "hover settles to rest without looping",
+      "pass": true
+    },
+    {
+      "name": "keyboard focus triggers same sequence",
+      "pass": true
+    },
+    {
+      "name": "Strategy keyboard selects one region",
+      "pass": true
+    },
+    {
+      "name": "Strategy link name includes action and question",
+      "pass": true
+    },
+    {
+      "name": "Strategy whole sheet has specific contact destination",
+      "pass": true
+    },
+    {
+      "name": "Operations & Management keyboard selects one region",
+      "pass": true
+    },
+    {
+      "name": "Operations & Management link name includes action and question",
+      "pass": true
+    },
+    {
+      "name": "Operations & Management whole sheet has specific contact destination",
+      "pass": true
+    },
+    {
+      "name": "Data Analytics keyboard selects one region",
+      "pass": true
+    },
+    {
+      "name": "Data Analytics link name includes action and question",
+      "pass": true
+    },
+    {
+      "name": "Data Analytics whole sheet has specific contact destination",
+      "pass": true
+    },
+    {
+      "name": "Product Development keyboard selects one region",
+      "pass": true
+    },
+    {
+      "name": "Product Development link name includes action and question",
+      "pass": true
+    },
+    {
+      "name": "Product Development whole sheet has specific contact destination",
+      "pass": true
+    },
+    {
+      "name": "Marketing keyboard selects one region",
+      "pass": true
+    },
+    {
+      "name": "Marketing link name includes action and question",
+      "pass": true
+    },
+    {
+      "name": "Marketing whole sheet has specific contact destination",
+      "pass": true
+    },
+    {
+      "name": "layout 1440 title and independent rows",
+      "pass": true,
+      "detail": {
+        "title": 64,
+        "rows": [
+          96,
+          96,
+          96,
+          96,
+          96
+        ],
+        "proof": 721.28125,
+        "explorer": 1167.609375,
+        "overflow": false
+      }
+    },
+    {
+      "name": "layout 1440 proof before explorer",
+      "pass": true,
+      "detail": {
+        "title": 64,
+        "rows": [
+          96,
+          96,
+          96,
+          96,
+          96
+        ],
+        "proof": 721.28125,
+        "explorer": 1167.609375,
+        "overflow": false
+      }
+    },
+    {
+      "name": "layout 390 title and independent rows",
+      "pass": true,
+      "detail": {
+        "title": 38,
+        "rows": [
+          80,
+          88.1875,
+          88.1875,
+          88.1875,
+          88.1875
+        ],
+        "proof": 825.21875,
+        "explorer": 1570.296875,
+        "overflow": false
+      }
+    },
+    {
+      "name": "layout 390 proof before explorer",
+      "pass": true,
+      "detail": {
+        "title": 38,
+        "rows": [
+          80,
+          88.1875,
+          88.1875,
+          88.1875,
+          88.1875
+        ],
+        "proof": 825.21875,
+        "explorer": 1570.296875,
+        "overflow": false
+      }
+    },
+    {
+      "name": "layout 320 title and independent rows",
+      "pass": true,
+      "detail": {
+        "title": 38,
+        "rows": [
+          80,
+          139.375,
+          113.78125,
+          113.78125,
+          113.78125
+        ],
+        "proof": 872.0625,
+        "explorer": 1641.921875,
+        "overflow": false
+      }
+    },
+    {
+      "name": "layout 320 proof before explorer",
+      "pass": true,
+      "detail": {
+        "title": 38,
+        "rows": [
+          80,
+          139.375,
+          113.78125,
+          113.78125,
+          113.78125
+        ],
+        "proof": 872.0625,
+        "explorer": 1641.921875,
+        "overflow": false
+      }
+    },
+    {
+      "name": "reduced motion is static",
+      "pass": true
+    },
+    {
+      "name": "touch layout is static even when focused",
+      "pass": true
+    }
+  ],
+  "passed": 29,
+  "failed": []
+}

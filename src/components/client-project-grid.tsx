@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 export type ClientProjectProfile = {
   readonly name: string;
@@ -18,6 +18,15 @@ export default function ClientProjectGrid({
   readonly projects: readonly ClientProjectProfile[];
 }) {
   const [selectedName, setSelectedName] = useState("");
+  const profileRef = useRef<HTMLElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selectedName) profileRef.current?.focus();
+  }, [selectedName]);
+  function closeProfile() {
+    setSelectedName("");
+    triggerRef.current?.focus();
+  }
   const selectedProject = useMemo(
     () => projects.find((project) => project.name === selectedName),
     [projects, selectedName],
@@ -31,7 +40,7 @@ export default function ClientProjectGrid({
   return (
     <div className="mt-6">
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-mecg-navy/10 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="client-directory-grid grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-mecg-navy/10 sm:grid-cols-3 lg:grid-cols-5">
         {projects.map((project, index) => {
           const selected = project.name === selectedName;
 
@@ -41,8 +50,9 @@ export default function ClientProjectGrid({
               type="button"
               aria-controls={selected ? "selected-client-profile" : undefined}
               aria-pressed={selected}
+              aria-expanded={selected}
               aria-label={`View information about ${project.name}`}
-              onClick={() => setSelectedName(project.name)}
+              onClick={event => { triggerRef.current = event.currentTarget; setSelectedName(selected ? "" : project.name); }}
               style={{ order: index * 2 }}
               className={`${projects.length % 2 === 1 && index === projects.length - 1 ? "col-span-2 sm:col-span-1 " : ""}group relative flex min-h-32 cursor-pointer sm:min-h-44 flex-col items-center justify-center overflow-hidden bg-white px-1 py-4 text-center sm:p-5 transition-colors duration-150 hover:bg-mecg-blue/[0.045] ${
                 selected ? "bg-mecg-blue/10 inset-ring-2 inset-ring-mecg-blue/80" : ""
@@ -53,6 +63,7 @@ export default function ClientProjectGrid({
                   src={project.logo}
                   alt=""
                   fill
+                  loading="eager"
                   className="object-contain"
                   sizes="(min-width: 1024px) 12vw, (min-width: 640px) 24vw, 60vw"
                 />
@@ -67,7 +78,10 @@ export default function ClientProjectGrid({
       {selectedProject ? (
         <article
           id="selected-client-profile"
-          aria-live="polite"
+          ref={profileRef}
+          tabIndex={-1}
+          aria-labelledby="selected-client-title"
+          onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closeProfile(); } }}
           style={{ "--phone-order": phoneOrder } as CSSProperties}
           className="col-span-full order-[var(--phone-order)] grid bg-public-ground sm:order-[9999] lg:grid-cols-[0.72fr_1.28fr]"
         >
@@ -78,6 +92,7 @@ export default function ClientProjectGrid({
               src={selectedProject.logo}
               alt={`${selectedProject.name} logo`}
               fill
+              loading="eager"
               className="object-contain"
               sizes="(min-width: 1024px) 22rem, 70vw"
             />
@@ -85,10 +100,11 @@ export default function ClientProjectGrid({
         </div>
 
         <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-10">
-          <p className="text-sm font-semibold text-mecg-blue">
-            {selectedProject.industry}
-          </p>
-          <h3 className="mt-3 text-3xl font-semibold tracking-display sm:text-4xl">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-sm font-semibold text-mecg-blue">{selectedProject.industry}</p>
+            <button type="button" onClick={closeProfile} className="button-secondary" aria-label="Close organization details">Close <span aria-hidden="true">×</span></button>
+          </div>
+          <h3 id="selected-client-title" className="mt-3 text-3xl font-semibold tracking-display sm:text-4xl">
             {selectedProject.name}
           </h3>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">

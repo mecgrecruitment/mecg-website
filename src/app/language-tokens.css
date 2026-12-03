@@ -1,0 +1,92 @@
+/* Generated from src/design/mecg-language.json. Run node scripts/design-language/tokens.mjs.
+ * design-owner: MECG; website and marketing share these roles. */
+[data-marketing], .mecg-language {
+  --mecg-color-ink: #0b1428;
+  --mecg-color-blue: #3f63af;
+  --mecg-color-orange: #fe904d;
+  --mecg-color-orange-ink: #a83e0b;
+  --mecg-color-paper: #eff3fb;
+  --mecg-color-white: #ffffff;
+  --mecg-color-muted: #3f4d69;
+  --mecg-color-rule: #d2dff9;
+  --mecg-color-control-edge: #7b879a;
+  --mecg-color-deep: #102042;
+  --mecg-color-danger: #b91c1c;
+  --mecg-color-danger-wash: #fef2f2;
+  --mecg-space-1: 4px;
+  --mecg-space-2: 8px;
+  --mecg-space-3: 12px;
+  --mecg-space-4: 16px;
+  --mecg-space-6: 24px;
+  --mecg-space-8: 32px;
+  --mecg-space-12: 48px;
+  --mecg-space-16: 64px;
+  --mecg-space-24: 96px;
+  --mecg-radius-control: 4px;
+  --mecg-radius-surface: 8px;
+  --mecg-radius-overlay: 12px;
+  --mecg-type-caption: 14px;
+  --mecg-type-control: 16px;
+  --mecg-type-body: 18px;
+  --mecg-type-lead: 20px;
+  --mecg-type-subheading: 24px;
+  --mecg-marketing-title: 76px;
+  --mecg-marketing-body: 40px;
+  --mecg-marketing-label: 32px;
+  --mecg-marketing-margin: 72px;
+  --mecg-marketing-gap: 48px;
+  --mecg-motion-feedback: 150ms;
+  --mecg-motion-disclosure: 200ms;
+  --mecg-content: 1200px;
+  --mecg-reading: 68ch;
+  --mecg-form: 42rem;
+  --mecg-gutter: var(--mecg-space-12);
+  --mecg-section: clamp(64px, 6.7vw, 96px);
+  --mecg-section-compact: var(--mecg-space-12);
+  --mecg-heading: clamp(30px, 3.1vw, 40px);
+  --mecg-title: clamp(40px, 4.8vw, 64px);
+  --mecg-ease: cubic-bezier(.16, 1, .3, 1);
+  --mecg-focus-reading: var(--mecg-color-blue);
+  --mecg-focus-working: var(--mecg-color-blue);
+  --mecg-focus-brand: var(--mecg-color-white);
+  --mecg-focus-deep: var(--mecg-color-orange);
+  --mecg-focus-navy: var(--mecg-color-orange);
+  --mecg-focus: var(--mecg-focus-reading);
+}
+[data-marketing] [data-mecg-surface="reading"], .mecg-language [data-mecg-surface="reading"] {
+  --mecg-surface-background: var(--mecg-color-white);
+  --mecg-surface-text: var(--mecg-color-ink);
+  --mecg-surface-link: var(--mecg-color-blue);
+  --mecg-focus: var(--mecg-focus-reading);
+}
+[data-marketing] [data-mecg-surface="working"], .mecg-language [data-mecg-surface="working"] {
+  --mecg-surface-background: var(--mecg-color-paper);
+  --mecg-surface-text: var(--mecg-color-ink);
+  --mecg-surface-link: var(--mecg-color-blue);
+  --mecg-focus: var(--mecg-focus-working);
+}
+[data-marketing] [data-mecg-surface="brand"], .mecg-language [data-mecg-surface="brand"] {
+  --mecg-surface-background: var(--mecg-color-blue);
+  --mecg-surface-text: var(--mecg-color-white);
+  --mecg-surface-link: var(--mecg-color-white);
+  --mecg-focus: var(--mecg-focus-brand);
+}
+[data-marketing] [data-mecg-surface="deep"], .mecg-language [data-mecg-surface="deep"] {
+  --mecg-surface-background: var(--mecg-color-deep);
+  --mecg-surface-text: var(--mecg-color-white);
+  --mecg-surface-link: var(--mecg-color-white);
+  --mecg-focus: var(--mecg-focus-deep);
+}
+[data-marketing] [data-mecg-surface="navy"], .mecg-language [data-mecg-surface="navy"] {
+  --mecg-surface-background: var(--mecg-color-ink);
+  --mecg-surface-text: var(--mecg-color-white);
+  --mecg-surface-link: var(--mecg-color-white);
+  --mecg-focus: var(--mecg-focus-navy);
+}
+@media (max-width: 767px) {
+  [data-marketing], .mecg-language {
+    --mecg-gutter: var(--mecg-space-6);
+    --mecg-section: var(--mecg-space-12);
+    --mecg-section-compact: var(--mecg-space-8);
+  }
+}

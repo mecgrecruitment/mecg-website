@@ -1,0 +1,7 @@
+{
+  "mismatches": [],
+  "bundler": "webpack",
+  "env_files_copied": false,
+  "E2E_LOCAL_HTTP": "1",
+  "port": 3157
+}

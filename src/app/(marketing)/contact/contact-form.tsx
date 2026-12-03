@@ -80,16 +80,16 @@ export default function ContactForm({ initialSubject = "", initialMessage = "" }
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} aria-busy={status === "sending"}>
+    <form className="public-contact-form" ref={formRef} onSubmit={submit} aria-busy={status === "sending"}>
       <fieldset disabled={status === "sending"} className="m-0 min-w-0 border-0 p-0">
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         <FormField label="Name" name="name" error={errors.name} autoComplete="name" required maxLength={100} />
         <FormField label="Email" name="email" error={errors.email} type="email" autoComplete="email" required maxLength={254} />
       </div>
-      <div className="mt-5">
+      <div className="mt-6">
         <FormField label="Subject" name="subject" defaultValue={initialSubject} error={errors.subject} required maxLength={150} />
       </div>
-      <label htmlFor={messageId} className="mt-5 block text-sm font-medium">Message</label><textarea id={messageId} name="message" aria-invalid={!!errors.message} aria-describedby={`${messageId}-help${errors.message ? ` ${messageId}-error` : ""}`} required minLength={10} maxLength={5000} rows={5} defaultValue={initialMessage} className={textareaClass} />
+      <label htmlFor={messageId} className="mt-6 block text-sm font-medium">Message</label><textarea id={messageId} name="message" aria-invalid={!!errors.message} aria-describedby={`${messageId}-help${errors.message ? ` ${messageId}-error` : ""}`} required minLength={10} maxLength={5000} rows={5} defaultValue={initialMessage} className={textareaClass} />
       <p id={`${messageId}-help`} className="mt-2 text-sm leading-6 text-muted">For a project, describe the decision, your timing, and who will use the work. Mention any confidentiality needs. For recruitment, tell us what you need help with.</p>
       {errors.message && <p id={`${messageId}-error`} className="mt-2 text-sm text-danger">{errors.message}</p>}
       <label className="absolute -left-2500 top-auto size-px overflow-hidden" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>

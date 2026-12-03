@@ -1,0 +1,17 @@
+[
+  "src/app/(marketing)/layout.tsx",
+  "src/app/(marketing)/contact/contact-form.tsx",
+  "src/app/(marketing)/contact/page.tsx",
+  "src/app/(marketing)/home/page.tsx",
+  "src/app/(marketing)/work/page.tsx",
+  "src/components/marketing-section.tsx",
+  "src/components/site-footer.tsx",
+  "src/components/home-project-explorer.tsx",
+  "src/components/page-intro.tsx",
+  "src/components/logo-conveyor.tsx",
+  "src/components/page-handoff.tsx",
+  "src/app/studio-craft.css",
+  "src/app/member/resources/page.tsx",
+  "src/app/member/resources/resources.test.ts",
+  "docs/brand/CURRENT-IDENTITY.md"
+]

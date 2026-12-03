@@ -1,0 +1,25 @@
+{
+  "artifact_sha256": "bb3a23c81d33a55b12231d1c4e7a7346c0fd139dcdd0b8e6f6bc61a2217345a2",
+  "scope": "Five public marketing routes; Chromium desktop and mobile CSS widths. No deployment.",
+  "checks": {
+    "unit_tests": 1011,
+    "browser_tests": 66,
+    "production_build": "pass including TypeScript",
+    "320px_all_routes": "no horizontal overflow or hidden headings",
+    "contrast": "10 browser-resolved canonical pairs pass",
+    "motion": "pause tested; actual reduced CSS branch applied in-page, not native OS emulation",
+    "source_capture_binding": "unchanged during capture; exact dependencies rechecked by receipt checker"
+  },
+  "limits": [
+    "Physical phones, Safari and screen readers untested",
+    "Live recruitment, approved public case records and real mail delivery unavailable",
+    "Human comprehension and preference untested"
+  ],
+  "evidence": [
+    "confirmation/validation.log",
+    "confirmation/binding.json",
+    "confirmation/states.json",
+    "confirmation/faq-state.json",
+    "confirmation/contrast.json"
+  ]
+}

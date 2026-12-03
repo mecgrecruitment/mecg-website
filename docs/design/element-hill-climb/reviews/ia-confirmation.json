@@ -1,0 +1,220 @@
+{
+  "reviewer": "ia",
+  "provider": "OpenAI/Codex",
+  "model": "gpt-6.1-sol",
+  "lens": "Useful restraint / information architecture",
+  "sha256": "bb3a23c81d33a55b12231d1c4e7a7346c0fd139dcdd0b8e6f6bc61a2217345a2",
+  "overall": 9,
+  "scores": {
+    "task_clarity": 9,
+    "composition": 9,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 9,
+    "interaction": 9,
+    "responsive_accessibility": 9,
+    "content_honesty": 9
+  },
+  "score_evidence": {
+    "task_clarity": "Client and student routes retain distinct questions and actions. Join now introduces contribution expectations with benefits and places practical preparation before employer outcomes. Contextual endings reinforce each reader path.",
+    "composition": "Full desktop/phone sequences now have one closing invitation and a purposeful order. The visual identity remains cohesive across covers, directories, figures and editorial sections; this is an excellent refinement rather than an independently demonstrated exceptional result.",
+    "typography": "Inspected desktop/phone tiles retain legible heading, copy and label roles; actual fonts are reported loaded. Physical-device readability and reader comprehension remain unobserved.",
+    "color": "Retained blue/orange hierarchy works in inspected states. Ten browser-resolved text/UI role pairs in confirmation/contrast.json pass their frozen thresholds, including the 3.416:1 resting field edge. This reviewer read supplied measurements rather than independently driving the browser measurement.",
+    "imagery_depth": "Authentic chapter/portrait images support the club story and the evaluation panel no longer covers the formal photo. Employer cards have a clear material identity and a truthful member-outcomes label.",
+    "interaction": "Current-hash menu/profile/form/pause and reduced-CSS state evidence was inspected with source. Focus moves directly to labeled client details and returns to its trigger. Reviewer did not personally drive all interactions; FAQ manual capture is explicitly DOM click with real-click coverage supplied by Playwright.",
+    "responsive_accessibility": "390px full-page and changed-state images are coherent; 320px geometry records no overflow/hidden headings. Current Join marker, sequential Team headings and visible field boundaries improve orientation. Physical touch, Safari and screen readers are outside declared scope.",
+    "content_honesty": "All three canonical member expectations now reach the page. Employers, clients, unpublished engagement detail and unavailable recruitment remain separate concepts. Source/storage structure is retained; live records cannot be judged from unavailable local data."
+  },
+  "elements": {
+    "1": {
+      "name": "Brand mark/header lockup",
+      "score": 9,
+      "reason": "Retained gear mark is recognizable and the home link is clear; tiny physical-device descriptor legibility remains untested."
+    },
+    "2": {
+      "name": "Desktop navigation/current marker",
+      "score": 9,
+      "reason": "Concise destinations and current-location roles now include Join; active Join is evidenced in the mobile state. Auth-configured variants are not directly rendered here."
+    },
+    "3": {
+      "name": "Mobile menu, focus and navigation",
+      "score": 9,
+      "reason": "Open menu is readable and current location visible; recorded Escape returns focus. This reviewer inspected evidence rather than personally driving the menu."
+    },
+    "4": {
+      "name": "Cover headlines/type ladder",
+      "score": 9,
+      "reason": "Route-specific covers remain distinct and phone line breaks are coherent; real reader scanning is unobserved."
+    },
+    "5": {
+      "name": "Body copy, line length and label hierarchy",
+      "score": 9,
+      "reason": "Benefits, expectations, evaluation and recovery labels have clear roles. Recruitment detail is no longer repeated beside the main action; human copy comprehension is untested."
+    },
+    "6": {
+      "name": "Page grid/gutters/vertical rhythm",
+      "score": 9,
+      "reason": "Shared gutters and sequence remain stable; practical Join material precedes the outcomes belt. Phone scrolling remains long by virtue of substantive content, with no demonstrated defect."
+    },
+    "7": {
+      "name": "Primary/secondary buttons and arrow feedback",
+      "score": 9,
+      "reason": "One dominant closing action per route now gives the buttons a coherent hierarchy. Recorded behavior/source support functionality; every pressed/hover variant was not personally exercised."
+    },
+    "8": {
+      "name": "Text links, anchors and page index",
+      "score": 9,
+      "reason": "Practical Work index, preparation anchor and concise status-recovery anchor make destinations clear. Anchor behavior relies partly on supplied browser coverage."
+    },
+    "9": {
+      "name": "Photographs, crops and captions",
+      "score": 9,
+      "reason": "Authentic photos/captions remain legible and evaluation content is below rather than on the formal image. Full physical-device crop judgment remains outside scope."
+    },
+    "10": {
+      "name": "Home service index/selected state/question panel",
+      "score": 9,
+      "reason": "Category, selected question and inquiry action form a useful unit on desktop/phone; selector behavior has supplied test evidence rather than direct reviewer operation."
+    },
+    "11": {
+      "name": "Client logo tiles/profile disclosure/evidence hierarchy",
+      "score": 9,
+      "reason": "Selected profile is labeled and focused immediately, with Close/Escape return to its actual trigger. Engagement release limits remain explicit; no approved project record is available for inspection."
+    },
+    "12": {
+      "name": "Engagement process/selectors/scope figures",
+      "score": 9,
+      "reason": "Scope terms and numbered process are easy to discover. Page-local scope display still duplicates shared summary facts without a demonstrated contradiction; consolidation is a possible future maintenance refinement."
+    },
+    "13": {
+      "name": "Team portraits/names/roles/outbound links",
+      "score": 9,
+      "reason": "Board directory now has h2 section/h3 people hierarchy; names, roles and links scan clearly. Outbound destinations were not independently checked in this confirmation."
+    },
+    "14": {
+      "name": "Recruitment status/timeline/fallbacks",
+      "score": 9,
+      "reason": "One detailed unavailable recovery card and one concise top cue are present. Published/open/closed live recruitment records remain unavailable locally."
+    },
+    "15": {
+      "name": "Preparation/evaluation/FAQ structure",
+      "score": 9,
+      "reason": "All three stored expectations sit with benefits, and evaluation/preparation precede outcomes. FAQ expanded state is documented honestly; manual evidence used DOM click and pointer behavior has automated coverage."
+    },
+    "16": {
+      "name": "Contact form/validation/recovery/next step",
+      "score": 9,
+      "reason": "Visible field boundaries, clear instructions and next-step copy strengthen the form. Native validation evidence is present; delivery states are synthetic and no real email was sent."
+    },
+    "17": {
+      "name": "Employer conveyor/pause/static alternative",
+      "score": 9,
+      "reason": "Conveyor remains distinctive and labeled; after-preparation placement is useful. Pause and static five-item branch are evidenced, while native OS preference/touch behavior is unobserved."
+    },
+    "18": {
+      "name": "Footer/handoffs/cross-page cohesion",
+      "score": 9,
+      "reason": "Work retains its own closing inquiry; Team/Join retain student handoffs; all lead directly into the compact directory footer. No remaining duplicated generic invitation is visible. Human preference for this balance remains untested."
+    }
+  },
+  "ensembles": {
+    "Home": {
+      "score": 9,
+      "reason": "Client-first offer, practical scope, question/process interaction, people and outcomes remain coherent, with a clear student entry. Exact interaction timing is outside this reviewer\u2019s direct operation."
+    },
+    "Work": {
+      "score": 9,
+      "reason": "Offer, terms, evidence, questions and process culminate in one project inquiry card. Approved engagement detail is not available locally."
+    },
+    "Team": {
+      "score": 9,
+      "reason": "People and chapter context culminate in a student-specific recruitment handoff. Directory hierarchy is improved; real-reader scan performance is unknown."
+    },
+    "Join": {
+      "score": 9,
+      "reason": "Eligibility/status, benefits and contribution expectations, assessment, preparation, outcomes and FAQs now form a coherent membership decision. Live cycle content remains unobserved."
+    },
+    "Contact": {
+      "score": 9,
+      "reason": "Question, field boundaries, alternative email and response expectations support the inquiry task. Synthetic delivery tests do not establish real delivery."
+    },
+    "cross_page_system": {
+      "score": 9,
+      "reason": "Identity, headings, controls and contextual endings now combine without competing client/student closing invitations. Physical device/screen-reader experience is not directly known."
+    },
+    "information_architecture": {
+      "score": 9,
+      "reason": "Canonical expectations are rendered, useful preparation precedes outcomes, recovery has one home and client/employer provenance remains separate. Minor page-local fact duplication remains a maintenance opportunity with no present factual discrepancy."
+    }
+  },
+  "strengths": [
+    "The single repair batch improves reader priority without changing the selected identity or inventing policy.",
+    "Canonical membership expectations complete the benefits/contribution decision and stay in their original source.",
+    "Client and student endings now reinforce their own next step; the directory footer remains available.",
+    "The employer conveyor remains visually distinctive and explicitly describes member outcomes; practical membership information comes first.",
+    "Unavailable recruitment and unpublished engagement detail remain honest, with clear recovery rather than fabricated dates or case-study claims."
+  ],
+  "defects": [],
+  "unresolved": [],
+  "unknowns": [
+    "Physical touch, native Safari and screen-reader operation remain outside the declared environment.",
+    "Real recruitment cycle/event records, an approved public project and authenticated variants were not available locally.",
+    "Human comprehension, preference and actual client/student task completion have not been tested with real readers.",
+    "Reviewer inspected current-hash recorded behavior/source and supplied test results; did not personally drive every interaction. Native OS reduced-motion preference was not emulated; evidence is the actual CSS branch applied in-page.",
+    "Outbound destinations were not independently visited by this IA reviewer. Contrast evidence is ten supplied browser-resolved role-pair checks, not an independent full-state measurement by this reviewer."
+  ],
+  "inspection": {
+    "source": "Revised Join, footer suppression, header, client-profile and Team hierarchy; original source/storage map reviewed initially. Only own prior raw review read.",
+    "visuals": "All full-page confirmation tiles inspected through ten desktop1440/phone390 contact sheets; changed menu/profile/reduced-grid/contact originals inspected directly. Corrected expanded Who-can-apply320px original was directly inspected; the prior cover-only capture is not treated as visual FAQ proof.",
+    "behavior_evidence": [
+      "confirmation/states.json",
+      "confirmation/faq-state.json",
+      "confirmation/CONTEXT.md",
+      "confirmation/contrast.json"
+    ],
+    "binding": "confirmation/binding.json records the revised hash and no changed_during_capture entries.",
+    "scope_note": "Independent same-provider AI perspective, not a named expert or award juror. No implementation edits or peer reviews."
+  },
+  "what_would_merit_10": "Directly observe the remaining relevant interaction/data states and real-reader findability before calling the entire experience exceptional. There is no outstanding actionable IA defect in the inspected revised artifact; the score is not an instruction to spend another repair batch.",
+  "review_stage": "single-batch confirmation",
+  "previous_findings": [
+    {
+      "id": "IA-01",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/studio-craft.css:137",
+        "confirmation/screenshots.json Work/Team/Join1440 and390 endings"
+      ],
+      "observation": "Generic footer invitation suppressed on contextual Work/Team/Join routes; full captures show the directory immediately after each existing closing."
+    },
+    {
+      "id": "IA-02",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/(marketing)/join/page.tsx:113",
+        "confirmation/screenshots.json Join1440/390 benefits and expectations"
+      ],
+      "observation": "MEMBER_EXPECTATIONS is imported and all three titles/copy map once into the benefits section."
+    },
+    {
+      "id": "IA-03",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/(marketing)/join/page.tsx:147",
+        "src/app/(marketing)/join/page.tsx:156",
+        "confirmation/screenshots.json Join1440/390 sequence"
+      ],
+      "observation": "MemberPlacements follows preparation; benefits/expectations/evaluation/preparation precede it."
+    },
+    {
+      "id": "IA-04",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/(marketing)/join/page.tsx:60",
+        "src/app/(marketing)/join/page.tsx:64",
+        "confirmation/screenshots.json Join1440/390 cover and status"
+      ],
+      "observation": "Top cue is concise and linked; one detailed status/reload/email recovery block remains."
+    }
+  ]
+}

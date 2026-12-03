@@ -1,0 +1,136 @@
+{
+  "reviewer": "visual",
+  "lens": "typography and composition",
+  "model": "gpt-6.1-sol",
+  "provider": "OpenAI / Codex",
+  "artifact_sha256": "632c5cbe942ee476cfa438f0ae2eec2cc42450902e086c0a3689d9645e9fcf34",
+  "overall": 7,
+  "scores": {
+    "task_clarity": 8,
+    "composition": 7,
+    "typography": 6,
+    "color": 8,
+    "imagery_depth": 8,
+    "interaction": null,
+    "responsive_accessibility": 7,
+    "content_honesty": 8
+  },
+  "inspected": [
+    "r1/admin-1280.png",
+    "r1/admin-390.png",
+    "r1/applicant-1280.png",
+    "r1/applicant-390.png",
+    "r1/apply-test-harness-1280.png",
+    "r1/apply-test-harness-390.png",
+    "r1/contact-1280.png",
+    "r1/contact-390.png",
+    "r1/home-1280.png",
+    "r1/home-390.png",
+    "r1/home-scroll-1500-1280.png",
+    "r1/home-scroll-2250-1280.png",
+    "r1/home-scroll-3000-1280.png",
+    "r1/home-scroll-750-1280.png",
+    "r1/join-1280.png",
+    "r1/join-390.png",
+    "r1/member-1280.png",
+    "r1/member-390.png",
+    "r1/member-benefits-1280.png",
+    "r1/member-resources-1280.png",
+    "r1/team-1280.png",
+    "r1/team-390.png",
+    "r1/work-1280.png",
+    "r1/work-390.png"
+  ],
+  "strengths": [
+    "The actual chapter photographs, modern MECG symbol and consistent blue/orange roles make the offer believable and more specific than a generic consulting template.",
+    "The homepage inquiry slip crossing the photograph is a coherent, restrained depth treatment. Faces remain visible.",
+    "The light private navigation is subordinate to the work; selected navigation and stage attention remain distinguishable.",
+    "Body measures, labeled forms and desktop public navigation are clear in the supplied states."
+  ],
+  "defects": [
+    {
+      "id": "VIS-01",
+      "severity": "major",
+      "location": "Public display headings across /home, /work, /team, /contact and /applicant, 390 and 1280",
+      "evidence": [
+        "r1/home-390.png",
+        "r1/work-1280.png",
+        "r1/applicant-390.png",
+        "frozen-r1/src/app/identity.css"
+      ],
+      "observation": "Negative display tracking combined with normal word spacing makes adjacent words visually run together. Home phone reads as \u201cforyour next\u201d; services and applicant headings also have crowded boundaries. The source has a space before the home br, so this is an optical/rendered spacing concern, not an assertion that all source strings lack spaces.",
+      "impact": "The largest text should be recognized instantly; merged word shapes hurt the very hierarchy this design depends on.",
+      "change": "Relax display tracking toward the existing heading token and add an explicit optical word-space role. Check the home br-disabled phone case separately; use a responsive explicit space if required. Apply to actual headings without loosening body copy.",
+      "verification": "Re-capture the listed headlines at 390 and 1280 with fonts loaded; every word boundary should be unmistakable while original line breaks remain deliberate."
+    },
+    {
+      "id": "VIS-02",
+      "severity": "moderate",
+      "location": "/admin, 390px initial viewport",
+      "evidence": [
+        "r1/admin-390.png"
+      ],
+      "observation": "The eight-stage grid occupies roughly 200 CSS pixels, while the first actionable attention item begins near the bottom of the first viewport. Header description and schedule button add to this delay.",
+      "impact": "The mobile operator sees a report before the next useful action, contrary to the task-first brief.",
+      "change": "On phones place Needs your attention before the stage summary or reduce stage summary into a compact, clearly labeled disclosure/strip. Preserve access to all stage counts and filters.",
+      "verification": "At 390\u00d7844 the first attention action is visible without scrolling past the entire stage grid; all eight stages remain accessible and readable."
+    },
+    {
+      "id": "VIS-03",
+      "severity": "moderate",
+      "location": "/home, 390px initial viewport",
+      "evidence": [
+        "r1/home-390.png"
+      ],
+      "observation": "The mobile cover stacks a large heading and a tall inquiry slip before the photograph. In the shown first screen the photograph begins only well below the CTA; the chapter\u2019s people are low in the initial experience.",
+      "impact": "The phone loses the real-person evidence that differentiates this direction, and becomes another large type-plus-CTA cover.",
+      "change": "Tighten the mobile kicker/heading-to-note rhythm and reduce note copy/vertical padding, or use a small honest chapter crop integrated beside the lead without moving the primary action out of view. Avoid shrinking body type below the established scale.",
+      "verification": "At 390\u00d7844, excluding the preview toolbar, the offer, primary action and recognizable chapter faces are visible in the first screen, with no photo caption collision."
+    },
+    {
+      "id": "VIS-04",
+      "severity": "minor",
+      "location": "/applicant, 390px header",
+      "evidence": [
+        "r1/applicant-390.png"
+      ],
+      "observation": "The header puts My application and Schedule beside the mark, then strands Public site on a second row at the far right.",
+      "impact": "This looks like an accidental wrap and consumes vertical space before application status.",
+      "change": "Compose the phone header deliberately: a mark row and one compact full-width navigation row, or a compact public-site link alongside the mark with task navigation below. Preserve all destinations.",
+      "verification": "At 320 and 390px the three destinations form a deliberate grouping; no single link is orphaned and touch targets remain adequate."
+    },
+    {
+      "id": "VIS-05",
+      "severity": "minor",
+      "location": "/work, 1280px initial viewport",
+      "evidence": [
+        "r1/work-1280.png"
+      ],
+      "observation": "The services cover uses a very large headline/body region, so only the upper part of the chapter presentation photograph is visible in the first screen; service terms/evidence sit further below.",
+      "impact": "The page is clear but visually reads like another oversized editorial intro instead of immediately expressing a useful client engagement.",
+      "change": "Reduce only this page\u2019s intro vertical footprint and/or its heading measure/scale so a complete intentional photo crop or the practical engagement terms enter the initial desktop viewport. Keep the headline/action dominant.",
+      "verification": "At 1280\u00d7900 the cover presents a complete intentional image fragment or a useful scope/terms detail, with the primary action still visible and no cramped body measure."
+    }
+  ],
+  "unknowns": [
+    "No verification.json or behavior recording was available at review time; keyboard focus, active interactions, validation, reduced-motion behavior and live writes cannot be inferred from still screenshots.",
+    "Supplied screenshots are viewport captures. Below-the-fold home sections were inspected, but lower sections of every interior/private page and every conditional state are not visually evidenced.",
+    "768px, 320px, 1440px, cross-engine, real-device and screen-reader evidence was not included in this frozen initial packet.",
+    "Fonts appear loaded visually but font licensing and actual pixel contrast measurements were not independently verified in this review.",
+    "Source/data correctness and recruitment authorization behavior were outside this visual inspection; no real user comprehension result is claimed."
+  ],
+  "what_would_merit_10": [
+    "Resolve optical word recognition and mobile task-order defects without degrading the chosen identity.",
+    "Demonstrate the phone cover\u2019s people/action composition, intentional applicant nav and more useful services first screen.",
+    "Supply current, hash-bound interaction/accessibility and remaining declared viewport/state evidence, then inspect the revised artifact honestly."
+  ],
+  "gate_assessment": {
+    "identity_content": "visually consistent; factual/authorization verification not performed",
+    "assets_type": "photographs and fonts visibly present; licensing/load logs not audited",
+    "contrast": "not measured",
+    "responsive_geometry": "inspected 390 and 1280 screenshots only; visible typography/navigation composition defects above",
+    "interaction_access": "unknown",
+    "motion": "unknown",
+    "artifact_capture_binding": "manifest SHA verified; capture provenance trusted as supplied, not independently reproduced"
+  }
+}

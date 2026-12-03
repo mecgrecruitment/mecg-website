@@ -1,0 +1,28 @@
+/* MECG public composition. Content is present immediately; feedback follows input. */
+[data-marketing] {
+  --craft-ease: var(--mecg-ease);
+  --craft-feedback: var(--mecg-motion-feedback);
+  --craft-settle: var(--mecg-motion-disclosure);
+  --craft-display: var(--mecg-title);
+  --craft-heading: var(--mecg-heading);
+  --identity-section-space: var(--mecg-section);
+  --public-control-edge: var(--mecg-color-control-edge);
+}
+[data-marketing] :is(h1,h2,h3) { text-wrap: balance; }
+[data-marketing] main :is(h1,h2),[data-marketing] .display-face { word-spacing: normal; letter-spacing: var(--tracking-display); }
+[data-marketing] :is(h2[id],section[id]) { scroll-margin-top: 104px; }
+[data-marketing] p { text-wrap: pretty; }
+/* Lines divide actual lists and controls. They do not frame every block. */
+[data-marketing] .identity-header { border-bottom-color: var(--color-public-rule); }
+[data-marketing] .identity-header nav a:not([class*="button-"]) { position: relative; }
+[data-marketing] .identity-header nav a:not([class*="button-"])::after { content: ""; position: absolute; inset: auto 0 4px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform var(--craft-feedback); }
+[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark) { gap: var(--mecg-space-4); box-shadow: none; border-radius: var(--mecg-radius-control); transition: background-color var(--craft-feedback),color var(--craft-feedback),transform var(--craft-feedback); }
+[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark) > :is(svg,span[aria-hidden]) { flex-shrink: 0; transition: transform var(--craft-feedback); }
+[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark):active { transform: translateY(1px); }
+[data-marketing] details > summary { transition: color var(--craft-feedback); }
+[data-marketing] details > summary :is(svg,span[aria-hidden]) { transition: transform var(--craft-feedback); }
+[data-marketing] form :is(input:not([type=hidden]),textarea,select) { border: 1px solid var(--public-control-edge); box-shadow: none; }
+[data-marketing] form :is(input,textarea,select)[aria-invalid=true] { border-color: var(--color-danger); }
+[data-marketing] :is(input,textarea,select):focus-visible { background: white; outline: 2px solid var(--color-mecg-blue); outline-offset: 2px; }
+[data-marketing] form :is(input,textarea,select):focus-visible { border-color: var(--color-mecg-blue); }
+[data-marketing] .identity-header .button-primary[aria-current=page] { color: var(--color-mecg-navy); border-bottom: 2px solid var(--color-mecg-navy); }

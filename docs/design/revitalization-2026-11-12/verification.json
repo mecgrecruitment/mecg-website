@@ -1,0 +1,266 @@
+{
+  "matrix": [
+    {
+      "route": "/home",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "A student team for your next big question."
+    },
+    {
+      "route": "/work",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "A Michigan team around your business question."
+    },
+    {
+      "route": "/team",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "Meet the peoplebehind the work."
+    },
+    {
+      "route": "/join",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "Find your place in Michigan consulting."
+    },
+    {
+      "route": "/contact",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "What are you working on?"
+    },
+    {
+      "route": "/home",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "A student team for your next big question."
+    },
+    {
+      "route": "/work",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "A Michigan team around your business question."
+    },
+    {
+      "route": "/team",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "Meet the peoplebehind the work."
+    },
+    {
+      "route": "/join",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "Find your place in Michigan consulting."
+    },
+    {
+      "route": "/contact",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "What are you working on?"
+    },
+    {
+      "route": "/home",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fonts": "loaded",
+      "heading": "A student team for your next big question."
+    },
+    {
+      "route": "/work",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fonts": "loaded",
+      "heading": "A Michigan team around your business question."
+    },
+    {
+      "route": "/team",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fonts": "loaded",
+      "heading": "Meet the peoplebehind the work."
+    },
+    {
+      "route": "/join",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fonts": "loaded",
+      "heading": "Find your place in Michigan consulting."
+    },
+    {
+      "route": "/contact",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "fonts": "loaded",
+      "heading": "What are you working on?"
+    },
+    {
+      "route": "/admin",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "Recruitment"
+    },
+    {
+      "route": "/member",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "My work"
+    },
+    {
+      "route": "/applicant",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded",
+      "heading": "Your application is moving through review."
+    },
+    {
+      "route": "/apply/test-harness",
+      "width": 320,
+      "scrollWidth": 320,
+      "fonts": "loaded"
+    },
+    {
+      "route": "/admin",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "Recruitment"
+    },
+    {
+      "route": "/member",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "My work"
+    },
+    {
+      "route": "/applicant",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded",
+      "heading": "Your application is moving through review."
+    },
+    {
+      "route": "/apply/test-harness",
+      "width": 768,
+      "scrollWidth": 768,
+      "fonts": "loaded"
+    }
+  ],
+  "behavior": [
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/home"
+      },
+      "value": {
+        "test": "project explorer state",
+        "selected": [
+          "03Data AnalyticsWhat is our data telling us?"
+        ],
+        "heading": "What is our data telling us?",
+        "href": "/contact?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message"
+      }
+    },
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/home"
+      },
+      "value": {
+        "test": "engagement handoff",
+        "content": "Recommend and hand offWe present the recommendation, its limits, and the practical next steps the client can take.What you leave withA decision brief, supporting files, and implementation plan.",
+        "selected": [
+          "04Recommend and hand off"
+        ]
+      }
+    },
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/contact?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message"
+      },
+      "value": {
+        "test": "contact prefill and invalid submit stays local",
+        "subject": "Data Analytics project inquiry",
+        "message": "Example question we started from: What is our data telling us?\n\n",
+        "valid": false,
+        "invalid": [
+          "name",
+          "email"
+        ]
+      }
+    },
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/home?review=r2"
+      },
+      "value": {
+        "test": "native click opens public menu",
+        "expanded": "true"
+      }
+    },
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/home?review=r2"
+      },
+      "value": {
+        "test": "native Escape closes public menu and returns focus",
+        "expanded": "false",
+        "focused": true
+      }
+    },
+    {
+      "toolIcon": {
+        "_tag": "website",
+        "pageUrl": "http://localhost:3016/home?review=r2"
+      },
+      "value": {
+        "test": "keyboard process focus",
+        "active": "02Scope the project",
+        "focusVisible": true,
+        "outline": "rgb(255, 255, 255)",
+        "background": "rgb(7, 13, 31)"
+      }
+    }
+  ],
+  "targeted_tests": {
+    "passed": 14,
+    "failed": 0,
+    "command": "node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/components/workspace-nav.test.ts src/lib/workspace-navigation.test.ts src/lib/contact-validation.test.ts src/lib/public-recruitment.test.ts"
+  },
+  "tsc": "pass",
+  "scoped_eslint": "pass",
+  "design_tokens": "pass; 0 off-system classes; 0 raw color values",
+  "diff_check": "pass",
+  "build": "queued by shared workload scheduler; not run",
+  "contrast": {
+    "white_on_blue": 7.78,
+    "navy_on_orange": 8.57,
+    "muted_on_paper": 5.81,
+    "blue_on_paper": 7.31,
+    "white_focus_on_navy": 19.33
+  },
+  "limits": [
+    "Linux Chromium and synthetic read-only preview only",
+    "Reduced-motion branch inspected in source; runtime emulation/cross-engine matrix not run",
+    "No real identity, database writes, email delivery, user comprehension or production release verified",
+    "Source compiled in dev; production build remains pending shared host capacity",
+    "Viewports and representative families do not exhaust all conditional states"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf3a6vw-bc6cd37c.png",
+  "question": "Who can apply?",
+  "open": true,
+  "method": "Native DOM click after preview selector action failed; no CUA fallback browser available. Real click behavior also covered by passing Playwright test."
+}

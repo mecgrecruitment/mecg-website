@@ -1,0 +1,231 @@
+{
+  "reviewer": "craft",
+  "provider": "OpenAI/Codex",
+  "model": "gpt-6.1-sol, inherited medium effort",
+  "lens": "digital craft and interaction",
+  "sha256": "bb3a23c81d33a55b12231d1c4e7a7346c0fd139dcdd0b8e6f6bc61a2217345a2",
+  "overall": 9,
+  "scores": {
+    "task_clarity": 10,
+    "composition": 9,
+    "typography": 9,
+    "color": 9,
+    "imagery_depth": 9,
+    "interaction": 9,
+    "responsive_accessibility": 9,
+    "content_honesty": 10
+  },
+  "elements": [
+    {
+      "id": 1,
+      "element": "Brand mark/header lockup",
+      "score": 9,
+      "evidence": "Recognizable original gear lockup remains clear in the inspected1440/390 renders; actual physical-device rasterization is outside scope."
+    },
+    {
+      "id": 2,
+      "element": "Desktop navigation/current marker",
+      "score": 9,
+      "evidence": "Route-aware Join current semantics now match other public routes, including the open phone menu; signed-in workspace branch remains separate."
+    },
+    {
+      "id": 3,
+      "element": "Mobile menu/focus/navigation",
+      "score": 9,
+      "evidence": "Expanded mobile-menu render is spacious, current location is visible, and exact-revision logs establish Escape focus return. This critic did not operate the browser."
+    },
+    {
+      "id": 4,
+      "element": "Cover headlines/type ladder",
+      "score": 9,
+      "evidence": "All five cover compositions retain distinct, useful headlines at1440/390; no new collision observed. Not every full-size intermediate type instance was directly inspected in this confirmation."
+    },
+    {
+      "id": 5,
+      "element": "Body copy/labels",
+      "score": 9,
+      "evidence": "Body copy, labels and required markers remain readable in sampled complete-size state captures and page compositions; full async form-state typography was not visually inspected by this critic."
+    },
+    {
+      "id": 6,
+      "element": "Grid/gutters/rhythm",
+      "score": 9,
+      "evidence": "Inspected covers and endings preserve a consistent grid and breathing room. All-page320 geometry is reported without overflow; not every320 layout has a supplied full-page visual inspection."
+    },
+    {
+      "id": 7,
+      "element": "Buttons/arrow feedback",
+      "score": 9,
+      "evidence": "Clear orange action grammar and restrained arrow feedback remain; source and passing Chromium journeys evidence behavior. A fresh held-pointer/pressed-state visual matrix was not directly inspected."
+    },
+    {
+      "id": 8,
+      "element": "Text links/anchors/index",
+      "score": 9,
+      "evidence": "Work index and contextual links remain useful, with explicit outbound naming and preserved inquiry handoff. Interaction evidence is from exact-version tests, not this critic clicking."
+    },
+    {
+      "id": 9,
+      "element": "Photographs/crops/captions",
+      "score": 9,
+      "evidence": "Authentic people photographs keep the MECG identity. Revised Team caption is below the image and Join evaluation content no longer overlaps faces; inspected covers show unobscured subjects."
+    },
+    {
+      "id": 10,
+      "element": "Home service index/question panel",
+      "score": 9,
+      "evidence": "Home service index, selected blue state and question handoff retain a coherent interaction grammar. Passing journeys cover selection; not every selected panel was newly viewed at full resolution."
+    },
+    {
+      "id": 11,
+      "element": "Client tiles/profile",
+      "score": 9,
+      "evidence": "C1 closed: source focuses the labeled article on activation and makes Close the first tab stop; Close/Escape return to the saved origin. Exact-version first/middle/last390/1440 regressions pass and the focused phone detail render is coherent."
+    },
+    {
+      "id": 12,
+      "element": "Engagement process/scope",
+      "score": 9,
+      "evidence": "Process/selectors retain useful labels and aligned figures; exact-version journey tests cover handoff. This confirmation did not visually inspect every selected station."
+    },
+    {
+      "id": 13,
+      "element": "Team portraits/names/roles",
+      "score": 9,
+      "evidence": "C2 closed: names are h3 under board h2, with explicit18px600 styling. Revised portrait composition retains name/role/link grouping at both sampled widths."
+    },
+    {
+      "id": 14,
+      "element": "Recruitment status/timeline",
+      "score": 9,
+      "evidence": "Unavailable recruitment state is honest, gives one detailed recovery card and a compact cover status; canonical membership expectations are restored. Real dated timeline content is absent locally and cannot be scored as an observed state."
+    },
+    {
+      "id": 15,
+      "element": "Preparation/evaluation/FAQ",
+      "score": 9,
+      "evidence": "Preparation now precedes outcome evidence; evaluation and native FAQ remain clearly grouped. Passing pointer tests and separately disclosed DOM-click FAQ evidence exist; this critic did not visually inspect the open FAQ capture."
+    },
+    {
+      "id": 16,
+      "element": "Contact fields/recovery",
+      "score": 9,
+      "evidence": "Resting field edges are visibly stronger; measured actual fill/edge contrast3.416:1 exceeds3:1. Native required validation and focus are logged; synthetic pending/recovery/success pass, but their exact visual layouts were not directly viewed here."
+    },
+    {
+      "id": 17,
+      "element": "Employer conveyor",
+      "score": 9,
+      "evidence": "The belt retains a distinctive mechanical rail/card treatment. Paused state is logged; actual reduced CSS branch renders readable original-item cards without duplicates or animation. Native OS preference dispatch was not tested."
+    },
+    {
+      "id": 18,
+      "element": "Footer/handoffs/cohesion",
+      "score": 9,
+      "evidence": "C4 closed: Team/Join student handoffs now lead into the useful footer directory without a competing project invitation. Work keeps its own relevant client CTA; sampled1440/390 endings are coherent."
+    }
+  ],
+  "ensembles": {
+    "home": {
+      "score": 9,
+      "reason": "Client proposition, authentic evidence, question selection and the signature employer rail work together. Some selected/pressed state visuals were not directly inspected in this confirmation."
+    },
+    "work": {
+      "score": 9,
+      "reason": "Profile keyboard access/return now supports the strong visual disclosure; useful scope, index and client ending remain. Full selector-state visual matrix was not directly inspected."
+    },
+    "team": {
+      "score": 9,
+      "reason": "Real photography, nested member headings and a student-specific ending now form a consistent chapter path. Confirmation used sampled page tiles rather than every portrait at full resolution."
+    },
+    "join": {
+      "score": 9,
+      "reason": "Protected faces, canonical expectations, honest recovery and preparation-before-outcomes improve the whole student narrative. Live dated recruitment state remains unobserved locally."
+    },
+    "contact": {
+      "score": 9,
+      "reason": "Focused labels, visible field edges and a precise next-step explanation support inquiry. Native-required evidence is present; async state visuals remain uninspected by this critic."
+    },
+    "cross_page_system": {
+      "score": 9,
+      "reason": "Header current state, blue/orange roles and contextual endings now agree across public pages. Some transient-state appearances remain outside this visual sample."
+    },
+    "information_architecture": {
+      "score": 9,
+      "reason": "Central facts, distinct employer/client evidence and correct semantic nesting support findability. Real published case-study and live timeline branches remain absent locally."
+    }
+  },
+  "strengths": [
+    "All four initial craft findings are closed without changing the chosen identity or adding scroll entrances.",
+    "The selected-client interaction has a concrete keyboard path into details and back to the actual origin, supported by targeted first/middle/last regressions.",
+    "Contextual page endings let the student narrative finish with a student action while preserving useful client access in the footer directory.",
+    "The conveyor is visually distinctive, and the reduced CSS branch preserves its actual information as readable cards.",
+    "Recruitment recovery, project-release caveats and form next steps remain truthful rather than implying unverified outcomes."
+  ],
+  "defects": [],
+  "unresolved": [],
+  "unknowns": [
+    "This critic inspected source, actual supplied screenshots and exact-revision behavior logs; no browser actions or tests were personally executed.",
+    "Not every selected/pressed state or pending/recovery/success form layout was visually inspected at full resolution in this confirmation. Behavioral test passes do not by themselves prove every transient composition.",
+    "The reduced-motion render proves the actual CSS branch when applied in-page, not native OS media-preference dispatch. FAQ manual evidence uses disclosed native DOM click after earlier capture failures; pointer behavior is supported separately by Playwright.",
+    "Real recruitment records, published approved case-study content, authenticated states, physical touch devices, real Safari and screen-reader use remain outside the declared local environment."
+  ],
+  "evidence_scope": {
+    "screenshots_inspected": "20 sampled exact revised page tiles across five routes and1440/390 widths as two contact sheets; full-size focused-client, expanded-menu, native-required form and reduced-CSS branch state images",
+    "sizes": [
+      1440,
+      390
+    ],
+    "geometry_only": [
+      320
+    ],
+    "source": "Revised repository components/styles and public-cohesion tests, bound by confirmation packet to the reviewed hash",
+    "behavior": "Exact-revision confirmation/states.json and confirmation/validation.log; root shared-browser and66 Chromium/mobile test evidence, not actions by this critic",
+    "not_claimed": "No direct manual interaction, native OS preference toggle, Safari, physical device, screen reader, real email or live recruitment validation"
+  },
+  "what_would_merit_10": "Directly inspect the remaining declared transient visual states at the bound revision, alongside the existing behavior evidence, and find no worthwhile residual composition or craft change. Outside-scope physical platforms and live data are disclosed limits rather than invented release requirements.",
+  "closures": [
+    {
+      "id": "C1",
+      "disposition": "closed",
+      "evidence": [
+        "src/components/client-project-grid.tsx",
+        "tests/e2e/public-cohesion.spec.ts",
+        "confirmation/states.json",
+        "confirmation/validation.log"
+      ],
+      "reason": "Labeled article receives focus; Tab reaches Close; Close/Escape restores the actual saved trigger. First/middle/last390/1440 tests pass."
+    },
+    {
+      "id": "C2",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/(marketing)/team/page.tsx",
+        "src/app/studio-craft.css",
+        "confirmation/screenshots.json"
+      ],
+      "reason": "Board h2 contains member h3 semantics, with explicit preserved18px name styling."
+    },
+    {
+      "id": "C3",
+      "disposition": "closed",
+      "evidence": [
+        "src/components/site-header.tsx",
+        "confirmation/states.json",
+        "tests/e2e/public-cohesion.spec.ts"
+      ],
+      "reason": "Both public Join action paths set aria-current on /join; selected underline is visible in the supplied open menu."
+    },
+    {
+      "id": "C4",
+      "disposition": "closed",
+      "evidence": [
+        "src/app/studio-craft.css",
+        "confirmation/screenshots.json",
+        "tests/e2e/public-cohesion.spec.ts"
+      ],
+      "reason": "Team/Join endings now emphasize their student handoffs; Work preserves its existing client CTA without duplicate shared invitation."
+    }
+  ],
+  "score_rationale": "9 overall: the repair closes every identified implementation defect and materially improves cohesion. Remaining uncertainty is specific visual-state coverage in this independent confirmation; I cannot turn passing behavior logs into complete first-hand visual evidence or claim exceptional proof of every state. There is no newly identified implementation change requested."
+}

@@ -1,0 +1,37 @@
+{"workload_admitted": {"id": "627f01997776446bb866b83a7e72af8a", "project": "mecg-website", "queued_at": 1794879576314720183, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794879576315375424, "queue_seconds": 0.0006563219940289855}}
+Generated shared website/marketing tokens.
+Checked route home 1440
+Checked route work 1440
+Checked route team 1440
+Checked route join 1440
+Checked route contact 1440
+Checked route home 1024
+Checked route work 1024
+Checked route team 1024
+Checked route join 1024
+Checked route contact 1024
+Checked route home 768
+Checked route work 768
+Checked route team 768
+Checked route join 768
+Checked route contact 768
+Checked route home 390
+Checked route work 390
+Checked route team 390
+Checked route join 390
+Checked route contact 390
+Checked route home 320
+Checked route work 320
+Checked route team 320
+Checked route join 320
+FAIL join/320 no overflow {"overflow":true,"h1":272,"body":"18px","container":"1200px","gutter":"24px","fonts":true}
+Checked route contact 320
+Contact validity [
+  { name: 'name', valid: true, message: '' },
+  { name: 'email', valid: true, message: '' },
+  { name: 'subject', valid: true, message: '' },
+  { name: 'message', valid: true, message: '' },
+  { name: 'website', valid: true, message: '' },
+  { name: '', valid: true, message: '' }
+]
+247/248 checks passed

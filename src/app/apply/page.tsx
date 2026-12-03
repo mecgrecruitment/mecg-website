@@ -19,6 +19,7 @@ import ApplicationForm from "./application-form";
 import { parseApplicationDraftSnapshot } from "./application-server-draft";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { gradTermBaseYear } from "@/lib/grad-term";
+import { EVALUATION_TRAITS, RECRUITMENT_STEPS } from "@/lib/join-content";
 
 export const metadata: Metadata = { title: "Apply" };
 
@@ -130,7 +131,7 @@ export default async function ApplyPage() {
               alt="MECG"
               width={150}
               height={45}
-              priority
+              preload
               className="h-10 w-auto"
               style={{ width: "auto" }}
             />
@@ -153,33 +154,30 @@ export default async function ApplyPage() {
         </div>
       </header>
 
-      <div className={`mx-auto px-6 py-10 sm:px-10 sm:py-14 ${user ? "max-w-7xl" : "max-w-2xl"}`}>
-        {/* items-start, not items-end: the left column grows tall once the countdown
-            mounts under the heading, and bottom-aligning left the status pill stranded
-            in whitespace at the far right, level with nothing. Top alignment reads it
-            against the eyebrow, which is what a status pill is for. */}
-        <div className={`flex flex-wrap items-start justify-between gap-5 ${user ? "" : "text-center"}`}>
-          <div className={user ? "" : "mx-auto"}>
-            <p className="text-sm font-semibold text-mecg-blue">Application intake</p>
-            <h1 className="mt-3 text-balance text-4xl font-semibold tracking-display sm:text-6xl">Apply to MECG.</h1>
-            <p className="mt-4 max-w-2xl text-pretty text-lg leading-8 text-muted">
-              {user
-                ? "Your work saves automatically. Take your time, review everything, then submit once."
-                : cycleStatus && !cycleStatus.isOpen
-                  ? cycleStatus.detail
-                  : "Create an account to begin the application."}
-            </p>
-            {upcomingCycle?.opensAt ? <ApplicationCountdown opensAt={upcomingCycle.opensAt} /> : null}
-          </div>
+      {/* The welcome band matches the applicant home: navy, the display face and one orange status pill. */}
+      <div className="apply-hero">
+        <div className={`apply-hero-inner ${user ? "" : "is-centered"}`}>
+          <p className="apply-hero-eyebrow">{schema?.cycleName ?? "Winter rush"}</p>
+          <h1>Apply to MECG.</h1>
+          <p className="apply-hero-line">
+            {user
+              ? "Your work saves automatically. Take your time, review everything, then submit once."
+              : cycleStatus && !cycleStatus.isOpen
+                ? cycleStatus.detail
+                : "Create an account to begin the application."}
+          </p>
           {user && !schemaUnavailable && (typeof schema?.open === "boolean" || preOpenLabel) && (
-            <div className={`rounded-sm px-4 py-2 text-sm font-semibold ${schema?.open ? "bg-success-wash text-success" : preOpenLabel ? "bg-warning-wash text-warning" : "bg-danger-wash text-danger"}`}>
+            <p className="apply-hero-status" data-state={schema?.open ? "open" : preOpenLabel ? "soon" : "closed"}>
               {schema?.open ? "Applications open · About 15 minutes" : preOpenLabel ?? (openingTimelineUnavailable ? "Not accepting submissions" : "Applications closed")}
-            </div>
+            </p>
           )}
+          {upcomingCycle?.opensAt ? <div className="apply-hero-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         </div>
+      </div>
 
+      <div className={`apply-body mx-auto px-6 pb-14 sm:px-10 ${user ? "" : "is-narrow"}`}>
         {!user && (
-          <section aria-labelledby="application-materials" className="mt-7 border-y border-line py-5 text-left">
+          <section aria-labelledby="application-materials" className="apply-prep mt-8 text-left">
             <h2 id="application-materials" className="font-semibold">Before you create an account</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
               <li>Have a resume ready as a PDF, up to 10 MB.</li>
@@ -219,6 +217,7 @@ export default async function ApplyPage() {
         ) : user && openingTimelineUnavailable ? (
           <div className="mt-5"><OperationNotice kind="info">The application is not accepting submissions right now. We could not load the opening timeline, so we cannot confirm the next opening date. Reload in a moment, or email <a href="mailto:mecg-board@umich.edu" className="underline">mecg-board@umich.edu</a> if you expected to apply today. Your browser recovery copy has not been removed.</OperationNotice></div>
         ) : user ? (
+          <div className="apply-workspace">
           <ApplicationForm
             initialName={user.name}
             email={user.email}
@@ -234,6 +233,15 @@ export default async function ApplyPage() {
             headshotSupported={!isMissingSchemaObject(headshotError)}
             gradBaseYear={gradTermBaseYear(new Date())}
           />
+          {/* Real chapter photo and the same process copy as Join, so the form never feels like a dead end. */}
+          <aside className="apply-aside" aria-label="About the process">
+            <div className="apply-aside-photo"><Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits in front of their presentation slides" fill sizes="300px" /></div>
+            <h2>What we look for</h2>
+            <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
+            <h2>After you submit</h2>
+            <ol>{RECRUITMENT_STEPS.slice(1).map(step => <li key={step.number}><b>{step.title}</b> {step.copy}</li>)}</ol>
+          </aside>
+          </div>
         ) : clerkConfigured ? (
           <div className="surface-card mx-auto mt-8 max-w-xl bg-white p-7 text-left sm:p-9">
             <ApplicantSignupForm />

@@ -2,19 +2,19 @@
 // which strip <style> blocks and external stylesheets.
 export function wrapEmail(bodyHtml: string, cta?: { label: string; href: string }): string {
   const button = cta
-    ? `<tr><td style="padding-top:8px"><a href="${cta.href}" style="display:inline-block;background:#fe904d;color:#070d1f;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:2px;font-family:Arial,Helvetica,sans-serif;">${cta.label}</a></td></tr>`
+    ? `<tr><td style="padding-top:8px"><a href="${cta.href}" style="display:inline-block;background:#fe904d;color:#0b1428;font-weight:600;text-decoration:none;padding:12px 24px;border-radius:2px;font-family:Arial,Helvetica,sans-serif;">${cta.label}</a></td></tr>`
     : "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:32px 0;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:4px;overflow:hidden;">
-      <tr><td style="background:#070d1f;padding:20px 32px;">
+      <tr><td style="background:#0b1428;padding:20px 32px;">
         <span style="color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">MECG</span>
       </td></tr>
-      <tr><td style="padding:32px;color:#070d1f;font-size:15px;line-height:1.6;">
+      <tr><td style="padding:32px;color:#0b1428;font-size:15px;line-height:1.6;">
         ${bodyHtml}
         <table role="presentation" cellpadding="0" cellspacing="0">${button}</table>
       </td></tr>
-      <tr><td style="padding:16px 32px;background:#f4f1ec;color:#070d1fa0;font-size:12px;">
+      <tr><td style="padding:16px 32px;background:#f4f1ec;color:#0b1428a0;font-size:12px;">
         Michigan Engineering Consulting Group
       </td></tr>
     </table>

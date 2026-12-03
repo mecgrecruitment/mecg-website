@@ -1,0 +1,14 @@
+@media (hover:hover) and (pointer:fine) {
+  [data-marketing] .identity-header nav a:not([class*="button-"]):hover::after { transform: scaleX(1); }
+  [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark):hover > :is(svg,span[aria-hidden]) { transform: translateX(3px); }
+  [data-marketing] details > summary:hover { color: var(--color-mecg-blue); }
+}
+@media (max-width:767px) {
+  [data-marketing] .client-directory-grid { gap: 0 var(--mecg-space-4); }
+  [data-marketing] .client-directory-grid > button { min-height: 152px; padding-inline: 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-marketing] :is(a,button,summary,input,textarea,select),[data-marketing] :is(a,button)::after { transition: none; }
+  [data-marketing] :is(a,button):hover > :is(svg,span[aria-hidden]) { transform: none; }
+}
+

@@ -1,0 +1,138 @@
+[
+  {
+    "route": "/admin/screening",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Michigan Engineering Consulting Group",
+    "h1": "Application review",
+    "hasError": false
+  },
+  {
+    "route": "/admin/rounds",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Interviews | MECG",
+    "h1": "Interviews",
+    "hasError": false
+  },
+  {
+    "route": "/admin/messages",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Communications | MECG",
+    "h1": "Communications",
+    "hasError": false
+  },
+  {
+    "route": "/admin/hash",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Decisions | MECG",
+    "h1": "Decisions",
+    "hasError": false
+  },
+  {
+    "route": "/admin/people",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "People | MECG",
+    "h1": "People",
+    "hasError": false
+  },
+  {
+    "route": "/admin/settings",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Cycle settings | MECG",
+    "h1": "Cycle settings",
+    "hasError": false
+  },
+  {
+    "route": "/admin/applications/preview-app-4",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Michigan Engineering Consulting Group",
+    "h1": "Taylor Brooks",
+    "hasError": false
+  },
+  {
+    "route": "/admin/events/preview-event",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Michigan Engineering Consulting Group",
+    "h1": "Group Case evening",
+    "hasError": false
+  },
+  {
+    "route": "/member/screening",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Michigan Engineering Consulting Group",
+    "h1": "Application review",
+    "hasError": false
+  },
+  {
+    "route": "/member/speed-dating",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Speed Dating | MECG",
+    "h1": "Speed Dating",
+    "hasError": false
+  },
+  {
+    "route": "/member/group-case",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Group Case | MECG",
+    "h1": "Group Case",
+    "hasError": false
+  },
+  {
+    "route": "/member/hash",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Hash | MECG",
+    "h1": "Group Case hash",
+    "hasError": false
+  },
+  {
+    "route": "/member/refer",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Refer someone | MECG",
+    "h1": "Refer someone",
+    "hasError": false
+  },
+  {
+    "route": "/member/resources",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Club resources | MECG",
+    "h1": "Club resources",
+    "hasError": false
+  },
+  {
+    "route": "/member/benefits",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Benefits & resources | MECG",
+    "h1": "Benefits & resources",
+    "hasError": false
+  },
+  {
+    "route": "/member/tools/pipeline",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "MECG project tools | MECG",
+    "h1": "Client & sponsor pipeline",
+    "hasError": false
+  },
+  {
+    "route": "/member/consulting",
+    "width": 1280,
+    "scrollWidth": 1280,
+    "title": "Consulting workbench · MECG | MECG",
+    "h1": "Consulting workbench",
+    "hasError": false
+  }
+]

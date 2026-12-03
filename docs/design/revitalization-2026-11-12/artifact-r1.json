@@ -1,0 +1,444 @@
+{
+  "source": "UI implementation plus supplied asset dependencies; not production data",
+  "files": [
+    {
+      "path": "src/app/identity.css",
+      "sha256": "d9c371792bf83323e3511b41ab6b90ed62cc3e3a1af24afa1b88db8ab0bed5bc"
+    },
+    {
+      "path": "src/app/globals.css",
+      "sha256": "c203d50d79e43481aeb0b9148e2e61417a3c113722738d4770128b6427ce1095"
+    },
+    {
+      "path": "src/app/workspace.css",
+      "sha256": "a560c3bb24c871b7ca9b2e6b60f366eaecd2a4748bb5152d3b27ced90f5da115"
+    },
+    {
+      "path": "src/app/studio.css",
+      "sha256": "fb6f3aa061108719140a8e45e2bb5e0bf517180cfb7306e5695250411b0fdd7d"
+    },
+    {
+      "path": "src/app/(marketing)/home/page.tsx",
+      "sha256": "8513dd91f9770eff84bd1129ad55f67e4b04c2f47011fb1ef68bba36947e689f"
+    },
+    {
+      "path": "src/app/(marketing)/home/home.css",
+      "sha256": "e3b9c63d336cd3ea4f5dc5c408f6f2c31817c43d542f3cb38a37521edd12ff8d"
+    },
+    {
+      "path": "src/app/(marketing)/team/page.tsx",
+      "sha256": "cdb9b62a5bc6087f552ebdf7003572078f2bc973a482e422b0fdd94ee1080ee6"
+    },
+    {
+      "path": "src/app/(marketing)/join/page.tsx",
+      "sha256": "be3f2d066b0411f46f4c559fd22d48fd66543c0cc926d80c4864fd6315176c4b"
+    },
+    {
+      "path": "src/app/(marketing)/work/page.tsx",
+      "sha256": "c577b6a4945dbff0e47ad859cf1b38b8f16db448f6d185d36cdcb6df571c5ee3"
+    },
+    {
+      "path": "src/app/(marketing)/work/[slug]/page.tsx",
+      "sha256": "ab1c59e991530867d618556b32996d45e4e6af0eac6ad0356c38632bc32d7b8a"
+    },
+    {
+      "path": "src/app/(marketing)/contact/page.tsx",
+      "sha256": "9a197188e818022254dc8872fb339d36941f7c993a0b4c969d5e51d8a7a5424d"
+    },
+    {
+      "path": "src/components/site-footer.tsx",
+      "sha256": "d936abfa01355fce0f9bf7b92de0d7fdc63ef7f935ba8c0cf0f30b7d34c7a073"
+    },
+    {
+      "path": "src/components/site-header.tsx",
+      "sha256": "2eeb3f6f47a6880af978d35a0dcb91c0dd0840613b34f4566f6a8923a993b016"
+    },
+    {
+      "path": "src/components/page-intro.tsx",
+      "sha256": "430190ff59a7f7d587757a41662ea814e66e83991a0d7ab8855744ab6bb60e43"
+    },
+    {
+      "path": "src/components/portal-shell.tsx",
+      "sha256": "3c8ac7e6a9df7d40c21a638fa5309fb072152ec775ee610181e167317409c15d"
+    },
+    {
+      "path": "src/components/workspace-sidebar.tsx",
+      "sha256": "46617f18c8d03acc96096fbb3b7786813dac4c57525399cca9a886861b9b836a"
+    },
+    {
+      "path": "src/components/workspace-header.tsx",
+      "sha256": "aea21829532a728b739161ebecfc84caa9787ce2cb18326f4d754e677b300466"
+    },
+    {
+      "path": "src/components/marketing-section.tsx",
+      "sha256": "9a57e25234aa87bca46b7e61c69c0dabf78dced2bc0e328961ee8902dc45fbcc"
+    },
+    {
+      "path": "src/components/home-project-explorer.tsx",
+      "sha256": "2e1f2272e727c05d06aded7c5dfa3332edb87e8cdcaed487e3a35287f5dccbb3"
+    },
+    {
+      "path": "src/components/home-engagement.tsx",
+      "sha256": "a868658279e946f53145a203558ec94e4c054bd838bcaa19523684d2287fb19a"
+    },
+    {
+      "path": "src/lib/site-content.ts",
+      "sha256": "2abd60b97273ad5789ac89c7f53b3465a510eb3afbaf73769800e9bbbfc70886"
+    },
+    {
+      "path": "src/lib/join-content.ts",
+      "sha256": "4e9e29af6144325e28c374a8a418740388460ffaf2b7ac2931bc7712cecbc551"
+    },
+    {
+      "path": "src/app/fonts/archivo-latin-variable.woff2",
+      "sha256": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e"
+    },
+    {
+      "path": "src/app/fonts/ARCHIVO-OFL.txt",
+      "sha256": "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b"
+    },
+    {
+      "path": "src/app/fonts/display.ts",
+      "sha256": "cf3c13003f995053dd8354251fd8c62948cb6be1ef3df169e990535cc528537c"
+    },
+    {
+      "path": "src/app/fonts/source-sans-3-regular.ttf",
+      "sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f"
+    },
+    {
+      "path": "src/app/fonts/source-sans-3-semibold.ttf",
+      "sha256": "a3f4f8dcf343a8f24dc61951de93f3ba1558b15cd250ba24af8a40e957081b7d"
+    },
+    {
+      "path": "src/app/fonts/SOURCE-SANS-3-LICENSE.md",
+      "sha256": "56af9b9c6715597e458284a474dc118a50a4150e9d547c70f7b4a33c3e6a9328"
+    },
+    {
+      "path": "public/mecg/SOURCES.md",
+      "sha256": "b392ea46af043aaa66190cea36b8885d3cf2c83f500c229f486759dcc49b1d4f"
+    },
+    {
+      "path": "public/mecg/chapter-presentation-2026.jpeg",
+      "sha256": "23ace83801562820f2112577f7d7c7836b9e946b0cb2c37e915cf35483d41d48"
+    },
+    {
+      "path": "public/mecg/chicago-community-2026.jpeg",
+      "sha256": "56839d51142019aac321399ec92d36ada09d44573871e115487aa91558aa1ab4"
+    },
+    {
+      "path": "public/mecg/community-formal-group.jpeg",
+      "sha256": "3c67a6d33952dd315eec5d8bda3df0fd71921feb3c0e35d98e1ee5f694603540"
+    },
+    {
+      "path": "public/mecg/community-formal-pair.jpeg",
+      "sha256": "bfb670ece881179e700afe12811dee0870780fcfb9be242ed24e8f224a609908"
+    },
+    {
+      "path": "public/mecg/community-green-day.jpeg",
+      "sha256": "49b5752253b6f8805844d97e2bf10291b683deda70fd5b848305df9d99e3f0dd"
+    },
+    {
+      "path": "public/mecg/community-maize-day.jpeg",
+      "sha256": "35293d2d7f2d01be7c8c295fa02fa73676f8ff8861a7a2bbd087eb4626d1b775"
+    },
+    {
+      "path": "public/mecg/formal-group-2026.jpeg",
+      "sha256": "d82adc22f7b429c26bde9150878656e1d19102c61e0e22887173ce91c405a18c"
+    },
+    {
+      "path": "public/mecg/formal-social-2026.jpeg",
+      "sha256": "d5244fd038fd4b88b2c874adefae4f9635042cf7381cfa021b2e3b44a7b4e577"
+    },
+    {
+      "path": "public/mecg/members-professional.jpeg",
+      "sha256": "dcc527bd37d4d0d0979da8e48047be94f1699978abf859bd01ca381659b79552"
+    },
+    {
+      "path": "public/logos/mecg-color.svg",
+      "sha256": "bf17827db8a188760de69559e8f4b7085a55d8d116ebe348fed4cfd6aa5f0b35"
+    },
+    {
+      "path": "public/logos/mecg-white.svg",
+      "sha256": "e77cd952ff17a6f64aa938cb1a63d3c0e8b8df6881c87df3aba7d0c98bfa16ab"
+    },
+    {
+      "path": "public/logos/mecg-symbol.svg",
+      "sha256": "ebe8e49980fd76381d2874c3d4b53ba2c76974e7e809777bbb7910e3003887ac"
+    },
+    {
+      "path": "public/board/abby.jpeg",
+      "sha256": "5ad9db4caac0af7125c6a85fa41b408d80591db7c5e7fb759a0ac550742b02b7"
+    },
+    {
+      "path": "public/board/angela.jpeg",
+      "sha256": "5251a43c208c5583179c80ca88c9725274e3cb507b796234d0ae231acf7d9c00"
+    },
+    {
+      "path": "public/board/annie-new.jpeg",
+      "sha256": "91f537743c49bbc4a8f787eb3450c31e2b92429cf35b4f8f306d315a9ec85fb9"
+    },
+    {
+      "path": "public/board/blake.jpeg",
+      "sha256": "b95fbb93153d81a0a660782770a999ffe1c5824e353995da3a9a5fbfd036a1bb"
+    },
+    {
+      "path": "public/board/jandy.jpeg",
+      "sha256": "ab21b449b9313716ec1afb74ce9be7de4c7f7b60a13a6c980afab396913073f6"
+    },
+    {
+      "path": "public/board/luciano.jpeg",
+      "sha256": "c3004939a3828a5b46aedbf76046dd02d797a25884147bdf77c98a8dec5d44a8"
+    },
+    {
+      "path": "public/board/maya.jpeg",
+      "sha256": "8efaa99d31d6362bc19c3e5b0c36b267f4378642b6c78f3683f3ce9a18559839"
+    },
+    {
+      "path": "public/board/nandini.jpeg",
+      "sha256": "16eabfa82c1510f668de0a4c7b7f92a8058e43efe43e4ccef28c576843b54a76"
+    },
+    {
+      "path": "public/board/selena.jpeg",
+      "sha256": "76aca38a124b029fbfa4e8e5232725ee7374a8f9cf85c3db8cc397446490bc95"
+    },
+    {
+      "path": "public/board/sumedha.jpeg",
+      "sha256": "7ed763a568e011eb051aea5364f21295f44e8c37d3586db402a52e606ee9c136"
+    },
+    {
+      "path": "public/images/clients/SOURCES.md",
+      "sha256": "a94d195dd7ad2c2dacf56195950835bfecd25f91d3eba987f86c687d393a8a6d"
+    },
+    {
+      "path": "public/images/clients/dani-plan.png",
+      "sha256": "02f06eb01c7a90a9e257cea5ec84e685985d9e7d6b414e4544771bf72b3adcb8"
+    },
+    {
+      "path": "public/images/clients/fired-and-fused.png",
+      "sha256": "5c0840591aa250e86e6f396c9df6b610dcc3e6c769b6f65d76ff67ca9657f7b0"
+    },
+    {
+      "path": "public/images/clients/frankel-jewish-academy.png",
+      "sha256": "643ce6316354c6a7b1d00140faac6551bd926ff2be4f143b7ac05c8b3724686a"
+    },
+    {
+      "path": "public/images/clients/general-motors.svg",
+      "sha256": "ed4caaabeb000a19a6314a709cea6d8eabff914d60bb54e952986812336bdfc8"
+    },
+    {
+      "path": "public/images/clients/glo-skin-spa.png",
+      "sha256": "aa1774cf07842080be665d103c9833d9e19feef38465cf4ac90e5a596443da59"
+    },
+    {
+      "path": "public/images/clients/gypsy-spirits.jpg",
+      "sha256": "b8f8b234b418f58c33a15166a3a40a3bb4e7ac5cc17db5bebc172b212483b984"
+    },
+    {
+      "path": "public/images/clients/here-here-market.jpg",
+      "sha256": "6368e08e76574682fc8d08ccf861dc6fc65cb9a4fde70bed22d9d7ea545c976a"
+    },
+    {
+      "path": "public/images/clients/homeschool-connections.png",
+      "sha256": "c87fa217d6cd88e13828e9a0a317f84cfae59ce4ad1e95765dcb34ac15103367"
+    },
+    {
+      "path": "public/images/clients/koops-automation.jpg",
+      "sha256": "2c50be2bfa519021b8fcc6b4f76cc368f1664b70c6b16ed36dacf8d4bfb55291"
+    },
+    {
+      "path": "public/images/clients/legendary-sports-xperiences.png",
+      "sha256": "87a5271d2e6f13300a48098a84e35a323a1802150b2eb924a33bfb0e8964ee51"
+    },
+    {
+      "path": "public/images/clients/lynkr.png",
+      "sha256": "017ecb9d41b233b5c147e473aea7e51632b78a262380ee64fc6da5f7fcb1ba86"
+    },
+    {
+      "path": "public/images/clients/michigan-creamery.png",
+      "sha256": "0a37826841e55ab1167063d8457f8985be2ac6ee0e58848079e50209710dd685"
+    },
+    {
+      "path": "public/images/clients/red-hawk-golf-club.png",
+      "sha256": "3e0f89d8960149513ccd1145d08964d1613579113b5ef2e8c55e33b4e6eb3a96"
+    },
+    {
+      "path": "public/images/clients/the-probate-pro.png",
+      "sha256": "0106cf3b77fc2777c726edad8574b685c968bdff4603785f26ecf662001b0596"
+    },
+    {
+      "path": "public/images/clients/the-store-house.png",
+      "sha256": "ded76c8a85b6b3d6e170a3d515c0f7c98cb304ec23e9cfe1948a3464eb9499af"
+    }
+  ],
+  "captures": [
+    {
+      "route": "/work",
+      "width": 1280,
+      "file": "before/work-1280.png",
+      "sha256": "328043fe6491dee6edd0461a82a355933455ad750008d2304030dd4cafb20e71"
+    },
+    {
+      "route": "/join",
+      "width": 1280,
+      "file": "before/join-1280.png",
+      "sha256": "971ff0b9188457c36c0b3e7407a591fd1732b854af03cdcca5cf1bb7ccd13b1c"
+    },
+    {
+      "route": "/contact",
+      "width": 1280,
+      "file": "before/contact-1280.png",
+      "sha256": "fcd7857840362a4a93735e91ffd87b38b8a283c8baee029fe92df8c081bf5892"
+    },
+    {
+      "route": "/team",
+      "width": 1280,
+      "file": "before/team-1280.png",
+      "sha256": "b5ba9e9e30bbe6ed67edccf100a3cc202e576de95156ff03ab3fa7ebb8805602"
+    },
+    {
+      "route": "/home",
+      "width": 1280,
+      "file": "r1/home-1280.png",
+      "sha256": "c4da0118842908ced622ec529ac33797ee221a150f726c192b404c140354436a"
+    },
+    {
+      "route": "/home",
+      "width": 390,
+      "file": "r1/home-390.png",
+      "sha256": "2025d3fc349898f9b6fff0556bbdda5624ad17e822098acbcfa136ea53826562"
+    },
+    {
+      "route": "/work",
+      "width": 390,
+      "file": "r1/work-390.png",
+      "sha256": "0be6530185c3eb6012dbdf4bad13532c991d7d1a433499693bbb2cc921713b16"
+    },
+    {
+      "route": "/team",
+      "width": 390,
+      "file": "r1/team-390.png",
+      "sha256": "dd1e8e32163bbce39266917fb43c9879488dcdd1b3b98ad79e234792f947b395"
+    },
+    {
+      "route": "/join",
+      "width": 390,
+      "file": "r1/join-390.png",
+      "sha256": "e93e47b619a470b6a6fd9e419734df45a346e1478a8763eede3fe0f0d1de02c7"
+    },
+    {
+      "route": "/contact",
+      "width": 390,
+      "file": "r1/contact-390.png",
+      "sha256": "dda5110fe111391d6ebb81b582cdaa534c0c7807a933070bf20fd54d85c5338b"
+    },
+    {
+      "route": "/admin",
+      "width": 1280,
+      "file": "r1/admin-1280.png",
+      "sha256": "86adcd99a81e5a4b334707b8b35336837761d399d2917604a8ec6d70d14cdab3"
+    },
+    {
+      "route": "/member",
+      "width": 1280,
+      "file": "r1/member-1280.png",
+      "sha256": "c82aca243f20e8b50803bd882b17a7832a6e414c92fe647f98e859d42a06b787"
+    },
+    {
+      "route": "/apply/test-harness",
+      "width": 1280,
+      "file": "r1/apply-test-harness-1280.png",
+      "sha256": "375a0db837d92afab232fc7a452a7299824816f6b84bd55e029f7e55a8c8d5d4"
+    },
+    {
+      "route": "/member/resources",
+      "width": 1280,
+      "file": "r1/member-resources-1280.png",
+      "sha256": "aeb03db7aed5669ce9b0357cfb142e11f019262b7f53a25def0a9c6cb2acf557"
+    },
+    {
+      "route": "/member/benefits",
+      "width": 1280,
+      "file": "r1/member-benefits-1280.png",
+      "sha256": "184a9d82b3e5c433bbf35dec16d521ac5f18862fc3671bec5e56af7b0375ca84"
+    },
+    {
+      "route": "/applicant",
+      "width": 1280,
+      "file": "r1/applicant-1280.png",
+      "sha256": "ac5b0a03c59e1cb202aa67c2da1f1df5b4baa044eda90e7f00f7667b254d5a87"
+    },
+    {
+      "route": "/admin",
+      "width": 390,
+      "file": "r1/admin-390.png",
+      "sha256": "601bad2adc11abe95ae2316e72e3e880a63b571ae3d7ad6a60c3278e6c9667f2"
+    },
+    {
+      "route": "/member",
+      "width": 390,
+      "file": "r1/member-390.png",
+      "sha256": "e317fac5bd1a6e25eb480d23455dd5b2186cfdd17cb583c0417eb07fc4377756"
+    },
+    {
+      "route": "/applicant",
+      "width": 390,
+      "file": "r1/applicant-390.png",
+      "sha256": "ec130fd4e62e694ea60a30df3e5168ed6bb5350d61e0748cbf916b6c6345ceda"
+    },
+    {
+      "route": "/apply/test-harness",
+      "width": 390,
+      "file": "r1/apply-test-harness-390.png",
+      "sha256": "11a66e32f19d444d55c8722b52c33a0c5be6f4f69fa662f183516b4fd903032b"
+    },
+    {
+      "route": "/work",
+      "width": 1280,
+      "file": "r1/work-1280.png",
+      "sha256": "1e81012fb80c473d01f18361112b3f52ea18790a35fd0ff0ba2827350248695a"
+    },
+    {
+      "route": "/team",
+      "width": 1280,
+      "file": "r1/team-1280.png",
+      "sha256": "1e0217c53c709d8b95f96c5bc1656560904d0f9c6fbb07c2c1ad9bc6a4ec0869"
+    },
+    {
+      "route": "/join",
+      "width": 1280,
+      "file": "r1/join-1280.png",
+      "sha256": "31f3e08be6da355f2e1211b0b587f9ff6c81742968dedc3b4bd8942beb018e60"
+    },
+    {
+      "route": "/contact",
+      "width": 1280,
+      "file": "r1/contact-1280.png",
+      "sha256": "2dcf8e453877a2274c21bbc7d25713f36420ce1e6e9ee9d3e39cf8068ba4e3ab"
+    },
+    {
+      "route": "/home-scroll-750",
+      "width": 1280,
+      "file": "r1/home-scroll-750-1280.png",
+      "sha256": "7e99c4d827aff4475c403fe6a417951aca3089426d339ca12becb746c1fe2e84"
+    },
+    {
+      "route": "/home-scroll-1500",
+      "width": 1280,
+      "file": "r1/home-scroll-1500-1280.png",
+      "sha256": "d6424a0c35bc0180607fbb1d45ab7bf5c7e01fdafd6d3846e44a7eecd75d94b4"
+    },
+    {
+      "route": "/home-scroll-2250",
+      "width": 1280,
+      "file": "r1/home-scroll-2250-1280.png",
+      "sha256": "23014bc5b85b11844957cfcd97d95878fa122bfe8e9e04ec578ec25997d8405b"
+    },
+    {
+      "route": "/home-scroll-3000",
+      "width": 1280,
+      "file": "r1/home-scroll-3000-1280.png",
+      "sha256": "ce112ea1e52d2d5059953e1a6393f8771e123b39bb17d5dbb386b3bc3b1959de"
+    }
+  ],
+  "preview": "read-only generated source on 3016, synthetic roles, auth/API replacement only in ignored preview copy"
+}

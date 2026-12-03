@@ -54,8 +54,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         appearance={{
           variables: {
             colorPrimary: "#fe904d",
-            colorPrimaryForeground: "#070d1f",
-            borderRadius: "2px",
+            colorPrimaryForeground: "#0b1428",
+            borderRadius: "10px",
             fontFamily: "inherit",
           },
           options: { logoPlacement: "none" },
@@ -75,7 +75,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             footerAction: { justifyContent: "center" },
             footerActionLink: { display: "inline-flex", minHeight: "44px", alignItems: "center" },
             formFieldInput: { minHeight: "44px", fontSize: "1rem" },
-            formButtonPrimary: { minHeight: "44px", fontWeight: 600, textTransform: "none", letterSpacing: "normal" },
+            formButtonPrimary: { minHeight: "44px", borderRadius: "999px", fontWeight: 700, textTransform: "none", letterSpacing: "normal" },
           },
         }}
         fallback={<ClerkLoadingFallback />}

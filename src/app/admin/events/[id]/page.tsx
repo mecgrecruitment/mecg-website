@@ -156,6 +156,8 @@ export default async function EventDetailPage({ params, searchParams }: { params
           <div className="mt-3 flex flex-col items-start gap-2">
             <Image unoptimized src={qrDataUrl} alt="Check-in QR code" width={256} height={256} className="rounded-xl inset-ring inset-ring-line" />
             <p className="break-all text-xs text-muted">{checkinUrl}</p>
+            <Link href={`/admin/events/${event.id}/kiosk?token=${encodeURIComponent(token!)}`} className="button-primary mt-2">Open check-in screen</Link>
+            <p className="text-xs text-muted">Full-screen QR code and a live count for a laptop or projector at the door. It shows no names.</p>
           </div>
         ) : (
           <p className="mt-3 rounded-xl bg-mecg-orange/15 p-3 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">

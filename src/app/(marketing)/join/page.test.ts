@@ -24,6 +24,7 @@ for (const scenario of ["outage", "no-cycle", "empty-events"]) {
     t.mock.module("next/image", { defaultExport: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }) });
     t.mock.module("next/link", { defaultExport: ({ href, children }: { href: string; children: ReactNode }) => createElement("a", { href }, children) });
     t.mock.module("@/lib/public-recruitment", { namedExports: { ...recruitment, fetchPublicRecruitment: async () => ({ kind: unavailable ? "unavailable" : "available", cycle: scenario === "empty-events" ? { name: "Synthetic cycle", status: "DRAFT", opensAt: null, closesAt: null } : null, events: [] }) } });
+    t.mock.module("@/lib/coffee-chats", { namedExports: { coffeeChatsAvailable: async () => false } });
     const { default: JoinPage } = await import(`./page.tsx?case=${scenario}`);
     const html = renderToStaticMarkup(await JoinPage());
     if (unavailable) {
@@ -39,7 +40,7 @@ for (const scenario of ["outage", "no-cycle", "empty-events"]) {
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
       assert.doesNotMatch(html, /for this cycle yet/);
     } else {
-      assert.match(html, /No event dates are published for this cycle yet/);
+      assert.match(html, /Dates go up here as soon as the Board sets them/);
       assert.match(html, /Join the interest list/);
       assert.doesNotMatch(html, /We couldn’t load this cycle’s dates/);
     }

@@ -1,0 +1,118 @@
+[
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/work"
+    },
+    "value": {
+      "route": "/work",
+      "width": 390,
+      "scrollWidth": 390,
+      "brokenImages": [],
+      "h1": "A Michigan team around your business question."
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/team"
+    },
+    "value": {
+      "route": "/team",
+      "width": 390,
+      "scrollWidth": 390,
+      "brokenImages": [],
+      "h1": "Meet the people\nbehind the work."
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/join"
+    },
+    "value": {
+      "route": "/join",
+      "width": 390,
+      "scrollWidth": 390,
+      "brokenImages": [],
+      "h1": "Find your place in Michigan consulting."
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/contact"
+    },
+    "value": {
+      "route": "/contact",
+      "width": 390,
+      "scrollWidth": 390,
+      "brokenImages": [],
+      "h1": "What are you working on?"
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/admin"
+    },
+    "value": {
+      "route": "/admin",
+      "width": 390,
+      "scrollWidth": 390,
+      "fonts": "loaded",
+      "h1": "Recruitment"
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/member"
+    },
+    "value": {
+      "route": "/member",
+      "width": 390,
+      "scrollWidth": 390,
+      "fonts": "loaded",
+      "h1": "My work"
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/applicant"
+    },
+    "value": {
+      "route": "/applicant",
+      "width": 390,
+      "scrollWidth": 390,
+      "fonts": "loaded",
+      "h1": "Your application is moving through review."
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/apply/test-harness"
+    },
+    "value": {
+      "route": "/apply/test-harness",
+      "width": 390,
+      "scrollWidth": 390,
+      "fonts": "loaded"
+    }
+  },
+  {
+    "toolIcon": {
+      "_tag": "website",
+      "pageUrl": "http://localhost:3016/home"
+    },
+    "value": {
+      "route": "/home",
+      "width": 390,
+      "scrollWidth": 390,
+      "fonts": "loaded",
+      "h1": "A student team foryour next big question."
+    }
+  }
+]

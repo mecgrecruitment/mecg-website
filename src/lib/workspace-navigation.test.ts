@@ -65,6 +65,8 @@ test("owners receive every administrative destination", () => {
   }), [
     ["/admin/audit", "Activity"],
     ["/admin/projects", "Projects"],
+    ["/admin/links", "Rush links"],
+    ["/admin/coffee-chats", "Coffee chats"],
     ["/admin/settings", "Settings"],
     ["/admin/operations", "Operations"],
   ]);

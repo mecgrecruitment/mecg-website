@@ -1,0 +1,42 @@
+{"workload_admitted": {"id": "873635e0676948e3a321fabbc4af2c75", "project": "mecg-website", "queued_at": 1794873731033434666, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794873731034119431, "queue_seconds": 0.0006860579596832395}}
+Generated shared website/marketing tokens.
+Checked route home 1440
+Checked route work 1440
+Checked route team 1440
+Checked route join 1440
+Checked route contact 1440
+Checked route home 768
+Checked route work 768
+Checked route team 768
+Checked route join 768
+Checked route contact 768
+Checked route home 390
+Checked route work 390
+Checked route team 390
+Checked route join 390
+Checked route contact 390
+Checked route home 320
+Checked route work 320
+Checked route team 320
+Checked route join 320
+Checked route contact 320
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.getAttribute: Error: strict mode violation: getByRole('region', { name: 'Project approach' }).locator('img') resolved to 4 elements:
+    1) <img alt="" width="800" height="680" data-nimg="1" loading="lazy" decoding="async" class="material-frame material-frame-0" src="/brand/working-materials/analytics.svg"/> aka getByRole('link', { name: 'Discuss this question' })
+    2) <img alt="" width="800" height="680" data-nimg="1" loading="lazy" decoding="async" class="material-frame material-frame-1" src="/brand/working-materials/analytics-frame-1.svg"/> aka getByRole('link', { name: 'Discuss this question' })
+    3) <img alt="" width="800" height="680" data-nimg="1" loading="lazy" decoding="async" class="material-frame material-frame-2" src="/brand/working-materials/analytics-frame-2.svg"/> aka getByRole('link', { name: 'Discuss this question' })
+    4) <img alt="" width="800" height="680" data-nimg="1" loading="lazy" decoding="async" class="material-frame material-frame-3" src="/brand/working-materials/analytics-frame-3.svg"/> aka getByRole('link', { name: 'Discuss this question' })
+
+Call log:
+[2m  - waiting for getByRole('region', { name: 'Project approach' }).locator('img')[22m
+
+    at /home/rahil/mecg-website/scripts/composition/verify.mjs:21:150 {
+  log: [
+    "  - waiting for getByRole('region', { name: 'Project approach' }).locator('img')"
+  ]
+}
+
+Node.js v24.22.0

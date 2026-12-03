@@ -1,0 +1,320 @@
+{"workload_admitted": {"id": "b743d9c2d6a042b485e9739fa5a60987", "project": "mecg-website", "queued_at": 1794582362767375560, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794582362768097605, "queue_seconds": 0.0007229369948618114}}
+
+> mecgwebsite@0.1.0 build
+> next build
+
+▲ Next.js 16.3.8 (Turbopack)
+✓ Running next.config.ts took 27ms
+- Experiments (use with caution):
+  ✓ dynamicOnHover
+  ✓ globalNotFound
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1021ms
+  Running TypeScript ...
+  Finished TypeScript in 1982ms ...
+  Collecting page data using 31 workers ...
+  Generating static pages using 31 workers (0/104) ...
+  Generating static pages using 31 workers (26/104) 
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+  Generating static pages using 31 workers (52/104) 
+  Generating static pages using 31 workers (78/104) 
+public_projects failed {
+  message: 'TypeError: fetch failed',
+  details: 'TypeError: fetch failed\n' +
+    '\n' +
+    'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+    'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+    '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+  hint: '',
+  code: ''
+}
+✓ Generating static pages using 31 workers (104/104) in 604ms
+  Finalizing page optimization ...
+
+Route (app)                                       Revalidate  Expire
+┌ ○ /_not-found
+├ ○ /access-denied
+├ ○ /admin
+├ ƒ /admin/applications/[id]
+├ ƒ /admin/applications/[id]/release-evidence
+├ ƒ /admin/audit
+├ ƒ /admin/events/[id]
+├ ○ /admin/events/new
+├ ○ /admin/group-case
+├ ○ /admin/groups
+├ ○ /admin/hash
+├ ○ /admin/hash/deliberate
+├ ○ /admin/login
+├ ƒ /admin/messages
+├ ƒ /admin/notifications
+├ ○ /admin/operations
+├ ○ /admin/people
+├ ƒ /admin/people/onboarding
+├ ○ /admin/projects
+├ ○ /admin/provisioning
+├ ○ /admin/referrals
+├ ○ /admin/rounds
+├ ƒ /admin/rounds/[roundId]
+├ ○ /admin/screening
+├ ○ /admin/screening/calibrated
+├ ○ /admin/settings
+├ ○ /admin/speed-dating
+├ ƒ /api/account/password
+├ ƒ /api/admin/applications/[id]/headshot
+├ ƒ /api/admin/applications/[id]/resume
+├ ƒ /api/admin/decisions
+├ ƒ /api/admin/events
+├ ƒ /api/admin/events/[id]
+├ ƒ /api/admin/events/[id]/assisted-checkin
+├ ƒ /api/admin/events/[id]/rotate
+├ ƒ /api/admin/export
+├ ƒ /api/admin/hash-results
+├ ƒ /api/admin/hash/live
+├ ƒ /api/admin/login
+├ ƒ /api/admin/logout
+├ ƒ /api/admin/messages
+├ ƒ /api/admin/notifications
+├ ƒ /api/admin/operations
+├ ƒ /api/admin/projects
+├ ƒ /api/admin/provisioning/[id]/resolve
+├ ƒ /api/admin/referrals
+├ ƒ /api/admin/round-close
+├ ƒ /api/admin/rush
+├ ƒ /api/admin/screening
+├ ƒ /api/admin/setup
+├ ƒ /api/applicant/buddy
+├ ƒ /api/applicant/offer
+├ ƒ /api/applicant/rsvp
+├ ƒ /api/applicant/survey
+├ ƒ /api/applicant/withdraw
+├ ƒ /api/apply
+├ ƒ /api/apply/draft
+├ ƒ /api/apply/headshot
+├ ƒ /api/apply/resume
+├ ƒ /api/apply/resume/attach
+├ ƒ /api/apply/resume/cancel
+├ ƒ /api/apply/resume/finalize
+├ ƒ /api/apply/resume/start
+├ ƒ /api/apply/status
+├ ƒ /api/auth/forgot-password
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/reset-password
+├ ƒ /api/auth/signup
+├ ƒ /api/checkin/[token]
+├ ƒ /api/contact
+├ ƒ /api/events/[id]/ics
+├ ƒ /api/health
+├ ƒ /api/interest
+├ ƒ /api/maintenance/notifications
+├ ƒ /api/maintenance/prune-resumes
+├ ƒ /api/maintenance/reminders
+├ ƒ /api/member/buddy
+├ ƒ /api/member/conflicts
+├ ƒ /api/member/consulting
+├ ƒ /api/member/evaluations/[assignmentId]
+├ ƒ /api/member/evaluations/[assignmentId]/draft
+├ ƒ /api/member/group-case/ratings
+├ ƒ /api/member/hash-votes
+├ ƒ /api/member/impressions
+├ ƒ /api/member/profile
+├ ƒ /api/member/referrals
+├ ƒ /api/member/screening
+├ ƒ /api/member/screening/[assignmentId]/resume
+├ ƒ /api/member/screening/draft
+├ ƒ /api/member/speed-dating/ratings
+├ ƒ /api/member/tools
+├ ƒ /api/webhooks/clerk
+├ ○ /apple-icon.png
+├ ƒ /applicant
+├ ƒ /applicant/[token]
+├ ƒ /applicant/onboarding
+├ ƒ /applicant/schedule
+├ ○ /apply
+├ ƒ /apply/test-harness
+├ ƒ /apply/test-harness/cohort
+├ ƒ /apply/test-harness/deck
+├ ƒ /apply/test-harness/evaluation
+├ ƒ /apply/test-harness/group-case
+├ ƒ /apply/test-harness/interest
+├ ƒ /apply/test-harness/navigation/[step]
+├ ƒ /apply/test-harness/notification
+├ ƒ /apply/test-harness/observations
+├ ƒ /apply/test-harness/offer-deadline
+├ ƒ /apply/test-harness/operations
+├ ƒ /apply/test-harness/operator-writes
+├ ƒ /apply/test-harness/people
+├ ƒ /apply/test-harness/pipeline
+├ ƒ /apply/test-harness/pipeline-navigation
+├ ƒ /apply/test-harness/provisioning
+├ ƒ /apply/test-harness/reading
+├ ƒ /apply/test-harness/release
+├ ƒ /apply/test-harness/release-evidence
+├ ƒ /apply/test-harness/rubric
+├ ƒ /apply/test-harness/screening
+├ ƒ /apply/test-harness/sign-out
+├ ƒ /apply/test-harness/usability
+├ ƒ /auth/callback
+├ ƒ /checkin/[token]
+├ ƒ /contact
+├ ○ /forgot-password
+├ ○ /home                                                 1m      1y
+├ ○ /icon.png
+├ ○ /join                                                 1m      1y
+├ ƒ /login/[[...login]]
+├ ƒ /member
+├ ○ /member/benefits
+├ ƒ /member/calibration/[roundId]
+├ ƒ /member/calibration/acknowledge
+├ ○ /member/consulting
+├ ƒ /member/event
+├ ○ /member/group-case
+├ ○ /member/hash
+├ ○ /member/refer
+├ ○ /member/resources
+├ ○ /member/screening
+├ ƒ /member/screening/[assignmentId]
+├ ○ /member/speed-dating
+├ ƒ /member/tools/[tool]
+├ ○ /opengraph-image
+├ ○ /reset-password
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                          1m      1y
+├ ○ /team
+├ ○ /work                                                 1m      1y
+├ ƒ /work/[slug]
+├ ƒ /work/[slug]/opengraph-image-11ulvk
+└ ƒ /work/[slug]/twitter-image-11ulvk
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+[WebServer] (node:3153047) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] {"timestamp":"2026-11-13T15:06:10.565Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"MECG_SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY is missing: every admin route that needs the service-role client will fail"}}
+[WebServer] {"timestamp":"2026-11-13T15:06:10.565Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"Clerk configuration is incomplete: authentication or identity reconciliation will fail"}}
+[WebServer] {"timestamp":"2026-11-13T15:06:10.566Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_API_KEY is missing: no applicant email will be sent"}}
+[WebServer] {"timestamp":"2026-11-13T15:06:10.566Z","level":"error","service":"mecg-recruitment","event":"boot.degraded","detail":{"problem":"RESEND_FROM_EMAIL is missing: no applicant email will be sent"}}
+
+Running 66 tests using 2 workers
+
+(node:3153163) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3153164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [chromium] › tests/e2e/client-profile.spec.ts:24:5 › desktop organization controls expose the selected profile (395ms)
+  ✓   3 [chromium] › tests/e2e/contact-reliability.spec.ts:10:5 › sending locks the submitted version until its delayed acknowledgement (392ms)
+  ✓   1 [chromium] › tests/e2e/client-profile.spec.ts:3:5 › on a phone, an organization's details open directly under the tapped logo (818ms)
+  ✓   4 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › rejected inquiry acknowledgement preserves answers and restores editing (338ms)
+  ✓   5 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › lost inquiry acknowledgement preserves answers and restores editing (343ms)
+  ✓   6 [chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › malformed inquiry acknowledgement preserves answers and restores editing (364ms)
+  ✓   7 [chromium] › tests/e2e/contact-reliability.spec.ts:41:5 › the inquiry form is usable through keyboard focus and native submission (525ms)
+  ✓   8 [chromium] › tests/e2e/contact-reliability.spec.ts:62:5 › a stalled inquiry times out without losing its written message (307ms)
+  ✓   9 [chromium] › tests/e2e/contact-reliability.spec.ts:78:5 › whitespace validation identifies and focuses the field while preserving the inquiry (408ms)
+  ✓  10 [chromium] › tests/e2e/contact-reliability.spec.ts:94:5 › server field errors unlock, associate and focus the invalid control (344ms)
+  ✓  11 [chromium] › tests/e2e/contact-reliability.spec.ts:103:5 › an unchanged uncertain retry reuses its delivery key; editing starts a new intent (468ms)
+  ✓  13 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.7s)
+  ✓  12 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.2s)
+  ✓  14 [chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (379ms)
+  ✓  16 [chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (242ms)
+  ✓  15 [chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (520ms)
+  ✓  17 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (238ms)
+  ✓  18 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (243ms)
+  ✓  19 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (216ms)
+  ✓  20 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (234ms)
+  ✓  21 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (208ms)
+  ✓  22 [chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (405ms)
+  ✓  23 [chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (336ms)
+  ✓  25 [chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (306ms)
+  ✓  24 [chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (457ms)
+  ✓  27 [chromium] › tests/e2e/public-journeys.spec.ts:93:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (257ms)
+  ✓  28 [chromium] › tests/e2e/public-journeys.spec.ts:105:5 › every project area fits a narrow phone with its inquiry action visible (543ms)
+  ✓  29 [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (237ms)
+  ✓  26 [chromium] › tests/e2e/public-journeys.spec.ts:75:5 › a chosen project question carries its area into the contact form (1.3s)
+  ✓  31 [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (21ms)
+[WebServer] public_recruitment failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+  ✓  32 [chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (73ms)
+  ✓  30 [chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (320ms)
+  ✓  33 [chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (166ms)
+(node:3154287) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3154296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  35 [mobile-chromium] › tests/e2e/client-profile.spec.ts:24:5 › desktop organization controls expose the selected profile (311ms)
+  ✓  34 [mobile-chromium] › tests/e2e/client-profile.spec.ts:3:5 › on a phone, an organization's details open directly under the tapped logo (699ms)
+  ✓  36 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:10:5 › sending locks the submitted version until its delayed acknowledgement (550ms)
+  ✓  37 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › rejected inquiry acknowledgement preserves answers and restores editing (521ms)
+  ✓  38 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › lost inquiry acknowledgement preserves answers and restores editing (508ms)
+  ✓  39 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:26:7 › malformed inquiry acknowledgement preserves answers and restores editing (544ms)
+  ✓  40 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:41:5 › the inquiry form is usable through keyboard focus and native submission (457ms)
+  ✓  41 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:62:5 › a stalled inquiry times out without losing its written message (544ms)
+  ✓  43 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:94:5 › server field errors unlock, associate and focus the invalid control (524ms)
+  ✓  42 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:78:5 › whitespace validation identifies and focuses the field while preserving the inquiry (956ms)
+  ✓  44 [mobile-chromium] › tests/e2e/contact-reliability.spec.ts:103:5 › an unchanged uncertain retry reuses its delivery key; editing starts a new intent (999ms)
+  ✓  45 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.2s)
+  ✓  47 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (372ms)
+  ✓  46 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.7s)
+  ✓  49 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (227ms)
+  ✓  48 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (516ms)
+  ✓  50 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (240ms)
+  ✓  51 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (235ms)
+  ✓  52 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (222ms)
+  ✓  54 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (203ms)
+  ✓  53 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (245ms)
+  ✓  56 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (382ms)
+  ✓  55 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (505ms)
+  ✓  58 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (302ms)
+  ✓  57 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (427ms)
+  ✓  60 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:93:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (244ms)
+  ✓  61 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:105:5 › every project area fits a narrow phone with its inquiry action visible (519ms)
+  ✓  62 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (249ms)
+  ✓  59 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:75:5 › a chosen project question carries its area into the contact form (1.3s)
+  ✓  64 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (26ms)
+[WebServer] public_recruitment failed {
+[WebServer]   message: 'TypeError: fetch failed',
+[WebServer]   details: 'TypeError: fetch failed\n' +
+[WebServer]     '\n' +
+[WebServer]     'Caused by: Error: getaddrinfo ENOTFOUND ci.invalid (ENOTFOUND)\n' +
+[WebServer]     'Error: getaddrinfo ENOTFOUND ci.invalid\n' +
+[WebServer]     '    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:123:26)',
+[WebServer]   hint: '',
+[WebServer]   code: ''
+[WebServer] }
+  ✓  65 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (43ms)
+  ✓  63 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (307ms)
+  ✓  66 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (184ms)
+
+  66 passed (18.3s)

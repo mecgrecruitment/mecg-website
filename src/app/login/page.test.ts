@@ -78,7 +78,7 @@ test("configured login renders the Clerk flow with visible provider identity", a
   assert.equal(elements.card?.boxShadow, "none");
   assert.equal(elements.cardBox?.boxShadow, "none");
   assert.equal(seen.appearance?.variables?.colorPrimary, "#fe904d");
-  assert.equal(seen.appearance?.variables?.borderRadius, "2px");
+  assert.equal(seen.appearance?.variables?.borderRadius, "10px");
 
   // `appearance` is typed `any`, so a renamed or dropped Clerk element key would fail silently.
   const config = clerkElementsConfig();

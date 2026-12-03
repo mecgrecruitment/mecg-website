@@ -1,0 +1,14 @@
+/* Work: introduce the offer, then put terms in one readable strip below the photo. */
+[data-marketing] .client-directory-grid { background: transparent; gap: 0 var(--mecg-space-6); overflow: visible; }
+[data-marketing] .client-directory-grid > button { border-bottom: 1px solid var(--color-public-rule); border-radius: 0; padding: var(--mecg-space-6) var(--mecg-space-2); min-height: 176px; }
+[data-marketing] .client-directory-grid > button > span:first-child { max-width: 112px; height: 48px; }
+/* People: directory rhythm follows portraits, not a set of repeated cards. */
+/* Join: remove the overlapping announcement card and treat benefits as an editorial list. */
+[data-marketing] #how-we-evaluate { background: var(--color-paper); }
+[data-marketing] #prepare { background: white; border: 0; }
+[data-marketing] #prepare h3 { border: 0; padding: 0; }
+[data-marketing] .identity-join #faq-title { max-width: 18ch; }
+/* Contact: the task starts alongside the introduction, not under an empty cover. */
+/* Page endings and member outcomes share the same content edge and spacing. */
+[data-marketing] #selected-client-profile { scroll-margin-top: 112px; }
+[data-marketing] #selected-client-profile:focus-visible { outline: 2px solid var(--color-mecg-blue); outline-offset: 4px; }

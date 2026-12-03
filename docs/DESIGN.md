@@ -1,5 +1,19 @@
 # MECG Design Philosophy — Open studio
 
+## Current constraint: retain the original gear logo
+
+Rahil’s latest November 12 instruction supersedes replacement of the logo: keep the original MECG Consulting gear mark and refine the website around it. Original color/white lockups and app icons are restored from HEAD. Use plain task-specific headings and real club photos; avoid slogan pairs, oversized promotional sections and decorative framing. The quieter homepage removes the blue billboard and floating inquiry slip. This is a refinement, not another rebrand. See [the implementation notes](design/original-logo-refinement-2026-11-12/NOTES.md).
+
+The earlier two-frame identity and frozen review receipts below are historical snapshots; their scores do not transfer to this revised source.
+
+
+## November 12 local revitalization
+
+Rahil authorized complete visual redesign in the MECG operations conversation. The current local candidate uses the modern identity and the “A working chapter” direction: real documentary photography, concrete public offers, readable heading spacing and quiet task-first private surfaces. `src/app/identity.css` owns these shared roles; `home/home.css` owns the home composition. Four-pixel controls and eight-pixel working panels supersede the earlier blanket four-pixel panel treatment for this local candidate.
+
+The direction, source snapshots, one repair/confirmation, screenshots and validation limits are in [the revitalization receipt](design/revitalization-2026-11-12/REPORT.md). This is a local implementation, not publication or real-user acceptance. Concurrent placement/conveyor changes after the frozen review have separate ownership and are not covered by its scores. Earlier sections below preserve design history; they must not override the explicitly dated local direction above.
+
+
 Current direction (October 17, 2026): **MECG is an open engineering studio: different disciplines, real people, and clear reasoning around useful client work.** The user chose to evolve blue/orange with a bolder personality, then asked to continue with the recommended direction. [Research and exploration](research/2026-10-mecg-design/DIRECTION.md) record the evidence and alternatives.
 
 ## 0. Tokens (October 20, 2026; CSS, tracking, type, spacing and ink October 21)
@@ -231,3 +245,157 @@ verification: docs/reviews/2026-10-homepage-refinement/.
 Member screening and the Board dossier use a continuous white application document with 17px response text, a maximum 70ch answer measure, question anchors, quiet section dividers and an expandable resume. Desktop review controls occupy a 340px secondary rail; applicant contact/background is a disclosure. Board interview evidence and decision controls remain beside the application, with messages and activity disclosed separately. Sections stay mounted when collapsed so form input is retained.
 
 On narrow screens, the application remains mounted and readable. Members open their private review with an explicit disclosure and return to their prior reading position; recovery still reveals and focuses the relevant conflict or unknown-outcome controls. Board readers have application/review anchor shortcuts. Rubric guidance expands on demand, all rating anchors remain accessible, and failures remain visible. Successful saves use one compact receipt; current browser backup details are disclosed, while unavailable backup warnings expand. Existing authorization, conflict filtering, required evidence, revision checking and explicit final locking/release contracts remain authoritative.
+
+
+## 12. Brand applications and social media — October 22, 2026
+
+The user asked to implement the cross-channel brand plan in `docs/brand/STRATEGY.md`: prioritize consulting clients, retain the existing logo and blue/orange palette, and make recruitment secondary. The local implementation lives in `output/brand-kit/`. No social profile, public website copy or client publication approval was changed by exporting the kit.
+
+The cross-channel brand line is “Different minds. Clearer decisions.” The editorial principle is “Show the thinking”: explain a question, investigation, reasoning and useful next step. This extends Open studio while preserving the current website tokens and interface rules.
+
+Social and document exports use static Archivo instances: MECG Display (760 weight, 88% width), MECG Text (400, 100%) and MECG Text Bold (650, 100%). These names identify packaged portable font files; the website continues to use its existing self-hosted variable Archivo display and system body stack. The unchanged logo artwork keeps its original colors. Color roles and text contrast follow §0.
+
+A post is a question, method, documentary image or invitation with deliberate type hierarchy. Six editable masters and filled examples establish the repeatable compositions. Native exports are 1080 × 1350 with a 64px safe margin. The case-study demonstration is explicitly educational. Client names, methods, outcomes, quotations and artifacts keep their existing publication boundaries. The symbol-only avatar is an extracted existing symbol proposed for review; the complete-logo avatar remains available.
+
+The studio supports local edits and PNG/SVG export. Saving a local draft is not a shared editorial record or publication. The content queue tracks source, reviewer and release state separately. See `docs/brand/IMPLEMENTATION.md` for deliverables and the remaining human operations.
+
+### Brand kit version 2 — October 22, 2026
+
+The research-backed revision is under `output/brand-kit-v2/`; version 1 remains preserved. Social templates use three families (question, evidence, documentary), one orange takeaway annotation and larger copy at the displayed phone size. Primary source type is 42–44px, support labels 32px and action/takeaway text 42px on a 1080px canvas. The shared scene model owns canvas/SVG geometry. Canonical editorial JSON is a rebuild input, not a generated replacement. The independent Census example demonstrates evidence, recommendation and limits without implying client work. `docs/brand/IMPLEMENTATION-v2.md` records the actual checks and the real-person tests still to run. These cross-channel changes do not alter the website's existing type or interface tokens.
+
+## Client-facing identity bundle (October 23, 2026)
+
+The owner requested a restrained, premium brand identity and reusable collateral. [The identity bundle](../output/mecg-identity/README.md) extends the established blue/orange system with an outlined Archivo wordmark, original four-letter grid monogram, Source Sans 3 body text, five PowerPoint layouts, native evidence styling and six editable collateral formats. Primary `#254F9F`, accent `#FE904D`, neutrals `#070D1F`, `#52627C`, `#F5F8FD`. Sparse annotation, 8-point grid, left alignment and explicit evidence/source labels carry the engineering character. Student-club attribution stays clear; university marks are not reproduced. This collateral bundle does not replace the live website logo or app typography. See [identity handoff](brand/IDENTITY.md).
+
+### Refined collateral extension (October 23, 2026)
+
+The subsequent multi-skill pass is the preferred downloadable identity: [refined bundle](../output/mecg-identity-refined/README.md), [decision record](brand/REFINED-IDENTITY.md). It preserves blue/orange and Archivo/Source Sans 3 while introducing a custom 8-unit-stroke monogram, readable full-name and compact signatures, lighter Archivo 560 headlines, ink for analysis, three composition families and a small open bracket for an evidence implication. Client materials state student status, possible outputs and sponsor responsibilities. The live web identity and app behavior are unchanged.
+
+### Current collateral, third edition (October 24, 2026)
+
+[Current identity](brand/CURRENT-IDENTITY.md) points to `output/mecg-identity-final/`. It adds a blue identity column to question posts, curved open counters to the monogram, and a consistent illustrative sponsor question through the cover, summary and client flyer. This supersedes the previous downloadable bundle recommendation while preserving palette, typography, factual scope and live website assets.
+
+### Owner decision: restore original logo (October 24, 2026)
+
+The owner asked to revert to the original design and improve it. The preferred collateral is now [the restored gear-logo kit](../output/mecg-identity-classic/README.md). Preserve the original two gears, MECG lettering, CONSULTING descriptor and their relative geometry. Refine with current blue #254F9F for both text lines, original orange #FE904D for gears, tight framing and consistent reversal/one-ink variants. Use the original gear pair for compact placements. The four-letter monogram explorations are superseded. This is a collateral change; original live website source files remain intact.
+
+### Approved gear-logo refinement (October 24, 2026)
+
+After restoring the original identity, the owner approved the concrete refinement proposal. The preferred downloadable master is now [the refined gear identity](../output/mecg-identity-gear-refined/README.md). Keep the four original MECG letter contours with improved spacing; use the redrawn shared-pitch gear pair, single hubs and stronger Source Sans 3 Semibold CONSULTING descriptor. Standard and optical small-size masters are supplied. Blue/orange and current editorial collateral remain. Historical original assets are preserved; live website source logos remain unchanged.
+
+### Current optical master (October 24, 2026)
+
+The owner's subsequent refinement request produced [the current identity master](../output/mecg-identity-master/README.md). It retains the four original MECG contours and established palette, uses a smaller 10/8 gear pair with softened tooth transitions, and adjusts the descriptor alignment. Standard and optical masters are supplied. The original diagonal two-gear identity remains authoritative; the earlier four-letter monogram is retired. Public website files remain unchanged.
+
+
+## Modern identity proposal / 24 October 2026
+
+The owner rejected the previous gear-based logo and requested a complete modern redesign. The new offline review bundle is `output/mecg-identity-modern/` with a two-frame symbol, outlined Archivo lettering, retained blue/orange palette, editorial social compositions, five editable slide layouts, flyer and usage guide. This supersedes the earlier “current optical master” as the latest review proposal only; it is not an approved identity or a website rollout. See `docs/brand/CURRENT-IDENTITY.md`.
+
+
+## Website identity rollout / 12 November 2026
+
+The owner requested the new design on the website. The modern two-frame
+symbol and outlined Archivo signature now replace the gear logo in the shared
+color and white logo assets and application icons. This supersedes the
+proposal-only restriction above for website usage. See
+[Current identity](brand/CURRENT-IDENTITY.md). Existing page tokens and
+typography remain authoritative; historical export bundles are preserved.
+
+
+## Full modern website design / 12 November 2026
+
+The owner clarified that “update with the new design” means the whole website,
+not just its logo. This supersedes the logo-only rollout immediately above and
+the prior public poster/light-card and system-body rules wherever they conflict.
+The supplied modern identity board sets the direction; no new identity proposal
+is required. Read [the implementation direction](design/modern-rollout/DIRECTION.md).
+
+Archivo headings use natural width and weight 560; Source Sans 3 is the
+self-hosted body face across public and private routes. Brand blue, orange,
+navy and cool paper retain their existing token values. Public covers use
+editorial type, real photography and the open-frame symbol; blue panels are
+solid, orange supplies an annotation, and corners are 4px. The homepage
+photo is clear with no tilt, lens or blurred type treatment. Private screens
+retain their task hierarchy, permissions and state colors while adopting
+the same fonts and compact corners. `src/app/identity.css` owns the rollout;
+existing token checks continue to apply. No deployment or migration is implied.
+
+
+## Immediate content and conveyor / 12 November 2026
+
+The owner prohibits “appear as you go” content. Public sections, headings,
+photos and figures must not depend on viewport observers, scroll timelines,
+entrance fades, count-ups or reveal delays. Below-fold public photos load eagerly.
+Native disclosures and deliberate selector/form state changes remain interactive;
+this rule must not force hidden dialog or disclosure content open.
+
+The requested conveyor treatment is implemented by `LogoConveyor` and
+`src/app/conveyor.css`: white logo panels, blue track, orange rails, roller detail,
+seamless transform loop, explicit pause/resume and hover pause. Reduced motion
+shows all records as a stationary wrapping grid, not a clipped frozen strip.
+Only one run is exposed to assistive technology. The verified list in this checkout
+is client organizations (`PAST_PROJECTS`), not employer placements. It remains
+labeled as client work; the same component can render a verified placement list
+when supplied. This supersedes older blanket no-loop rules for this conveyor only.
+
+
+### Placement clarification
+
+The owner clarified that the conveyor is for member internship/job employers,
+not client companies. Client logos remain a stationary list. `MemberPlacements`
+is wired into Home and Join, backed exclusively by `MEMBER_PLACEMENTS` in
+`src/lib/placement-content.ts`. Each employer needs an approved name, logo and
+retained source. The list is empty pending owner-provided evidence; the section
+renders nothing until populated. Never derive employers from PAST_PROJECTS or
+from company-visit photographs. The conveyor-only looping exception applies
+to placements. The no-scroll-reveal rule remains unchanged.
+
+
+### Sourced employer list
+
+At the owner's request, public member/alumni sources were researched and five
+employers populated: Crowe, Procter & Gamble, Milwaukee Tool, Comcast and rand*
+construction. Sources establish both MECG association and an employer role,
+not merely liked/reposted announcements. Logos are locally hosted, with provenance
+in [the source register](research/member-placements/SOURCES.md). This supersedes
+the empty-list status above. The section describes a selection of public roles,
+not a comprehensive placement census, a current hiring relationship or a result
+caused by MECG. The belt is on Home and Join; clients remain a static list.
+
+## Public studio craft / 13 November 2026
+
+The owner requested the Awwwards creative-direction skill and an iterative pass
+across the public club pages. [Direction and page feature contract](design/awwwards-2026-11-13/DIRECTION.md)
+retain the current original gear logo, Archivo/Source Sans 3 and blue/orange
+identity. `src/app/studio-craft.css`, imported only by the marketing layout, owns
+this refinement: editorial covers, Work's section index and full-width photograph,
+selected question states, portrait-link edges, preparation emphasis, field focus,
+student page handoffs, and the Contact footer's quieter ending.
+
+The motion vocabulary is 180ms feedback / 320ms settling with
+`cubic-bezier(.16,1,.3,1)`: link underline, arrow movement, button lift/press,
+portrait outline, selector text shift and disclosure icon. Hover motion is guarded
+by fine pointer and hover support; reduced motion keeps states without movement.
+Buttons must not lift while disabled or actively pressed. Animate transforms for
+movement; do not animate row padding. Content remains present before any scroll
+or JavaScript enhancement. The placements belt is the sole continuous public
+motion exception, with its existing pause and static reduced-motion layout.
+
+On narrow screens, question grids use `minmax(0,1fr)` and the inquiry action can
+wrap; no panel may impose its min-content width on the page. A 320px all-service
+browser regression check protects this. Current source and browser evidence is
+recorded in the linked review; no award score, deployment or client outcome is
+claimed.
+
+## Element cohesion review — 2026-11-13
+
+[Element hill climb](design/element-hill-climb/REPORT.md) records the18 component-role groups, page/system review and canonical content ownership. Keep one contextual closing action per route; show contribution expectations with benefits, and preparation before employer outcomes. Photo captions/criteria must not cover people. Client disclosure must focus its labeled detail and return focus on Close/Escape. Public fields require visible resting edges. Preserve source-backed employers, original gear identity and the no-scroll-reveal decision. Three independent same-provider AI reviewers confirmed the exact candidate; remaining native/live-data/human verification limits are documented.
+
+## Public spacing and organization refinement — November 13, 2026
+
+The owner's subsequent rejection of the previous design supersedes that version's editorial approval. [Current spacing review](design/spacing-refinement-2026-11-13/REVIEW.md) records the implemented revision and current desktop/phone captures. Public section headings use30–40px, titles40–64px; normal word spacing; shared1152px edge and24px phone gutters. Rules distinguish actual lists/controls rather than decorate every section. Keep the task-first Contact split, in-flow Join status, aligned board directory and grouped reading columns. Blue/orange identity, original gear, verified employers, no scroll reveals and interactive access remain authoritative. Prior exact-hash panel receipts are historical and do not approve the revised source.
+
+## Public interaction/composition refinement — November 13, 2026
+
+[Current interaction review](design/interaction-refinement-2026-11-13/REVIEW.md) supersedes the prior spacing specimen for the changed elements. A selected Home answer must follow its control in phone reading/keyboard order and sit beside the index on desktop. The process selector uses a numbered underline treatment. Work's photo and terms share one desktop brief; preserve the full4:3 photograph. Team has a direct board anchor; Join has a concise section index. Contact's next-step explanation precedes secondary details at all widths. Input-driven feedback respects reduced motion. Keep the existing type scale and brand rather than applying generic oversized-display or new-palette recipes from an advisory skill.

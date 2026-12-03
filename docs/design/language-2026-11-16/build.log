@@ -1,0 +1,15 @@
+{"workload_admitted": {"id": "248421e398c84f8993b12f10356a85fe", "project": "mecg-website", "queued_at": 1794867607320097236, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794867607320612928, "queue_seconds": 0.0005165049806237221}}
+▲ Next.js 16.3.8 (webpack)
+✓ Running next.config.ts took 28ms
+- Experiments (use with caution):
+  ✓ dynamicOnHover
+  ✓ globalNotFound
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 15.6s
+  Running TypeScript ...
+.next/types/app/member/resources/page.ts(39,29): error TS2344: Type '{ searchParams?: Promise<{ q?: string | undefined; category?: string | undefined; }> | undefined; } | undefined' does not satisfy the constraint 'PageProps'.
+  Type 'undefined' is not assignable to type 'PageProps'.
+Failed to type check.
+

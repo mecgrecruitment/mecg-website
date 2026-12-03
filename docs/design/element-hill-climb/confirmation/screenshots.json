@@ -1,0 +1,358 @@
+[
+  {
+    "route": "home",
+    "width": 1440,
+    "height": 4747,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf367nb-0158ba51.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36800-1462f526.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf368e7-d2206be7.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf368zr-ec245d27.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf369cs-3ef7c537.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf369pk-1993b864.png"
+      }
+    ]
+  },
+  {
+    "route": "work",
+    "width": 1440,
+    "height": 5516,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ar7-0c90ca1a.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36b4v-b8b6a1a2.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36bhx-437be964.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36dd2-c3025ae7.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36dun-a733d135.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ebp-3504b2b4.png"
+      },
+      {
+        "y": 5100,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36esf-e2a731f5.png"
+      }
+    ]
+  },
+  {
+    "route": "team",
+    "width": 1440,
+    "height": 3360,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36fzd-621b393b.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36gzr-a1e25b2f.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36hro-3074335e.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36i6m-5c6744f2.png"
+      }
+    ]
+  },
+  {
+    "route": "join",
+    "width": 1440,
+    "height": 5800,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36j1x-9eaec89c.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36jgu-93ac426b.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36k4q-544202ae.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36kha-8e09115d.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36l1a-b3b0a33d.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36lhu-ad5d1200.png"
+      },
+      {
+        "y": 5100,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36lvy-4dfb37b7.png"
+      }
+    ]
+  },
+  {
+    "route": "contact",
+    "width": 1440,
+    "height": 1723,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36mks-dea6025c.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36mzr-4358b513.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ndz-91c7c0ed.png"
+      }
+    ]
+  },
+  {
+    "route": "home",
+    "width": 390,
+    "height": 6531,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36o67-db644f26.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ogo-d4339748.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36orx-9f1afa2c.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36oz8-3dad671d.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36pbf-43272101.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ply-9f35079e.png"
+      },
+      {
+        "y": 5100,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36px2-dae05519.png"
+      },
+      {
+        "y": 5950,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36q14-7330bf1b.png"
+      }
+    ]
+  },
+  {
+    "route": "work",
+    "width": 390,
+    "height": 7871,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36qq7-10377053.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36r0z-e9151637.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36rai-63850848.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36rlf-c63d9e7e.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36rwm-58b28ad0.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36s8r-97122047.png"
+      },
+      {
+        "y": 5100,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36sis-929794cd.png"
+      },
+      {
+        "y": 5950,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36sst-4ebf9e47.png"
+      },
+      {
+        "y": 6800,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36t2y-7097d274.png"
+      },
+      {
+        "y": 7650,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36tcb-1a6f51b6.png"
+      }
+    ]
+  },
+  {
+    "route": "team",
+    "width": 390,
+    "height": 4772,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36tzx-934282df.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36ufj-37437a3b.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36uta-10d0cad8.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36v6z-2cf4c413.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36vby-ee9a147a.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36vo5-f03aa154.png"
+      }
+    ]
+  },
+  {
+    "route": "join",
+    "width": 390,
+    "height": 7481,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wb9-9e100ed5.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wer-188ee3a5.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wh7-be2d78f8.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wkt-e64f431b.png"
+      },
+      {
+        "y": 3400,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wnr-2c96ecbf.png"
+      },
+      {
+        "y": 4250,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wqg-bea42490.png"
+      },
+      {
+        "y": 5100,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36wut-d2b2aa4d.png"
+      },
+      {
+        "y": 5950,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36x6v-7b8e1912.png"
+      },
+      {
+        "y": 6800,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36xfw-7f774737.png"
+      }
+    ]
+  },
+  {
+    "route": "contact",
+    "width": 390,
+    "height": 2804,
+    "viewport": 1000,
+    "overflow": false,
+    "broken": 0,
+    "shots": [
+      {
+        "y": 0,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36y65-0b46df5c.png"
+      },
+      {
+        "y": 850,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36yfv-13d7c55d.png"
+      },
+      {
+        "y": 1700,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36yr1-9dde2907.png"
+      },
+      {
+        "y": 2550,
+        "path": "/home/rahil/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mwf36z0v-5d815500.png"
+      }
+    ]
+  }
+]

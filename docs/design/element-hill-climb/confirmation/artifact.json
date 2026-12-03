@@ -1,0 +1,453 @@
+{
+  "files": [
+    {
+      "path": "src/app/(marketing)/layout.tsx",
+      "sha256": "9b504dfb0c6660e85d201001e062aa2b69addd085dcef26a228726bb13f2f19a"
+    },
+    {
+      "path": "src/app/(marketing)/contact/contact-form.tsx",
+      "sha256": "6b5ae105d9bb1deb58b10bfa7da4ee0354f371586fd097010a2dadf24314107e"
+    },
+    {
+      "path": "src/app/(marketing)/contact/page.tsx",
+      "sha256": "32c8de0a64a9bde6ff2375fcba18d91fbdc4592a6bb2b8ed6a681b5100ce1dd9"
+    },
+    {
+      "path": "src/app/(marketing)/home/page.tsx",
+      "sha256": "9ce7f426f2470a5abe40d46ce5d6e995b34f75f4f332f515920a9ca671a2b5a1"
+    },
+    {
+      "path": "src/app/(marketing)/join/interest-form.tsx",
+      "sha256": "31b38a96459ee0bd561e51e48022a16b10f969eff19ece60b6e93929217cd361"
+    },
+    {
+      "path": "src/app/(marketing)/join/page.tsx",
+      "sha256": "e83c6a320de41dfe83946aaae8d569719490883f2b200c2720fc8c7cd0346382"
+    },
+    {
+      "path": "src/app/(marketing)/team/page.tsx",
+      "sha256": "774d81dd9c6d0caab650038521495f43d935537dd573320b24eb6e07f8c8f376"
+    },
+    {
+      "path": "src/app/(marketing)/work/page.tsx",
+      "sha256": "9fcf0ee710f02505a36dccc8ddefbca43d41ae017de4712fba4af283a133324f"
+    },
+    {
+      "path": "src/app/(marketing)/work/[slug]/opengraph-image.tsx",
+      "sha256": "06a019b7d716919b26d30db82d9bb4cd009408fcfd66c5130383d3059cb96378"
+    },
+    {
+      "path": "src/app/(marketing)/work/[slug]/twitter-image.tsx",
+      "sha256": "d4e6b58e4549e09a88b481fffdbc40c51e4309cb8fe54b21072d98e7a47fe0ef"
+    },
+    {
+      "path": "src/app/(marketing)/work/[slug]/page.tsx",
+      "sha256": "ab1c59e991530867d618556b32996d45e4e6af0eac6ad0356c38632bc32d7b8a"
+    },
+    {
+      "path": "src/app/(marketing)/home/home.css",
+      "sha256": "4382e799d0e0a587e887c0292d3f79367b10907fcb20e5688a9a3ce02193051e"
+    },
+    {
+      "path": "src/app/globals.css",
+      "sha256": "c203d50d79e43481aeb0b9148e2e61417a3c113722738d4770128b6427ce1095"
+    },
+    {
+      "path": "src/app/identity.css",
+      "sha256": "a7e9fe0200bd1da50c3da9238181bbbd5bf21685411e56f0dd28962949cfdaa3"
+    },
+    {
+      "path": "src/app/studio-craft.css",
+      "sha256": "3313605f7eff16983b85d47d0e71680f3be2f6f66caf2fed53c1ec60907347dd"
+    },
+    {
+      "path": "src/app/conveyor.css",
+      "sha256": "e3ba75f8fc059a2655af8a0ae7c31aca64ecff81289865600011a295d6afa36a"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "sha256": "27fcf95dd103c52390f84291e0268ce528399222610ff436921628ae7b9fca9e"
+    },
+    {
+      "path": "src/components/applicant-headshot.tsx",
+      "sha256": "d22ce90e4f6048971ab5d31b2aa9877a150e99c65c16a796bb843c1bdd9b8622"
+    },
+    {
+      "path": "src/components/form-field.tsx",
+      "sha256": "8ac2753dd24c52b10fad8600ace31c54c48208e58329a5c3c0bea7713568c491"
+    },
+    {
+      "path": "src/components/logout-button.tsx",
+      "sha256": "c3a963c43b8441725710c4ad00c6eaac0b59920a342443542fb39dd1ee591791"
+    },
+    {
+      "path": "src/components/marketing-section.tsx",
+      "sha256": "9a57e25234aa87bca46b7e61c69c0dabf78dced2bc0e328961ee8902dc45fbcc"
+    },
+    {
+      "path": "src/components/operation-notice.tsx",
+      "sha256": "81323e6f0e952f7d8c338c3234c37b8f57fbe65301db4002dc625004f046ae02"
+    },
+    {
+      "path": "src/components/photo-carousel.tsx",
+      "sha256": "28ddcb0a65ae274898db03af11d3474e18215af8b2ded2fb8204268b76b3a57c"
+    },
+    {
+      "path": "src/components/section-label.tsx",
+      "sha256": "856639eeeac3d86aa8ff7c02ce79fad218f6601864bae7ba3645ee503f0ab573"
+    },
+    {
+      "path": "src/components/segmented-control.tsx",
+      "sha256": "cebdb1d7515439462f07accb27bca6199d2f00dff5ebadb2f505acd09c379ba3"
+    },
+    {
+      "path": "src/components/session-keepalive.tsx",
+      "sha256": "4134d3ab44096436fa54b6d0e04ebe1a9e61973cbd902c0c7403961834d4d788"
+    },
+    {
+      "path": "src/components/site-footer.tsx",
+      "sha256": "b20d0faf92b01c5cfee3210d84462eec18fde90fd06e28f5cbcb412a1560b6d6"
+    },
+    {
+      "path": "src/components/stat-tile.tsx",
+      "sha256": "4384964f678c6db8b693ad67d05a3e687da54903d6ebac07829f7ae94c6e8587"
+    },
+    {
+      "path": "src/components/workspace-header.tsx",
+      "sha256": "aea21829532a728b739161ebecfc84caa9787ce2cb18326f4d754e677b300466"
+    },
+    {
+      "path": "src/components/workspace-nav.tsx",
+      "sha256": "7c8121bd14e0727bc6cb3f68da2e8e2f11c8f1f5ca551afedb8961fea1fab8bc"
+    },
+    {
+      "path": "src/components/sign-out-action.tsx",
+      "sha256": "954e009beae11a625fe7f69df9ed4d08999478140195bc5c0382d6767f875adb"
+    },
+    {
+      "path": "src/components/workspace-cycle-switcher.tsx",
+      "sha256": "a90f77058a1ec3b50630644732dec81129e3efd72487cec6ce05ae2181ecc3bc"
+    },
+    {
+      "path": "src/components/home-engagement.tsx",
+      "sha256": "a868658279e946f53145a203558ec94e4c054bd838bcaa19523684d2287fb19a"
+    },
+    {
+      "path": "src/components/home-photo.tsx",
+      "sha256": "7d2ee473850c84bbdf94c6df6692b704e4e0b64aaf6dd5057a49d20806a190a8"
+    },
+    {
+      "path": "src/components/home-project-explorer.tsx",
+      "sha256": "2e1f2272e727c05d06aded7c5dfa3332edb87e8cdcaed487e3a35287f5dccbb3"
+    },
+    {
+      "path": "src/components/home-hero-motion.tsx",
+      "sha256": "28e6ea5c8c2e888f23e2faf83c2bd268936cb7145c86edc25112227e3ef9458c"
+    },
+    {
+      "path": "src/components/rating-star.tsx",
+      "sha256": "59d9de6159c88c3949aa5d595f77e9f82d735a464624ef64b9db8afe78734637"
+    },
+    {
+      "path": "src/components/tally-strip.tsx",
+      "sha256": "16dacaa33db346b4cf3af9ff3e910806f0bb01f1a08ca3f9cf36ef1a22ef8aa7"
+    },
+    {
+      "path": "src/components/grad-term-picker.tsx",
+      "sha256": "c55c6a20c2f3a1146294e95d1673ef62126e4725522ad12347c5110f1929a11f"
+    },
+    {
+      "path": "src/components/workspace-link.tsx",
+      "sha256": "324863a103ae9c1aa94c4363efd4c88c7a51e391abba3bf140009eb94d68674c"
+    },
+    {
+      "path": "src/components/workspace-sidebar.tsx",
+      "sha256": "46617f18c8d03acc96096fbb3b7786813dac4c57525399cca9a886861b9b836a"
+    },
+    {
+      "path": "src/components/navigation-signal.tsx",
+      "sha256": "01bd51daa892a19e965869ae9e2e2edc9ed00e0f0adbbeb047b9397c082a078f"
+    },
+    {
+      "path": "src/components/application-countdown.tsx",
+      "sha256": "14aacaeb277172ba100e2b22898b352991b9933c1ea00ad1efe80704ee1325aa"
+    },
+    {
+      "path": "src/components/client-project-grid.tsx",
+      "sha256": "eff2595652acac36bd5407b089fe06f484ca168a0061eb469ae768a6535ac060"
+    },
+    {
+      "path": "src/components/engagement-instrument.tsx",
+      "sha256": "663bd124d8f2cefe45cb8e971d388af99d04893de165c9cb5facf73b4770c635"
+    },
+    {
+      "path": "src/components/not-found-content.tsx",
+      "sha256": "d01b7a0b89429edd7871307124318c80ac2844e25c9cea7f21f2d83abbce67a2"
+    },
+    {
+      "path": "src/components/page-intro.tsx",
+      "sha256": "430190ff59a7f7d587757a41662ea814e66e83991a0d7ab8855744ab6bb60e43"
+    },
+    {
+      "path": "src/components/pill-nav.tsx",
+      "sha256": "41b5497514efb668bb93a21592d751ae7ce8d08b66fb3832dab6bf4740d9c583"
+    },
+    {
+      "path": "src/components/portal-shell.tsx",
+      "sha256": "3c8ac7e6a9df7d40c21a638fa5309fb072152ec775ee610181e167317409c15d"
+    },
+    {
+      "path": "src/components/project-card.tsx",
+      "sha256": "fd81dff02ce8bd9db3f20494ca86499450e6a785dde9373d72bf99c3a7d728c8"
+    },
+    {
+      "path": "src/components/section-heading.tsx",
+      "sha256": "edd5beef0f31b8b6c832115b7090febeade5bdc383834d970446f019084d5832"
+    },
+    {
+      "path": "src/components/site-header.tsx",
+      "sha256": "c60e925dba8920d0b0c54123933890b7a072b25aa9bfb2451976e08ff40ae345"
+    },
+    {
+      "path": "src/components/status-pill.tsx",
+      "sha256": "7cf4e60feefbb6ed3aa97c454f79115957ad453051a78d9f6158986b51eeaf67"
+    },
+    {
+      "path": "src/components/workspace-more-menu.tsx",
+      "sha256": "9313da181e791445e8d5fced5e7bd53ab6d115a0fb7ceaeb88c3dcccc51d4171"
+    },
+    {
+      "path": "src/components/workspace-state.tsx",
+      "sha256": "1f6aa39cde32f6efc369920591f4e9774ec8afa9b8b6c147ba58d8aa12018619"
+    },
+    {
+      "path": "src/components/logo-conveyor.tsx",
+      "sha256": "146c522103b45f868808731cdf0b1e44be82b239b888bda79a0fe67bc0f2993c"
+    },
+    {
+      "path": "src/components/member-placements.tsx",
+      "sha256": "23957c9be19180abf478a0af6be1b3b804b876c746f23d85f53e9bd2cbf9e031"
+    },
+    {
+      "path": "src/components/page-handoff.tsx",
+      "sha256": "6bb318b6347648b286c52bcd7d22c3356ac149bcac7754f16015523f9db9d064"
+    },
+    {
+      "path": "src/lib/site-content.ts",
+      "sha256": "2abd60b97273ad5789ac89c7f53b3465a510eb3afbaf73769800e9bbbfc70886"
+    },
+    {
+      "path": "src/lib/join-content.ts",
+      "sha256": "4e9e29af6144325e28c374a8a418740388460ffaf2b7ac2931bc7712cecbc551"
+    },
+    {
+      "path": "src/lib/placement-content.ts",
+      "sha256": "05380b562e91ad5e05c8da4903040c918746538437e10649a416b724adf90923"
+    },
+    {
+      "path": "src/app/fonts/archivo-latin-variable.woff2",
+      "sha256": "e3a28eade21a900c7155a247757f4b2834c07bb7ef07ad7efa55cebaac1e8f5e"
+    },
+    {
+      "path": "src/app/fonts/ARCHIVO-OFL.txt",
+      "sha256": "108b4e57c9c796d3d38d0428ca7ee39de47ad93187302718d9b2d8864b9b716b"
+    },
+    {
+      "path": "src/app/fonts/display.ts",
+      "sha256": "cf3c13003f995053dd8354251fd8c62948cb6be1ef3df169e990535cc528537c"
+    },
+    {
+      "path": "src/app/fonts/source-sans-3-regular.ttf",
+      "sha256": "4644c81b86ec9caaa76b634889968ed3c4f4f52f054855933acc7c2b21e53b0f"
+    },
+    {
+      "path": "src/app/fonts/source-sans-3-semibold.ttf",
+      "sha256": "a3f4f8dcf343a8f24dc61951de93f3ba1558b15cd250ba24af8a40e957081b7d"
+    },
+    {
+      "path": "src/app/fonts/SOURCE-SANS-3-LICENSE.md",
+      "sha256": "56af9b9c6715597e458284a474dc118a50a4150e9d547c70f7b4a33c3e6a9328"
+    },
+    {
+      "path": "public/about/president.jpg",
+      "sha256": "1e9ac2538257e964964af0c3d43edfdbba8af875a9f90e3cf7307b4763b83eff"
+    },
+    {
+      "path": "public/board/abby.jpeg",
+      "sha256": "5ad9db4caac0af7125c6a85fa41b408d80591db7c5e7fb759a0ac550742b02b7"
+    },
+    {
+      "path": "public/board/angela.jpeg",
+      "sha256": "5251a43c208c5583179c80ca88c9725274e3cb507b796234d0ae231acf7d9c00"
+    },
+    {
+      "path": "public/board/annie-new.jpeg",
+      "sha256": "91f537743c49bbc4a8f787eb3450c31e2b92429cf35b4f8f306d315a9ec85fb9"
+    },
+    {
+      "path": "public/board/blake.jpeg",
+      "sha256": "b95fbb93153d81a0a660782770a999ffe1c5824e353995da3a9a5fbfd036a1bb"
+    },
+    {
+      "path": "public/board/jandy.jpeg",
+      "sha256": "ab21b449b9313716ec1afb74ce9be7de4c7f7b60a13a6c980afab396913073f6"
+    },
+    {
+      "path": "public/board/luciano.jpeg",
+      "sha256": "c3004939a3828a5b46aedbf76046dd02d797a25884147bdf77c98a8dec5d44a8"
+    },
+    {
+      "path": "public/board/maya.jpeg",
+      "sha256": "8efaa99d31d6362bc19c3e5b0c36b267f4378642b6c78f3683f3ce9a18559839"
+    },
+    {
+      "path": "public/board/nandini.jpeg",
+      "sha256": "16eabfa82c1510f668de0a4c7b7f92a8058e43efe43e4ccef28c576843b54a76"
+    },
+    {
+      "path": "public/board/selena.jpeg",
+      "sha256": "76aca38a124b029fbfa4e8e5232725ee7374a8f9cf85c3db8cc397446490bc95"
+    },
+    {
+      "path": "public/board/sumedha.jpeg",
+      "sha256": "7ed763a568e011eb051aea5364f21295f44e8c37d3586db402a52e606ee9c136"
+    },
+    {
+      "path": "public/logos/mecg-color.svg",
+      "sha256": "136e9d5b7f8fe5db97da81608204e40f1176badc7122db8dd273d8cb59c2cf39"
+    },
+    {
+      "path": "public/logos/mecg-white.svg",
+      "sha256": "f8fc086a3eac20e9051d14734bf94114bf690e71c5b8024bfa51852aad8d4868"
+    },
+    {
+      "path": "public/logos/mecg-symbol.svg",
+      "sha256": "2d708bf8994c8ea66963d05daa3c142ea4675200678f95911d1050f7745dd36c"
+    },
+    {
+      "path": "public/mecg/chapter-presentation-2026.jpeg",
+      "sha256": "23ace83801562820f2112577f7d7c7836b9e946b0cb2c37e915cf35483d41d48"
+    },
+    {
+      "path": "public/mecg/chicago-community-2026.jpeg",
+      "sha256": "56839d51142019aac321399ec92d36ada09d44573871e115487aa91558aa1ab4"
+    },
+    {
+      "path": "public/mecg/community-formal-group.jpeg",
+      "sha256": "3c67a6d33952dd315eec5d8bda3df0fd71921feb3c0e35d98e1ee5f694603540"
+    },
+    {
+      "path": "public/mecg/community-formal-pair.jpeg",
+      "sha256": "bfb670ece881179e700afe12811dee0870780fcfb9be242ed24e8f224a609908"
+    },
+    {
+      "path": "public/mecg/community-green-day.jpeg",
+      "sha256": "49b5752253b6f8805844d97e2bf10291b683deda70fd5b848305df9d99e3f0dd"
+    },
+    {
+      "path": "public/mecg/community-maize-day.jpeg",
+      "sha256": "35293d2d7f2d01be7c8c295fa02fa73676f8ff8861a7a2bbd087eb4626d1b775"
+    },
+    {
+      "path": "public/mecg/formal-group-2026.jpeg",
+      "sha256": "d82adc22f7b429c26bde9150878656e1d19102c61e0e22887173ce91c405a18c"
+    },
+    {
+      "path": "public/mecg/formal-social-2026.jpeg",
+      "sha256": "d5244fd038fd4b88b2c874adefae4f9635042cf7381cfa021b2e3b44a7b4e577"
+    },
+    {
+      "path": "public/mecg/members-professional.jpeg",
+      "sha256": "dcc527bd37d4d0d0979da8e48047be94f1699978abf859bd01ca381659b79552"
+    },
+    {
+      "path": "public/images/clients/dani-plan.png",
+      "sha256": "02f06eb01c7a90a9e257cea5ec84e685985d9e7d6b414e4544771bf72b3adcb8"
+    },
+    {
+      "path": "public/images/clients/fired-and-fused.png",
+      "sha256": "5c0840591aa250e86e6f396c9df6b610dcc3e6c769b6f65d76ff67ca9657f7b0"
+    },
+    {
+      "path": "public/images/clients/frankel-jewish-academy.png",
+      "sha256": "643ce6316354c6a7b1d00140faac6551bd926ff2be4f143b7ac05c8b3724686a"
+    },
+    {
+      "path": "public/images/clients/general-motors.svg",
+      "sha256": "ed4caaabeb000a19a6314a709cea6d8eabff914d60bb54e952986812336bdfc8"
+    },
+    {
+      "path": "public/images/clients/glo-skin-spa.png",
+      "sha256": "aa1774cf07842080be665d103c9833d9e19feef38465cf4ac90e5a596443da59"
+    },
+    {
+      "path": "public/images/clients/gypsy-spirits.jpg",
+      "sha256": "b8f8b234b418f58c33a15166a3a40a3bb4e7ac5cc17db5bebc172b212483b984"
+    },
+    {
+      "path": "public/images/clients/here-here-market.jpg",
+      "sha256": "6368e08e76574682fc8d08ccf861dc6fc65cb9a4fde70bed22d9d7ea545c976a"
+    },
+    {
+      "path": "public/images/clients/homeschool-connections.png",
+      "sha256": "c87fa217d6cd88e13828e9a0a317f84cfae59ce4ad1e95765dcb34ac15103367"
+    },
+    {
+      "path": "public/images/clients/koops-automation.jpg",
+      "sha256": "2c50be2bfa519021b8fcc6b4f76cc368f1664b70c6b16ed36dacf8d4bfb55291"
+    },
+    {
+      "path": "public/images/clients/legendary-sports-xperiences.png",
+      "sha256": "87a5271d2e6f13300a48098a84e35a323a1802150b2eb924a33bfb0e8964ee51"
+    },
+    {
+      "path": "public/images/clients/lynkr.png",
+      "sha256": "017ecb9d41b233b5c147e473aea7e51632b78a262380ee64fc6da5f7fcb1ba86"
+    },
+    {
+      "path": "public/images/clients/michigan-creamery.png",
+      "sha256": "0a37826841e55ab1167063d8457f8985be2ac6ee0e58848079e50209710dd685"
+    },
+    {
+      "path": "public/images/clients/red-hawk-golf-club.png",
+      "sha256": "3e0f89d8960149513ccd1145d08964d1613579113b5ef2e8c55e33b4e6eb3a96"
+    },
+    {
+      "path": "public/images/clients/the-probate-pro.png",
+      "sha256": "0106cf3b77fc2777c726edad8574b685c968bdff4603785f26ecf662001b0596"
+    },
+    {
+      "path": "public/images/clients/the-store-house.png",
+      "sha256": "ded76c8a85b6b3d6e170a3d515c0f7c98cb304ec23e9cfe1948a3464eb9499af"
+    },
+    {
+      "path": "public/images/engagement-instrument/bench.svg",
+      "sha256": "d3bf29d03cf2b17c7652d6cc753c2abc97405ab836904389f5782b7db5b724ed"
+    },
+    {
+      "path": "public/images/engagement-instrument/head.svg",
+      "sha256": "42a2a952b2c421e5f94b50c11b412ff9d618a49fb6804eeb990745adbd022e89"
+    },
+    {
+      "path": "public/images/employers/pg.svg",
+      "sha256": "80cfe6d9ad348d61fc3bf262fd6bab453ed3dc10e965f88aa4a7136de577fc4f"
+    },
+    {
+      "path": "public/images/employers/comcast.png",
+      "sha256": "d80b2cdb0c64bb5ef9efd87166b988a3ec93c4aac409349b3bfb66165e956acd"
+    },
+    {
+      "path": "public/images/employers/rand.png",
+      "sha256": "9be23b611307ee20554a3dbdb16aa6a7e3295d230505e0e22f03cb9f00f7158e"
+    },
+    {
+      "path": "public/images/employers/milwaukee.svg",
+      "sha256": "3a2cded6c63332ed9e27ef463af17670613a0989184cbd55cb63ffa5ee0fb1a8"
+    },
+    {
+      "path": "public/images/employers/crowe.png",
+      "sha256": "0e7798101490469a728de16642647c1fe77c5904228ed38d47372ae369c4fa1d"
+    }
+  ],
+  "root": "/home/rahil/mecg-website"
+}

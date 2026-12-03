@@ -1,0 +1,264 @@
+{"workload_admitted": {"id": "e7262bb7ba0d43cc8bc8bcc66feed9d0", "project": "mecg-website", "queued_at": 1794873827410114978, "state": "running", "adopted": false, "multi": true, "admitted_at": 1794873827410783193, "queue_seconds": 0.0006691470043733716}}
+
+Running 46 tests using 2 workers
+
+(node:1821383) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1821382) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.8s)
+  ✓   3 [chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (372ms)
+  ✓   2 [chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.4s)
+  ✓   5 [chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (277ms)
+  ✓   4 [chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (608ms)
+  ✓   6 [chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (241ms)
+  ✓   7 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (279ms)
+  ✓   8 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (243ms)
+  ✓   9 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (222ms)
+  ✓  10 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (250ms)
+  ✓  11 [chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (218ms)
+  ✓  12 [chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (470ms)
+  ✓  13 [chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (370ms)
+  ✓  15 [chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (376ms)
+  ✓  14 [chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (568ms)
+  ✓  16 [chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.4s)
+  ✓  18 [chromium] › tests/e2e/public-journeys.spec.ts:109:5 › every project area fits a narrow phone with its inquiry action visible (700ms)
+  ✘  17 [chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (5.3s)
+(node:1823287) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  20 [chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (312ms)
+  ✘  21 [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (34ms)
+(node:1823475) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  22 [chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (51ms)
+  ✓  23 [chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (195ms)
+(node:1823682) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  19 [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (5.3s)
+(node:1823857) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  24 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 390px (2.2s)
+  ✓  25 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:4:7 › client details have a direct keyboard path and return focus at 1440px (1.8s)
+  ✓  26 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:27:5 › Join presents member contributions and preparation before employer outcomes (809ms)
+  ✓  28 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:61:5 › resting inquiry fields have a visible boundary on their actual fill (575ms)
+  ✓  27 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:52:5 › student and client pages keep one contextual ending and a complete footer directory (1.8s)
+  ✓  29 [mobile-chromium] › tests/e2e/public-cohesion.spec.ts:80:5 › contact explains the next step before secondary contact details (727ms)
+  ✓  30 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /home has one public heading, indexable metadata, and fits the viewport (574ms)
+  ✓  31 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /work has one public heading, indexable metadata, and fits the viewport (562ms)
+  ✓  32 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /team has one public heading, indexable metadata, and fits the viewport (513ms)
+  ✓  33 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /join has one public heading, indexable metadata, and fits the viewport (571ms)
+  ✓  34 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:4:7 › /contact has one public heading, indexable metadata, and fits the viewport (354ms)
+  ✓  35 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:13:5 › mobile menu supports Escape and returns focus to its trigger (564ms)
+  ✓  36 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:30:5 › students can find preparation materials and evaluation criteria (389ms)
+  ✓  38 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:55:5 › the engagement steps connect each station to its handoff (368ms)
+  ✓  37 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:39:5 › clients can inspect engagement terms and receive an inquiry confirmation (480ms)
+  ✓  39 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:76:5 › a chosen project question carries its area into the contact form (1.3s)
+  ✓  41 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:109:5 › every project area fits a narrow phone with its inquiry action visible (732ms)
+  ✘  40 [mobile-chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions (5.3s)
+(node:1826340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:22:5 › public navigation reaches the contact workflow (338ms)
+  ✘  44 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries (27ms)
+(node:1826482) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  45 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:42:5 › public API routes reach their handlers instead of throwing in the proxy (42ms)
+  ✓  46 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:62:5 › unknown routes use the MECG recovery page (181ms)
+  ✘  42 [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page (5.3s)
+
+
+  1) [chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('heading', { level: 1 })
+    Expected: "Pro bono consulting, from Michigan."
+    Received: "Your next question.Our working brief."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('heading', { level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { level: 1 })
+        14 × locator resolved to <h1 id="home-title">…</h1>
+           - unexpected value "Your next question.Our working brief."
+
+
+       97 | test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+       98 |   await page.goto("/home");
+    >  99 |   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
+          |                                                         ^
+      100 |   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+      101 |   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+      102 |   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
+        at /home/rahil/mecg-website/tests/e2e/public-journeys.spec.ts:99:57
+
+    Error Context: test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 })
+
+
+      12 |
+      13 |   await expect(page).toHaveURL(/\/home$/);
+    > 14 |   await expect(page.getByRole("heading", { level: 1, name: /Pro bono consulting, from Michigan\./ })).toBeVisible();
+         |                                                                                                       ^
+      15 |   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+      16 |   await expect(page.getByRole("region", { name: /Pro bono consulting, from Michigan\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+      17 |   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:14:103
+
+    Error Context: test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries 
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "upgrade-insecure-requests"
+    Received string:        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://ci.invalid; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+
+      37 |   expect(response.headers()["x-frame-options"]).toBe("DENY");
+      38 |   expect(response.headers()["content-security-policy"]).toContain("font-src 'self'");
+    > 39 |   expect(response.headers()["content-security-policy"]).not.toContain("upgrade-insecure-requests");
+         |                                                             ^
+      40 | });
+      41 |
+      42 | test("public API routes reach their handlers instead of throwing in the proxy", async ({ request }) => {
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:39:61
+
+    Error Context: test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [mobile-chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  getByRole('heading', { level: 1 })
+    Expected: "Pro bono consulting, from Michigan."
+    Received: "Your next question.Our working brief."
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" getByRole('heading', { level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { level: 1 })
+        14 × locator resolved to <h1 id="home-title">…</h1>
+           - unexpected value "Your next question.Our working brief."
+
+
+       97 | test("the editorial homepage keeps the chapter photo, client evidence and project questions", async ({ page }) => {
+       98 |   await page.goto("/home");
+    >  99 |   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pro bono consulting, from Michigan.");
+          |                                                         ^
+      100 |   await expect(page.locator(".home-hero").getByRole("img", { name: "MECG members visiting PwC in Chicago" })).toBeVisible();
+      101 |   await expect(page.getByRole("group", { name: "Chapter photographs" })).toHaveCount(0);
+      102 |   await expect(page.locator(".home-community").getByRole("img", { name: "MECG members together by the Chicago River" })).toBeVisible();
+        at /home/rahil/mecg-website/tests/e2e/public-journeys.spec.ts:99:57
+
+    Error Context: test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-mobile-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-mobile-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-journeys-the-editor-48e0d-dence-and-project-questions-mobile-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: /Pro bono consulting, from Michigan\./, level: 1 })
+
+
+      12 |
+      13 |   await expect(page).toHaveURL(/\/home$/);
+    > 14 |   await expect(page.getByRole("heading", { level: 1, name: /Pro bono consulting, from Michigan\./ })).toBeVisible();
+         |                                                                                                       ^
+      15 |   await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+      16 |   await expect(page.getByRole("region", { name: /Pro bono consulting, from Michigan\./ }).getByRole("link", { name: "Discuss a project" })).toBeVisible();
+      17 |   await expect(page.getByRole("heading", { level: 2, name: "MECG at a glance" })).toBeAttached();
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:14:103
+
+    Error Context: test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-the-public-en-f5985-rects-to-a-usable-home-page-mobile-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries 
+
+    Error: expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "upgrade-insecure-requests"
+    Received string:        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://ci.invalid; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+
+      37 |   expect(response.headers()["x-frame-options"]).toBe("DENY");
+      38 |   expect(response.headers()["content-security-policy"]).toContain("font-src 'self'");
+    > 39 |   expect(response.headers()["content-security-policy"]).not.toContain("upgrade-insecure-requests");
+         |                                                             ^
+      40 | });
+      41 |
+      42 | test("public API routes reach their handlers instead of throwing in the proxy", async ({ request }) => {
+        at /home/rahil/mecg-website/tests/e2e/public-smoke.spec.ts:39:61
+
+    Error Context: test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-mobile-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-mobile-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/public-smoke-responses-kee-a9b12-browser-security-boundaries-mobile-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions 
+    [chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+    [chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries 
+    [mobile-chromium] › tests/e2e/public-journeys.spec.ts:97:5 › the editorial homepage keeps the chapter photo, client evidence and project questions 
+    [mobile-chromium] › tests/e2e/public-smoke.spec.ts:3:5 › the public entry point redirects to a usable home page 
+    [mobile-chromium] › tests/e2e/public-smoke.spec.ts:32:5 › responses keep the expected browser security boundaries 
+  40 passed (26.1s)

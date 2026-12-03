@@ -1,0 +1,16 @@
+/* Shared language roles: use proximity for related content and space for new ideas. */
+[data-marketing] { font-size: var(--mecg-type-body); line-height: 1.6; }
+[data-marketing] :where(.max-w-6xl) { max-width: var(--mecg-content); }
+[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { min-height: var(--mecg-space-12); padding: var(--mecg-space-3) var(--mecg-space-6); font-size: var(--mecg-type-control); line-height: 1.5; font-weight: 600; border-radius: var(--mecg-radius-control); }
+[data-marketing] :is(a,button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--mecg-focus); outline-offset: 4px; }
+[data-marketing] ::selection { color: var(--color-mecg-navy); background: var(--color-mecg-orange); }
+[data-marketing] :is(input,textarea) { caret-color: var(--color-mecg-blue); }
+[data-marketing] :is(input,textarea)::placeholder { color: var(--color-muted); opacity: 1; }
+[data-marketing] :is(button,input,textarea,select):disabled { cursor: not-allowed; opacity: .65; }
+[data-marketing] .public-contact-form :is(input:not([name=website]),textarea) { min-height: var(--mecg-space-12); font-size: var(--mecg-type-control); line-height: 1.5; padding: var(--mecg-space-3) var(--mecg-space-4); border-radius: var(--mecg-radius-control); background: var(--color-paper); }
+[data-marketing] .public-contact-form :is(input,textarea)[aria-invalid=true] { border-color: var(--color-danger); background: var(--color-danger-wash); }
+[data-marketing] .public-contact-form :is([role=alert],[role=status]) { line-height: 1.5; }
+[data-marketing] .public-contact-form .workspace-field-group :is([id$=error],[id$=hint]) { font-size: var(--mecg-type-caption); line-height: 1.5; }
+[data-marketing] .public-contact-form label { font-size: var(--mecg-type-caption); font-weight: 600; }
+
+/* Shared arrows have the same feedback; reduced motion removes travel. */

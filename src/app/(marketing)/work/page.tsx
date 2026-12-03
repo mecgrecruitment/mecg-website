@@ -1,12 +1,11 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
-import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
+import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import ClientProjectGrid from "@/components/client-project-grid";
-import MarketingSection from "@/components/marketing-section";
-import PageIntro from "@/components/page-intro";
+import PageHandoff from "@/components/page-handoff";
 import ProjectCard from "@/components/project-card";
-import SectionHeading from "@/components/section-heading";
 import { listPublicProjectCards } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { CLIENT_FAQS, ENGAGEMENT_STEPS, PAST_PROJECTS, SERVICES, STATS } from "@/lib/site-content";
@@ -25,130 +24,89 @@ const ORGANIZATIONS = STATS.find((stat) => stat.label === "Organizations")!;
 // Each figure restates a CLIENT_FAQS answer, except the organization count, which home's STATS owns.
 const FIGURES = [
   ["$0", "consulting fee"],
-  ["1", "academic semester"],
-  ["6–8", "Michigan students"],
+  ["1", "semester"],
+  ["6–8", "students per team"],
   [ORGANIZATIONS.value, "organizations since 2023"],
-  ["1 week", "to hear back"],
 ] as const;
 
 function questionHref(service: (typeof SERVICES)[number]) {
   return `/contact?subject=${encodeURIComponent(`${service.title} project inquiry`)}&question=${encodeURIComponent(service.question)}#message`;
 }
 
+function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
+
 export default async function WorkPage() {
   const publicProjects = await listPublicProjectCards();
 
   return (
-    <main id="main-content" className="identity-work bg-white text-mecg-navy">
+    <main id="main-content" data-rush className="identity-work">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BREADCRUMB_JSON_LD) }} />
-      <PageIntro
-        label="Client services"
-        title="Consulting for your organization."
-        copy="A team of six to eight University of Michigan students researches your question, checks its thinking with your people and hands over a recommendation you can act on."
-      >
-        <Link href="/contact#message" className="button-primary">Discuss a project <span aria-hidden="true">→</span></Link>
-        <Link href="#capabilities" className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-mecg-blue">See example questions <span aria-hidden="true">↓</span></Link>
-      </PageIntro>
-
-      <section aria-label="MECG at a glance" className="bg-linear-to-b from-public-ground from-30% to-white to-30% px-6 sm:px-10">
-        <figure className="relative mx-auto max-w-6xl">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-xl sm:aspect-[2/1]">
-            <Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members presenting together at a formal chapter event" fill preload sizes="(min-width:1152px) 1152px, 100vw" className="object-cover object-[50%_35%]" />
+      <section className="rush-hero rush-hero-work" aria-labelledby="work-title">
+        <Image src="/mecg/members-professional.jpeg" alt="MECG members in suits on a visit to PwC in Chicago" fill preload sizes="100vw" />
+        <div className="rush-hero-copy">
+          <h1 id="work-title" className="rush-display"><span>Bring us a</span>{" "}<span className="rush-hot">question.</span></h1>
+          <div className="rush-reel-side">
+            <p>A team of Michigan students researches it for a semester and hands you a recommendation. No consulting fee.</p>
+            <Link href="/contact#message" className="rush-button">Discuss a project <Arrow /></Link>
           </div>
-          <figcaption className="mt-3 text-sm text-muted sm:absolute sm:right-4 sm:top-4 sm:mt-0 sm:rounded-md sm:bg-white/90 sm:px-3 sm:py-1">Members at a chapter presentation, 2026</figcaption>
-          <dl className="public-lit relative mt-4 grid grid-cols-2 gap-x-6 gap-y-6 rounded-xl p-6 shadow-lift sm:mx-8 sm:-mt-16 sm:grid-cols-3 sm:p-8 lg:grid-cols-5">
-            {FIGURES.map(([figure, label]) => (
-              <div key={label} className="flex flex-col-reverse justify-end last:col-span-2 sm:last:col-span-1">
-                <dt className="mt-2 text-sm text-white">{label}</dt>
-                <dd className="display-face whitespace-nowrap text-[40px] leading-none sm:text-[clamp(36px,4.4vw,56px)]">{figure}</dd>
-              </div>
-            ))}
-          </dl>
-        </figure>
+        </div>
       </section>
 
-      <MarketingSection aria-labelledby="clients-title" className="pt-24! sm:pt-32!">
-        <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end lg:gap-16">
-          <h2 id="clients-title" className="display-face text-balance text-[clamp(40px,6vw,76px)] leading-[1.02]">Organizations we’ve worked with</h2>
-          <p className="max-w-sm text-lg leading-7 text-muted">An automaker, a distillery, a school, a nonprofit, a law practice and more have brought us their questions.</p>
-        </div>
-        {publicProjects.length > 0 ? (
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            {publicProjects.map((project) => <ProjectCard key={project.slug} project={project} />)}
-          </div>
-        ) : null}
-        <div className="mt-10">
-          <ClientProjectGrid projects={PAST_PROJECTS} />
-        </div>
-      </MarketingSection>
+      <section className="rush-figures" aria-label="At a glance">
+        <dl>{FIGURES.map(([figure, label]) => <div key={label}><dd>{figure}</dd><dt>{label}</dt></div>)}</dl>
+      </section>
 
-      <MarketingSection id="capabilities" tone="paper" className="scroll-mt-24" aria-labelledby="capabilities-title">
-        <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr] lg:items-end lg:gap-16">
-          <SectionHeading id="capabilities-title">Questions clients bring us</SectionHeading>
-          <p className="max-w-sm text-base leading-6 text-muted">Examples, not past client work. Pick the closest and we’ll start the conversation there.</p>
+      <section id="questions" className="rush-questions" aria-labelledby="questions-title">
+        <div className="rush-section-head">
+          <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
+          <p>Examples, not past client work. Pick the closest and we’ll start there.</p>
         </div>
-        <ol className="mt-10 border-t border-public-rule">
-          {SERVICES.map((service) => (
-            <li key={service.title} className="border-b border-public-rule">
-              <Link href={questionHref(service)} className="group grid gap-2 py-7 md:grid-cols-[0.55fr_1.45fr] md:gap-10">
-                <span>
-                  <span className="block text-base font-semibold text-mecg-blue">{service.title}</span>
-                  <span className="mt-2 block max-w-xs text-base leading-6 text-muted">{service.body}</span>
-                </span>
-                <span className="display-face flex items-start justify-between gap-6 text-balance text-[28px] leading-[1.05] sm:text-[44px]">
-                  {service.question}
-                  <span aria-hidden="true" className="mt-1 shrink-0 text-mecg-blue transition-transform duration-150 group-hover:translate-x-1.5">→</span>
-                </span>
-              </Link>
+        <ul>
+          {SERVICES.map(service => (
+            <li key={service.title}>
+              <Link href={questionHref(service)}><small>{service.title}</small><span>{service.question}</span><Arrow /></Link>
             </li>
           ))}
-          <li className="border-b border-public-rule">
-            <Link href="/contact#message" className="group grid gap-2 py-7 md:grid-cols-[0.55fr_1.45fr] md:gap-10">
-              <span className="text-base font-semibold text-mecg-blue">Something else</span>
-              <span className="display-face flex items-start justify-between gap-6 text-balance text-[28px] leading-[1.05] text-mecg-blue sm:text-[44px]">
-                Tell us your question anyway
-                <span aria-hidden="true" className="mt-1 shrink-0 transition-transform duration-150 group-hover:translate-x-1.5">→</span>
-              </span>
-            </Link>
-          </li>
-        </ol>
-      </MarketingSection>
+          <li><Link href="/contact#message"><small>Something else</small><span>Tell us your question anyway</span><Arrow /></Link></li>
+        </ul>
+      </section>
 
-      <MarketingSection aria-labelledby="engagement-title">
-        <SectionHeading id="engagement-title">How an engagement works</SectionHeading>
-        <ol className="mt-10 grid border-t border-mecg-navy sm:grid-cols-2 lg:grid-cols-4">
+      <section className="rush-clientlist" aria-labelledby="clients-title">
+        <div className="rush-section-head">
+          <h2 id="clients-title" className="rush-display">Who we’ve worked with</h2>
+          <p>An automaker, a distillery, a school, a nonprofit and more.</p>
+        </div>
+        {publicProjects.length > 0 ? <div className="rush-cases">{publicProjects.map(project => <ProjectCard key={project.slug} project={project} />)}</div> : null}
+        <ClientProjectGrid projects={PAST_PROJECTS} />
+      </section>
+
+      <section className="rush-engagement" aria-labelledby="engagement-title">
+        <h2 id="engagement-title" className="rush-display">How a project works</h2>
+        <ol>
           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
-            <li key={title} className="flex flex-col border-b border-public-rule py-6 sm:row-span-4 sm:grid sm:grid-rows-subgrid sm:pr-8 lg:border-b-0">
-              <span className="display-face text-[40px] leading-none text-mecg-blue">{number}</span>
-              <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-              <p className="mt-3 leading-7 text-muted">{body}</p>
-              <p className="pt-5 text-base leading-6"><span className="text-muted">You get: </span><span className="font-semibold">{result}</span></p>
+            <li key={title}>
+              <span aria-hidden="true">{Number(number)}</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+              <p className="rush-engagement-result">You get: <b>{result}</b></p>
             </li>
           ))}
         </ol>
-      </MarketingSection>
+      </section>
 
-      <MarketingSection aria-labelledby="client-questions" innerClassName="grid gap-8 lg:grid-cols-[0.78fr_1.22fr]">
-        <SectionHeading id="client-questions">A few practical questions.</SectionHeading>
-        <div className="divide-y divide-line border-y border-line">
+      <section className="rush-faq" aria-labelledby="client-questions">
+        <div><h2 id="client-questions" className="rush-display">Practical details</h2></div>
+        <div className="rush-faq-list">
           {CLIENT_FAQS.map(([question, answer]) => (
-            <details key={question} className="group py-4">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-6 font-semibold"><span>{question}</span><span aria-hidden="true" className="text-xl text-mecg-blue group-open:rotate-45">+</span></summary>
-              <p className="pb-2 pt-3 leading-7 text-muted">{answer}</p>
+            <details key={question}>
+              <summary><span>{question}</span><span aria-hidden="true">+</span></summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>
-      </MarketingSection>
-
-      <section aria-labelledby="closing-title" className="px-6 pb-20 sm:px-10 sm:pb-28">
-        <div className="public-lit mx-auto grid max-w-6xl gap-8 rounded-xl p-8 shadow-lift sm:p-12 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
-          <div>
-            <h2 id="closing-title" className="display-face text-balance text-[clamp(36px,5vw,64px)] leading-[1.02]">Have a decision coming up next semester?</h2>
-            <p className="mt-4 max-w-xl text-lg leading-7 text-white">Tell us what you’re deciding and by when. The board replies within one week.</p>
-          </div>
-          <Link href="/contact#message" className="button-primary justify-self-start lg:justify-self-end">Discuss a project <span aria-hidden="true">→</span></Link>
-        </div>
       </section>
+
+      <PageHandoff label="Start a project" title="Have a decision coming up?" href="/contact#message" action="Discuss a project" />
     </main>
   );
 }
