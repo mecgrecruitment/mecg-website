@@ -14,7 +14,7 @@ import { RECRUITMENT_STEPS } from "@/lib/join-content";
 export const revalidate = 60;
 export const metadata: Metadata = marketingMetadata({
   title: "Michigan Engineering Consulting Group",
-  description: "Welcome to MECG, Michigan's student consulting club: real clients, every major, no experience needed. See how rush works.",
+  description: "Welcome to MECG, Michigan's student consulting club: real clients, all majors, no experience needed. See how rush works.",
   path: "/home",
 });
 
@@ -29,7 +29,7 @@ const TABLE: TablePhoto[] = [
   { src: "/mecg/rush/halloween.jpg", alt: "Members in Halloween costumes, one holding a Mona Lisa frame", caption: "Halloween", tall: true, x: 0.72, y: 0.04, r: 5, w: 230 },
   { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club Dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
   { src: "/mecg/rush/ann-arbor-friends.jpg", alt: "Three members on a street in Ann Arbor", caption: "Ann Arbor", tall: true, x: 0.84, y: 0.4, r: 7, w: 210 },
-  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Night Out", x: 0.36, y: 0.6, r: 6, w: 260 },
+  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Out and About", x: 0.36, y: 0.6, r: 6, w: 260 },
   { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize And Blue", x: 0.7, y: 0.7, r: -7, w: 270 },
 ];
 
@@ -58,7 +58,7 @@ export default async function HomePage() {
       <RushReel frames={REEL}>
         <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
         <div className="rush-reel-side">
-          <p>Michigan’s student consulting club. Real Clients, every major, no experience needed.</p>
+          <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
@@ -67,31 +67,31 @@ export default async function HomePage() {
 
       <section className="rush-work" aria-labelledby="rush-work-title">
         <div className="rush-work-card">
-          <h2 id="rush-work-title" className="rush-display">Then you do real work.</h2>
-          <p>A team of 6-8 students answer one client’s question over the semester.</p>
+          <h2 id="rush-work-title" className="rush-display">Do meaningful work.</h2>
+          <p>A team of 6-8 students answers one client’s question over the semester.</p>
           <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
         </div>
         <div className="rush-clients">
-          <h3>Recent clients</h3>
+          <h3>Recent Clients</h3>
           <ul>{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><span className="rush-client-logo"><Image src={client.logo} alt="" fill sizes="44px" className="object-contain p-1" /></span>{client.name}</li>)}</ul>
         </div>
       </section>
 
       <PhotoTable photos={TABLE} spares={SPARES}>
         <h2 id="rush-table-title" className="rush-display">Come meet us.</h2>
-        <p className="rush-hint">Pick up a photo and throw it.</p>
+        <p className="rush-hint">Say cheese!</p>
       </PhotoTable>
 
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display">How Rush Works</h2>
+          <h2 id="rush-steps-title" className="rush-display">HOW RUSH WORKS</h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map((step, i) => (
             <li key={step.title} className="rush-step">
               <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
-              <h3>{step.number === "02" ? "Meet Our Members" : step.title}</h3>
+              <h3>{step.title}</h3>
               <small>{step.eyebrow}</small>
             </li>
           ))}

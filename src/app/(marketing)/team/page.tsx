@@ -19,7 +19,7 @@ export default function TeamPage() {
           <h1 id="team-title" className="rush-display"><span>Meet the</span>{" "}<span className="rush-hot">club.</span></h1>
           <div className="rush-reel-side">
             <p>{MEMBERS} members from all majors, run by a board of {BOARD.length} students.</p>
-            <a href="#the-board" className="rush-button">Meet the board <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M6 13l6 6 6-6" /></svg></a>
+            <a href="#the-board" className="rush-button">Meet The Board <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M6 13l6 6 6-6" /></svg></a>
           </div>
         </div>
       </section>
@@ -57,7 +57,7 @@ export default function TeamPage() {
         </div>
       </section>
 
-      <PageHandoff label="Your next step" title="Find your place in the club." href="/join" action="How to join" />
+      <PageHandoff label="Your next step" title="Find your place in the club." href="/join" action="How To Join" />
     </main>
   );
 }

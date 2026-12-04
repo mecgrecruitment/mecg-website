@@ -5,7 +5,7 @@ export default function ProjectCard({ project }: { readonly project: PublicProje
   return (
     <Link href={`/work/${project.slug}`} className="group flex h-full flex-col rounded-xl bg-white p-5 shadow-lift transition-shadow duration-150 hover:shadow-pop sm:p-6">
       <div className="flex items-center justify-between gap-4 text-sm font-semibold text-muted">
-        <span>{project.industry}</span>
+        <span className="capitalize">{project.industry}</span>
         <span>{project.semester}</span>
       </div>
       <p className="mt-6 text-sm font-medium text-mecg-orange-ink">{project.clientLabel}</p>

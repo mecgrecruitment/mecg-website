@@ -87,7 +87,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <ul>{project.memberWork.map(item => <li key={item}>{item}</li>)}</ul>
       </section>
 
-      <PageHandoff label="Start a project" title="Have a similar question?" href="/contact#message" action="Discuss a similar project" />
+      <PageHandoff label="Start a project" title="Have a similar question?" href="/contact#message" action="Discuss A Similar Project" />
     </main>
   );
 }
