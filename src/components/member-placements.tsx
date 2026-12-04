@@ -1,6 +1,6 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import Image from "next/image";
-import { MEMBER_PLACEMENTS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
+import { MEMBER_PLACEMENTS, NETWORK_ORGANIZATIONS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
 import PlacementCarousel from "./placement-carousel";
 
 const featuredNames = [
@@ -12,6 +12,7 @@ const featuredOrder = new Map(featuredNames.map((name, index) => [name, index]))
 const employers = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
+  ...NETWORK_ORGANIZATIONS,
 ].sort((first, second) => {
   const firstRank = featuredOrder.get(first.name) ?? featuredNames.length;
   const secondRank = featuredOrder.get(second.name) ?? featuredNames.length;

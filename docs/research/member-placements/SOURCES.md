@@ -92,3 +92,10 @@ DACLab, and Turner were omitted at the owner’s request.
 The Join wall uses white-on-transparent WebP versions in
 `public/images/employers/mono/`, derived from the local source marks above.
 Original assets are retained for provenance.
+
+## MECG Network slide
+
+The owner supplied the 2026 MECG Network slide on December 4, 2026. Fifteen
+additional organizations and their marks came from that slide. The slide
+identifies them as part of the MECG network. It provides no individual placement
+records. Existing logos also shown on the slide use their existing sources.
