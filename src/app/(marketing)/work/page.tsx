@@ -44,7 +44,7 @@ export default async function WorkPage() {
           <h1 id="work-title" className="rush-display"><span>Bring us a</span>{" "}<span className="rush-hot">question.</span></h1>
           <div className="rush-reel-side">
             <p>A team of Michigan students researches it for a semester and hands you a recommendation. No consulting fee.</p>
-            <Link href="/contact#message" className="rush-button">Discuss a project <Arrow /></Link>
+            <Link href="/contact#message" className="rush-button">Discuss A Project <Arrow /></Link>
           </div>
         </div>
       </section>
@@ -56,7 +56,7 @@ export default async function WorkPage() {
       <section id="questions" className="rush-questions" aria-labelledby="questions-title">
         <div className="rush-section-head">
           <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
-          <p>What can we help you with?</p>
+          <p>MECG is open to all types of problems.</p>
         </div>
         <ul>
           {SERVICES.map(service => (
@@ -103,7 +103,7 @@ export default async function WorkPage() {
         </div>
       </section>
 
-      <PageHandoff label="Start a project" title="Have a decision coming up?" href="/contact#message" action="Discuss a project" />
+      <PageHandoff label="Start a project" title="Have a decision coming up?" href="/contact#message" action="Discuss A Project" />
     </main>
   );
 }

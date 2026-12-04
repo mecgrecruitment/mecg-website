@@ -1,7 +1,7 @@
 export const JOIN_REASONS = [
   {
     number: "01",
-    title: "Do work outside the classroom.",
+    title: "Do work outside the classroom",
     copy: "Members spend a semester answering a real question for a client. The work has a deadline, an audience, and a final handoff.",
   },
   {
@@ -43,27 +43,27 @@ export const RECRUITMENT_STEPS = [
   },
   {
     number: "02",
-    title: "Meet the Members",
-    eyebrow: "Open events",
+    title: "Meet Our Members",
+    eyebrow: "Open Events",
     copy: "Talk to us at student organization fests and our rush events. We’re here to answer your questions.",
   },
   {
     number: "03",
     title: "Speed Dating",
-    eyebrow: "Evaluated round",
+    eyebrow: "Evaluated Round",
     copy: "Have short, assigned conversations with members. This is separate from the open Meet Our Members events.",
   },
   {
     number: "04",
     title: "Group Case",
-    eyebrow: "Evaluated round",
+    eyebrow: "Evaluated Round",
     copy: "Work through a team problem. We score how each person frames, listens, and contributes, not the group's final answer.",
   },
 ] as const;
 
 export const EVALUATION_TRAITS = [
   ["Communication", "Answer questions directly and walk us through your thought process."],
-  ["Structured reasoning", "Break down problems into clear steps."],
+  ["Structured Reasoning", "Break down problems into clear steps."],
   ["Collaboration", "Listen to other perspectives and combine strengths."],
   ["Judgment", "Identify the facts and make thoughtful decisions."],
 ] as const;

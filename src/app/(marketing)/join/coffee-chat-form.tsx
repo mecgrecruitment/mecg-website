@@ -79,7 +79,7 @@ export default function CoffeeChatForm() {
       </label>
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
         <button type="submit" disabled={pending} className="rush-button disabled:cursor-wait disabled:opacity-60">
-          {pending ? "Sending…" : sent ? "Send another request" : "Request a coffee chat"}
+          {pending ? "Sending…" : sent ? "Send Another Request" : "Request A Coffee Chat"}
         </button>
         <p className="text-sm text-muted">It’s informal and doesn’t count toward your application.</p>
       </div>

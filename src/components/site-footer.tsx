@@ -15,7 +15,7 @@ export default function SiteFooter() {
       {/* Only the home page shows this; the other pages end on their own handoff. */}
       <div className="identity-footer-invitation rush-footer-invite">
         <p className="rush-display">Have a project for us?</p>
-        <Link href="/contact#message" className="rush-button">Discuss a project <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
+        <Link href="/contact#message" className="rush-button">Discuss A Project <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
       </div>
       <div className="rush-footer-main">
         <div>

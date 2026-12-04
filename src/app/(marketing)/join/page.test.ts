@@ -31,17 +31,17 @@ for (const scenario of ["outage", "no-cycle", "empty-events"]) {
       assert.match(html, /We couldn’t load this cycle’s dates/);
       assert.match(html, /Reload dates/);
       assert.match(html, /Email the Board/);
-      assert.match(html, /Check application availability/);
+      assert.match(html, /Check Application Availability/);
       assert.doesNotMatch(html, /The Board has not published events/);
       assert.doesNotMatch(html, /Applications are closed/);
     } else if (scenario === "no-cycle") {
       assert.match(html, /No recruitment cycle is currently published/);
-      assert.match(html, /Ask about recruitment/);
+      assert.match(html, /Ask About Recruitment/);
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
       assert.doesNotMatch(html, /for this cycle yet/);
     } else {
       assert.match(html, /Dates go up here as soon as the Board sets them/);
-      assert.match(html, /Join the interest list/);
+      assert.match(html, /Join The Interest List/);
       assert.doesNotMatch(html, /We couldn’t load this cycle’s dates/);
     }
   });

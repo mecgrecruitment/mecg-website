@@ -11,7 +11,7 @@ test("recruitment action sends visitors to an open application", () => {
       opensAt: "2026-09-02T08:00:00-04:00",
       closesAt: "2026-09-10T23:59:00-04:00",
     }, { now: NOW }),
-    { href: "/apply", label: "Apply now" },
+    { href: "/apply", label: "Apply Now" },
   );
 });
 

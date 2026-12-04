@@ -45,9 +45,9 @@ export default async function JoinPage() {
   const calendar = rushCalendarLinks(SITE_URL);
   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
   const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
-  const action = unavailable ? { href: "/apply", label: "Check application availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
+  const action = unavailable ? { href: "/apply", label: "Check Application Availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask About Recruitment" } : recruitmentAction(recruitment.cycle, {
     inactiveHref: "#recruitment-updates",
-    inactiveLabel: "Get recruitment updates",
+    inactiveLabel: "Get Recruitment Updates",
   });
   // Only before the window opens. Keyed off isOpen !== true, this countdown also
   // rendered after closes_at, under an "Applications are closed" heading.
@@ -110,7 +110,7 @@ export default async function JoinPage() {
       </section>
 
       <section id="membership" className="rush-why" aria-labelledby="why-title">
-        <h2 id="why-title" className="rush-display">Why join</h2>
+        <h2 id="why-title" className="rush-display">Why join?</h2>
         <ul>
           {JOIN_REASONS.map((reason, i) => (
             <li key={reason.title}>
@@ -184,7 +184,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet the club" />
+      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet The Club" />
     </main>
   );
 }
