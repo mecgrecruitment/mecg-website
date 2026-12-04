@@ -64,6 +64,9 @@ export default function SiteHeader() {
       data-overlay={overlay ? "true" : undefined}
       data-menu-open={open ? "true" : undefined}
       className="identity-header sticky top-0 z-50"
+      onBlur={(event) => {
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);

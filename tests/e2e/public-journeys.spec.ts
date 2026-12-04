@@ -10,8 +10,8 @@ for (const path of ["/home", "/work", "/team", "/join", "/contact"]) {
   });
 }
 
-test("mobile menu supports Escape and returns focus to its trigger", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 600 });
+test("mobile menu closes on Escape and when focus leaves the header", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 });
   await page.goto("/home");
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   await trigger.click();
@@ -21,6 +21,11 @@ test("mobile menu supports Escape and returns focus to its trigger", async ({ pa
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await menu.getByRole("link", { name: "Join MECG", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Previous photo" })).toBeFocused();
+  await expect(menu).toHaveCount(0);
   await trigger.click();
   await menu.getByRole("link", { name: "Client Services", exact: true }).click();
   await expect(page).toHaveURL(/\/work$/);
