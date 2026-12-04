@@ -1,18 +1,26 @@
 /* design-owner: client:MECG because this is the MECG club website under the club's own identity
    Rush redesign, December 2026. docs/design/redo-2026-12/DIRECTION.md owns these decisions.
    Every value reads from the tokens below; raw colours appear only where a token is defined. */
+[data-marketing] {
+  --site-header-height: 64px;
+  --rush-glass-edge: rgb(255 255 255 / 16%);
+  --rush-glass-fill: rgb(16 32 66 / 88%);
+  --rush-glass-filter: blur(14px) saturate(1.15);
+  --rush-radius-pill: 999px;
+  --rush-deep: #102042;
+  --rush-white: #fff;
+  --rush-on-orange: #1f0d00;
+}
+
 [data-rush] {
   /* The palette is the logo: gear orange, MECG blue and CONSULTING light blue, plus shades of the logo blue. */
   --rush-orange: #fe904d;
-  --rush-on-orange: #1f0d00;
   --rush-blue: #3f63af;
   --rush-light: #90b7fc;
-  --rush-deep: #102042;
   --rush-ink: #0b1428;
   --rush-ground: #eff3fb;
   --rush-wash: #d2dff9;
   --rush-muted: #3f4d69;
-  --rush-white: #fff;
   --rush-on-dark-muted: rgb(255 255 255 / 80%);
   --rush-on-dark-line: rgb(255 255 255 / 20%);
   --rush-scrim-top: rgb(16 32 66 / 55%);
@@ -26,7 +34,6 @@
   --rush-text: var(--font-body), "Segoe UI", system-ui, sans-serif;
   --rush-gutter: clamp(20px, 4vw, 56px);
   --rush-radius-card: 28px;
-  --rush-radius-pill: 999px;
   --rush-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   font-family: var(--rush-text);
   color: var(--rush-ink);
@@ -64,7 +71,7 @@
 .rush-reel-caption {
   position: absolute;
   z-index: 4;
-  top: 104px;
+  top: calc(var(--site-header-height) + 16px);
   inset-inline-end: var(--rush-gutter);
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -400,34 +407,112 @@
   .rush-button, .rush-work-card, .rush-print, .rush-caption, .rush-event, .rush-traits, .rush-interest, .rush-placement-logo, .rush-contact-form { border: 1px solid CanvasText; }
 }
 
-/* The header over the reel: a glass bar on the photo. The rush pages with a photo opening (every public page) set data-overlay. */
-.identity-header[data-overlay="true"] {
-  --rush-glass: rgb(16 32 66 / 72%);
-  --rush-glass-edge: rgb(255 255 255 / 18%);
-  --rush-glass-ink: #fff;
-  --rush-glass-orange: #fe904d; --rush-glass-solid: #102042;
-  --rush-glass-on-orange: #1f0d00;
-  position: fixed;
-  inset: 16px 16px auto;
-  border: 1px solid var(--rush-glass-edge);
-  border-radius: 999px;
-  background: var(--rush-glass);
-  color: var(--rush-glass-ink);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+/* Public navigation shares the photo layer without adding a frame around the whole bar. */
+[data-marketing] .identity-header {
+  --site-nav-rule: var(--color-public-rule);
+  --site-nav-active: var(--color-mecg-blue);
+  border-block-end: 1px solid var(--site-nav-rule);
+  background: var(--color-paper);
+  color: var(--color-mecg-navy);
 }
-.identity-header[data-overlay="true"] nav a,
-.identity-header[data-overlay="true"] nav button,
-.identity-header[data-overlay="true"] > div > button { color: var(--rush-glass-ink); border-color: transparent; }
-.identity-header[data-overlay="true"] nav a[aria-current="page"] { border-color: var(--rush-glass-orange); }
-.identity-header[data-overlay="true"] nav a:hover { border-color: var(--rush-glass-edge); }
-.identity-header[data-overlay="true"] .button-primary { background: var(--rush-glass-orange); color: var(--rush-glass-on-orange); border-color: transparent; }
-/* The phone menu button gets a solid deep fill, so its label keeps contrast over any photo and on hover. */
-.identity-header[data-overlay="true"] > div > button,
-.identity-header[data-overlay="true"] > div > button:hover { border: 1px solid var(--rush-glass-edge); background: var(--rush-glass-solid); color: var(--rush-glass-ink); }
-.identity-header[data-overlay="true"] a:focus-visible,
-.identity-header[data-overlay="true"] button:focus-visible { outline-color: var(--rush-glass-ink); }
-@media (forced-colors: active) { .identity-header[data-overlay="true"] { border-color: CanvasText; } }
+[data-marketing] .identity-header[data-overlay="true"] {
+  --site-nav-rule: var(--rush-glass-edge);
+  --site-nav-active: var(--color-mecg-orange);
+  position: fixed;
+  inset: 0 0 auto;
+  background: var(--rush-deep);
+  color: var(--rush-white);
+}
+.site-header-row,
+.site-header-mobile-inner {
+  width: min(calc(100% - 2 * clamp(20px, 4vw, 56px)), var(--mecg-content));
+  margin-inline: auto;
+}
+.identity-header > .site-header-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: var(--site-header-height);
+}
+.site-header-links { align-self: stretch; align-items: stretch; gap: clamp(16px, 2.5vw, 36px); }
+.site-header-actions { justify-self: end; align-items: center; gap: 16px; }
+.site-header-link,
+.site-header-account,
+.site-header-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.site-header-link,
+.site-header-account { font-size: var(--text-sm); font-weight: 600; }
+.site-header-link { border-block-end: 2px solid transparent; }
+.site-header-link[aria-current="page"] { border-block-end-color: var(--site-nav-active); }
+.site-header-link:hover,
+.site-header-account:hover { text-decoration: underline; text-underline-offset: 4px; }
+.site-header-account { justify-content: center; }
+.identity-header .site-header-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--rush-radius-pill);
+  font-size: var(--text-sm);
+}
+.identity-header .site-header-action.button-primary { color: var(--rush-on-orange); }
+.identity-header[data-overlay="true"] .site-header-action.button-secondary { color: inherit; box-shadow: inset 0 0 0 1px var(--site-nav-rule); }
+.identity-header[data-overlay="true"] :is(a, button):focus-visible { outline-color: var(--rush-white); }
+.site-header-trigger { justify-content: center; gap: 8px; padding: 0 12px; border: 0; border-radius: var(--rush-radius-pill); background: transparent; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.site-header-trigger:hover,
+.site-header-trigger[aria-expanded="true"] { background: var(--site-nav-rule); }
+.site-header-mobile {
+  max-height: calc(100dvh - var(--site-header-height) - 1px);
+  overflow-y: auto;
+  border-block-start: 1px solid var(--site-nav-rule);
+}
+.site-header-mobile-inner { display: grid; padding-block: 8px 16px; }
+.site-header-mobile .site-header-link { min-height: 48px; border-block-end: 1px solid var(--site-nav-rule); font-size: var(--text-base); }
+.site-header-mobile .site-header-link[aria-current="page"] { color: var(--site-nav-active); }
+.site-header-mobile-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+
+@media (min-width: 64rem) {
+  [data-marketing] { --site-header-height: 68px; }
+  .identity-header > .site-header-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .site-header-trigger { display: none; }
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-marketing] .identity-header[data-overlay="true"] {
+    background: var(--rush-glass-fill);
+    -webkit-backdrop-filter: var(--rush-glass-filter);
+    backdrop-filter: var(--rush-glass-filter);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-marketing] .identity-header[data-overlay="true"] {
+    background: var(--rush-deep);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (width < 64rem) {
+  [data-marketing] .identity-header[data-overlay="true"][data-menu-open="true"] {
+    background: var(--rush-deep);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  [data-marketing] .identity-header[data-overlay="true"] {
+    border-block-end-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 
 /* Page-to-page crossfade (React ViewTransition in the marketing layout). Short, and off for reduced motion. */
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.22s; }
