@@ -8,7 +8,7 @@ import PageHandoff from "@/components/page-handoff";
 import ProjectCard from "@/components/project-card";
 import { listPublicProjectCards } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { CLIENT_FAQS, ENGAGEMENT_STEPS, PAST_PROJECTS, SERVICES, STATS } from "@/lib/site-content";
+import { CLIENT_FAQS, ENGAGEMENT_STEPS, PAST_PROJECTS, SERVICES } from "@/lib/site-content";
 
 export const revalidate = 60;
 
@@ -19,14 +19,11 @@ const BREADCRUMB_JSON_LD = marketingBreadcrumbs([
   { name: "Client Services", path: "/work" },
 ]);
 
-const ORGANIZATIONS = STATS.find((stat) => stat.label === "Organizations")!;
-
-// Each figure restates a CLIENT_FAQS answer, except the organization count, which home's STATS owns.
 const FIGURES = [
   ["$0", "consulting fee"],
   ["1", "semester"],
   ["6–8", "students per team"],
-  [ORGANIZATIONS.value, "organizations since 2023"],
+  ["30+", "projects since 2023"],
 ] as const;
 
 function questionHref(service: (typeof SERVICES)[number]) {
@@ -59,7 +56,7 @@ export default async function WorkPage() {
       <section id="questions" className="rush-questions" aria-labelledby="questions-title">
         <div className="rush-section-head">
           <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
-          <p>Examples, not past client work. Pick the closest and we’ll start there.</p>
+          <p>What can we help you with?</p>
         </div>
         <ul>
           {SERVICES.map(service => (
@@ -74,7 +71,7 @@ export default async function WorkPage() {
       <section className="rush-clientlist" aria-labelledby="clients-title">
         <div className="rush-section-head">
           <h2 id="clients-title" className="rush-display">Who we’ve worked with</h2>
-          <p>An automaker, a distillery, a school, a nonprofit and more.</p>
+          <p>From automaking to Michigan golf courses, MECG is open to partnering with any industry.</p>
         </div>
         {publicProjects.length > 0 ? <div className="rush-cases">{publicProjects.map(project => <ProjectCard key={project.slug} project={project} />)}</div> : null}
         <ClientProjectGrid projects={PAST_PROJECTS} />

@@ -18,26 +18,26 @@ export const metadata: Metadata = marketingMetadata({
   path: "/home",
 });
 
-const REEL: ReelFrame[] = [
-  { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago trek", detail: "The Bean, in suits" },
-  { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office visit", detail: "McKinsey & Company" },
-  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago trek", detail: "On the river, after" },
+const REEL: [ReelFrame, ...ReelFrame[]] = [
+  { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago Trek", detail: "The Bean, in suits" },
+  { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office Visit", detail: "McKinsey & Company" },
+  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On the river, after" },
 ];
 
 const TABLE: TablePhoto[] = [
   { src: "/mecg/rush/gameday.jpg", alt: "Members together at a gameday tailgate", caption: "Gameday", x: 0.44, y: 0.08, r: -5, w: 300 },
   { src: "/mecg/rush/halloween.jpg", alt: "Members in Halloween costumes, one holding a Mona Lisa frame", caption: "Halloween", tall: true, x: 0.72, y: 0.04, r: 5, w: 230 },
-  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
+  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club Dinner", x: 0.56, y: 0.42, r: -2, w: 320 },
   { src: "/mecg/rush/ann-arbor-friends.jpg", alt: "Three members on a street in Ann Arbor", caption: "Ann Arbor", tall: true, x: 0.84, y: 0.4, r: 7, w: 210 },
-  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Night out", x: 0.36, y: 0.6, r: 6, w: 260 },
-  { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize and blue", x: 0.7, y: 0.7, r: -7, w: 270 },
+  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Night Out", x: 0.36, y: 0.6, r: 6, w: 260 },
+  { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize And Blue", x: 0.7, y: 0.7, r: -7, w: 270 },
 ];
 
 // Real club photos not used elsewhere on home, dealt into the table on each visit.
 const SPARES: SparePrint[] = [
   { src: "/mecg/community-green-day.jpeg", alt: "Five members in green on a street in Ann Arbor", caption: "St. Patrick's Day" },
-  { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Jersey day" },
-  { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National champs", tall: true },
+  { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Jersey Day" },
+  { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National Champs", tall: true },
 ];
 
 const STEP_PHOTOS = [
@@ -52,13 +52,13 @@ function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox
 export default async function HomePage() {
   const recruitment = await fetchPublicRecruitment();
   const next = nextRushEvent(recruitment.events ?? []);
-  const studentAction = recruitmentAction(recruitment.cycle, { inactiveHref: "/join", inactiveLabel: "How rush works" });
+  const studentAction = recruitmentAction(recruitment.cycle, { inactiveHref: "/join", inactiveLabel: "How Rush Works" });
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
         <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
         <div className="rush-reel-side">
-          <p>Michigan’s student consulting club. Real clients, every major, no experience needed.</p>
+          <p>Michigan’s student consulting club. Real Clients, every major, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
@@ -68,7 +68,7 @@ export default async function HomePage() {
       <section className="rush-work" aria-labelledby="rush-work-title">
         <div className="rush-work-card">
           <h2 id="rush-work-title" className="rush-display">Then you do real work.</h2>
-          <p>A team of 6–8 answers one client’s question in a semester.</p>
+          <p>A team of 6-8 students answer one client’s question over the semester.</p>
           <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
         </div>
         <div className="rush-clients">
@@ -78,20 +78,20 @@ export default async function HomePage() {
       </section>
 
       <PhotoTable photos={TABLE} spares={SPARES}>
-        <h2 id="rush-table-title" className="rush-display">Come meet the rest of us.</h2>
+        <h2 id="rush-table-title" className="rush-display">Come meet us.</h2>
         <p className="rush-hint">Pick up a photo and throw it.</p>
       </PhotoTable>
 
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
+          <h2 id="rush-steps-title" className="rush-display">How Rush Works</h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map((step, i) => (
             <li key={step.title} className="rush-step">
               <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
-              <h3>{step.title}</h3>
+              <h3>{step.number === "02" ? "Meet Our Members" : step.title}</h3>
               <small>{step.eyebrow}</small>
             </li>
           ))}

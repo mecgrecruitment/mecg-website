@@ -1,7 +1,7 @@
 export const JOIN_REASONS = [
   {
     number: "01",
-    title: "Do work that leaves the classroom",
+    title: "Do work outside the classroom.",
     copy: "Members spend a semester answering a real question for a client. The work has a deadline, an audience, and a final handoff.",
   },
   {
@@ -12,7 +12,7 @@ export const JOIN_REASONS = [
   {
     number: "03",
     title: "Learn across majors",
-    copy: "MECG is open to every major. Teams benefit when technical, business, design, and social perspectives share the table.",
+    copy: "MECG is open to all majors. Teams benefit when technical, business, design, and social perspectives share the table.",
   },
 ] as const;
 
@@ -38,20 +38,20 @@ export const RECRUITMENT_STEPS = [
   {
     number: "01",
     title: "Apply",
-    eyebrow: "Written application",
+    eyebrow: "Online Application",
     copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
   },
   {
     number: "02",
-    title: "Meet members",
+    title: "Meet the Members",
     eyebrow: "Open events",
-    copy: "Use mixers, the mass meeting, and office hours to ask candid questions. Attendance is never a score.",
+    copy: "Talk to us at student organization fests and our rush events. We’re here to answer your questions.",
   },
   {
     number: "03",
     title: "Speed Dating",
     eyebrow: "Evaluated round",
-    copy: "Have short, assigned conversations with members. This is separate from the open Meet Members mixer.",
+    copy: "Have short, assigned conversations with members. This is separate from the open Meet Our Members events.",
   },
   {
     number: "04",
@@ -62,10 +62,10 @@ export const RECRUITMENT_STEPS = [
 ] as const;
 
 export const EVALUATION_TRAITS = [
-  ["Clear communication", "You answer the question asked and adapt to the listener."],
-  ["Structured reasoning", "You name assumptions, tradeoffs, and what would change your mind."],
-  ["Collaboration", "You make room for other people and still own a piece of the work."],
-  ["Judgment", "You separate facts from guesses and flag real constraints."],
+  ["Communication", "Answer questions directly and walk us through your thought process."],
+  ["Structured reasoning", "Break down problems into clear steps."],
+  ["Collaboration", "Listen to other perspectives and combine strengths."],
+  ["Judgment", "Identify the facts and make thoughtful decisions."],
 ] as const;
 
 export const PREPARATION_NOTES = [
@@ -79,7 +79,7 @@ export const JOIN_FAQS = [
   ["Do I need consulting experience?", "No. MECG teaches the work. We look at how you listen, structure a problem, and work with other people."],
   ["Does missing a rush event hurt my application?", "No. Events help you learn about MECG. Attendance is operational only and is never a score."],
   ["I applied before and was not admitted. Can I reapply?", "Yes. Reapplying is treated as continued interest, not a negative."],
-  ["What is Meet Members versus Speed Dating?", "Meet Members is an open mixer. Speed Dating is the evaluated round, with short structured conversations, assigned members, and a rubric."],
+  ["What is Meet Our Members versus Speed Dating?", "Meet Our Members events are a chance to talk with members. Speed Dating is the evaluated round, with short structured conversations, assigned members, and a rubric."],
   ["What is Group Case?", "It is a team problem. We score individual behavior, including how you frame, listen, and share work. We do not score whether your group found a clever answer."],
   ["How do I prepare?", "Read how we evaluate. We do not gate on memorized case frameworks."],
   ["When does recruitment happen?", "Recruitment runs by semester. When a cycle is active, the dates on this page are the live dates."],

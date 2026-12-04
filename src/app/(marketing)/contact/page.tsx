@@ -33,7 +33,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <div className="rush-contact-details">
           <div>
             <h2>What happens next</h2>
-            <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing and what a useful answer would look like. No consulting fee, and confidentiality needs can be discussed before scoping.</p>
+            <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing, and what a useful answer would look like. No consulting fee, and confidentiality needs can be discussed before scoping.</p>
           </div>
           <div id="socials">
             <h2>Follow MECG</h2>

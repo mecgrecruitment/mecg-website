@@ -30,7 +30,7 @@ test("mobile menu supports Escape and returns focus to its trigger", async ({ pa
 test("students can find preparation materials and evaluation criteria", async ({ page }) => {
   await page.goto("/join");
   await expect(page.getByRole("heading", { name: "Have your materials ready" })).toBeVisible();
-  await expect(page.getByText("Clear communication", { exact: true })).toBeVisible();
+  await expect(page.getByText("Communication", { exact: true })).toBeVisible();
   await page.getByText("How do I prepare?", { exact: true }).click();
   await page.getByRole("link", { name: "See our evaluation criteria" }).click();
   await expect(page).toHaveURL(/#how-we-evaluate$/);
@@ -56,9 +56,25 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to MECG.");
   const caption = page.locator(".rush-caption");
-  await expect(caption).toContainText("Chicago trek");
-  await page.getByRole("group", { name: "Club photos" }).getByRole("button").nth(1).click();
-  await expect(caption).toContainText("McKinsey", { timeout: 5000 });
+  await expect(caption).toContainText("The Bean");
+  const controls = page.getByRole("group", { name: "Club photos" });
+  const next = controls.getByRole("button", { name: "Next photo" });
+  const previous = controls.getByRole("button", { name: "Previous photo" });
+  const initialScroll = await page.evaluate(() => window.scrollY);
+  await next.click();
+  await expect(caption).toContainText("McKinsey");
+  await expect(page.getByRole("img", { name: /members on an office visit/ })).toBeVisible();
+  await previous.press("Enter");
+  await expect(caption).toContainText("The Bean");
+  await previous.click();
+  await expect(caption).toContainText("On the river");
+  await next.click();
+  await expect(caption).toContainText("The Bean");
+  expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
+  await next.click();
+  await expect(caption).toContainText("McKinsey");
+  await page.getByRole("heading", { name: "Then you do real work." }).scrollIntoViewIfNeeded();
+  await expect(caption).toContainText("McKinsey");
   // Spare photos are dealt into random slots on each visit, so pick a print by position, not by photo.
   const print = page.locator(".rush-print").first();
   await print.scrollIntoViewIfNeeded();
