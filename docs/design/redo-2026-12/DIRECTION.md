@@ -80,9 +80,16 @@ Each section answers one visitor question:
 5. The client band: I'm an organization, so where do I go?
 6. Placements and the footer: these are still on the old system and get rebuilt next.
 
+The home reel places small previous and next chevrons at the left and right edges of the photo. Each has a 44 px tap target and a visible focus state. The caption sits directly on the photo, separate from the controls.
+
+The reel crossfades in 300 ms and shows the photo's position beside its caption. Chevron presses and CTA arrows use 150 ms feedback. The photo table opens a close-up on tap or keyboard activation, while drag and arrow keys still move the print. Its stacking stays below the header. Rush step numbers settle once when their cards enter view. Reduced motion skips those effects.
+
+The current homepage puts a compact rush row below the reel. Public events show their date, calendar action, and directions when available. Between events the row points to applications, the interest list, or the Board depending on the published cycle. The work section uses a white ground and a pale blue brief with the first public case study and its deliverable summary. When no case is published, the brief shows how a semester project works. The photo close-up includes captions and previous/next controls. A vertical touch gesture over the prints scrolls the page, while a horizontal drag moves the print.
+
 ### Photo rules
 
 - No drinks, cups or bar scenes. No shirts with crude text (community #41, #56 and #08 are excluded).
+- December 4: The owner excluded `laptop-session.jpg` from future designs. The homepage Apply card uses the Keystone office visit photo, which also appears on Join.
 - Each photo should appear once per site. The river photo currently appears twice, as a stopgap until the Pool finds arrive.
 
 ### Less on the page (December 3, owner: "reduce the amount of information")

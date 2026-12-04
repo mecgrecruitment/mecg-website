@@ -63,7 +63,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   const initialScroll = await page.evaluate(() => window.scrollY);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await expect(page.getByRole("img", { name: /members on an office visit/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: "MECG members on an office visit at McKinsey & Company" })).toBeVisible();
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
   await previous.click();
@@ -88,6 +88,17 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   const scatter = page.getByRole("button", { name: "Scatter them again" });
   await expect(scatter).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.every(element => (element as HTMLElement).style.getPropertyValue("--r") === "0.0deg"))).toBe(true);
+  await print.press("Enter");
+  const gallery = page.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  const firstPhoto = await gallery.getByRole("heading").innerText();
+  await gallery.getByRole("button", { name: "Next table photo" }).click();
+  await expect(gallery.getByRole("heading")).not.toHaveText(firstPhoto);
+  await page.keyboard.press("ArrowLeft");
+  await expect(gallery.getByRole("heading")).toHaveText(firstPhoto);
+  await page.keyboard.press("Escape");
+  await expect(gallery).toBeHidden();
+  await expect(print).toBeFocused();
   await scatter.click();
   await expect(tidy).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.some(element => (element as HTMLElement).style.getPropertyValue("--r") !== "0.0deg"))).toBe(true);
