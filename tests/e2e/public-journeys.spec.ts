@@ -10,8 +10,8 @@ for (const path of ["/home", "/work", "/team", "/join", "/contact"]) {
   });
 }
 
-test("mobile menu supports Escape and returns focus to its trigger", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 600 });
+test("mobile menu closes on Escape and when focus leaves the header", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 });
   await page.goto("/home");
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   await trigger.click();
@@ -21,6 +21,11 @@ test("mobile menu supports Escape and returns focus to its trigger", async ({ pa
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await menu.getByRole("link", { name: "Join MECG", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Previous photo" })).toBeFocused();
+  await expect(menu).toHaveCount(0);
   await trigger.click();
   await menu.getByRole("link", { name: "Client Services", exact: true }).click();
   await expect(page).toHaveURL(/\/work$/);
@@ -63,7 +68,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   const initialScroll = await page.evaluate(() => window.scrollY);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await expect(page.getByRole("img", { name: /members on an office visit/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: "MECG members on an office visit at McKinsey & Company" })).toBeVisible();
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
   await previous.click();
@@ -83,11 +88,22 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"))).not.toBe(before);
   // Tidy straightens every print into rows even when nothing was moved, and pressing again scatters them.
-  const tidy = page.getByRole("button", { name: "Tidy the table" });
+  const tidy = page.getByRole("button", { name: "Tidy The Table", exact: true });
   await tidy.click();
   const scatter = page.getByRole("button", { name: "Scatter them again" });
   await expect(scatter).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.every(element => (element as HTMLElement).style.getPropertyValue("--r") === "0.0deg"))).toBe(true);
+  await print.press("Enter");
+  const gallery = page.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  const firstPhoto = await gallery.getByRole("heading").innerText();
+  await gallery.getByRole("button", { name: "Next table photo" }).click();
+  await expect(gallery.getByRole("heading")).not.toHaveText(firstPhoto);
+  await page.keyboard.press("ArrowLeft");
+  await expect(gallery.getByRole("heading")).toHaveText(firstPhoto);
+  await page.keyboard.press("Escape");
+  await expect(gallery).toBeHidden();
+  await expect(print).toBeFocused();
   await scatter.click();
   await expect(tidy).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.some(element => (element as HTMLElement).style.getPropertyValue("--r") !== "0.0deg"))).toBe(true);

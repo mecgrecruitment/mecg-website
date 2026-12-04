@@ -5,8 +5,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-export type TablePhoto = { src: string; alt: string; caption: string; tall?: boolean; x: number; y: number; r: number; w: number };
-export type SparePrint = Pick<TablePhoto, "src" | "alt" | "caption" | "tall">;
+export type SparePrint = { src: string; alt: string; caption: string; detail: string; tall?: boolean };
+export type TablePhoto = SparePrint & { x: number; y: number; r: number; w: number };
 
 // Each visit deals a few spare prints into random slots of the same shape, so returning visitors see
 // different photos. The server renders the base set; the swap happens on mount, below the first screen.
@@ -17,7 +17,8 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
     const slots = dealt.map((photo, i) => (Boolean(photo.tall) === Boolean(spare.tall) && photos[i] === photo ? i : -1)).filter(i => i >= 0);
     if (!slots.length) continue;
     const slot = slots[Math.floor(Math.random() * slots.length)];
-    dealt[slot] = { ...dealt[slot], src: spare.src, alt: spare.alt, caption: spare.caption };
+    const { x, y, r, w } = dealt[slot];
+    dealt[slot] = { ...spare, x, y, r, w };
   }
   return dealt;
 }
@@ -25,7 +26,7 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
 type Motion = { x: number; y: number; r: number; vx: number; vy: number; raf: number };
 
 // Real club prints on a table. Visitors drag and throw them; arrow keys move the focused print.
-// The prints are ordinary figures in the HTML, so without JavaScript they still sit where the layout puts them.
+// Each print also opens a full-size view without changing its position on the table.
 export default function PhotoTable({ photos: basePhotos, spares = [], children }: { photos: TablePhoto[]; spares?: readonly SparePrint[]; children: React.ReactNode }) {
   const [photos, setPhotos] = useState(basePhotos);
   useEffect(() => {
@@ -33,7 +34,20 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     if (spares.length) setPhotos(deal(basePhotos, spares));
   }, [basePhotos, spares]);
   const table = useRef<HTMLElement>(null);
-  const prints = useRef<(HTMLElement | null)[]>([]);
+  const prints = useRef<(HTMLButtonElement | null)[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const draggedPrint = useRef<number | null>(null);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const openPhoto = openIndex === null ? null : photos[openIndex];
+  const isViewing = openIndex !== null;
+  useEffect(() => {
+    if (isViewing && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [isViewing]);
+
+  function browse(direction: -1 | 1) {
+    setOpenIndex(index => index === null ? null : (index + direction + photos.length) % photos.length);
+  }
   const motion = useRef<Motion[]>(photos.map(() => ({ x: 0, y: 0, r: 0, vx: 0, vy: 0, raf: 0 })));
   const top = useRef(10);
   // "Tidy" lines the prints up in straight rows; pressing again scatters them back. A drag leaves tidy mode.
@@ -129,32 +143,43 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
 
   const raise = (i: number) => { const el = prints.current[i]; if (el) el.style.zIndex = String(++top.current); };
 
-  const onPointerDown = (i: number) => (event: React.PointerEvent<HTMLElement>) => {
+  const onPointerDown = (i: number) => (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
     const el = event.currentTarget, m = motion.current[i];
     cancelAnimationFrame(m.raf);
+    draggedPrint.current = null;
     el.setPointerCapture(event.pointerId);
-    el.dataset.lift = "true";
-    if (mode.current === "tidy") { mode.current = "scatter"; setTidy(false); }
     raise(i);
     const start = { x: event.clientX, y: event.clientY, ox: m.x, oy: m.y };
     let last = { x: event.clientX, y: event.clientY, t: performance.now() };
     const move = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (draggedPrint.current !== i) {
+        if (Math.hypot(dx, dy) < 6 || (event.pointerType === "touch" && Math.abs(dx) <= Math.abs(dy))) return;
+        draggedPrint.current = i;
+        el.dataset.lift = "true";
+        if (mode.current === "tidy") { mode.current = "scatter"; setTidy(false); }
+      }
       const now = performance.now(), dt = Math.max(1, now - last.t);
       m.vx = ((e.clientX - last.x) / dt) * 16;
       m.vy = ((e.clientY - last.y) / dt) * 16;
       last = { x: e.clientX, y: e.clientY, t: now };
-      m.x = start.ox + e.clientX - start.x;
-      m.y = start.oy + e.clientY - start.y;
+      m.x = start.ox + dx;
+      m.y = start.oy + dy;
       m.r = photos[i].r + m.vx * 0.6;
       paint(i);
     };
-    const drop = () => {
+    const drop = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", drop);
       el.removeEventListener("pointercancel", drop);
+      el.removeEventListener("lostpointercapture", drop);
       el.dataset.lift = "false";
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const box = table.current!;
+      if (draggedPrint.current !== i || e.type !== "pointerup" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const box = table.current;
+      if (!box) return;
       const maxX = box.clientWidth - el.offsetWidth + 40, maxY = box.clientHeight - el.offsetHeight + 40;
       const glide = () => {
         m.vx *= 0.92; m.vy *= 0.92;
@@ -170,6 +195,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", drop);
     el.addEventListener("pointercancel", drop);
+    el.addEventListener("lostpointercapture", drop);
   };
 
   const onKeyDown = (i: number) => (event: React.KeyboardEvent<HTMLElement>) => {
@@ -187,24 +213,74 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     <section ref={table} className="rush-table" aria-labelledby="rush-table-title">
       <div className="rush-table-copy">{children}</div>
       {photos.map((photo, i) => (
-        <figure
+        <button
+          type="button"
           // Keyed by slot: a dealt spare reuses the print element, so focus and position survive the swap.
           key={i}
           ref={el => { prints.current[i] = el; }}
           className="rush-print"
           data-tall={photo.tall ? "true" : undefined}
           style={{ "--w": `${photo.w}px`, "--r": `${photo.r}deg` } as CSSProperties}
-          tabIndex={0}
-          aria-label={`${photo.caption}. Arrow keys move this photo.`}
+          aria-label={`View photo: ${photo.caption}`}
+          aria-describedby="rush-table-hint"
+          aria-haspopup="dialog"
           onPointerDown={onPointerDown(i)}
           onFocus={() => raise(i)}
           onKeyDown={onKeyDown(i)}
+          onClick={event => {
+            if (event.detail > 0 && draggedPrint.current === i) return;
+            opener.current = event.currentTarget;
+            setOpenIndex(i);
+          }}
         >
-          <div className="rush-print-img"><Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 50vw, 320px" draggable={false} /></div>
-          <figcaption>{photo.caption}</figcaption>
-        </figure>
+          <span className="rush-print-img"><Image src={photo.src} alt="" fill sizes="(max-width: 640px) 50vw, 320px" draggable={false} /></span>
+          <span className="rush-print-caption">{photo.caption}</span>
+        </button>
       ))}
-      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy the table"}</button>
+      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy The Table"}</button>
+      <dialog
+        ref={dialog}
+        className="rush-photo-view"
+        aria-labelledby="rush-photo-title"
+        aria-describedby="rush-photo-description"
+        onKeyDown={event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          browse(event.key === "ArrowLeft" ? -1 : 1);
+        }}
+        onClose={() => {
+          setOpenIndex(null);
+          opener.current?.focus({ preventScroll: true });
+        }}
+      >
+        <div className="rush-photo-view-head">
+          <h2 id="rush-photo-title">{openPhoto?.caption}</h2>
+          <button type="button" onClick={() => dialog.current?.close()} aria-label="Close photo">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        {openPhoto && openIndex !== null && (
+          <>
+            <div className="rush-photo-view-image">
+              <Image src={openPhoto.src} alt={openPhoto.alt} fill sizes="(max-width: 760px) calc(100vw - 56px), 704px" />
+            </div>
+            <div className="rush-photo-view-foot">
+              <div aria-live="polite" aria-atomic="true">
+                <p id="rush-photo-description">{openPhoto.detail}</p>
+                <p className="rush-photo-view-count"><span className="sr-only">Photo </span>{openIndex + 1} <span aria-hidden="true">/</span><span className="sr-only">of</span> {photos.length}</p>
+              </div>
+              {photos.length > 1 ? <div className="rush-photo-view-controls">
+                <button type="button" onClick={() => browse(-1)} aria-label="Previous table photo">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m15 6-6 6 6 6" /></svg>
+                </button>
+                <button type="button" onClick={() => browse(1)} aria-label="Next table photo">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 6 6 6-6 6" /></svg>
+                </button>
+              </div> : null}
+            </div>
+          </>
+        )}
+      </dialog>
     </section>
   );
 }
