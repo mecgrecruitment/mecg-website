@@ -1,6 +1,6 @@
 export const STATS = [
   { value: "80+", label: "Members", context: "Active in 2026" },
-  { value: "30+", label: "Organizations", context: "Partnered since founding" },
+  { value: "30+", label: "Projects", context: "Since founding" },
   { value: "2023", label: "Founded", context: "First cohort, Winter 2024" },
   { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
