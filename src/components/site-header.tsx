@@ -23,7 +23,7 @@ function SignOutControl({ className, onNavigate }: { className: string; onNaviga
 // marketing page, so read the state directly and default to signed out.
 function ClerkAuthControl({ className, onNavigate }: { className: string; onNavigate?: () => void }) {
   const { isSignedIn } = useAuth();
-  if (!isSignedIn) return <Link href="/login" onClick={onNavigate} className={className}>Member log in</Link>;
+  if (!isSignedIn) return <Link href="/login" onClick={onNavigate} className={className}>Member Log In</Link>;
   return <SignOutControl className={className} onNavigate={onNavigate} />;
 }
 
@@ -31,7 +31,7 @@ function ClerkAuthControl({ className, onNavigate }: { className: string; onNavi
 // and Clerk hooks throw without it, so fall back to the plain link.
 function AuthControl({ className, onNavigate }: { className: string; onNavigate?: () => void }) {
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()) {
-    return <Link href="/login" onClick={onNavigate} className={className}>Member log in</Link>;
+    return <Link href="/login" onClick={onNavigate} className={className}>Member Log In</Link>;
   }
   return <ClerkAuthControl className={className} onNavigate={onNavigate} />;
 }

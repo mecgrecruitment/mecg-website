@@ -46,15 +46,14 @@
 .rush-link { color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .rush-link:focus-visible { outline: 3px solid currentcolor; outline-offset: 3px; border-radius: 4px; }
 
-/* 1. The reel: the trek photos own the first screen and change with the scroll. */
-.rush-reel { position: relative; height: 220svh; background: var(--rush-deep); color: var(--rush-white); }
-.rush-stage { position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: hidden; }
+/* 1. The reel: the trek photos fill one screen and change with the side controls. */
+.rush-reel { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: var(--rush-deep); color: var(--rush-white); }
 .rush-frame { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 0.9s ease; }
 .rush-frame[data-on="true"] { opacity: 1; }
 .rush-frame img { object-fit: cover; transform: scale(1.06); transition: transform 7s linear; filter: saturate(0.85) contrast(1.05); }
 .rush-frame[data-on="true"] img { transform: scale(1); }
-.rush-stage::before { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, var(--rush-scrim-top) 0%, transparent 26%, var(--rush-scrim-mid) 44%, var(--rush-scrim-bottom) 100%); }
-.rush-stage::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay; background: var(--rush-grain); }
+.rush-reel::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, var(--rush-scrim-top) 0%, transparent 26%, var(--rush-scrim-mid) 44%, var(--rush-scrim-bottom) 100%); }
+.rush-reel::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay; background: var(--rush-grain); }
 .rush-reel-title { position: absolute; z-index: 4; inset: auto var(--rush-gutter) clamp(28px, 6vh, 64px); display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; }
 /* Width and height both cap the headline, so a short laptop window never pushes it under the side copy. */
 .rush-reel-title h1 { margin: 0; font-size: clamp(64px, min(13vw, 22svh), 220px); line-height: 0.88; }
@@ -62,13 +61,11 @@
 .rush-reel-title h1 .rush-hot { color: var(--rush-orange); }
 .rush-reel-side { max-width: 340px; padding-bottom: 12px; }
 .rush-reel-side p { margin: 0 0 20px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-reel-meta { position: absolute; z-index: 4; top: 104px; inset-inline: var(--rush-gutter); display: flex; justify-content: space-between; align-items: start; gap: 16px; }
-.rush-dots { display: flex; gap: 8px; }
-.rush-dots button { width: 36px; height: 24px; padding: 12px 0; border: 0; background: none; cursor: pointer; }
-.rush-dots button::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--rush-on-dark-line); }
-.rush-dots button[aria-current="true"]::before { background: var(--rush-light); }
-.rush-dots button:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 2px; }
-.rush-caption { margin: 0; padding: 8px 16px; border-radius: var(--rush-radius-pill); background: var(--rush-scrim-bottom); font-size: var(--text-sm); text-align: right; line-height: 1.35; }
+.rush-reel-controls { position: absolute; z-index: 4; top: 32%; inset-inline: var(--rush-gutter); display: flex; justify-content: space-between; pointer-events: none; }
+.rush-reel-controls button { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--rush-on-dark-muted); border-radius: 50%; background: var(--rush-scrim-bottom); color: var(--rush-white); cursor: pointer; pointer-events: auto; }
+.rush-reel-controls button:hover { background: var(--rush-deep); color: var(--rush-light); }
+.rush-reel-controls button:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; }
+.rush-caption { position: absolute; z-index: 4; top: 104px; inset-inline-end: var(--rush-gutter); margin: 0; padding: 8px 16px; border-radius: var(--rush-radius-pill); background: var(--rush-scrim-bottom); font-size: var(--text-sm); text-align: right; line-height: 1.35; }
 .rush-caption b { display: block; }
 .rush-caption span { color: var(--rush-light); }
 
@@ -124,7 +121,7 @@
 /* 4. How rush works: a poster band of the four steps, each with its own photo. */
 .rush-steps { padding: 96px var(--rush-gutter) 104px; background: var(--rush-white); }
 .rush-steps-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; max-width: 1320px; margin: 0 auto 48px; }
-.rush-steps-head h2 { margin: 0; font-size: clamp(56px, 7vw, 112px); }
+[data-marketing] [data-rush] .rush-steps-head .rush-display { margin: 0; font-size: clamp(56px, 7vw, 112px); text-transform: none; }
 .rush-steps ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; counter-reset: step; }
 .rush-step { position: relative; counter-increment: step; }
 .rush-step:nth-child(even) { margin-top: 48px; }
@@ -132,7 +129,7 @@
 .rush-step-photo img { object-fit: cover; transition: transform 0.6s ease; }
 .rush-step:hover .rush-step-photo img { transform: scale(1.04); }
 .rush-step-photo::after { content: counter(step); position: absolute; left: 14px; bottom: 6px; color: var(--rush-white); font: 900 88px/1 var(--rush-display); text-shadow: 0 2px 24px var(--rush-scrim-top); }
-.rush-step h3 { margin: 16px 0 4px; font: 800 32px/1 var(--rush-display); text-transform: uppercase; }
+.rush-step h3 { margin: 16px 0 4px; font: 800 32px/1 var(--rush-display); }
 .rush-step small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 
 
@@ -363,9 +360,8 @@
 }
 @media (max-width: 640px) {
   .rush-reel-title h1 { font-size: clamp(64px, 19vw, 120px); }
-  .rush-reel { height: 240svh; }
   .rush-reel-title { grid-template-columns: 1fr; gap: 12px; }
-  .rush-reel-meta { top: 92px; }
+  .rush-caption { top: 92px; }
   .rush-work-card { padding: 28px 24px; }
   .rush-table { min-height: 0; padding-bottom: 420px; }
   .rush-step:nth-child(even) { margin-top: 32px; }

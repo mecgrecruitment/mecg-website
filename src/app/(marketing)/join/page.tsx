@@ -61,7 +61,7 @@ export default async function JoinPage() {
         <div className="rush-hero-copy">
           <h1 id="join-title" className="rush-display"><span>Join</span>{" "}<span className="rush-hot">MECG.</span></h1>
           <div className="rush-reel-side">
-            <p>Every major. No consulting experience needed.</p>
+            <p>All majors. No consulting experience needed.</p>
             <Link href={action.href} className="rush-button">{action.label} <Arrow /></Link>
             <p className="rush-hero-status" role="status">{statusLine}{unavailable ? <> <a href="#rush-dates">View status</a>.</> : null}</p>
           </div>

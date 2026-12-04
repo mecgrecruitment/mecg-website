@@ -16,7 +16,7 @@ test("the public entry point redirects to a usable home page", async ({ page }) 
   // Students get the rush action up top; clients keep their path in the footer.
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Discuss a project" })).toBeAttached();
   await expect(page.getByRole("heading", { level: 2, name: "Then you do real work." })).toBeAttached();
-  await expect(page.getByText("70+", { exact: true })).toBeVisible();
+  await expect(page.getByText("80+", { exact: true })).toBeVisible();
   expect(externalFontRequests).toEqual([]);
 });
 
