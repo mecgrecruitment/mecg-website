@@ -3,10 +3,20 @@ import Image from "next/image";
 import { MEMBER_PLACEMENTS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
 import PlacementCarousel from "./placement-carousel";
 
+const featuredNames = [
+  "BlackRock", "IBM", "Crowe", "Tesla", "General Motors", "Deloitte",
+  "Disney", "Procter & Gamble", "Jane Street", "Milwaukee Tool", "PwC", "Comcast",
+];
+
+const featuredOrder = new Map(featuredNames.map((name, index) => [name, index]));
 const employers = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
-].sort((first, second) => first.name.localeCompare(second.name, "en"));
+].sort((first, second) => {
+  const firstRank = featuredOrder.get(first.name) ?? featuredNames.length;
+  const secondRank = featuredOrder.get(second.name) ?? featuredNames.length;
+  return firstRank - secondRank || first.name.localeCompare(second.name, "en");
+});
 
 export default function MemberPlacements() {
   const people = PEOPLE_PLACEMENTS.filter(person => person.consentedOn);
@@ -18,7 +28,7 @@ export default function MemberPlacements() {
             {employers.map(({ name, logo }) => (
               <li key={name}>
                 <span className="rush-employer-logo">
-                  <Image src={logo} alt="" fill sizes="(max-width: 560px) 128px, 168px" className="object-contain" />
+                  <Image src={logo} alt="" fill unoptimized className="object-contain" />
                 </span>
                 <span>{name}</span>
               </li>

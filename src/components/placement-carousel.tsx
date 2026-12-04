@@ -31,12 +31,13 @@ export default function PlacementCarousel({ children }: { children: ReactNode })
     const track = trackRef.current;
     if (!track || (direction === -1 ? atStart : atEnd)) return;
 
-    const [first, second] = track.children;
-    if (!(first instanceof HTMLElement) || !(second instanceof HTMLElement)) return;
+    const first = track.children[0];
+    const nextColumn = track.children[2];
+    if (!(first instanceof HTMLElement) || !(nextColumn instanceof HTMLElement)) return;
 
-    const stride = second.offsetLeft - first.offsetLeft;
-    const visibleCards = Math.floor(track.clientWidth / stride);
-    track.scrollBy({ left: direction * Math.max(1, visibleCards) * stride });
+    const stride = nextColumn.offsetLeft - first.offsetLeft;
+    const visibleColumns = Math.floor(track.clientWidth / stride);
+    track.scrollBy({ left: direction * Math.max(1, visibleColumns) * stride });
   }
 
   return (

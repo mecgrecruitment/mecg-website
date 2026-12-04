@@ -635,10 +635,11 @@
   .rush-chat-photo { position: relative; top: 0; aspect-ratio: 16 / 10; }
 }
 
-/* Employer carousel on Join. */
+/* Employer logo wall on Join. */
 .rush-employers {
-  padding: clamp(56px, 7vw, 88px) var(--rush-gutter);
-  background: var(--rush-ground);
+  padding: clamp(56px, 6.5vw, 96px) var(--rush-gutter) clamp(40px, 5vw, 72px);
+  background: var(--rush-ink);
+  color: var(--rush-white);
 }
 
 .rush-employers-header {
@@ -646,49 +647,49 @@
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
   max-width: 1320px;
-  margin: 0 auto 28px;
+  margin: 0 auto 32px;
 }
 
 [data-rush] .rush-employers-header h2.rush-display {
   margin: 0;
-  font-size: clamp(40px, 5.5vw, 80px);
-  line-height: 0.96;
+  color: inherit;
+  font-size: clamp(48px, 7vw, 106px);
+  line-height: 0.91;
   text-wrap: balance;
 }
 
 .rush-employers-header p {
-  margin: 12px 0 0;
-  color: var(--rush-muted);
+  margin: 16px 0 0;
+  color: var(--rush-on-dark-muted);
   font-size: var(--text-base);
 }
 
 .rush-employers-controls {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
 .rush-employers-controls button {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   place-items: center;
-  border: 1px solid var(--rush-blue);
+  border: 1px solid var(--rush-on-dark-line);
   border-radius: 50%;
-  background: var(--rush-deep);
+  background: transparent;
   color: var(--rush-white);
   cursor: pointer;
 }
 
 .rush-employers-controls button:not([aria-disabled="true"]):hover {
-  background: var(--rush-blue);
+  border-color: var(--rush-light);
+  color: var(--rush-light);
 }
 
 .rush-employers-controls button[aria-disabled="true"] {
-  border-color: var(--rush-wash);
-  background: transparent;
-  color: var(--rush-muted);
+  opacity: 0.48;
   cursor: default;
 }
 
@@ -698,71 +699,77 @@
 }
 
 .rush-employers-track {
+  --rush-employer-offset: 28px;
+  position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 21%;
-  gap: 12px;
+  grid-auto-columns: clamp(144px, 14%, 192px);
+  grid-template-rows: repeat(2, minmax(100px, auto));
+  column-gap: 16px;
   max-width: 1320px;
   margin: 0 auto;
-  padding: 0 0 12px;
+  padding: 12px 0 12px;
+  border-top: 1px solid var(--rush-on-dark-line);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
-  scrollbar-color: var(--rush-blue) var(--rush-wash);
+  scrollbar-color: var(--rush-blue) var(--rush-ink);
   scrollbar-width: thin;
   list-style: none;
 }
 
 .rush-employers-controls button:focus-visible,
 .rush-employers-track:focus-visible {
-  outline: 2px solid var(--rush-blue);
+  outline: 2px solid var(--rush-orange);
   outline-offset: 4px;
 }
 
 .rush-employers-track li {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 48px auto;
   justify-items: center;
-  align-items: center;
-  gap: 12px;
+  align-content: start;
+  gap: 8px;
   min-width: 0;
-  min-height: 132px;
-  padding: 16px clamp(12px, 2.25vw, 24px);
-  border: 1px solid var(--rush-wash);
-  border-radius: var(--rush-radius-card);
-  background: var(--rush-white);
-  scroll-snap-align: start;
-  font-size: var(--text-sm);
-  font-weight: 600;
+  padding: 16px 8px 8px;
+  color: var(--rush-light);
+  font-size: var(--text-xs);
   line-height: 1.3;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-.rush-employer-logo {
-  position: relative;
-  width: min(100%, 168px);
-  height: 68px;
+.rush-employers-track li:nth-child(odd) {
+  scroll-snap-align: start;
 }
 
-@media (max-width: 840px) {
-  .rush-employers-track {
-    grid-auto-columns: 29%;
-  }
+.rush-employers-track li:nth-child(even) {
+  transform: translateX(var(--rush-employer-offset));
+}
+
+.rush-employers-track::after {
+  content: "";
+  width: var(--rush-employer-offset);
+}
+
+.rush-employer-logo {
+  position: relative;
+  /* Wide wordmarks and square icons share one optical box. */
+  width: min(100%, 148px);
+  height: 100%;
 }
 
 @media (max-width: 560px) {
+  .rush-employers-header {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
   .rush-employers-track {
-    grid-auto-columns: 44%;
-  }
-
-  .rush-employers-track li {
-    min-height: 120px;
-  }
-
-  .rush-employer-logo {
-    height: 56px;
+    --rush-employer-offset: 16px;
+    grid-auto-columns: max(128px, 42%);
+    column-gap: 8px;
   }
 }
 
