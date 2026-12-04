@@ -465,7 +465,7 @@
 .site-header-link,
 .site-header-account { font-size: var(--text-sm); font-weight: 600; }
 .site-header-link { border-block-end: 2px solid transparent; }
-.site-header-link[aria-current="page"] { border-block-end-color: var(--site-nav-active); }
+.identity-header .site-header-link[aria-current="page"] { border-block-end-color: var(--site-nav-active); color: inherit; }
 .site-header-link:hover,
 .site-header-account:hover { text-decoration: underline; text-underline-offset: 4px; }
 .site-header-account { justify-content: center; }
