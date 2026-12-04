@@ -46,7 +46,7 @@
 .rush-link { color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .rush-link:focus-visible { outline: 3px solid currentcolor; outline-offset: 3px; border-radius: 4px; }
 
-/* 1. The reel: the trek photos fill one screen and change with the side controls. */
+/* 1. The reel: the trek photos fill one screen and change with the caption controls. */
 .rush-reel { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: var(--rush-deep); color: var(--rush-white); }
 .rush-frame { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 0.9s ease; }
 .rush-frame[data-on="true"] { opacity: 1; }
@@ -61,11 +61,23 @@
 .rush-reel-title h1 .rush-hot { color: var(--rush-orange); }
 .rush-reel-side { max-width: 340px; padding-bottom: 12px; }
 .rush-reel-side p { margin: 0 0 20px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-reel-controls { position: absolute; z-index: 4; top: 32%; inset-inline: var(--rush-gutter); display: flex; justify-content: space-between; pointer-events: none; }
-.rush-reel-controls button { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--rush-on-dark-muted); border-radius: 50%; background: var(--rush-scrim-bottom); color: var(--rush-white); cursor: pointer; pointer-events: auto; }
-.rush-reel-controls button:hover { background: var(--rush-deep); color: var(--rush-light); }
-.rush-reel-controls button:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; }
-.rush-caption { position: absolute; z-index: 4; top: 104px; inset-inline-end: var(--rush-gutter); margin: 0; padding: 8px 16px; border-radius: var(--rush-radius-pill); background: var(--rush-scrim-bottom); font-size: var(--text-sm); text-align: right; line-height: 1.35; }
+.rush-reel-caption {
+  position: absolute;
+  z-index: 4;
+  top: 104px;
+  inset-inline-end: var(--rush-gutter);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  width: min(256px, calc(100% - 2 * var(--rush-gutter)));
+  padding: 4px;
+  border-radius: var(--rush-radius-pill);
+  background: var(--rush-scrim-bottom);
+}
+.rush-reel-caption button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--rush-radius-pill); background: transparent; color: var(--rush-white); cursor: pointer; }
+.rush-reel-caption button:hover { background: var(--rush-on-dark-line); }
+.rush-reel-caption button:focus-visible { outline: 2px solid var(--rush-white); outline-offset: -3px; }
+.rush-caption { margin: 0; padding-block: 4px; font-size: var(--text-sm); line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
 .rush-caption b { display: block; }
 .rush-caption span { color: var(--rush-light); }
 
@@ -384,6 +396,7 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
+  .rush-reel-caption button:focus-visible { outline-color: ButtonText; }
   .rush-button, .rush-work-card, .rush-print, .rush-caption, .rush-event, .rush-traits, .rush-interest, .rush-placement-logo, .rush-contact-form { border: 1px solid CanvasText; }
 }
 
