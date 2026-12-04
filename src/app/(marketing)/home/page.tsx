@@ -21,7 +21,7 @@ export const metadata: Metadata = marketingMetadata({
 const REEL: [ReelFrame, ...ReelFrame[]] = [
   { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago Trek", detail: "The Bean, in suits" },
   { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office Visit", detail: "McKinsey & Company" },
-  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On the river, after" },
+  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On the river" },
 ];
 
 const TABLE: TablePhoto[] = [
@@ -85,7 +85,7 @@ export default async function HomePage() {
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
           <h2 id="rush-steps-title" className="rush-display">HOW RUSH WORKS</h2>
-          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
+          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything About Joining"} <Arrow /></Link>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map((step, i) => (

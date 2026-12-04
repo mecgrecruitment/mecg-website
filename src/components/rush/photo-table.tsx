@@ -204,7 +204,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
           <figcaption>{photo.caption}</figcaption>
         </figure>
       ))}
-      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy the table"}</button>
+      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy The Table"}</button>
     </section>
   );
 }

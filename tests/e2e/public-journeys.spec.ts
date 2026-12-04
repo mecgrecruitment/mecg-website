@@ -83,7 +83,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"))).not.toBe(before);
   // Tidy straightens every print into rows even when nothing was moved, and pressing again scatters them.
-  const tidy = page.getByRole("button", { name: "Tidy the table" });
+  const tidy = page.getByRole("button", { name: "Tidy The Table", exact: true });
   await tidy.click();
   const scatter = page.getByRole("button", { name: "Scatter them again" });
   await expect(scatter).toHaveAttribute("aria-pressed", "true");
