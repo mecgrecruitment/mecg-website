@@ -313,7 +313,8 @@
 /* Closer (Home, Join): one big line and the main action on the deep ground. */
 .rush-closer { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; min-height: min(80svh, 820px); padding: clamp(96px, 16vh, 176px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 10vh, 112px); background: var(--rush-deep); color: var(--rush-white); }
 .rush-closer::after { content: ""; position: absolute; inset: auto max(var(--rush-gutter), calc((100% - 1320px) / 2)) 0; height: 1px; background: var(--rush-on-dark-line); }
-.rush-closer h2 { margin: 0; max-width: 9ch; font-size: clamp(88px, 14vw, 240px); }
+.rush-closer h2 { margin: 0; max-width: 9ch; text-wrap: balance; font-size: clamp(88px, 14vw, 240px); }
+.rush-closer h2[data-long] { max-width: 13ch; font-size: clamp(64px, 9vw, 152px); }
 .rush-closer-side { max-width: 34ch; padding-bottom: 12px; }
 .rush-closer-side p { margin: 0 0 24px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-closer .rush-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }

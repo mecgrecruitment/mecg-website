@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import ClientProjectGrid from "@/components/client-project-grid";
-import PageHandoff from "@/components/page-handoff";
+import RushCloser from "@/components/rush/rush-closer";
 import ProjectCard from "@/components/project-card";
 import { listPublicProjectCards } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
@@ -103,7 +103,7 @@ export default async function WorkPage() {
         </div>
       </section>
 
-      <PageHandoff label="Start a project" title="Have a decision coming up?" href="/contact#message" action="Discuss A Project" />
+      <RushCloser title="Have a decision coming up?" status="No consulting fee. A team of 6–8 Michigan students works on it for a semester and hands you a recommendation." action={{ href: "/contact#message", label: "Discuss A Project" }} secondary={{ href: "mailto:mecg-board@umich.edu", label: "Email the board" }} />
     </main>
   );
 }

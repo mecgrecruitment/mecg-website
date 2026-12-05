@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA } from "@/lib/seo";
-import PageHandoff from "@/components/page-handoff";
+import RushCloser from "@/components/rush/rush-closer";
 import { BOARD, FOUNDERS, FOUNDERS_MESSAGE, STATS } from "@/lib/site-content";
 
 export const metadata: Metadata = MARKETING_METADATA.team;
@@ -42,6 +42,11 @@ export default function TeamPage() {
         </ul>
       </section>
 
+      {/* A full-width photo break between the board and the club's history. */}
+      <figure className="rush-band" aria-label="MECG members together on a winter night">
+        <Image src="/mecg/rush/winter-group.jpg" alt="A group of MECG members in winter coats, arm in arm on a porch at night" fill sizes="100vw" style={{ objectPosition: "50% 55%" }} />
+      </figure>
+
       <section className="rush-founders" aria-labelledby="founders-title">
         <figure className="rush-founders-photo">
           <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 100vw, 45vw" />
@@ -57,7 +62,7 @@ export default function TeamPage() {
         </div>
       </section>
 
-      <PageHandoff label="Your next step" title="Find your place in the club." href="/join" action="How To Join" />
+      <RushCloser status="Rush dates, the rounds and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
     </main>
   );
 }
