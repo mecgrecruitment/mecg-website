@@ -106,7 +106,7 @@ Same system as home. One idea per section: the photo opening ("Join MECG.", the 
 - **Team:** "Meet the club." (owner, December 3; was "Meet the chapter.") over the 2026 formal, then the board as portraits linking to LinkedIn, then the Join handoff. The second chapter section and its duplicate Chicago photo are gone.
 - **Work:** "Bring us a question." over the PwC visit, four figures, the example questions (each still carries its area into the contact form), the client grid, the four project steps, practical details and a handoff to Contact. The isometric handoff drawing and the page index are gone.
 - **Contact:** one deep page, "Get in touch.", the form on a white card, then what happens next, socials and the address.
-- **Endings:** placements are a still row of six logos (the conveyor is gone), the page handoff is a big line plus one action, and the footer is the deep ground. The home footer keeps "Have a project for us?" as the client path; other pages hide it.
+- **Endings:** Join shows a navy employer wall with two staggered rows of monochrome marks and visible employer names. Both rows advance together by swipe, keyboard scrolling or arrow controls. Reduced motion switches off smooth scrolling. The page handoff has a big line and one action, and the footer uses the deep ground. The home footer keeps "Have a project for us?" as the client path; other pages hide it.
 - **Type:** every public page now uses only Big Shoulders Display and Public Sans. The old global heading and form-control fonts are reset inside `[data-rush]`, and the old Contact, footer and handoff rules were deleted.
 
 ### Case studies, workspace and cleanup (December 3)
@@ -133,7 +133,7 @@ Five additions (member video clips were built, then removed at the owner's reque
 
 - **Rush links**: Admin → Rush links. The board names a flyer or post and gets a tagged link and a QR code. Visits are counted per tag per day, and a sign-up that arrives through a tag records it in "how heard". Needs the migration `20261203120000_rush_link_visits.sql` applied.
 - **Rush week**: when a rush event is today or next, Home shows it under the reel with a countdown, directions and a calendar file. Join tags today's events.
-- **Placements wall**: consented people with role and employer replace the logo row. Guide: `docs/content/placements.md`.
+- **Placements wall**: consented profiles appear below the employer logos with their role and employer. Guide: `docs/content/placements.md`.
 - **Case studies**: Admin → Projects. Guide: `docs/content/case-studies.md`.
 - **Polish**: public pages crossfade (React ViewTransition, off under reduced motion); the photo table deals spare prints into random slots each visit; first images use `preload` (Next 16) and the later reel frames load at low priority.
 

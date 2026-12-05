@@ -304,8 +304,6 @@
 .rush-placements h2 { max-width: 1320px; margin: 0 auto 32px; font-size: clamp(48px, 6vw, 96px); }
 .rush-placements ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
 .rush-placements li { display: grid; gap: 12px; justify-items: start; font-weight: 600; }
-.rush-placement-logo { position: relative; width: 100%; height: 72px; border-radius: 16px; background: var(--rush-ground); }
-.rush-placement-logo img { padding: 16px 20px; }
 .rush-placements ul.rush-people { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 20px; }
 .rush-people li { align-content: start; gap: 4px; }
 .rush-person-photo { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: 12px; overflow: hidden; border-radius: 20px; background: var(--rush-ground); }
@@ -467,7 +465,7 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-placement-logo, .rush-contact-form { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-contact-form { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }
@@ -634,4 +632,160 @@
 @media (max-width: 900px) {
   .rush-chat { grid-template-columns: 1fr; gap: 32px; padding-block: 64px; }
   .rush-chat-photo { position: relative; top: 0; aspect-ratio: 16 / 10; }
+}
+
+/* Employer logo wall on Join. */
+.rush-employers {
+  padding: clamp(56px, 6.5vw, 96px) var(--rush-gutter) clamp(40px, 5vw, 72px);
+  background: var(--rush-ink);
+  color: var(--rush-white);
+}
+
+.rush-employers-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1320px;
+  margin: 0 auto 32px;
+}
+
+[data-rush] .rush-employers-header h2.rush-display {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(48px, 7vw, 106px);
+  line-height: 0.91;
+  text-wrap: balance;
+}
+
+.rush-employers-header p {
+  margin: 16px 0 0;
+  color: var(--rush-on-dark-muted);
+  font-size: var(--text-base);
+}
+
+.rush-employers-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.rush-employers-controls button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--rush-on-dark-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rush-white);
+  cursor: pointer;
+}
+
+.rush-employers-controls button:not([aria-disabled="true"]):hover {
+  border-color: var(--rush-light);
+  color: var(--rush-light);
+}
+
+.rush-employers-controls button[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.rush-employers-controls svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rush-employers-track {
+  --rush-employer-offset: 28px;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(144px, 14%, 192px);
+  grid-template-rows: repeat(2, minmax(100px, auto));
+  column-gap: 16px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 0 12px;
+  border-top: 1px solid var(--rush-on-dark-line);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--rush-blue) var(--rush-ink);
+  scrollbar-width: thin;
+  list-style: none;
+}
+
+.rush-employers-controls button:focus-visible,
+.rush-employers-track:focus-visible {
+  outline: 2px solid var(--rush-orange);
+  outline-offset: 4px;
+}
+
+.rush-employers-track li {
+  display: grid;
+  grid-template-rows: 48px auto;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 8px 8px;
+  color: var(--rush-light);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rush-employers-track li:nth-child(odd) {
+  scroll-snap-align: start;
+}
+
+.rush-employers-track li:nth-child(even) {
+  transform: translateX(var(--rush-employer-offset));
+}
+
+.rush-employers-track::after {
+  content: "";
+  width: var(--rush-employer-offset);
+}
+
+.rush-employer-logo {
+  position: relative;
+  /* Wide wordmarks and square icons share one optical box. */
+  width: min(100%, 148px);
+  height: 100%;
+}
+
+@media (max-width: 560px) {
+  .rush-employers-header {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .rush-employers-track {
+    --rush-employer-offset: 16px;
+    grid-auto-columns: max(128px, 42%);
+    column-gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rush-employers-track {
+    scroll-behavior: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .rush-employer-logo {
+    forced-color-adjust: none;
+    background: var(--rush-ink);
+  }
+
+  .rush-employers-controls button:focus-visible,
+  .rush-employers-track:focus-visible {
+    outline-color: Highlight;
+  }
 }
