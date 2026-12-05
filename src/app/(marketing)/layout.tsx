@@ -12,7 +12,6 @@ import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
 import LinkSourceTracker from "@/components/link-source-tracker";
 import RushBannerSlot from "@/components/rush/rush-banner-slot";
-import { display } from "../fonts/display";
 
 export const metadata: Metadata = { robots: PUBLIC_ROBOTS };
 // The rush banner reads the published cycle, so every public page refreshes it at most a minute late.
@@ -20,7 +19,7 @@ export const revalidate = 60;
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div data-marketing className={`${display.variable} flex flex-1 flex-col`}>
+    <div data-marketing className="flex flex-1 flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-mecg-navy focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-mecg-navy"

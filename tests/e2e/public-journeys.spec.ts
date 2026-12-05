@@ -73,7 +73,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await page.getByRole("heading", { name: "Then you do real work." }).scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "Then you do meaningful work" }).scrollIntoViewIfNeeded();
   await expect(caption).toContainText("McKinsey");
   // Spare photos are dealt into random slots on each visit, so pick a print by position, not by photo.
   const print = page.locator(".rush-print").first();

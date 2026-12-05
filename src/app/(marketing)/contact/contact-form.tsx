@@ -95,7 +95,7 @@ export default function ContactForm({ initialSubject = "", initialMessage = "" }
       <label className="absolute -left-2500 top-auto size-px overflow-hidden" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </fieldset>
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={status === "sending"} className="button-primary">{status === "sending" ? "Sending…" : "Send message"}</button>
+        <button type="submit" disabled={status === "sending"} className="button-primary">{status === "sending" ? "Sending…" : "Send Message"}</button>
         <p role={status === "error" ? "alert" : "status"} className={`text-sm ${status === "error" ? "text-danger" : "text-muted"}`}>{message}</p>
       </div>
     </form>

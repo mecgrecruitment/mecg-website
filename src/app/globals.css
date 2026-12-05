@@ -5,7 +5,7 @@
   --background: #ffffff;
   --foreground: #0b1428;
   /*
-   * --font-ui carries every word in the interface. identity.css points it at Public Sans (--font-body);
+   * --font-ui carries every word in the interface. identity.css points it at Funnel Sans (--font-body);
    * this system stack is only the fallback. --font-numeric is for figures only (see .tabular).
    * Colours follow the gear logo (December 2026): the logo blue, the gear orange and shades of the logo blue.
    */
@@ -48,7 +48,7 @@
   --shadow-lift: 0 28px 56px -28px rgb(18 33 62 / 50%);
   --shadow-pop: 0 18px 55px rgb(7 13 31 / 18%);
   --tracking-display: -0.035em;
-  --tracking-heading: -0.01em;
+  --tracking-heading: -0.02em;
   --tracking-label: 0.12em;
   --tracking-poster: -0.02em;
 }
@@ -615,16 +615,16 @@ details[open] > summary .disclosure-chevron {
   }
 }
 
-/* Public headings speak in the display face (Big Shoulders); body copy stays on Public Sans. */
+/* Public headings use the one face (Funnel Sans) in Bold with tight tracking, after General Matter. */
 [data-marketing] main :is(h1, h2) {
   font-family: var(--font-display), var(--font-ui);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--tracking-heading);
 }
 
 .display-face {
   font-family: var(--font-display), var(--font-ui);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--tracking-heading);
   line-height: 0.95;
 }
@@ -633,9 +633,9 @@ details[open] > summary .disclosure-chevron {
 .poster-word {
   display: block;
   font-family: var(--font-display), var(--font-ui);
-  font-stretch: 70%;
-  font-weight: 900;
-  line-height: 0.84;
+  font-stretch: normal;
+  font-weight: 700;
+  line-height: 0.95;
   letter-spacing: var(--tracking-poster);
   word-spacing: 0.06em;
   overflow-wrap: anywhere;

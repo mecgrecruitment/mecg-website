@@ -73,7 +73,8 @@ const nextConfig: NextConfig = {
     // Lets a Link opt into a full prefetch on hover or touch (unstable_dynamicOnHover).
     dynamicOnHover: true,
   },
-  allowedDevOrigins: ["127.0.0.1"],
+  // The private preview service can opt in its exact hostname for dev assets and HMR.
+  allowedDevOrigins: ["127.0.0.1", ...(process.env.MECG_PREVIEW_HOST ? [process.env.MECG_PREVIEW_HOST] : [])],
   // pdfjs-dist loads its worker as a real file at runtime. Bundled into a server
   // chunk that file does not exist, so every resume upload died with
   // "Setting up fake worker failed: Cannot find module .../pdf.worker.mjs",
@@ -86,7 +87,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/apply/resume/finalize": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     // Case-study share images render per request and read these through fs (src/lib/og-frame.tsx).
-    "/work/[slug]/opengraph-image": ["./src/app/fonts/*.ttf", "./public/mecg/chapter-presentation-2026.jpeg"],
+    "/work/[slug]/opengraph-image": ["./src/app/fonts/funnel-sans-*.woff", "./public/mecg/chapter-presentation-2026.jpeg"],
   },
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   poweredByHeader: false,

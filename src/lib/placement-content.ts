@@ -35,9 +35,46 @@ export const MEMBER_PLACEMENTS: readonly MemberPlacement[] = [
   },
 ];
 
-/** People on the placements wall. Add someone only after they agree to appear; `consentedOn` records when
- * (an ISO date) and is required so nobody lands on the public site by accident. While this list is empty,
- * Join shows the employer logo row above instead. Photos go in public/mecg/placements/ (square, ~600px). */
+/** Roster organizations with local logos. Asset provenance lives in the placement source register. */
+export const ROSTER_INTERNSHIP_ORGANIZATIONS: readonly Pick<MemberPlacement, "name" | "logo">[] = [
+  { name: "Abercrombie & Fitch", logo: "/images/employers/abercrombie.webp" },
+  { name: "AHT Global", logo: "/images/employers/aht-global.webp" },
+  { name: "Ally", logo: "/images/employers/ally.webp" },
+  { name: "Archwest Capital", logo: "/images/employers/archwest.webp" },
+  { name: "BlackRock", logo: "/images/employers/blackrock.webp" },
+  { name: "Capital One", logo: "/images/employers/capital-one.webp" },
+  { name: "Citadel", logo: "/images/employers/citadel.webp" },
+  { name: "Cummins", logo: "/images/employers/cummins.webp" },
+  { name: "Daimler Truck North America", logo: "/images/employers/daimler-truck.webp" },
+  { name: "Dana Corp", logo: "/images/employers/dana.webp" },
+  { name: "Deloitte", logo: "/images/employers/deloitte.webp" },
+  { name: "Disney", logo: "/images/employers/disney.webp" },
+  { name: "ESPN BET", logo: "/images/employers/espn-bet.webp" },
+  { name: "General Motors", logo: "/images/clients/general-motors.svg" },
+  { name: "Goldman Sachs", logo: "/images/employers/goldman-sachs.webp" },
+  { name: "Helix Linear Technologies", logo: "/images/employers/helix-linear.webp" },
+  { name: "Huntington Bank", logo: "/images/employers/huntington.webp" },
+  { name: "IBM", logo: "/images/employers/ibm.webp" },
+  { name: "Jane Street", logo: "/images/employers/jane-street.webp" },
+  { name: "K2 Integrity", logo: "/images/employers/k2-integrity.webp" },
+  { name: "KLA", logo: "/images/employers/kla.webp" },
+  { name: "Lockheed Martin", logo: "/images/employers/lockheed-martin.webp" },
+  { name: "Pennoni Engineering", logo: "/images/employers/pennoni.webp" },
+  { name: "Pratt & Whitney", logo: "/images/employers/pratt-whitney.webp" },
+  { name: "PwC", logo: "/images/employers/pwc.webp" },
+  { name: "Razors Edge Ventures", logo: "/images/employers/razors-edge.webp" },
+  { name: "RJW Logistics", logo: "/images/employers/rjw-logistics.webp" },
+  { name: "Stellantis", logo: "/images/employers/stellantis.webp" },
+  { name: "Tenneco", logo: "/images/employers/tenneco.webp" },
+  { name: "Tesla", logo: "/images/employers/tesla.webp" },
+  { name: "The Keystone Group", logo: "/images/employers/keystone.webp" },
+  { name: "URBN", logo: "/images/employers/urbn.webp" },
+  { name: "Vertiv", logo: "/images/employers/vertiv.webp" },
+  { name: "Wexford Capital Partners", logo: "/images/employers/wexford.webp" },
+];
+
+/** People on the placements wall. Add someone only after they agree to appear; `consentedOn`
+ * records when (an ISO date). Photos go in public/mecg/placements/ (square, ~600px). */
 export type PersonPlacement = {
   readonly name: string;
   readonly classYear: string;

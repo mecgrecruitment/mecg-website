@@ -6,4 +6,8 @@ The placements wall on Join stays hidden until real people agree to appear. Noth
 
 **Add a person:** put the photo in `public/mecg/placements/`, then add an entry to `PEOPLE_PLACEMENTS` in `src/lib/placement-content.ts`. An employer logo is optional (`employerLogo`, kept in `public/images/employers/`).
 
-Once one person is listed, the wall replaces the employer logo row on Join.
+Consented profiles appear below the employer carousel on Join. The carousel
+combines the publicly sourced employers in `MEMBER_PLACEMENTS` with organizations
+from the Fall 2026 roster’s Internships column. Each card shows a local logo with
+the employer name as its alt text. Keep names unique across both lists and record
+where new logos came from in [the placement source register](../research/member-placements/SOURCES.md).

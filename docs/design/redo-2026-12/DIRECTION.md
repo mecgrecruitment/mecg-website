@@ -67,7 +67,10 @@ Three first screens were rendered (`explore/a.html`, `b.html`, `c.html`; shots i
 
 - **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#102042` (grounds), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
 - **Type:** Big Shoulders Display carries display text; it was drawn for Chicago, where the treks happen. Public Sans carries text and UI. Both are self-hosted under SIL OFL.
-- **Shape:** 28px cards, pill actions, 4px prints.
+- **Type, December 5 update (owner):** the site now uses one face, Funnel Sans (SIL OFL), chosen as the closest free match to Gerstner Programm, the grotesk on General Matter's site. Gerstner is a paid Forgotten Shapes release and is not copied here; with a licence it can replace `funnel-sans-latin-variable.woff2` in `src/app/fonts/sans.ts`. Display lines are sentence case, Bold 700, −0.02em tracking (General Matter's setting); section headings dropped from 112px to 88px max because the face is wider than Big Shoulders. The Big Shoulders and Public Sans notes below are history.
+- **Shape:** 4 px for physical prints and small focus outlines, 12 px for fields and small tiles, 20 px for media and compact cards, 28 px for feature cards, and capsules for the floating controls and primary actions. In tightly nested groups, subtract the inset from the outer radius. A 44 px circular reel control has a 22 px radius, so a 4 px inset gives the outer capsule a 26 px radius.
+- **Material:** The floating public header and applications notice share one navy glass treatment. The expanded menu, cards, fields, and content panels use solid fills. The glass falls back to solid navy without backdrop support or with reduced transparency or increased contrast, and to system colors in forced-colors mode. [Apple's guidance and web references](LIQUID-GLASS.md).
+- **Navigation:** A slim, full-width strip over the photo aligns the logo, centered site links, and right-side account actions on desktop. At the top of a photo opening the strip has no fill: the links sit on the photo's own top scrim so the hero reads edge to edge. It takes the navy glass once the page scrolls or the phone menu opens. On phones, the menu opens below the same strip with the logo and trigger in place. The photo caption sits below the header.
 
 ### Home grammar
 
@@ -80,9 +83,16 @@ Each section answers one visitor question:
 5. The client band: I'm an organization, so where do I go?
 6. Placements and the footer: these are still on the old system and get rebuilt next.
 
+The home reel places small previous and next chevrons at the left and right edges of the photo. Each has a 44 px tap target and a visible focus state. The caption sits directly on the photo, separate from the controls.
+
+The reel crossfades in 300 ms and shows the photo's position beside its caption. Chevron presses and CTA arrows use 150 ms feedback. The photo table opens a close-up on tap or keyboard activation, while drag and arrow keys still move the print. Its stacking stays below the header. Rush step numbers settle once when their cards enter view. Reduced motion skips those effects.
+
+The current homepage puts a compact rush row below the reel. Public events show their date, calendar action, and directions when available. Between events the row points to applications, the interest list, or the Board depending on the published cycle. The work section uses a white ground and a pale blue brief with the first public case study and its deliverable summary. When no case is published, the brief shows how a semester project works. The photo close-up includes captions and previous/next controls. A vertical touch gesture over the prints scrolls the page, while a horizontal drag moves the print.
+
 ### Photo rules
 
 - No drinks, cups or bar scenes. No shirts with crude text (community #41, #56 and #08 are excluded).
+- December 4: The owner excluded `laptop-session.jpg` from future designs. The homepage Apply card uses the Keystone office visit photo, which also appears on Join.
 - Each photo should appear once per site. The river photo currently appears twice, as a stopgap until the Pool finds arrive.
 
 ### Less on the page (December 3, owner: "reduce the amount of information")
@@ -151,3 +161,10 @@ Five additions (member video clips were built, then removed at the owner's reque
 - **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-draft-reminders.mjs`.
 - **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-coffee-chats.mjs`.
 - **Not built**: "find someone in your major" on Team. The board list has no majors, and member majors are not published anywhere. The coffee chat form asks for a major so the Board can match by it instead.
+
+## Join rush dates (December 5, 2026)
+
+- **A printed programme, not a card grid.** The schedule is a list of hairline rows under one ink rule: a large Big Shoulders day numeral with the month and weekday beside it, the event name, a short time ("6–8 PM", "7:30–8:30 PM") and the room. The section states "All times Eastern" once beside the cycle name, so rows no longer repeat "EDT" twice.
+- **One lit row.** The next upcoming event is the only white row: it bleeds 24 px into the gutter so its text stays on the column line, carries an orange "Next up" (or "Today") tag, a blue numeral and the only filled calendar button. Past events fade to half strength, show "Done" and drop the calendar action.
+- **One subscribe action.** The calendar feed is a single ink pill ("Subscribe to rush calendar") with Google Calendar as the text link beside it. Each row's calendar link names its event for screen readers. On phones the non-next rows show the calendar action as a plain text link.
+- The public rows no longer carry the workspace `recruitment-event` class, whose bordered-panel styles were leaking in. Date parts and the compact time range come from `src/lib/rush-dates.ts`.

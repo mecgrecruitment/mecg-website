@@ -129,7 +129,7 @@ export function recruitmentAction(
   } = {},
 ): RecruitmentAction {
   if (cycle && isApplicationWindowOpen(cycle, options.now)) {
-    return { href: "/apply", label: "Apply now" };
+    return { href: "/apply", label: "Apply Now" };
   }
 
   return {

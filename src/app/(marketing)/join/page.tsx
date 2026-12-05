@@ -16,6 +16,8 @@ import {
   recruitmentAction,
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
+import { isRushEventOver, rushDateParts } from "@/lib/rush-dates";
+import RushEventList from "@/components/rush/rush-event-list";
 import InterestForm from "./interest-form";
 import CoffeeChatForm from "./coffee-chat-form";
 import { coffeeChatsAvailable } from "@/lib/coffee-chats";
@@ -43,11 +45,12 @@ export default async function JoinPage() {
   const unavailable = recruitment.kind === "unavailable";
   const events = recruitment.events ?? [];
   const calendar = rushCalendarLinks(SITE_URL);
+  const nextEventId = events.find(event => !isRushEventOver(event.startsAt, event.endsAt))?.id ?? null;
   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
   const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
-  const action = unavailable ? { href: "/apply", label: "Check application availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask about recruitment" } : recruitmentAction(recruitment.cycle, {
+  const action = unavailable ? { href: "/apply", label: "Check Application Availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask About Recruitment" } : recruitmentAction(recruitment.cycle, {
     inactiveHref: "#recruitment-updates",
-    inactiveLabel: "Get recruitment updates",
+    inactiveLabel: "Get Recruitment Updates",
   });
   // Only before the window opens. Keyed off isOpen !== true, this countdown also
   // rendered after closes_at, under an "Applications are closed" heading.
@@ -71,7 +74,7 @@ export default async function JoinPage() {
       <section id="rush-dates" className="rush-dates" aria-labelledby="dates-title">
         <div className="rush-dates-head">
           <h2 id="dates-title" className="rush-display">Rush dates</h2>
-          {recruitment.cycle?.name ? <p className="rush-cycle">{recruitment.cycle.name}</p> : null}
+          {recruitment.cycle?.name ? <p className="rush-cycle"><strong>{recruitment.cycle.name}</strong>{events.length > 0 ? <span>All times Eastern</span> : null}</p> : null}
         </div>
         {upcomingCycle?.opensAt ? <div className="rush-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         {unavailable ? (
@@ -82,35 +85,60 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <ol className="rush-events">
-            {events.map(event => (
-              <li key={event.id} className="rush-event recruitment-event">
-                {isTodayInAnnArbor(event.startsAt) ? <p className="rush-event-today">Today</p> : null}
-                <p className="rush-event-time">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</p>
-                <h3>{event.name}</h3>
-                <p className="rush-event-place">{event.location ?? "Location shared closer to the event"}</p>
-                <a href={`/api/events/${event.id}/ics`} className="rush-link">Add to calendar</a>
-              </li>
-            ))}
-          </ol>
+          <RushEventList>
+            {events.map(event => {
+              const when = rushDateParts(event.startsAt, event.endsAt);
+              const over = isRushEventOver(event.startsAt, event.endsAt);
+              const today = !over && isTodayInAnnArbor(event.startsAt);
+              const next = event.id === nextEventId;
+              return (
+                <li key={event.id} className="rush-event" data-state={over ? "over" : next ? "next" : undefined}>
+                  <p className="rush-event-date">
+                    <time dateTime={event.startsAt} aria-hidden="true">
+                      <span className="rush-event-day">{when.day}</span>
+                      <span className="rush-event-month">{when.month}</span>
+                      <span className="rush-event-weekday">{when.weekday}</span>
+                    </time>
+                    <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
+                  </p>
+                  <div className="rush-event-body">
+                    {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : over ? <p className="rush-event-tag rush-event-tag-over">Done</p> : null}
+                    <h3>{event.name}</h3>
+                    <p className="rush-event-meta">
+                      <span aria-hidden="true">{when.time}</span>
+                      <span className="rush-event-place">{event.location ?? "Location shared closer to the event"}</span>
+                    </p>
+                  </div>
+                  {over ? null : (
+                    <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                      <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </RushEventList>
         )}
         {!unavailable && events.length > 0 ? (
-          <p className="rush-subscribe">
-            <span>Get every rush event in your calendar, kept up to date.</span>
-            <a href={calendar.webcal} className="rush-link">Subscribe</a>
-            <a href={calendar.google} target="_blank" rel="noreferrer" className="rush-link">Add to Google Calendar <span className="sr-only">(opens in a new tab)</span></a>
-          </p>
+          <div className="rush-subscribe">
+            <p>Get every rush event in your calendar. It updates if a date moves.</p>
+            <div className="rush-row">
+              <a href={calendar.webcal} className="rush-button rush-button-ink">Subscribe to rush calendar <Arrow /></a>
+              <a href={calendar.google} target="_blank" rel="noreferrer" className="rush-link">Add to Google Calendar <span className="sr-only">(opens in a new tab)</span></a>
+            </div>
+          </div>
         ) : null}
         {showInterestForm ? (
           <div id="recruitment-updates" className="rush-interest">
-            <h3 className="rush-display">Get the dates by email</h3>
+            <h3 className="rush-display">{events.length > 0 ? "Get rush updates by email" : "Get the dates by email"}</h3>
             <InterestForm />
           </div>
         ) : null}
       </section>
 
       <section id="membership" className="rush-why" aria-labelledby="why-title">
-        <h2 id="why-title" className="rush-display">Why join</h2>
+        <h2 id="why-title" className="rush-display">Why join?</h2>
         <ul>
           {JOIN_REASONS.map((reason, i) => (
             <li key={reason.title}>
@@ -184,7 +212,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet the club" />
+      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet The Club" />
     </main>
   );
 }

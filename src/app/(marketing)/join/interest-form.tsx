@@ -119,7 +119,7 @@ export default function InterestForm() {
       </label>
       <div className="mt-1 flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
         <button type="submit" disabled={pending} className="button-primary disabled:cursor-wait disabled:opacity-60">
-          {pending ? "Saving…" : "Join the interest list"}
+          {pending ? "Saving…" : "Join The Interest List"}
         </button>
         <p className="text-sm leading-5 text-white/70">Updates only. Joining this list is not an application.</p>
       </div>
