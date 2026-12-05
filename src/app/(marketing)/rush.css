@@ -304,7 +304,6 @@
 .rush-placements h2 { max-width: 1320px; margin: 0 auto 32px; font-size: clamp(48px, 6vw, 96px); }
 .rush-placements ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
 .rush-placements li { display: grid; gap: 12px; justify-items: start; font-weight: 600; }
-.rush-placement-logo img { padding: 16px 20px; }
 .rush-placements ul.rush-people { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 20px; }
 .rush-people li { align-content: start; gap: 4px; }
 .rush-person-photo { position: relative; width: 100%; aspect-ratio: 1; margin-bottom: 12px; overflow: hidden; border-radius: 20px; background: var(--rush-ground); }
@@ -466,7 +465,7 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-placement-logo, .rush-contact-form { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-contact-form { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }
@@ -776,5 +775,17 @@
 @media (prefers-reduced-motion: reduce) {
   .rush-employers-track {
     scroll-behavior: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .rush-employer-logo {
+    forced-color-adjust: none;
+    background: var(--rush-ink);
+  }
+
+  .rush-employers-controls button:focus-visible,
+  .rush-employers-track:focus-visible {
+    outline-color: Highlight;
   }
 }
