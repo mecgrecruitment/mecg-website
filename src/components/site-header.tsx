@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useAuth, useClerk } from "@clerk/nextjs";
 import SignOutAction from "@/components/sign-out-action";
 
@@ -60,7 +60,8 @@ export default function SiteHeader() {
   const overlay = ["/home", "/join", "/team", "/work", "/contact"].includes(pathname);
   // Over a photo opening the bar stays clear so the photo reads edge to edge; it picks up the glass once the page moves.
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
+  // Read the position before paint so a restored scroll or a route change never flashes the wrong state.
+  useLayoutEffect(() => {
     if (!overlay) return;
     const update = () => setScrolled(window.scrollY > 8);
     update();
