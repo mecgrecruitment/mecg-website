@@ -5,11 +5,11 @@
 .kiosk-exit:hover, .kiosk-exit:focus-visible { color: white; }
 .kiosk-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(56vh, 640px)); gap: clamp(32px, 6vw, 96px); align-items: center; }
 .kiosk-eyebrow { margin: 0; color: var(--color-mecg-orange); font-weight: 800; font-size: clamp(20px, 2vw, 28px); }
-.kiosk h1 { margin: 12px 0 16px; font-family: var(--font-display), var(--font-ui); font-size: clamp(56px, 8vw, 140px); line-height: 0.95; }
+.kiosk h1 { margin: 12px 0 16px; font-family: var(--font-display), var(--font-ui); font-size: clamp(56px, 8vw, 140px); line-height: 0.9; text-transform: uppercase; }
 .kiosk-when { margin: 0; color: color-mix(in srgb, white 72%, transparent); font-size: clamp(20px, 1.8vw, 28px); }
 .kiosk-step { max-width: 28ch; margin: 40px 0 0; font-size: clamp(24px, 2.4vw, 36px); font-weight: 600; line-height: 1.25; }
 .kiosk-count { display: flex; align-items: baseline; gap: 16px; margin: 48px 0 0; }
-.kiosk-count strong { font-family: var(--font-display), var(--font-ui); font-size: clamp(88px, 10vw, 180px); line-height: 0.95; color: var(--color-mecg-orange); font-variant-numeric: tabular-nums; }
+.kiosk-count strong { font-family: var(--font-display), var(--font-ui); font-size: clamp(88px, 10vw, 180px); line-height: 0.85; color: var(--color-mecg-orange); font-variant-numeric: tabular-nums; }
 .kiosk-count span { font-size: clamp(20px, 1.8vw, 28px); color: color-mix(in srgb, white 72%, transparent); }
 .kiosk-code { display: grid; place-items: center; aspect-ratio: 1; padding: 24px; border-radius: 32px; background: white; color: var(--color-mecg-navy); text-align: center; }
 .kiosk-code img { width: 100%; height: auto; }

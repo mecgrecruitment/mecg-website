@@ -11,7 +11,7 @@ export default async function OpenGraphImage() {
   return new ImageResponse(
     <OgFrame
       kicker="Michigan Engineering Consulting Group"
-      lines={["Welcome", <>to<span style={{ color: OG_ORANGE, marginLeft: 20 }}>MECG.</span></>]}
+      lines={["Welcome", <>to<span style={{ color: OG_ORANGE, marginLeft: 28 }}>MECG.</span></>]}
       line="Pro bono consulting by University of Michigan students. Every major."
       photo={photo}
     />,

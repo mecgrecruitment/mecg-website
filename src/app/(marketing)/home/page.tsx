@@ -115,7 +115,7 @@ export default async function HomePage() {
 
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display"><ScrubText text="How rush works" /></h2>
+          <h2 id="rush-steps-title" className="rush-display"><ScrubText text="HOW RUSH WORKS" /></h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
         </div>
         <RushStepList>

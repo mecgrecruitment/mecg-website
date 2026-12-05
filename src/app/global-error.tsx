@@ -2,7 +2,7 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 
 import type { CSSProperties } from "react";
-import { sans } from "./fonts/sans";
+import { body, display } from "./fonts/display";
 
 // A global error replaces the root layout, so globals.css is unavailable here.
 const colors = {
@@ -55,7 +55,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body style={pageStyle}>
         <title>MECG could not load</title>
         <main style={panelStyle}>
@@ -69,7 +69,7 @@ export default function GlobalError({
           >
             Something went wrong
           </p>
-          <h1 style={{ fontFamily: 'var(--font-body), "Helvetica Neue", Arial, sans-serif', fontSize: "48px", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1, margin: "12px 0 0" }}>
+          <h1 style={{ fontFamily: 'var(--font-display), "Arial Narrow", sans-serif', fontSize: "48px", fontWeight: 800, lineHeight: 0.95, margin: "12px 0 0", textTransform: "uppercase" }}>
             MECG could not load this page.
           </h1>
           <p style={{ color: "rgba(11, 20, 40, 0.68)", lineHeight: 1.7, margin: "16px 0 0" }}>

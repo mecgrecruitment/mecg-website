@@ -46,7 +46,7 @@
   background: var(--rush-ground);
 }
 
-[data-marketing] [data-rush] .rush-display, [data-rush] .rush-display { font-family: var(--rush-display); font-weight: 700; font-stretch: normal; word-spacing: normal; letter-spacing: var(--tracking-heading); line-height: 0.95; }
+[data-marketing] [data-rush] .rush-display, [data-rush] .rush-display { font-family: var(--rush-display); font-weight: 900; font-stretch: normal; word-spacing: normal; text-transform: uppercase; letter-spacing: var(--tracking-heading); line-height: 0.82; }
 /* Old global rules set public h1 and h2 in Archivo and form controls in the system face. Inside the rush system, plain headings and controls use the text face. */
 [data-marketing] [data-rush] :is(h1, h2):not(.rush-display) { font-family: var(--rush-text); font-stretch: normal; font-weight: 700; letter-spacing: normal; word-spacing: normal; }
 [data-rush] :is(input, textarea, select, button) { font-family: inherit; }
@@ -148,7 +148,7 @@
 .rush-work-intro > p { margin: 20px 0 0; max-width: 38ch; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 28px 0 0; padding: 20px 0 0; border-top: 1px solid var(--color-public-rule); }
 .rush-facts dt { color: var(--rush-muted); font-size: var(--text-sm); }
-.rush-facts dd { margin: 4px 0 0; font-family: var(--rush-display); font-weight: 700; font-size: clamp(30px, 3.2vw, 46px); line-height: 1; }
+.rush-facts dd { margin: 4px 0 0; font-family: var(--rush-display); font-weight: 800; font-size: clamp(32px, 3.4vw, 48px); line-height: 1; text-transform: uppercase; }
 .rush-work-brief { min-width: 0; margin: 0; padding: clamp(18px, 3vw, 40px); border: 1px solid var(--color-public-rule); border-top: 4px solid var(--rush-blue); border-radius: var(--rush-radius-print); background: var(--rush-ground); }
 .rush-work-brief h3 { margin: 0; font-size: clamp(34px, 4.2vw, 62px); line-height: 0.95; overflow-wrap: anywhere; }
 .rush-work-brief p { margin: 16px 0 0; color: var(--rush-muted); }
@@ -203,20 +203,20 @@
 /* 4. How rush works: a poster band of the four steps, each with its own photo. */
 .rush-steps { padding: 96px var(--rush-gutter) 104px; background: var(--rush-white); }
 .rush-steps-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; max-width: 1320px; margin: 0 auto 48px; }
-[data-marketing] [data-rush] .rush-steps-head .rush-display { margin: 0; font-size: clamp(44px, 5.5vw, 88px); text-transform: none; }
+[data-marketing] [data-rush] .rush-steps-head .rush-display { margin: 0; font-size: clamp(56px, 7vw, 112px); text-transform: none; }
 .rush-steps ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; counter-reset: step; }
 .rush-step { position: relative; counter-increment: step; }
 .rush-step:nth-child(even) { margin-top: 48px; }
 .rush-step-photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--rush-radius-media); }
 .rush-step-photo img { object-fit: cover; transition: transform 0.6s ease; }
 .rush-step:hover .rush-step-photo img { transform: scale(1.04); }
-.rush-step-photo::after { content: counter(step); position: absolute; left: 14px; bottom: 6px; color: var(--rush-white); font: 700 88px/1 var(--rush-display); text-shadow: 0 2px 24px var(--rush-scrim-top); }
+.rush-step-photo::after { content: counter(step); position: absolute; left: 14px; bottom: 6px; color: var(--rush-white); font: 900 88px/1 var(--rush-display); text-shadow: 0 2px 24px var(--rush-scrim-top); }
 @media (prefers-reduced-motion: no-preference) {
   .rush-step[data-arrived] .rush-step-photo::after { animation: rush-number-in 0.32s ease-out; }
   .rush-photo-view[open] { animation: rush-caption-in 0.18s ease-out; }
 }
 @keyframes rush-number-in { from { opacity: 0.65; transform: translateY(7px); } }
-.rush-step h3 { margin: 16px 0 4px; font: 700 32px/1 var(--rush-display); }
+.rush-step h3 { margin: 16px 0 4px; font: 800 32px/1 var(--rush-display); }
 .rush-step small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 
 
@@ -237,7 +237,7 @@
 
 .rush-dates { scroll-margin-top: 96px; padding: 88px var(--rush-gutter); background: var(--rush-ground); }
 .rush-dates-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; max-width: 1320px; margin: 0 auto 32px; }
-.rush-dates-head h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-dates-head h2 { margin: 0; font-size: clamp(56px, 7vw, 112px); }
 .rush-cycle { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0 0 8px; color: var(--rush-blue); }
 .rush-cycle strong { font-size: var(--text-lg); }
 .rush-cycle span { color: var(--rush-muted); font-size: var(--text-sm); }
@@ -253,11 +253,11 @@
 .rush-event::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--rush-rule); transform-origin: left; }
 .rush-event-date { margin: 0; }
 .rush-event-date time { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; justify-content: start; gap: 2px 12px; }
-.rush-event-day { grid-row: 1 / 3; font: 700 clamp(56px, 5.2vw, 76px)/0.95 var(--rush-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; min-width: 0.92em; }
+  .rush-event-day { grid-row: auto; font-size: 48px; }
 .rush-event-month { align-self: end; font-size: var(--text-sm); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; line-height: 1; }
 .rush-event-weekday { align-self: start; padding-top: 4px; color: var(--rush-muted); font-size: var(--text-sm); line-height: 1; }
 .rush-event-body { min-width: 0; }
-.rush-event h3 { margin: 0; font: 700 clamp(32px, 3.2vw, 48px)/0.95 var(--rush-display); text-wrap: balance; }
+  .rush-event h3 { font-size: 30px; }
 .rush-event-meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 10px 0 0; font-weight: 700; }
 .rush-event-place { color: var(--rush-muted); font-weight: 400; }
 .rush-event-meta > span[aria-hidden] + .rush-event-place::before { content: "·"; display: inline-block; margin: 0 10px; color: var(--rush-muted); }
@@ -310,7 +310,7 @@
 .rush-interest h3 { margin: 0; font-size: clamp(36px, 4vw, 56px); }
 
 .rush-why { padding: 96px var(--rush-gutter); background: var(--rush-white); }
-.rush-why h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-why h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(56px, 7vw, 112px); }
 .rush-why ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
 .rush-why-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--rush-radius-media); }
 .rush-why-photo img { object-fit: cover; }
@@ -319,12 +319,12 @@
 
 .rush-rounds { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px 64px; padding: 96px var(--rush-gutter); background: var(--rush-ground); }
 .rush-rounds > * { min-width: 0; }
-.rush-rounds-copy h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-rounds-copy h2 { margin: 0; font-size: clamp(56px, 7vw, 112px); }
 .rush-rounds-copy p { margin: 20px 0 0; max-width: 36ch; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-rounds ol { margin: 0; padding: 0; list-style: none; }
 .rush-rounds li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 24px 0; border-top: 1px solid var(--rush-wash); }
-.rush-rounds li > span { color: var(--rush-blue); font: 700 64px/0.95 var(--rush-display); }
-.rush-rounds h3 { margin: 0; font: 700 32px/1 var(--rush-display); }
+.rush-rounds li > span { color: var(--rush-blue); font: 900 64px/0.8 var(--rush-display); }
+.rush-rounds h3 { margin: 0; font: 800 32px/1 var(--rush-display); text-transform: uppercase; }
 .rush-rounds small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 .rush-rounds li p { margin: 8px 0 0; color: var(--rush-muted); line-height: 1.5; }
 .rush-traits { grid-column: 1 / -1; padding: 40px; border-radius: var(--rush-radius-card); background: radial-gradient(80% 90% at 15% 10%, var(--rush-card-light), transparent 60%), var(--rush-blue); color: var(--rush-white); box-shadow: var(--rush-shadow-card); }
@@ -346,7 +346,7 @@
 .rush-prepare dd { margin: 4px 0 0; }
 
 .rush-faq { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 40px 64px; padding: 96px var(--rush-gutter); background: var(--rush-ground); }
-.rush-faq h2 { margin: 0 0 28px; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-faq h2 { margin: 0 0 28px; font-size: clamp(56px, 7vw, 112px); }
 .rush-faq-list { border-top: 1px solid var(--rush-wash); }
 .rush-faq details { border-bottom: 1px solid var(--rush-wash); }
 .rush-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 64px; font-weight: 700; cursor: pointer; list-style: none; }
@@ -399,7 +399,7 @@
 /* Team: the club photo, then the board as portraits. Each portrait links to LinkedIn. */
 .rush-board { scroll-margin-top: 96px; padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; max-width: 1320px; margin: 0 auto 40px; }
-.rush-board-head h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-board-head h2 { margin: 0; font-size: clamp(56px, 7vw, 112px); }
 .rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); }
 .rush-board ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 20px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
 .rush-board li:nth-child(even) { margin-top: 32px; }
@@ -408,17 +408,17 @@
 .rush-portrait { position: relative; aspect-ratio: 4 / 5; margin-bottom: 12px; overflow: hidden; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
 .rush-portrait img { object-fit: cover; transition: transform 0.4s ease; }
 .rush-board a:hover .rush-portrait img { transform: scale(1.03); }
-.rush-board b { font: 700 26px/1 var(--rush-display); }
+.rush-board b { font: 800 26px/1 var(--rush-display); text-transform: uppercase; }
 .rush-board small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 
 /* Work: for clients. The question list carries its area into the contact form. */
 .rush-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 40px; max-width: 1320px; margin: 0 auto 40px; }
-.rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(56px, 7vw, 112px); }
 .rush-section-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-figures { padding: 0 var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
 .rush-figures dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
 .rush-figures div { display: flex; flex-direction: column; }
-.rush-figures dd { margin: 0; color: var(--rush-orange); font: 700 clamp(48px, 6vw, 88px)/0.95 var(--rush-display); }
+.rush-figures dd { margin: 0; color: var(--rush-orange); font: 900 clamp(48px, 6vw, 88px)/0.9 var(--rush-display); }
 .rush-figures dt { margin-top: 8px; color: var(--rush-on-dark-muted); }
 .rush-questions { padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-questions ul { max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; border-top: 1px solid var(--rush-wash); }
@@ -427,7 +427,7 @@
 .rush-questions a:hover { background: var(--rush-ground); }
 .rush-questions a:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: -3px; }
 .rush-questions small { color: var(--rush-blue); font-size: var(--text-base); font-weight: 700; }
-.rush-questions a > span { font: 700 clamp(28px, 3.4vw, 48px)/1 var(--rush-display); }
+.rush-questions a > span { font: 800 clamp(28px, 3.4vw, 48px)/1 var(--rush-display); text-transform: uppercase; }
 .rush-questions svg { color: var(--rush-blue); transition: transform 0.15s ease; }
 .rush-questions a:hover svg { transform: translateX(4px); }
 .rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-ground); }
@@ -435,11 +435,11 @@
 .rush-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
 .rush-clientlist .client-directory-grid { border-radius: var(--rush-radius-media); }
 .rush-engagement { padding: 96px var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
-.rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(56px, 7vw, 112px); }
 .rush-engagement ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
 .rush-engagement li { display: flex; flex-direction: column; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-engagement li > span { color: var(--rush-light); font: 700 64px/0.95 var(--rush-display); }
-.rush-engagement h3 { margin: 20px 0 8px; font: 700 32px/1 var(--rush-display); }
+.rush-engagement li > span { color: var(--rush-light); font: 900 64px/0.8 var(--rush-display); }
+.rush-engagement h3 { margin: 20px 0 8px; font: 800 32px/1 var(--rush-display); text-transform: uppercase; }
 .rush-engagement p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
 .rush-engagement .rush-engagement-result { margin-top: auto; padding-top: 20px; color: var(--rush-white); }
 
@@ -448,7 +448,7 @@
 .rush-case-head > * { max-width: 1320px; margin-inline: auto; }
 .rush-case-head > .rush-link { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); text-decoration: none; }
 .rush-case-meta { margin-top: 32px; margin-bottom: 0; color: var(--rush-on-dark-muted); }
-.rush-case-head h1 { margin-top: 12px; margin-bottom: 0; font-size: clamp(56px, 8vw, 128px); line-height: 0.95; text-wrap: balance; }
+.rush-case-head h1 { margin-top: 12px; margin-bottom: 0; font-size: clamp(56px, 8vw, 128px); line-height: 0.9; text-wrap: balance; }
 .rush-case-question { margin-top: 48px; padding: 28px 32px; border-radius: var(--rush-radius-card); background: var(--rush-blue); }
 .rush-case-question p { max-width: 40ch; margin: 0; font-size: var(--text-sm); }
 .rush-case-question .rush-display { margin-top: 8px; font-size: clamp(28px, 3.4vw, 48px); line-height: 1.02; text-wrap: balance; }

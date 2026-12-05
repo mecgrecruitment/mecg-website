@@ -1,6 +1,6 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
-// Shared frame for share images: the site's face, the deep ground and a real club photo.
-// Satori reads only static TTF/OTF/WOFF, so src/app/fonts carries 700 and 400 cuts of the variable font.
+// Shared frame for share images: the site's two faces, the deep ground and a real club photo.
+// Satori reads only static TTF/OTF/WOFF, so src/app/fonts carries 800 and 500 cuts of the variable fonts.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
@@ -11,12 +11,12 @@ const LIGHT = "#90b7fc";
 
 export async function ogFonts() {
   const [display, text] = await Promise.all([
-    readFile(join(process.cwd(), "src/app/fonts/funnel-sans-700.woff")),
-    readFile(join(process.cwd(), "src/app/fonts/funnel-sans-400.woff")),
+    readFile(join(process.cwd(), "src/app/fonts/big-shoulders-display-800.ttf")),
+    readFile(join(process.cwd(), "src/app/fonts/public-sans-500.ttf")),
   ]);
   return [
-    { name: "Funnel Sans", data: display, weight: 700 as const, style: "normal" as const },
-    { name: "Funnel Sans", data: text, weight: 400 as const, style: "normal" as const },
+    { name: "Big Shoulders", data: display, weight: 800 as const, style: "normal" as const },
+    { name: "Public Sans", data: text, weight: 500 as const, style: "normal" as const },
   ];
 }
 
@@ -25,12 +25,12 @@ export async function ogPhoto() {
   return `data:image/jpeg;base64,${data}`;
 }
 
-export function OgFrame({ kicker, lines, line, photo, titleSize = 80 }: { kicker: string; lines: readonly ReactNode[]; line: string; photo: string; titleSize?: number }) {
+export function OgFrame({ kicker, lines, line, photo, titleSize = 120 }: { kicker: string; lines: readonly ReactNode[]; line: string; photo: string; titleSize?: number }) {
   return (
-    <div style={{ display: "flex", width: "100%", height: "100%", background: DEEP, color: "white", fontFamily: "Funnel Sans" }}>
+    <div style={{ display: "flex", width: "100%", height: "100%", background: DEEP, color: "white", fontFamily: "Public Sans" }}>
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: 720, padding: "0 64px" }}>
         <div style={{ color: LIGHT, fontSize: 28 }}>{kicker}</div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontWeight: 700, fontSize: titleSize, lineHeight: 1, letterSpacing: "-0.02em" }}>{lines.map((content, index) => <div key={index} style={{ display: "flex", flexWrap: "wrap" }}>{content}</div>)}</div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 20, fontFamily: "Big Shoulders", fontSize: titleSize, lineHeight: 0.92, textTransform: "uppercase" }}>{lines.map((content, index) => <div key={index} style={{ display: "flex", flexWrap: "wrap" }}>{content}</div>)}</div>
         <div style={{ marginTop: 32, color: "rgba(255,255,255,0.82)", fontSize: 28, lineHeight: 1.35 }}>{line}</div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders plain img elements only */}

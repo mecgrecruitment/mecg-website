@@ -87,7 +87,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/apply/resume/finalize": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     // Case-study share images render per request and read these through fs (src/lib/og-frame.tsx).
-    "/work/[slug]/opengraph-image": ["./src/app/fonts/funnel-sans-*.woff", "./public/mecg/chapter-presentation-2026.jpeg"],
+    "/work/[slug]/opengraph-image": ["./src/app/fonts/*.ttf", "./public/mecg/chapter-presentation-2026.jpeg"],
   },
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   poweredByHeader: false,

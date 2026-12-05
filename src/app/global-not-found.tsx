@@ -3,7 +3,7 @@ import NotFoundContent from "@/components/not-found-content";
 import "./globals.css";
 import "./studio.css";
 import "./identity.css";
-import { sans } from "./fonts/sans";
+import { body, display } from "./fonts/display";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://mecgmichigan.com"),
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function GlobalNotFound() {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className={`${sans.variable} min-h-full`}>
+      <body className={`${body.variable} ${display.variable} min-h-full`}>
         <NotFoundContent />
       </body>
     </html>
