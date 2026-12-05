@@ -1,5 +1,7 @@
 // Compact date parts for the Join page's rush schedule. Every time is Ann Arbor time,
 // and the section states the time zone once, so the rows can stay short.
+import { DEFAULT_RUSH_EVENT_LENGTH_MS } from "@/lib/rush-week";
+
 const ZONE = "America/Detroit";
 const DATE_PARTS = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", weekday: "short", timeZone: ZONE });
 const CLOCK_PARTS = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE });
@@ -28,6 +30,6 @@ export function rushDateParts(startsAt: string, endsAt?: string | null) {
 
 /** An event counts as over once its end (or, with no end, its start plus two hours) has passed. */
 export function isRushEventOver(startsAt: string, endsAt: string | null | undefined, now = Date.now()) {
-  const end = endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + 2 * 3600000;
+  const end = endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + DEFAULT_RUSH_EVENT_LENGTH_MS;
   return end < now;
 }

@@ -13,7 +13,6 @@ export default function RushEventList({ children }: { children: ReactNode }) {
   useEffect(() => {
     const element = list.current;
     if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    element.setAttribute("data-motion", "");
     const observer = new IntersectionObserver(entries => {
       let batch = 0;
       for (const entry of entries) {
@@ -26,6 +25,8 @@ export default function RushEventList({ children }: { children: ReactNode }) {
         batch += 1;
       }
     }, { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+    // Hide rows only once the observer exists, so a failure here never leaves them invisible.
+    element.setAttribute("data-motion", "");
     for (const row of element.children) observer.observe(row);
     return () => observer.disconnect();
   }, []);

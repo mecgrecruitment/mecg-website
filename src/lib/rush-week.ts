@@ -2,14 +2,14 @@ import type { PublicRecruitmentEvent } from "@/lib/public-recruitment";
 
 // Rush-week mode for the home page: the next public event, and whether it is today in Ann Arbor.
 // An event with no end time counts as running for two hours, the length of a typical rush event.
-const DEFAULT_LENGTH_MS = 2 * 60 * 60 * 1000;
+export const DEFAULT_RUSH_EVENT_LENGTH_MS = 2 * 60 * 60 * 1000;
 const DETROIT_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export type NextRushEvent = { event: PublicRecruitmentEvent; happeningNow: boolean; today: boolean; laterToday: number };
 
 export function nextRushEvent(events: readonly PublicRecruitmentEvent[], now = new Date()): NextRushEvent | null {
   const nowMs = now.getTime();
-  const end = (event: PublicRecruitmentEvent) => event.endsAt ? Date.parse(event.endsAt) : Date.parse(event.startsAt) + DEFAULT_LENGTH_MS;
+  const end = (event: PublicRecruitmentEvent) => event.endsAt ? Date.parse(event.endsAt) : Date.parse(event.startsAt) + DEFAULT_RUSH_EVENT_LENGTH_MS;
   const upcoming = events.filter(event => end(event) > nowMs).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const event = upcoming[0];
   if (!event) return null;

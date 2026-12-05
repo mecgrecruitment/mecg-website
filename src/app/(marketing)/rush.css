@@ -272,7 +272,8 @@
 .rush-event[data-state="next"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--rush-radius-media); background: var(--rush-white); box-shadow: var(--rush-shadow-print); }
 .rush-event[data-state="next"] .rush-event-day { color: var(--rush-blue); }
 .rush-event[data-state="next"] .rush-event-add { border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
-.rush-event[data-state="over"] :is(.rush-event-date, .rush-event-body) { opacity: 0.5; }
+/* Finished rows step back but keep AA contrast: 80% of the muted ink still clears 4.5:1 on white. */
+.rush-event[data-state="over"] :is(.rush-event-date, .rush-event-body) { opacity: 0.8; }
 @media (prefers-reduced-motion: no-preference) {
   .rush-event-add { transition: background-color 0.15s ease, border-color 0.15s ease; }
   /* The section's signature (rush-event-list.tsx): the top rule draws, then each row settles in reading order.
@@ -289,8 +290,8 @@
   .rush-events[data-motion] .rush-event[data-arrived] :is(.rush-event-day, .rush-event-month, .rush-event-weekday, .rush-event-body, .rush-event-add),
   .rush-events[data-motion] .rush-event[data-arrived][data-state="next"]::before,
   .rush-events[data-motion] .rush-event[data-arrived][data-state="next"] .rush-event-tag { opacity: 1; transform: none; }
-  /* Finished rows keep their half strength once they arrive. */
-  .rush-events[data-motion] .rush-event[data-arrived][data-state="over"] .rush-event-body { opacity: 0.5; }
+  /* Finished rows keep their reduced strength once they arrive. */
+  .rush-events[data-motion] .rush-event[data-arrived][data-state="over"] .rush-event-body { opacity: 0.8; }
 }
 .rush-event:not([data-state="next"]):hover::after { background: var(--rush-ink); }
 @media (max-width: 640px) {
@@ -359,8 +360,8 @@
   .rush-why-opener[data-motion] .rush-why-iris::after { opacity: calc(0.3 + var(--why-p, 0) * 0.7); }
   /* The headline rises from under the window and settles in the lower third, on the scrim and clear of faces. */
   .rush-why-opener[data-motion] .rush-why-stage h2 { transform: translateY(calc(36svh - var(--why-p, 0) * 14svh)) scale(calc(0.9 + var(--why-p, 0) * 0.1)); will-change: transform; }
-  /* Each reason pins while the next slides up over it. */
-  .rush-why-panel { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; box-shadow: var(--rush-shadow-panel); }
+  /* Each reason pins while the next slides up over it (only once armed, so the no-JS page is ordinary stacked sections). */
+  .rush-why-panels[data-motion] .rush-why-panel { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; box-shadow: var(--rush-shadow-panel); }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 640px) {
   .rush-why-opener[data-motion] { --why-inset-y: 26%; --why-inset-x: 16%; }
@@ -377,8 +378,14 @@
   /* The arriving panel's content settles a beat after its sheet; the covered one sinks back. */
   .rush-why-panels[data-motion] .rush-why-panel > * { transform: translateY(calc((1 - var(--why-arrive, 1)) * 8svh - var(--why-cover, 0) * 4svh)) scale(calc(1 - var(--why-cover, 0) * 0.08)); transform-origin: 50% 0; }
   .rush-why-panels[data-motion] .rush-why-panel::after { opacity: calc(var(--why-cover, 0) * 0.5); }
-  .rush-why-panel + .rush-why-panel { border-radius: var(--rush-radius-card) var(--rush-radius-card) 0 0; }
+  .rush-why-panels[data-motion] .rush-why-panel + .rush-why-panel { border-radius: var(--rush-radius-card) var(--rush-radius-card) 0 0; }
   .rush-why-word { display: inline-block; }
+}
+/* Too short to pin a full screen (landscape phones): keep the panels in flow so long copy is never clipped. */
+@media (max-height: 559px) {
+  .rush-why-panels[data-motion] .rush-why-panel { position: relative; height: auto; min-height: 100svh; overflow: visible; }
+  .rush-why-panels[data-motion] .rush-why-panel > * { transform: none; }
+  .rush-why-panels[data-motion] .rush-why-panel::after { opacity: 0; }
 }
 @keyframes rush-why-drift { from { transform: translateY(12%) scale(1.18); } to { transform: translateY(0) scale(1.08); } }
 
