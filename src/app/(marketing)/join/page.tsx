@@ -6,7 +6,7 @@ import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
-import PageHandoff from "@/components/page-handoff";
+import RushCloser from "@/components/rush/rush-closer";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
   applicationCycleStatus,
@@ -109,17 +109,30 @@ export default async function JoinPage() {
         ) : null}
       </section>
 
-      <section id="membership" className="rush-why" aria-labelledby="why-title">
-        <h2 id="why-title" className="rush-display">Why join?</h2>
-        <ul>
-          {JOIN_REASONS.map((reason, i) => (
-            <li key={reason.title}>
-              <div className="rush-why-photo"><Image src={REASON_PHOTOS[i].src} alt={REASON_PHOTOS[i].alt} fill sizes="(max-width: 900px) 100vw, 33vw" /></div>
-              <h3>{reason.title}</h3>
-              <p>{reason.copy}</p>
-            </li>
+      {/* Why join: the photo on the left holds still while the reasons scroll past; the one in
+          the middle of the screen is lit and its photo takes the frame. Phones show each
+          reason with its own photo instead. */}
+      <section id="membership" className="rush-why rush-focus" aria-labelledby="why-title">
+        <div className="rush-focus-stage" aria-hidden="true">
+          {REASON_PHOTOS.map((photo, i) => (
+            <div key={photo.src} className="rush-focus-photo" data-i={i} data-on={i === 0 ? "" : undefined}>
+              <Image src={photo.src} alt="" fill sizes="(max-width: 900px) 1px, 42vw" />
+            </div>
           ))}
-        </ul>
+          <span className="rush-focus-rail">{REASON_PHOTOS.map((photo, i) => <i key={photo.src} data-i={i} data-on={i === 0 ? "" : undefined} />)}</span>
+        </div>
+        <div className="rush-focus-copy">
+          <h2 id="why-title" className="rush-display">Why join?</h2>
+          <ol className="rush-focus-list">
+            {JOIN_REASONS.map((reason, i) => (
+              <li key={reason.title} data-i={i} data-on={i === 0 ? "" : undefined}>
+                <div className="rush-why-photo"><Image src={REASON_PHOTOS[i].src} alt={REASON_PHOTOS[i].alt} fill sizes="(max-width: 900px) 100vw, 1px" /></div>
+                <h3>{reason.title}</h3>
+                <p>{reason.copy}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       <section id="how-we-evaluate" className="rush-rounds" aria-labelledby="evaluation-title">
@@ -140,6 +153,12 @@ export default async function JoinPage() {
           <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
         </div>
       </section>
+
+      {/* A full-width photo break between how rush works and what to prepare. */}
+      <figure className="rush-band" aria-label="MECG members on a Chicago trek">
+        <Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members taking a group selfie on the Chicago Riverwalk" fill sizes="100vw" />
+        <figcaption>Chicago trek</figcaption>
+      </figure>
 
       <section id="prepare" className="rush-prepare" aria-labelledby="prepare-title">
         <h2 id="prepare-title" className="rush-display">Before you apply</h2>
@@ -184,7 +203,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet The Club" />
+      <RushCloser status={statusLine} action={action} secondary={{ href: "/team", label: "Meet the club" }} />
     </main>
   );
 }

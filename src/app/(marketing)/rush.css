@@ -253,12 +253,39 @@
 .rush-interest h3 { margin: 0; font-size: clamp(36px, 4vw, 56px); }
 
 .rush-why { padding: 96px var(--rush-gutter); background: var(--rush-white); }
-.rush-why h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(56px, 7vw, 112px); }
-.rush-why ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-why-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 20px; }
+.rush-why-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--rush-radius-media); }
 .rush-why-photo img { object-fit: cover; }
-.rush-why h3 { margin: 20px 0 8px; font-size: var(--text-xl); font-weight: 700; line-height: 1.25; }
-.rush-why p { margin: 0; color: var(--rush-muted); line-height: 1.5; }
+
+/* Why join as a focus section on the deep ground. The photo bleeds to the left edge and holds
+   the full window height while the reasons scroll past (lit state set by page-motion.tsx). */
+.rush-focus { --focus-pad: max(var(--rush-gutter), calc((100% - 1320px) / 2)); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 112px); align-items: start; padding: 0 var(--focus-pad) clamp(48px, 8vh, 96px) 0; background: var(--rush-deep); color: var(--rush-white); }
+.rush-focus-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--rush-ink); }
+.rush-focus-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, var(--rush-scrim-top) 0%, transparent 22%); }
+.rush-focus-photo { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); }
+.rush-focus-photo[data-on] { opacity: 1; transform: none; }
+.rush-focus-photo img { object-fit: cover; }
+.rush-focus-rail { position: absolute; inset: auto 24px 28px; z-index: 1; display: grid; grid-auto-flow: column; gap: 8px; }
+.rush-focus-rail i { height: 3px; border-radius: var(--rush-radius-pill); background: var(--rush-on-dark-line); }
+.rush-focus-rail i[data-on] { background: var(--rush-orange); }
+.rush-focus-copy { padding-top: clamp(112px, 16vh, 176px); }
+.rush-focus-copy h2 { margin: 0 0 clamp(48px, 12vh, 140px); font-size: clamp(64px, 8vw, 136px); }
+.rush-focus-list { margin: 0; padding: 0; list-style: none; }
+.rush-focus-list li { display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 52svh; padding-block: 32px; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-focus-list li .rush-why-photo { display: none; }
+.rush-focus-list h3 { margin: 0; max-width: 14ch; font: 800 clamp(40px, 4.4vw, 76px)/0.95 var(--rush-display); text-transform: uppercase; }
+.rush-focus-list p { margin: 0; max-width: 42ch; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .rush-focus-photo { transition: opacity 600ms ease-out, transform 1200ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .rush-focus-rail i { transition: background-color 300ms ease-out; }
+}
+@media (max-width: 900px) {
+  .rush-focus { grid-template-columns: 1fr; padding: 0 var(--rush-gutter) 72px; }
+  .rush-focus-stage { display: none; }
+  .rush-focus-copy { padding-top: 72px; }
+  .rush-focus-copy h2 { margin-bottom: 32px; }
+  .rush-focus-list li { min-height: 0; padding-block: 28px 36px; }
+  .rush-focus-list li .rush-why-photo { display: block; aspect-ratio: 16 / 10; margin-bottom: 8px; }
+}
 
 .rush-rounds { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px 64px; padding: 96px var(--rush-gutter); background: var(--rush-ground); }
 .rush-rounds > * { min-width: 0; }
@@ -270,11 +297,31 @@
 .rush-rounds h3 { margin: 0; font: 800 32px/1 var(--rush-display); text-transform: uppercase; }
 .rush-rounds small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 .rush-rounds li p { margin: 8px 0 0; color: var(--rush-muted); line-height: 1.5; }
-.rush-traits { grid-column: 1 / -1; padding: 40px; border-radius: var(--rush-radius-card); background: radial-gradient(80% 90% at 15% 10%, var(--rush-card-light), transparent 60%), var(--rush-blue); color: var(--rush-white); box-shadow: var(--rush-shadow-card); }
-.rush-traits h3 { margin: 0 0 24px; font-size: clamp(36px, 4vw, 56px); }
-.rush-traits dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 0; }
-.rush-traits dt { font-weight: 700; }
-.rush-traits dd { margin: 4px 0 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
+.rush-traits { grid-column: 1 / -1; margin-top: clamp(24px, 4vw, 56px); padding-top: 28px; border-top: 2px solid var(--rush-ink); }
+.rush-traits h3 { margin: 0 0 28px; font-size: clamp(40px, 4.4vw, 64px); }
+.rush-traits dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; margin: 0; }
+.rush-traits dl > div { padding-top: 16px; border-top: 1px solid var(--rush-wash); }
+.rush-traits dt { font: 800 clamp(24px, 2vw, 32px)/1 var(--rush-display); text-transform: uppercase; }
+.rush-traits dd { margin: 12px 0 0; max-width: 30ch; color: var(--rush-muted); line-height: 1.5; }
+
+/* Photo band: a full-bleed break in a long light run (Home, Join). */
+.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-deep); }
+.rush-band img { object-fit: cover; object-position: 50% 45%; }
+.rush-band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 60%, var(--rush-scrim-bottom) 100%); }
+.rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
+
+/* Closer (Home, Join): one big line and the main action on the deep ground. */
+.rush-closer { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; min-height: min(80svh, 820px); padding: clamp(96px, 16vh, 176px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 10vh, 112px); background: var(--rush-deep); color: var(--rush-white); }
+.rush-closer::after { content: ""; position: absolute; inset: auto max(var(--rush-gutter), calc((100% - 1320px) / 2)) 0; height: 1px; background: var(--rush-on-dark-line); }
+.rush-closer h2 { margin: 0; max-width: 9ch; font-size: clamp(88px, 14vw, 240px); }
+.rush-closer-side { max-width: 34ch; padding-bottom: 12px; }
+.rush-closer-side p { margin: 0 0 24px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
+.rush-closer .rush-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.rush-closer .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 700; }
+@media (max-width: 900px) {
+  .rush-closer { grid-template-columns: 1fr; min-height: 0; padding-block: 88px 64px; }
+  .rush-band { height: clamp(260px, 56svh, 480px); }
+}
 
 .rush-prepare { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-prepare h2 { margin: 0; font-size: clamp(56px, 6vw, 96px); }
@@ -435,8 +482,8 @@
   .rush-placements ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-footer-main { grid-template-columns: 1fr 1fr; }
   .rush-footer-main > div:first-child { grid-column: 1 / -1; }
-  .rush-why ul, .rush-rounds, .rush-prepare, .rush-faq { grid-template-columns: 1fr; }
-  .rush-traits dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rush-rounds, .rush-prepare, .rush-faq { grid-template-columns: 1fr; }
+  .rush-traits dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .rush-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -451,10 +498,8 @@
   .rush-step h3 { font-size: 26px; }
   .rush-step-photo::after { font-size: 64px; }
   .rush-hero-copy { grid-template-columns: 1fr; gap: 12px; }
-  .rush-traits, .rush-interest { padding: 28px 24px; }
+  .rush-interest { padding: 28px 24px; }
   .rush-traits dl { grid-template-columns: 1fr; }
-  .rush-why-photo { aspect-ratio: 16 / 9; }
-  .rush-why ul { gap: 40px; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-board ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 16px; }
   .rush-board li:nth-child(even) { margin-top: 24px; }
@@ -467,7 +512,7 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-contact-form { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-contact-form { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }

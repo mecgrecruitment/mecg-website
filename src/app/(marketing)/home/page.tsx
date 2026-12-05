@@ -6,10 +6,11 @@ import RushReel, { type ReelFrame } from "@/components/rush/rush-reel";
 import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/photo-table";
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
-import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
+import { applicationCycleStatus, fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
 import { nextRushEvent } from "@/lib/rush-week";
 import RushNext from "@/components/rush/rush-next";
 import RushStepList from "@/components/rush/rush-step-list";
+import RushCloser from "@/components/rush/rush-closer";
 import { PAST_PROJECTS, STATS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
@@ -56,6 +57,8 @@ export default async function HomePage() {
   const now = new Date();
   const next = nextRushEvent(recruitment.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
+  const cycleStatus = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
+  const statusLine = recruitment.kind === "unavailable" ? "Rush dates are on the Join page." : cycleStatus ? `${cycleStatus.label}. ${cycleStatus.detail}` : "Rush dates go up on the Join page as soon as the Board sets them.";
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
@@ -126,6 +129,14 @@ export default async function HomePage() {
           ))}
         </RushStepList>
       </section>
+
+      {/* A full-width photo break before the closing ask. */}
+      <figure className="rush-band" aria-label="MECG members around a bonfire at night">
+        <Image src="/mecg/rush/bonfire.jpg" alt="MECG members gathered around a bonfire under string lights at night" fill sizes="100vw" style={{ objectPosition: "50% 78%" }} />
+        <figcaption>Bonfire night</figcaption>
+      </figure>
+
+      <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} />
     </main>
   );
 }
