@@ -39,7 +39,7 @@ export const metadata: Metadata = MARKETING_METADATA.join;
 const WHY_OPENER_PHOTO = { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a club formal" };
 const REASON_PHOTOS: ({ src: string; alt: string } | null)[] = [
   { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One" },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
+  { src: "/mecg/chicago-community-2026.jpeg", alt: "MECG members together by the Chicago River" },
   null,
 ];
 
