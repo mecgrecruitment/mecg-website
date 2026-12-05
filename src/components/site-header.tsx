@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useClerk } from "@clerk/nextjs";
 import SignOutAction from "@/components/sign-out-action";
 
@@ -58,10 +58,20 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const menuButton = useRef<HTMLButtonElement>(null);
   const overlay = ["/home", "/join", "/team", "/work", "/contact"].includes(pathname);
+  // Over a photo opening the bar stays clear so the photo reads edge to edge; it picks up the glass once the page moves.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!overlay) return;
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [overlay, pathname]);
 
   return (
     <header
       data-overlay={overlay ? "true" : undefined}
+      data-scrolled={overlay && scrolled ? "true" : undefined}
       data-menu-open={open ? "true" : undefined}
       className="identity-header sticky top-0 z-50"
       onBlur={(event) => {
