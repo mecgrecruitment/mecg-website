@@ -5,6 +5,8 @@
   --site-header-height: 72px;
   --rush-glass-edge: rgb(255 255 255 / 16%);
   --rush-glass-fill: rgb(16 32 66 / 88%);
+  --rush-nav-scrim: rgb(16 32 66 / 50%);
+  --rush-nav-text-shadow: 0 1px 2px rgb(11 20 40 / 45%);
   --rush-glass-filter: blur(14px) saturate(1.15);
   --rush-radius-pill: 999px;
   --rush-deep: #102042;
@@ -23,7 +25,7 @@
   --rush-muted: #3f4d69;
   --rush-on-dark-muted: rgb(255 255 255 / 80%);
   --rush-on-dark-line: rgb(255 255 255 / 20%);
-  --rush-scrim-top: rgb(16 32 66 / 55%);
+  --rush-scrim-top: rgb(16 32 66 / 68%);
   --rush-scrim-mid: rgb(16 32 66 / 30%);
   --rush-scrim-bottom: rgb(16 32 66 / 92%);
   --rush-shadow-print: 0 1px 1px rgb(11 20 40 / 8%), 0 18px 34px -16px rgb(11 20 40 / 45%);
@@ -567,6 +569,33 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+/* At the top of a photo opening the header is type on the photo's own top scrim, with no bar.
+   It takes the glass once the page scrolls or the phone menu opens. */
+@media (forced-colors: none) {
+  [data-marketing] .identity-header[data-overlay="true"]:not([data-scrolled="true"], [data-menu-open="true"]) {
+    border-block-end-color: transparent;
+    /* Its own soft fade under the links, so legibility does not depend on how tall the hero's scrim is. */
+    background: linear-gradient(180deg, var(--rush-nav-scrim), transparent) border-box;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-marketing] .identity-header[data-overlay="true"]:not([data-scrolled="true"], [data-menu-open="true"]) :is(.site-header-link, .site-header-account, .site-header-trigger) {
+    text-shadow: var(--rush-nav-text-shadow);
+  }
+}
+/* Visitors who ask for less transparency or more contrast keep the solid bar at the top too. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-marketing] .identity-header[data-overlay="true"]:not([data-scrolled="true"], [data-menu-open="true"]) {
+    border-block-end-color: var(--site-nav-rule);
+    background: var(--rush-deep);
+  }
+  [data-marketing] .identity-header[data-overlay="true"]:not([data-scrolled="true"], [data-menu-open="true"]) :is(.site-header-link, .site-header-account, .site-header-trigger) {
+    text-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-marketing] .identity-header[data-overlay="true"] { transition: background-color 0.2s ease, border-color 0.2s ease, backdrop-filter 0.2s ease; }
 }
 @media (forced-colors: active) {
   [data-marketing] .identity-header[data-overlay="true"] {
