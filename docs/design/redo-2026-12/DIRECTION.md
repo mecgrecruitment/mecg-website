@@ -158,3 +158,47 @@ Five additions (member video clips were built, then removed at the owner's reque
 - **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-draft-reminders.mjs`.
 - **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-coffee-chats.mjs`.
 - **Not built**: "find someone in your major" on Team. The board list has no majors, and member majors are not published anywhere. The coffee chat form asks for a major so the Board can match by it instead.
+
+## Join rush dates (December 5, 2026)
+
+- **A printed programme, not a card grid.** The schedule is a list of hairline rows under one ink rule: a large Big Shoulders day numeral with the month and weekday beside it, the event name, a short time ("6–8 PM", "7:30–8:30 PM") and the room. The section states "All times Eastern" once beside the cycle name, so rows no longer repeat "EDT" twice.
+- **One lit row.** The next upcoming event is the only white row: it bleeds 24 px into the gutter so its text stays on the column line, carries an orange "Next up" (or "Today") tag, a blue numeral and the only filled calendar button. Past events fade to half strength, show "Done" and drop the calendar action.
+- **One subscribe action.** The calendar feed is a single ink pill ("Subscribe to rush calendar") with Google Calendar as the text link beside it. Each row's calendar link names its event for screen readers. On phones the non-next rows show the calendar action as a plain text link.
+- The public rows no longer carry the workspace `recruitment-event` class, whose bordered-panel styles were leaking in. Date parts and the compact time range come from `src/lib/rush-dates.ts`.
+- **Entrance (December 5).** The schedule's one signature move lives in `src/components/rush/rush-event-list.tsx`:
+  - The ink rule draws left to right (1 s).
+  - Then each row settles in reading order: its date numeral rises 0.35 em, its text and calendar action fade up 12 px, and its hairline draws across.
+  - Rows that arrive together are staggered 90 ms, six at most. Rows reached later by scrolling start on arrival.
+  - The next event's white card fades and scales up from 97% behind its text, and the "Next up" tag lands last.
+  - Transform and opacity only, once per visit.
+  - Without JavaScript or with Reduce Motion, the list is never armed, so every row is simply in place.
+  - Hovering a plain row darkens its hairline (150 ms).
+
+## Join review loop (December 5, 2026)
+
+Three rounds of render, independent critic and fix, at 1440 and 390 px with sample rush data. Kept:
+
+- **Rush dates:** finished events fold into one "Earlier this cycle" line, and the lit card clears its neighbours.
+- **Hero:** the status line no longer says "Applications open" twice.
+- **Interest list:** the heading is "Get recruitment updates", matching the hero action. On desktop the card is a 4/8 split, heading left and fields right.
+- **How rush works:** a sticky intro column and larger step numerals.
+- **What we look for:** a ruled four-column table on the page ground replaces the gradient panel.
+- **Before you apply:** a one-line heading over a 7/5 split, with dashes for bullets.
+- **Coffee chat:** on the shared 1320 px edge, with a full-height photo. "Before you apply." is now logo blue, because orange text fails on light grounds.
+- **Edges:** How rush works, Before you apply and Questions share the 1320 px edge.
+
+Left open for the owner:
+
+- the critics' content suggestions (overlapping FAQ entries, moving "Your part once you're in", moving coffee chat above placements)
+- every primary button in orange
+
+## Join "Why join?" scroll sequence (December 5, 2026)
+
+The owner asked for parallax after looking at meg-consulting.org's About page. We took its structure, not its look: a photo opens out of a small shape, then full-screen panels slide over each other. The type, colours and photos are MECG's own.
+
+- **Opener:** `src/components/rush/rush-why-opener.tsx` pins the stage for 3 screens and writes the scroll progress to `--why-p`. A small rounded window of the chapter formal photo, the sharpest group photo at 2048 px, grows to full bleed. Its corners are gone by 80% of the reveal. The progress is smoothstep-eased and holds over the last 15% of the pin. The photo eases from 115% to 100%, framed on the faces from the first frame. "Why join?" rises from under the window and settles in the lower third, on a scrim weighted under the headline and clear of the faces.
+- **Reasons:** each reason is a full-screen sticky panel that slides up over the last one, with a soft top shadow. The two office-visit photos are 768 px sources, so they sit at half width, where they stay sharp. "Learn across majors" is a type-only deep panel, with its large numeral as a faint light-blue fill, so no photo repeats on Join. Where `animation-timeline: view()` is supported, each panel's photo also drifts slower than the page as it arrives.
+- **Fallback:** with Reduce Motion or without JavaScript, the opener is one screen with the full photo and the panels are ordinary stacked sections. Content fits each panel down to 375×667.
+- **Fix:** "How rush works" now pins inside its own column (`.rush-rounds-pin`), so it no longer slides over "What we look for".
+
+- **Hill climb (December 5):** a circle iris, a split headline and a rounded window were each rendered at five scroll points and judged by an independent critic. The rounded window won (8/8/8/8) and scored 8/9/9/9 after one round of fixes, when the critic called it ready to ship.
