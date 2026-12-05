@@ -111,5 +111,9 @@
 
 /* Printing shows every element at its final state, whatever has been scrolled to. */
 @media print {
-  .mx [data-rush] *, .mx [data-rush] .mx-w { opacity: 1 !important; transform: none !important; clip-path: none !important; -webkit-mask-image: none !important; mask-image: none !important; animation: none !important; }
+  .mx [data-rush] :is(h2.rush-display, h3.rush-display, .rush-hero-copy h1), .mx [data-rush] [data-mx] > *, .mx [data-rush] [data-mx] img { opacity: 1 !important; transform: none !important; }
+  .mx [data-rush] [data-mx] { clip-path: none !important; }
+  .mx [data-rush] .mx-w { -webkit-mask-image: none !important; mask-image: none !important; }
+  [data-rush] .rush-focus-list > li > :is(h3, p), [data-rush] :is(.rush-hero > img, .rush-hero-copy, .rush-band img) { animation: none !important; }
+  [data-rush] .rush-hero::after { animation: none !important; opacity: 0 !important; }
 }
