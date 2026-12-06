@@ -6,7 +6,7 @@ import RushReel, { type ReelFrame } from "@/components/rush/rush-reel";
 import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/photo-table";
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
-import { applicationCycleStatus, fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
+import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import { nextRushEvent } from "@/lib/rush-week";
 import RushCloser from "@/components/rush/rush-closer";
@@ -59,11 +59,6 @@ export default async function HomePage() {
   const schedule = publicRushSchedule(recruitment, now.getTime());
   const next = nextRushEvent(schedule.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
-  const statusLine = schedule.kind === "announced"
-    ? schedule.name
-    : recruitment.cycle
-      ? applicationCycleStatus(recruitment.cycle, now.getTime()).detail
-      : "See the Join page for rush dates.";
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
@@ -134,7 +129,7 @@ export default async function HomePage() {
           ))}
         </ol>
       </section>
-      <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
+      <RushCloser action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
     </main>
   );
 }
