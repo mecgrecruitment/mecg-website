@@ -2592,6 +2592,7 @@ export type Database = {
       my_staffing_availability: { Args: { target_cycle_id: string }; Returns: Json }
       save_my_staffing_availability: { Args: { target_cycle_id: string; expected_revision: number; weekly_hours: number; skills: Json; preferred_project_ids: Json; notes: string }; Returns: Json }
       staffing_plan: { Args: { target_cycle_id: string }; Returns: Json }
+      pipeline_rollup: { Args: { target_cycle_id: string }; Returns: Json }
 
       actor_can_read_colleague_profile: {
         Args: { target_user_id: string }
