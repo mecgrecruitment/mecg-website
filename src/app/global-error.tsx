@@ -69,7 +69,7 @@ export default function GlobalError({
           >
             Something went wrong
           </p>
-          <h1 style={{ fontFamily: 'var(--font-display), "Arial Narrow", sans-serif', fontSize: "48px", fontWeight: 800, lineHeight: 0.95, margin: "12px 0 0", textTransform: "uppercase" }}>
+          <h1 style={{ fontFamily: 'var(--font-display), "Helvetica Neue", Arial, sans-serif', fontSize: "48px", fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1, margin: "12px 0 0" }}>
             MECG could not load this page.
           </h1>
           <p style={{ color: "rgba(11, 20, 40, 0.68)", lineHeight: 1.7, margin: "16px 0 0" }}>

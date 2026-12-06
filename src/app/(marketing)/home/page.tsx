@@ -11,6 +11,7 @@ import { nextRushEvent } from "@/lib/rush-week";
 import RushNext from "@/components/rush/rush-next";
 import RushStepList from "@/components/rush/rush-step-list";
 import RushCloser from "@/components/rush/rush-closer";
+import CountUp from "@/components/rush/count-up";
 import { PAST_PROJECTS, STATS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
@@ -62,12 +63,14 @@ export default async function HomePage() {
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
-        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
+        <h1 id="rush-title" className="rush-display"><span><span className="rush-line">Welcome</span></span>{" "}<span><span className="rush-line">to <span className="rush-hot">MECG.</span></span></span></h1>
         <div className="rush-reel-side">
           <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
+      {/* Everything below the hero slides up over the pinned photo. */}
+      <div className="rush-cover">
 
       <RushNext next={next} recruitment={recruitment} now={now.getTime()} />
 
@@ -75,7 +78,7 @@ export default async function HomePage() {
         <div className="rush-work-intro">
           <h2 id="rush-work-title" className="rush-display">Do meaningful work.</h2>
           <p>A team of 6–8 students answers one client’s question over the semester.</p>
-          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
+          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd><CountUp value={stat.value} /></dd></div>)}</dl>
         </div>
         <figure className="rush-work-brief">
           {project ? (
@@ -116,7 +119,7 @@ export default async function HomePage() {
 
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display">HOW RUSH WORKS</h2>
+          <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything About Joining"} <Arrow /></Link>
         </div>
         <RushStepList>
@@ -132,6 +135,7 @@ export default async function HomePage() {
 
       {/* The closing ask is set over the bonfire photo: one end card instead of a dark photo strip and an empty band. */}
       <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
+      </div>
     </main>
   );
 }
