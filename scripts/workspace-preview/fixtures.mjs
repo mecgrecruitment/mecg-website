@@ -31,9 +31,21 @@ const decisionLog = { decisions: [
   decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
   decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
 ] };
+const rollupCounts = { Research: [3, 1], Qualified: [2, 1], Conversation: [2, 0], Proposal: [1, 1], Agreed: [1, 0], Dormant: [1, 0], Closed: [0, 2] };
+const rollupOverdue = { 'Research|Client': 1, 'Proposal|Sponsor': 1, 'Qualified|Client': 1 };
+const rollupCells = Object.entries(rollupCounts).flatMap(([stage, [client, sponsor]]) => [['Client', client], ['Sponsor', sponsor]].map(([track, count]) => ({ stage, track, count, overdue: rollupOverdue[`${stage}|${track}`] ?? 0 })));
+// PREVIEW_PIPELINE_REVIEWER=1 previews the view of a board member who is also a pipeline reviewer.
+const pipelineReviewer = process.env.PREVIEW_PIPELINE_REVIEWER === '1';
+const pipelineRollup = { cycleId: cycle.id, asOf: '2026-11-18', total: rollupCells.reduce((sum, cell) => sum + cell.count, 0), overdue: 3, unclassified: 0, canReview: pipelineReviewer, cells: rollupCells,
+  overdueRecords: pipelineReviewer ? [
+    { id: 'preview-opp-1', title: 'Great Lakes Robotics Cooperative of Southeast Michigan', stage: 'Research', track: 'Client', nextDate: '2026-11-04', ownerName: 'Riley Analyst' },
+    { id: 'preview-opp-2', title: 'Huron Valley Manufacturing', stage: 'Qualified', track: 'Client', nextDate: '2026-11-12', ownerName: 'Morgan Member' },
+    { id: 'preview-opp-3', title: 'Arbor Instruments', stage: 'Proposal', track: 'Sponsor', nextDate: '2026-11-17', ownerName: 'Alexandra Montgomery-Vasquez' },
+  ] : null };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'pipeline_rollup': return pipelineRollup;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
