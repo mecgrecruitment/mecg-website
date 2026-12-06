@@ -69,7 +69,7 @@ export default async function JoinPage() {
 
       <nav className="rush-join-nav" aria-label="On this page">
         <ul>
-          <li><a href="#rush-dates">Rush dates</a></li>
+          <li><a href="#rush-dates">Rush Dates</a></li>
           <li><a href="#how-we-evaluate">How rush works</a></li>
           <li><a href="#prepare">Before you apply</a></li>
           <li><a href="#membership">Why join?</a></li>
@@ -78,8 +78,8 @@ export default async function JoinPage() {
 
       <section id="rush-dates" className="rush-dates" aria-labelledby="dates-title">
         <div className="rush-dates-head">
-          <h2 id="dates-title" className="rush-display">Rush dates</h2>
-          {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>All times Eastern</span> : null}</p> : null}
+          <h2 id="dates-title" className="rush-display">Rush Dates</h2>
+          {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>Eastern Time</span> : null}</p> : null}
         </div>
         {upcomingCycle?.opensAt ? <div className="rush-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         {unavailable ? (
