@@ -11,12 +11,10 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: playwright-${{ runner.os }}-${{ steps.version.outputs.playwright }}-chromium-shell
-    # Every run headless, which uses chromium-headless-shell, so the full
-    # Chromium download is skipped. OS packages are not cached; install-deps
-    # only adds whatever the runner image lacks.
+    # Every run is headless, which uses chromium-headless-shell, so the full
+    # Chromium download is skipped. On a cache hit the apt step is skipped too:
+    # the GitHub Ubuntu image ships Google Chrome, so the shared libraries the
+    # headless shell needs are already installed.
     - if: steps.browsers.outputs.cache-hit != 'true'
       shell: bash
       run: npx playwright install --with-deps --only-shell chromium
-    - if: steps.browsers.outputs.cache-hit == 'true'
-      shell: bash
-      run: npx playwright install-deps chromium

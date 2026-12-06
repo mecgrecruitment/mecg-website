@@ -49,12 +49,12 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: e2e (${{ matrix.shard }}/4)
+    name: e2e (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
@@ -87,7 +87,7 @@ jobs:
           CLERK_SECRET_KEY: sk_test_ci-placeholder
           CLERK_ISSUER: https://clerk.ci.invalid
       - uses: ./.github/actions/setup-playwright
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/6
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
