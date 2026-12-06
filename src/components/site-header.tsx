@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import SignOutAction from "@/components/sign-out-action";
 
@@ -36,8 +36,10 @@ export default function SiteHeader() {
   }, [signOut]);
   const requestAccount = () => { if (clerkConfigured) setAccountRequested(true); };
   const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   const menuButton = useRef<HTMLButtonElement>(null);
-  const overlay = ["/", "/home", "/join", "/team", "/work", "/contact"].includes(pathname);
+  // Vercel can prerender the root with an /index pathname. The marketing layout’s root has no child segment.
+  const overlay = segment === null || ["/home", "/join", "/team", "/work", "/contact"].includes(pathname);
   // Over a photo opening the bar stays clear so the photo reads edge to edge; it picks up the glass once the page moves.
   const [scrolled, setScrolled] = useState(false);
   // Read restored scroll before paint to avoid flashing the wrong header state.
