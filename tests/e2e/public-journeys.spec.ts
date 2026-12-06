@@ -38,7 +38,7 @@ test("students can find preparation materials and evaluation criteria", async ({
   await expect(page.getByText("Communication", { exact: true })).toBeVisible();
   await page.getByText("How do I prepare?", { exact: true }).click();
   await page.getByRole("link", { name: "See our evaluation criteria" }).click();
-  await expect(page).toHaveURL(/#how-we-evaluate$/);
+  await expect(page).toHaveURL(/#what-we-look-for$/);
 });
 
 test("clients can inspect engagement terms and receive an inquiry confirmation", async ({ page }) => {

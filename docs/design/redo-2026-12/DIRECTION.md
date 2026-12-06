@@ -229,3 +229,11 @@ The shorter chapter-photo hero keeps eligibility, application status, and the pr
 ### Winter 2027 public schedule
 
 Join, Home, and the calendar feed show upcoming public events. The January calendar supplies five public events while the live site still shows the prior application cycle. The live Winter 2027 cycle takes over its schedule once published. The announcement does not open applications or route signups to Fall 2026.
+
+## Owner changes on December 6, 2026 (evening)
+
+- **Home reel controls:** the owner turned down the frosted control pane and asked for the earlier look. The caption, title and progress dashes sit straight on the photo at top right with a text shadow, and the previous and next arrows sit at the left and right edges of the hero.
+- **Header logo:** the MECG letters sit in the top part of the lockup, so the logo is nudged down 12.5% of its height to put the wordmark on the nav text line.
+- **Rush dates:** the Join dates pin while the section scrolls. Each event takes the centre in turn, and a rail of dates jumps to any event. Reduce Motion keeps the plain list.
+- **What We Look For:** a Join section after "How rush works", in the format of a reference the owner supplied. The fall retreat lake photo opens it under a navy wash, with "What We Look For" at right. A navy stage then pins while the four traits pass through the centre, and the two gears from the MECG logo turn with the scroll at their tooth ratio. Phones, short windows and Reduce Motion keep a plain list. It replaces the four-column traits table.
+- **Photos:** "Why join?" uses the office-visit group in suits. Will Hernly, Donny Cooney and Giada Garzelloni use their professional headshots.

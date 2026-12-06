@@ -8,6 +8,7 @@ import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
 import RushCloser from "@/components/rush/rush-closer";
 import RushSchedule from "@/components/rush/rush-schedule";
+import LookFor from "@/components/rush/look-for";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
   applicationCycleStatus,
@@ -89,7 +90,7 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <RushSchedule>
+          <RushSchedule stops={events.map(event => { const when = rushDateParts(event.startsAt, event.endsAt); return { id: event.id, name: event.name, day: when.day, month: when.month }; })}>
             {events.map(event => {
               const when = rushDateParts(event.startsAt, event.endsAt);
               const today = isTodayInAnnArbor(event.startsAt, now);
@@ -153,11 +154,9 @@ export default async function JoinPage() {
             </li>
           ))}
         </ol>
-        <div className="rush-traits">
-          <h3 className="rush-display">What we look for</h3>
-          <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
-        </div>
       </section>
+
+      <LookFor traits={EVALUATION_TRAITS} />
 
       <section id="prepare" className="rush-prepare" aria-labelledby="prepare-title">
         <h2 id="prepare-title" className="rush-display">Before you apply</h2>
@@ -176,8 +175,8 @@ export default async function JoinPage() {
         <h2 id="why-title" className="rush-display">Why join?</h2>
         <div className="rush-why-photo">
           <Image
-            src="/mecg/community-formal-group.jpeg"
-            alt="MECG members together at a club formal"
+            src="/mecg/rush/office-visit-group.jpg"
+            alt="MECG members in suits together on an office visit"
             fill
             sizes="(max-width: 900px) 100vw, (max-width: 1440px) 55vw, 704px"
           />
@@ -203,7 +202,7 @@ export default async function JoinPage() {
           {JOIN_FAQS.map(([question, answer]) => (
             <details key={question}>
               <summary><span>{question}</span><span aria-hidden="true">+</span></summary>
-              <p>{answer}{question === "How do I prepare?" ? <> <Link href="#how-we-evaluate" className="rush-link">See our evaluation criteria</Link></> : null}</p>
+              <p>{answer}{question === "How do I prepare?" ? <> <Link href="#what-we-look-for" className="rush-link">See our evaluation criteria</Link></> : null}</p>
             </details>
           ))}
         </div>
