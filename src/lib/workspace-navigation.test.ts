@@ -79,6 +79,7 @@ test("owners receive every administrative destination", () => {
     ["/admin/decisions", "Board decisions"],
     ["/admin/handoffs", "Officer handoffs"],
     ["/admin/budget", "Budget"],
+    ["/admin/consulting", "Consulting hub"],
     ["/admin/settings", "Settings"],
     ["/admin/records", "Cycle records"],
     ["/admin/operations", "Operations"],
