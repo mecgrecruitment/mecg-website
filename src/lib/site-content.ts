@@ -5,15 +5,15 @@ export const STATS = [
   { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
 
-export const BOARD = [
+export const BOARD: { name: string; role: string; portrait?: string }[] = [
   { name: "Evie Price", role: "President" },
   { name: "Will Hernly", role: "VP Internal" },
   { name: "Donny Cooney", role: "VP External" },
   { name: "Rahil Bhavan", role: "VP Recruitment" },
-  { name: "Raina Vakharia", role: "VP Finance" },
-  { name: "Ayaan Vaswani", role: "VP Consulting" },
+  { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia.webp" },
+  { name: "Ayaan Vaswani", role: "VP Consulting", portrait: "/board/ayaan-vaswani.webp" },
   { name: "Giada Garzelloni", role: "VP Consulting" },
-  { name: "Aditya Muli", role: "VP Education" },
+  { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli.webp" },
   { name: "Owen Silverman", role: "VP Education" },
   { name: "Zu Zu Pont Strong", role: "VP Marketing" },
 ];

@@ -516,11 +516,17 @@
 .rush-board-head h2 { margin: 0; font-size: clamp(40px, 5.5vw, 80px); }
 .rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); }
 .rush-board ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-board li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; padding: 20px 0; border-top: 1px solid var(--color-public-rule); }
+.rush-board li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 20px 0; border-top: 1px solid var(--color-public-rule); }
+.rush-board-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--rush-wash); color: var(--rush-blue); font-weight: 700; }
+.rush-board-portrait img { object-fit: cover; }
 .rush-board b { font: 800 clamp(24px, 2.5vw, 36px)/1.05 var(--rush-display); }
 .rush-board small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 @media (max-width: 720px) {
   .rush-board ul { grid-template-columns: minmax(0, 1fr); }
+  .rush-board li { grid-template-columns: 64px minmax(0, 1fr); }
+  .rush-board-portrait { grid-row: span 2; }
+  .rush-board b { align-self: end; }
+  .rush-board small { align-self: start; }
 }
 
 /* Work: for clients. The question list carries its area into the contact form. */
