@@ -852,7 +852,7 @@
     calc(var(--site-header-content) - 2 * var(--site-header-frame-inset))
   );
 }
-.identity-header[data-overlay="true"] .site-header-row { padding-block-start: var(--site-header-frame-top); }
+.identity-header[data-overlay="true"] .site-header-row { padding-block: var(--site-header-frame-top); }
 .site-header-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
