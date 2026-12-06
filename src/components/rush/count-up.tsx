@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 
 // A figure like "80+" that counts up from zero the first time it scrolls into view. The server renders the
 // final value, so without JavaScript, with reduced motion, or when it is already on screen at load, the
-// reader just sees the number. Screen readers always get the final value; the ticking copy is hidden.
-// The final value also sits invisibly underneath to hold the width, so nothing shifts while it counts.
+// reader just sees the number. The final value stays the element's only text: while it counts it is painted
+// transparent (still read by screen readers, still holding the width) under an aria-hidden ticking copy,
+// which is removed once the count lands.
 export default function CountUp({ value, duration = 1400 }: { value: string; duration?: number }) {
   const match = /^(\D*)(\d+)(.*)$/.exec(value);
   const target = match ? Number(match[2]) : 0;
@@ -28,8 +29,8 @@ export default function CountUp({ value, duration = 1400 }: { value: string; dur
       const tick = (now: number) => {
         const t = Math.min(1, (now - start) / duration);
         // Fast at first, then a long settle onto the final figure.
-        setShown(Math.round(target * (1 - Math.pow(1 - t, 4))));
-        if (t < 1) frame = requestAnimationFrame(tick);
+        if (t < 1) { setShown(Math.round(target * (1 - Math.pow(1 - t, 4)))); frame = requestAnimationFrame(tick); }
+        else setShown(null);
       };
       frame = requestAnimationFrame(tick);
     }, { threshold: 0.6 });
@@ -43,9 +44,8 @@ export default function CountUp({ value, duration = 1400 }: { value: string; dur
   if (!match) return <>{value}</>;
   return (
     <span ref={ref} className="rush-count">
-      <span className="rush-count-hold" style={shown !== null ? { visibility: "hidden" } : undefined}>{value}</span>
+      <span className="rush-count-hold" style={shown !== null ? { color: "transparent" } : undefined}>{value}</span>
       {shown !== null ? <span className="rush-count-tick" aria-hidden="true">{match[1]}{shown}{match[3]}</span> : null}
-      {shown !== null ? <span className="sr-only">{value}</span> : null}
     </span>
   );
 }

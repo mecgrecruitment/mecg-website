@@ -1010,8 +1010,9 @@
 .rush-line { display: block; }
 .rush-curtain { display: none; }
 
-/* The photo stays put and the rest of the page slides over it. */
-.rush-reel { position: sticky; top: 0; z-index: 0; }
+/* The photo stays put and the rest of the page slides over it. Only when the hero fits the window: on a
+   shorter one (the hero keeps a 600px minimum) a pinned hero would hold its title and button below the fold. */
+@media (min-height: 600px) { .rush-reel { position: sticky; top: 0; z-index: 0; } }
 .rush-cover { position: relative; z-index: 1; background: var(--rush-ground); box-shadow: var(--rush-shadow-cover); }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1077,12 +1078,13 @@
 @keyframes rush-photo-push { to { scale: 1.16; translate: 0 7%; } }
 @keyframes rush-line-leave { 15% { opacity: 1; filter: blur(0); } to { opacity: 0; translate: 0 -55%; filter: blur(10px); } }
 @keyframes rush-line-leave-slow { 15% { opacity: 1; filter: blur(0); } to { opacity: 0; translate: 0 -20%; filter: blur(10px); } }
-@keyframes rush-side-leave { to { opacity: 0; translate: 0 -24px; } }
-@keyframes rush-fade-out { to { opacity: 0; } }
+/* Hidden at the end so the faded link and photo buttons stop taking keyboard focus behind the cover. */
+@keyframes rush-side-leave { to { opacity: 0; translate: 0 -24px; visibility: hidden; } }
+@keyframes rush-fade-out { to { opacity: 0; visibility: hidden; } }
 @keyframes rush-cover-rise { from { scale: 0.93; border-radius: 36px 36px 0 0; } to { scale: 1; border-radius: 0; } }
 
 @media (forced-colors: active) { .rush-reel-dim, .rush-curtain { display: none; } }
 
 /* Figures that count up as they arrive (CountUp): the ticking copy sits over the final value, which holds the width. */
 .rush-count { display: inline-grid; font-variant-numeric: tabular-nums; }
-.rush-count > :not(.sr-only) { grid-area: 1 / 1; }
+.rush-count > * { grid-area: 1 / 1; }
