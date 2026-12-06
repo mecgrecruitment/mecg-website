@@ -43,8 +43,8 @@ test("students can find preparation materials and evaluation criteria", async ({
 
 test("clients can inspect engagement terms and receive an inquiry confirmation", async ({ page }) => {
   await page.goto("/work");
-  await page.getByText("What does pro bono mean?", { exact: true }).click();
-  await expect(page.getByText(/MECG does not charge a consulting fee/)).toBeVisible();
+  await page.getByText("What do clients contribute?", { exact: true }).click();
+  await expect(page.getByText(/Clients contribute time, context, and access/)).toBeVisible();
   await page.getByRole("link", { name: "Discuss a project" }).and(page.locator(".rush-closer a")).click();
   await expect(page).toHaveURL(/\/contact#message$/);
   await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();

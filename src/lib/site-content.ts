@@ -170,7 +170,6 @@ export const SERVICES = [
 ] as const;
 
 export const SEMESTER_FACTS = [
-  ["Cost", "Pro bono"],
   ["Length", "One academic semester"],
   ["Team", "6–8 members"],
   ["Confidentiality", "NDAs supported"],
@@ -188,7 +187,7 @@ export const ENGAGEMENT_STEPS = [
 export const CLIENT_FAQS = [
   ["What makes a good MECG project?", "A focused question, an engaged client contact, and a decision that can benefit from a semester of research and analysis."],
   ["Who does the work?", "A team of 6–8 University of Michigan students works under MECG project leadership."],
-  ["What does pro bono mean?", "MECG does not charge a consulting fee. Clients contribute time, context, and access to the people or information the team needs."],
+  ["What do clients contribute?", "Clients contribute time, context, and access to the people or information the team needs."],
   ["How often will we meet?", "MECG and the client set a meeting cadence that fits the project. The team still needs a responsive client contact throughout the engagement."],
   ["How long does an engagement last?", "Most projects run for one academic semester. Longer engagements are possible when the scope requires them."],
   ["Can MECG sign an NDA?", "Yes. Bring confidentiality needs into the first conversation so they can be included in project scoping."],
