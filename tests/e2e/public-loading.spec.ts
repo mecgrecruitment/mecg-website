@@ -1,18 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { leadReelPhoto, serveReelPhotos } from "./reel-photos";
 
 test("home shows its heading and rush action while the first photo loads", async ({ page }) => {
   const laterPhotos: string[] = [];
-  page.on("request", request => {
-    const source = new URL(request.url()).searchParams.get("url");
-    if (source && /office-visit-mckinsey|chicago-river/.test(source)) laterPhotos.push(source);
-  });
   let finishHero: () => void = () => {};
   const heroResponse = new Promise<void>(resolve => { finishHero = resolve; });
-  await page.route("**/_next/image?**", async route => {
-    if (new URL(route.request().url()).searchParams.get("url")?.endsWith("/chicago-trek-bean.jpg")) {
-      await heroResponse;
-    }
-    await route.continue();
+  await serveReelPhotos(page, async source => {
+    if (source === leadReelPhoto) await heroResponse;
+    else laterPhotos.push(source);
   });
 
   try {
