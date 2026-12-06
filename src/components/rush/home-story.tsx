@@ -80,7 +80,7 @@ type FeaturedProject = { title: string; slug: string; clientLabel?: string | nul
 export function StoryStage() {
   const members = stat("Members");
   const majors = stat("Majors");
-  const organizations = stat("Organizations");
+  const projects = stat("Projects");
   const founded = stat("Founded").value;
   return (
     <ScrollStage className="story" labelledBy="story-title" phases={[0.34, 0.58]}>
@@ -105,7 +105,7 @@ export function StoryStage() {
             <dl className="story-stats">
               <div><dt>Members</dt><dd className="rush-display"><Count value={members.value} from={2} start={0.58} end={0.8} /></dd></div>
               <div><dt>Majors</dt><dd className="rush-display"><Count value={majors.value} from={1} start={0.66} end={0.84} /></dd></div>
-              <div><dt>Organizations</dt><dd className="rush-display"><Count value={organizations.value} from={0} start={0.72} end={0.9} /></dd></div>
+              {projects.value ? <div><dt>Projects</dt><dd className="rush-display"><Count value={projects.value} from={0} start={0.72} end={0.9} /></dd></div> : null}
             </dl>
           </div>
           <Odometer years={[founded, "2024", "2026"]} />
