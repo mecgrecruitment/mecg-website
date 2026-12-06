@@ -1,0 +1,22 @@
+name: Playwright Chromium
+description: Headless Chromium for the installed Playwright version, with the browser download cached.
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+    - id: browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.version.outputs.playwright }}-chromium-shell
+    # Every run headless, which uses chromium-headless-shell, so the full
+    # Chromium download is skipped. OS packages are not cached; install-deps
+    # only adds whatever the runner image lacks.
+    - if: steps.browsers.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --with-deps --only-shell chromium
+    - if: steps.browsers.outputs.cache-hit == 'true'
+      shell: bash
+      run: npx playwright install-deps chromium

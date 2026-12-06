@@ -5,16 +5,21 @@ on:
   push:
     branches: [main]
 
+# A new push to a PR branch cancels that branch's run in progress. Pushes to
+# main always finish, so every main commit keeps its full result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  application:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - run: npm run lint
       - run: npm test
       - run: npx tsc --noEmit
@@ -23,6 +28,45 @@ jobs:
       # reject valid legacy PL/pgSQL bodies that PostgreSQL itself accepts.
       - run: pip3 install --quiet pglast==7.21
       - run: npm run check:sql
+
+  workbench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      - uses: ./.github/actions/setup-playwright
+      - name: Exercise consulting workbench at desktop and phone widths
+        run: node scripts/verify-consulting-workbench.mjs
+      - name: Retain consulting browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consulting-workbench-ui
+          path: |
+            docs/features/consulting-workbench/desktop.png
+            docs/features/consulting-workbench/mobile.png
+            docs/features/consulting-workbench/ui-failure.txt
+          if-no-files-found: ignore
+
+  e2e:
+    name: e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+      # Each shard builds for itself. The build takes well under a minute with
+      # a warm cache, which beats a separate build job plus an artifact upload
+      # and download of .next before any shard can start.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts', 'tsconfig.json', 'postcss.config.*') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
         env:
           # next.config.ts computes the CSP at build time, so this has to be set
@@ -42,20 +86,8 @@ jobs:
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kuaW52YWxpZCQ
           CLERK_SECRET_KEY: sk_test_ci-placeholder
           CLERK_ISSUER: https://clerk.ci.invalid
-      - run: npx playwright install --with-deps chromium
-      - name: Exercise consulting workbench at desktop and phone widths
-        run: node scripts/verify-consulting-workbench.mjs
-      - name: Retain consulting browser evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: consulting-workbench-ui
-          path: |
-            docs/features/consulting-workbench/desktop.png
-            docs/features/consulting-workbench/mobile.png
-            docs/features/consulting-workbench/ui-failure.txt
-          if-no-files-found: ignore
-      - run: npm run test:e2e
+      - uses: ./.github/actions/setup-playwright
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
@@ -75,6 +107,28 @@ jobs:
           # time regardless of what this step sets.
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kuaW52YWxpZCQ
           CLERK_ISSUER: https://clerk.ci.invalid
+      - name: Retain failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Keeps the old single check name, so anything that requires "application"
+  # (branch protection, release tooling) still sees one pass or fail.
+  application:
+    if: always()
+    needs: [checks, workbench, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every application job to pass
+        run: |
+          echo '${{ toJSON(needs) }}'
+          test '${{ needs.checks.result }}' = success
+          test '${{ needs.workbench.result }}' = success
+          test '${{ needs.e2e.result }}' = success
 
   database:
     runs-on: ubuntu-latest
@@ -121,12 +175,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-node-deps
+      - uses: ./.github/actions/setup-playwright
       - name: Require development-only Clerk E2E configuration
         run: |
           case "$CLERK_PUBLISHABLE_KEY" in pk_test_*) ;; *) echo "CLERK_E2E_PUBLISHABLE_KEY must be a development key"; exit 1;; esac
