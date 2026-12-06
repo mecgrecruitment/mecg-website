@@ -229,3 +229,20 @@ The shorter chapter-photo hero keeps eligibility, application status, and the pr
 ### Winter 2027 public schedule
 
 Join, Home, and the calendar feed show upcoming public events. The January calendar supplies five public events while the live site still shows the prior application cycle. The live Winter 2027 cycle takes over its schedule once published. The announcement does not open applications or route signups to Fall 2026.
+
+## Home as a scroll story (December 6, 2026)
+
+The owner asked for the home page to tell the club's story as you scroll, with unitedcarriers.com (an Awwwards Site of the Day) as the structural reference. **This reverses the December 6 "Public scroll and motion" rule for Home only:** headings and figures on Home now play with the scroll. Join, Team, Work and Contact keep the December 6 rule.
+
+**Taken from the reference:** tall sections whose sticky stage plays forward with the page's own scroll, one scroll-linked instrument per stage, words that darken from grey to ink, counts that run once, and a lighter phone version. **Not taken:** the WebGL globe and 3D vehicles (real photos only), and smooth-scroll libraries. Home keeps native scrolling.
+
+Order: the reel → the rush row → **Story** → **Semester** → the photo table → **Your turn**. The old work card, client strip and photo step grid are gone from Home; their facts moved into the stages.
+
+- **Story** (`StoryStage`, light ground, 560svh pinned): the year is the instrument. 2023 ("Michigan had few ways to try consulting outside the business school. So two engineering students started one.", words darkening as you scroll, with a 0.48 opacity floor so grey text still passes AA for large text) → Winter 2024 ("The first cohort joins. Any major, any year.") → 2026 ("Two founders. Now a club of 80+.", members counting from 2, majors, organizations). The founders' photo opens from a small window, then steps back as six club prints are dealt over it. The year is set huge and the prints never cover its last digit, because that digit carries the information. A white radial wash under the prints is the point of light.
+- **Semester** (`SemesterStage`, logo blue, 330svh pinned): a 01/02/03 rail whose orange line fills with the scroll. The question (three real client questions from `SERVICES` on white briefs that fan out), the research (6–8 students, one semester, NDAs, senior review), the handoff (six client tiles land one after another, plus the case study link when one is published).
+- **Your turn** (`YourTurn`, navy): the timeline's last stop, 2027 "You", in orange. "Winter 2027 / Your turn.", one line, the main action, "See rush dates", then the four rush steps. A view-timeline draws the timeline where supported.
+- **Facts:** only what `site-content.ts` and `join-content.ts` publish. No milestones between 2024 and 2026 were invented. When the Board supplies them (first client, first trek, member counts by year), they go in as more stops on the Story stage.
+- **Fallbacks:** `ScrollStage` arms only with motion allowed, at ≥901px wide and ≥560px tall. Phones and short windows get normal flow: prints deal in and counts run once on arrival. Reduce Motion and no JavaScript show every print, word and final number in place.
+- **Photos:** the founders' photo now appears on Home and Team (the story needs it). `chicago-community-2026.jpeg` was left out because the river photo already appears on Home.
+- **Left for later:** `rush.css` still carries the unused `.rush-work*`, `.rush-clients`, `.rush-facts` and `.rush-steps*` rules. They were not pruned because another session was committing to that file at the same time.
+- History: recorded with `--force` against the October 19 MECG row. It is the same club identity (the owner fixed fonts, palette and real photos) with a lead reference, not a new look.

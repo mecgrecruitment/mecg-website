@@ -20,8 +20,10 @@ test("the public entry point serves a usable home page directly", async ({ page 
   await expect(header.getByRole("link", { name: "MECG home" })).toBeVisible();
   // Students get the rush action up top; clients keep their path in the footer.
   await expect(page.getByRole("contentinfo").getByRole("link", { name: /discuss a project/i })).toBeAttached();
-  await expect(page.getByRole("heading", { level: 2, name: "Do meaningful work." })).toBeAttached();
-  await expect(page.getByText("80+", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "How MECG started" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 2, name: /A semester on one client/ })).toBeAttached();
+  // The member count is published in the story; the visible digits count up, the accessible value is final.
+  await expect(page.locator(".story-stats").getByText("80+", { exact: true }).first()).toBeAttached();
   expect(externalFontRequests).toEqual([]);
 });
 
