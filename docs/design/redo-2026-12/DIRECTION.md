@@ -68,8 +68,8 @@ Three first screens were rendered (`explore/a.html`, `b.html`, `c.html`; shots i
 - **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#102042` (grounds), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
 - **Type:** Big Shoulders Display carries display text; it was drawn for Chicago, where the treks happen. Public Sans carries text and UI. Both are self-hosted under SIL OFL.
 - **Shape:** 4 px for physical prints and small focus outlines, 12 px for fields and small tiles, 20 px for media and compact cards, 28 px for feature cards, and capsules for the floating controls and primary actions. In tightly nested groups, subtract the inset from the outer radius. A 44 px circular reel control has a 22 px radius, so a 4 px inset gives the outer capsule a 26 px radius.
-- **Material:** The floating public header and applications notice share one navy glass treatment. The expanded menu, cards, fields, and content panels use solid fills. The glass falls back to solid navy without backdrop support or with reduced transparency or increased contrast, and to system colors in forced-colors mode. [Apple's guidance and web references](LIQUID-GLASS.md).
-- **Navigation:** A slim, full-width strip over the photo aligns the logo, centered site links, and right-side account actions on desktop. At the top of a photo opening the strip has no fill: the links sit on the photo's own top scrim so the hero reads edge to edge. It takes the navy glass once the page scrolls or the phone menu opens. On phones, the menu opens below the same strip with the logo and trigger in place. The photo caption sits below the header.
+- **Material:** The floating public header uses untinted glass that softens and darkens the content behind it. The applications notice uses navy glass. The expanded menu, cards, fields, and content panels use solid fills. Glass falls back to solid navy without backdrop support or with reduced transparency or increased contrast, and to system colors in forced-colors mode. [Apple's guidance and web references](LIQUID-GLASS.md).
+- **Navigation:** The 64 px header follows the hero gutters. The logo anchors the left edge, the three desktop links sit in a tight group, and a hairline separates the account link from the primary action. An underline marks the current desktop page. At the top, the controls sit directly on the photo. Scrolling about 8 px adds a clear rail aligned to the page gutters with 20 px corners. The phone menu opens within the same rail on solid navy. The photo caption sits below the header.
 
 ### Home grammar
 
@@ -84,7 +84,11 @@ Each section answers one visitor question:
 
 The home reel places small previous and next chevrons at the left and right edges of the photo. Each has a 44 px tap target and a visible focus state. The caption sits directly on the photo, separate from the controls.
 
-The reel crossfades in 300 ms and shows the photo's position beside its caption. Chevron presses and CTA arrows use 150 ms feedback. The photo table opens a close-up on tap or keyboard activation, while drag and arrow keys still move the print. Its stacking stays below the header. Rush step numbers settle once when their cards enter view. Reduced motion skips those effects.
+**Homepage corners.** Full-width sections and the hero-to-content edge are square. The case brief and photo prints use 4 px corners to read as paper. Rush-step photos and utility controls share 12 px corners. The photo viewer uses 20 px on the shell and 8 px on the image, derived from its 12 px inset. Primary buttons use capsules.
+
+**Homepage entrance.** On a direct load, the centered MECG wordmark and orange period resolve over navy and hold for a beat. In the 760 ms handoff, the word glides toward its spot in the headline, turns orange, and settles into place as the club photo and the rest of the headline come into view. The sequence takes about 1.3 seconds when the photo and font are ready. The header fades in with the photo. The decorative overlay clears on input, scroll, resize, or when the tab is hidden. Reduced motion and in-site visits show the hero immediately. If the handoff cannot start in time, the intro fades out within a second.
+
+The reel crossfades in 360 ms when the next photo is ready. The incoming image settles from a 3.5% zoom with a slight shift in the chosen direction, and the photo caption and position indicator update together. Chevron presses and link arrows use 150 ms feedback. The photo table opens a close-up on tap or keyboard activation, while drag and arrow keys still move the print. Its stacking stays below the header. Each rush step settles once on entry, with the photo, number, and orange rule moving together. Opening the case-study deliverables or the rush event details rotates the chevron and fades in the content. Reduced motion shows the selected states immediately.
 
 The current homepage puts a compact rush row below the reel. Public events show their date, calendar action, and directions when available. Between events the row points to applications, the interest list, or the Board depending on the published cycle. The work section uses a white ground and a pale blue brief with the first public case study and its deliverable summary. When no case is published, the brief shows how a semester project works. The photo close-up includes captions and previous/next controls. A vertical touch gesture over the prints scrolls the page, while a horizontal drag moves the print.
 
@@ -106,7 +110,7 @@ Same system as home. One idea per section: the photo opening ("Join MECG.", the 
 
 - **Join photo:** the chapter in suits in front of the MECG slides replaced the St. Patrick's Day photo. The bright staircase photo (`members-board-professional`) was rejected: git history shows it was removed earlier as not a real MECG photo.
 - **Team:** "Meet the club." (owner, December 3; was "Meet the chapter.") over the 2026 formal, then the board as portraits linking to LinkedIn, then the Join handoff. The second chapter section and its duplicate Chicago photo are gone.
-- **Work:** "Bring us a question." over the PwC visit, four figures, the example questions (each still carries its area into the contact form), the client grid, the four project steps, practical details and a handoff to Contact. The isometric handoff drawing and the page index are gone.
+- **Work:** "Bring us a question." over the PwC visit, four figures, the example questions (each still carries its area into the contact form), the client grid, the four project steps, practical details and a handoff to Contact. Question links use orange ink for hover and keyboard focus on the white page. The isometric handoff drawing and the page index are gone.
 - **Contact:** one deep page, "Get in touch.", the form on a white card, then what happens next, socials and the address.
 - **Endings:** placements are a still row of six logos (the conveyor is gone), the page handoff is a big line plus one action, and the footer is the deep ground. The home footer keeps "Have a project for us?" as the client path; other pages hide it.
 - **Type:** every public page now uses only Big Shoulders Display and Public Sans. The old global heading and form-control fonts are reset inside `[data-rush]`, and the old Contact, footer and handoff rules were deleted.
@@ -120,6 +124,7 @@ Same system as home. One idea per section: the photo opening ("Join MECG.", the 
 ### Every remaining screen (December 3)
 
 - **Sign-in, password, access, check-in and 404 screens** (`PortalShell`) and the applicant portal heading use the uppercase display face and pill actions. The 404 now loads the site fonts (it renders outside the root layout), and its label reads "Page not found".
+- **Sign-in copy:** One task heading, one line identifying the email to use, and short Clerk attribution. The chapter photo carries no text overlay. A failed load offers retry and Board contact.
 - **Workspace section headings** below 24px moved to bold Public Sans, because Big Shoulders reads thin at that size. Page titles stay in the display face.
 - **Global error page** uses the two faces and pill buttons instead of a monospace label and system font.
 - **Share images** use the same frame: "Welcome to MECG." (or the case-study title) on deep blue, with the chapter photo on the right. Satori needs static fonts, so `src/app/fonts` carries 800 and 500 cuts (`big-shoulders-display-800.ttf`, `public-sans-500.ttf`) made from the variable files. `next.config.ts` traces them for the per-request case-study image.
@@ -167,3 +172,53 @@ Five additions (member video clips were built, then removed at the owner's reque
 - **One lit row.** The next upcoming event is the only white row: it bleeds 24 px into the gutter so its text stays on the column line, carries an orange "Next up" (or "Today") tag, a blue numeral and the only filled calendar button. Past events fade to half strength, show "Done" and drop the calendar action.
 - **One subscribe action.** The calendar feed is a single ink pill ("Subscribe to rush calendar") with Google Calendar as the text link beside it. Each row's calendar link names its event for screen readers. On phones the non-next rows show the calendar action as a plain text link.
 - The public rows no longer carry the workspace `recruitment-event` class, whose bordered-panel styles were leaking in. Date parts and the compact time range come from `src/lib/rush-dates.ts`.
+- **Entrance (December 5).** The schedule's one signature move lives in `src/components/rush/rush-event-list.tsx`:
+  - The ink rule draws left to right (1 s).
+  - Then each row settles in reading order: its date numeral rises 0.35 em, its text and calendar action fade up 12 px, and its hairline draws across.
+  - Rows that arrive together are staggered 90 ms, six at most. Rows reached later by scrolling start on arrival.
+  - The next event's white card fades and scales up from 97% behind its text, and the "Next up" tag lands last.
+  - Transform and opacity only, once per visit.
+  - Without JavaScript or with Reduce Motion, the list is never armed, so every row is simply in place.
+  - Hovering a plain row darkens its hairline (150 ms).
+
+## Join review loop (December 5, 2026)
+
+Three rounds of render, independent critic and fix, at 1440 and 390 px with sample rush data. Kept:
+
+- **Rush dates:** finished events fold into one "Earlier this cycle" line, and the lit card clears its neighbours.
+- **Hero:** the status line no longer says "Applications open" twice.
+- **Interest list:** the heading is "Get recruitment updates", matching the hero action. On desktop the card is a 4/8 split, heading left and fields right.
+- **How rush works:** a sticky intro column and larger step numerals.
+- **What we look for:** a ruled four-column table on the page ground replaces the gradient panel.
+- **Before you apply:** a one-line heading over a 7/5 split, with dashes for bullets.
+- **Coffee chat:** on the shared 1320 px edge, with a full-height photo. "Before you apply." is now logo blue, because orange text fails on light grounds.
+- **Edges:** How rush works, Before you apply and Questions share the 1320 px edge.
+
+Left open for the owner:
+
+- the critics' content suggestions (overlapping FAQ entries, moving "Your part once you're in", moving coffee chat above placements)
+- every primary button in orange
+
+## Join "Why join?" scroll sequence (December 5, 2026)
+
+The owner asked for parallax after looking at meg-consulting.org's About page. We took its structure, not its look: a circle opens into a photo, then full-screen panels slide over each other. The type, colours and photos are MECG's own.
+
+- **Opener:** `src/components/rush/rush-why-opener.tsx` pins the stage for 2.5 screens and writes the scroll progress to `--why-p`. A small circle of the chapter formal photo opens to fill the screen. That's the sharpest group photo, at 2048 px. As it opens, the photo eases from 130% to 100%, and "Why join?" drifts up and grows from 86% in Big Shoulders. The scrim deepens only as far as legibility needs.
+- **Reasons:** each reason is a full-screen sticky panel that slides up over the last one, with a soft top shadow. The two office-visit photos are 768 px sources, so they sit at half width, where they stay sharp. "Learn across majors" is a type-only deep panel with an orange numeral, so no photo repeats on Join. Where `animation-timeline: view()` is supported, each panel's photo also drifts slower than the page as it arrives.
+- **Fallback:** with Reduce Motion or without JavaScript, the opener is one screen with the full photo and the panels are ordinary stacked sections. Content fits each panel down to 375×667.
+- **Fix:** "How rush works" now pins inside its own column (`.rush-rounds-pin`), so it no longer slides over "What we look for".
+
+## Public scroll and motion (December 6, 2026)
+
+- Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
+- Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
+- Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
+- Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
+
+## Join page hierarchy (December 6, 2026)
+
+The shorter chapter-photo hero keeps eligibility, application status, and the primary action together. The floating application banner is hidden on Join so the schedule stays visible on phones. Links below the hero lead to dates, selection, preparation, and membership. Dates and application guidance come first. One formal photo sits beside three reasons to join, followed by placements and questions. The public coffee-chat form and its availability check were removed from Join.
+
+### Winter 2027 public schedule
+
+Join, Home, and the calendar feed show upcoming public events. The January calendar supplies five public events while the live site still shows the prior application cycle. The live Winter 2027 cycle takes over its schedule once published. The announcement does not open applications or route signups to Fall 2026.

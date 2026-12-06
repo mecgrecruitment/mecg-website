@@ -13,9 +13,9 @@ export default function PortalShell({
   heroExtra,
   heroPhoto,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   children: React.ReactNode;
   centered?: boolean;
   compact?: boolean;
@@ -33,7 +33,7 @@ export default function PortalShell({
         </header>
         <div className="applicant-hero" data-photo={heroPhoto ? "true" : undefined}>
           <div className="applicant-page-heading">
-            <div className="applicant-hero-copy"><p>{eyebrow}</p><h1>{title}</h1><p>{description}</p>{heroExtra}</div>
+            <div className="applicant-hero-copy">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{description && <p>{description}</p>}{heroExtra}</div>
             {heroPhoto ? <div className="applicant-hero-photo"><Image src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="(max-width: 900px) 100vw, 480px" /></div> : null}
           </div>
         </div>
@@ -54,15 +54,14 @@ export default function PortalShell({
             <Link href="/home" className="flex min-h-11 items-center text-sm text-muted transition-colors duration-150 hover:text-mecg-blue">Back to site</Link>
           </header>
           <div className="portal-split-body">
-            <p className="text-sm font-semibold text-mecg-orange-ink">{eyebrow}</p>
-            <h1 className="mt-3 text-balance text-5xl">{title}</h1>
-            <p className="mt-3 max-w-md text-pretty text-lg leading-7 text-muted">{description}</p>
+            {eyebrow && <p className="mb-3 text-sm font-semibold text-mecg-orange-ink">{eyebrow}</p>}
+            <h1 className="text-balance text-5xl">{title}</h1>
+            {description && <p className="mt-3 max-w-md text-pretty text-lg leading-7 text-muted">{description}</p>}
             <div className="mt-8 text-left">{children}</div>
           </div>
         </section>
         <aside className="portal-split-photo" aria-hidden="true">
           <Image src="/mecg/chapter-presentation-2026.jpeg" alt="" fill sizes="50vw" />
-          <p>Welcome to <span>MECG.</span></p>
         </aside>
       </main>
     );
@@ -83,9 +82,9 @@ export default function PortalShell({
 
       <section className={`flex justify-center ${centered && !compact ? "min-h-[calc(100dvh-5rem)] items-center px-6 py-12 sm:px-10" : "items-start px-5 py-10 sm:px-8 sm:py-14 lg:py-16"}`}>
         <div className={`w-full ${compact ? "max-w-md text-left" : "max-w-xl text-center"}`}>
-          <p className="text-sm font-semibold text-mecg-blue">{eyebrow}</p>
+          {eyebrow && <p className="text-sm font-semibold text-mecg-blue">{eyebrow}</p>}
           <h1 className={`${compact ? "mt-3 text-4xl sm:text-[2.5rem]" : "mt-3 text-[40px] sm:text-[52px]"} text-balance font-semibold leading-[1.05] tracking-display`}>{title}</h1>
-          <p className={`${compact ? "mt-3 max-w-md leading-6" : "mx-auto mt-4 max-w-lg leading-7"} text-pretty text-lg text-muted`}>{description}</p>
+          {description && <p className={`${compact ? "mt-3 max-w-md leading-6" : "mx-auto mt-4 max-w-lg leading-7"} text-pretty text-lg text-muted`}>{description}</p>}
           <div className={compact ? "mt-7 border-t border-public-rule pt-7 text-left" : "mt-8 rounded-xl border border-public-rule bg-white p-6 text-left shadow-lift sm:p-8"}>
             {children}
           </div>

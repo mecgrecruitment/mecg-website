@@ -26,17 +26,20 @@ export default function TeamPage() {
 
       <section id="the-board" className="rush-board" aria-labelledby="board-title">
         <div className="rush-board-head">
-          <h2 id="board-title" className="rush-display">The 2026 board</h2>
+          <h2 id="board-title" className="rush-display">Winter 2027 board</h2>
           <Link href="/contact" className="rush-link">Contact the board</Link>
         </div>
-        <ul>
-          {BOARD.map(({ name, role, src, objectPosition, linkedin }) => (
+        <ul role="list">
+          {BOARD.map(({ name, role, profile }) => (
             <li key={name}>
-              <a href={linkedin} target="_blank" rel="noreferrer" aria-label={`${name}, ${role}, on LinkedIn, opens in a new tab`}>
-                <span className="rush-portrait"><Image src={src} alt="" fill sizes="(max-width: 640px) 50vw, (max-width: 900px) 33vw, 20vw" style={{ objectPosition: objectPosition ?? "top" }} /></span>
-                <b>{name}</b>
-                <small>{role}</small>
-              </a>
+              {profile && <Image className="rush-board-portrait" src={profile.photo} alt="" width={64} height={64} />}
+              <b>{name}</b>
+              <small>{role}</small>
+              {profile && (
+                <a className="rush-link" href={profile.linkedin} target="_blank" rel="noreferrer">
+                  LinkedIn<span className="sr-only"> for {name}, opens in a new tab</span>
+                </a>
+              )}
             </li>
           ))}
         </ul>

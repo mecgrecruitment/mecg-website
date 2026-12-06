@@ -6,6 +6,60 @@ export const STATS = [
 ];
 
 export const BOARD = [
+  {
+    name: "Evie Price",
+    role: "President",
+    profile: { photo: "/board/evie-price.webp", linkedin: "https://www.linkedin.com/in/evieprice/" },
+  },
+  {
+    name: "Will Hernly",
+    role: "VP Internal",
+    profile: { photo: "/board/will-hernly.webp", linkedin: "https://www.linkedin.com/in/william-hernly/" },
+  },
+  {
+    name: "Donny Cooney",
+    role: "VP External",
+    profile: { photo: "/board/donny-cooney.webp", linkedin: "https://www.linkedin.com/in/donny-cooney/" },
+  },
+  {
+    name: "Rahil Bhavan",
+    role: "VP Recruitment",
+    profile: { photo: "/board/rahil-bhavan.webp", linkedin: "https://www.linkedin.com/in/rahil-bhavan" },
+  },
+  {
+    name: "Raina Vakharia",
+    role: "VP Finance",
+    profile: { photo: "/board/raina-vakharia.webp", linkedin: "https://www.linkedin.com/in/raina-vakharia/" },
+  },
+  {
+    name: "Ayaan Vaswani",
+    role: "VP Consulting",
+    profile: { photo: "/board/ayaan-vaswani.webp", linkedin: "https://www.linkedin.com/in/ayaanvaswani" },
+  },
+  {
+    name: "Giada Garzelloni",
+    role: "VP Consulting",
+    profile: { photo: "/board/giada-garzelloni.webp", linkedin: "https://www.linkedin.com/in/giada-garzelloni/" },
+  },
+  {
+    name: "Aditya Muli",
+    role: "VP Education",
+    profile: { photo: "/board/aditya-muli.webp", linkedin: "https://www.linkedin.com/in/amuli/" },
+  },
+  {
+    name: "Owen Silverman",
+    role: "VP Education",
+    profile: { photo: "/board/owen-silverman.webp", linkedin: "https://www.linkedin.com/in/owensilverman/" },
+  },
+  {
+    name: "Zu Zu Pont Strong",
+    role: "VP Marketing",
+    profile: { photo: "/board/zu-zu-pont-strong.webp", linkedin: "https://www.linkedin.com/in/zu-zu-pont-strong/" },
+  },
+];
+
+// Profiles from the 2026 public board, used to enrich historical admin directories.
+export const BOARD_2026 = [
   { name: "Annie Callam", role: "President", src: "/board/annie-new.jpeg", objectPosition: "center", linkedin: "https://www.linkedin.com/in/ana-callam-413bb5274/" },
   { name: "Nandini Tatiwala", role: "VP External", src: "/board/nandini.jpeg", linkedin: "https://www.linkedin.com/in/nandini-tatiwala/" },
   { name: "Abby Osterhart", role: "VP Internal", src: "/board/abby.jpeg", linkedin: "https://www.linkedin.com/in/abigailosterhart/" },
@@ -156,7 +210,6 @@ export const SERVICES = [
 ] as const;
 
 export const SEMESTER_FACTS = [
-  ["Cost", "Pro bono"],
   ["Length", "One academic semester"],
   ["Team", "6–8 members"],
   ["Confidentiality", "NDAs supported"],
@@ -174,7 +227,7 @@ export const ENGAGEMENT_STEPS = [
 export const CLIENT_FAQS = [
   ["What makes a good MECG project?", "A focused question, an engaged client contact, and a decision that can benefit from a semester of research and analysis."],
   ["Who does the work?", "A team of 6–8 University of Michigan students works under MECG project leadership."],
-  ["What does pro bono mean?", "MECG does not charge a consulting fee. Clients contribute time, context, and access to the people or information the team needs."],
+  ["What do clients contribute?", "Clients contribute time, context, and access to the people or information the team needs."],
   ["How often will we meet?", "MECG and the client set a meeting cadence that fits the project. The team still needs a responsive client contact throughout the engagement."],
   ["How long does an engagement last?", "Most projects run for one academic semester. Longer engagements are possible when the scope requires them."],
   ["Can MECG sign an NDA?", "Yes. Bring confidentiality needs into the first conversation so they can be included in project scoping."],

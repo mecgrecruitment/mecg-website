@@ -38,8 +38,8 @@ test("students can find preparation materials and evaluation criteria", async ({
 
 test("clients can inspect engagement terms and receive an inquiry confirmation", async ({ page }) => {
   await page.goto("/work");
-  await page.getByText("What does pro bono mean?", { exact: true }).click();
-  await expect(page.getByText(/MECG does not charge a consulting fee/)).toBeVisible();
+  await page.getByText("What do clients contribute?", { exact: true }).click();
+  await expect(page.getByText(/Clients contribute time, context, and access/)).toBeVisible();
   await page.getByRole("main").getByRole("link", { name: "Discuss a project" }).first().click();
   await expect(page).toHaveURL(/\/contact#message$/);
   await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();
@@ -63,7 +63,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   const initialScroll = await page.evaluate(() => window.scrollY);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await expect(page.getByRole("img", { name: /members on an office visit/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /members on an office visit at McKinsey/ })).toBeVisible();
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
   await previous.click();
@@ -73,7 +73,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await page.getByRole("heading", { name: "Then you do meaningful work" }).scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "Do meaningful work." }).scrollIntoViewIfNeeded();
   await expect(caption).toContainText("McKinsey");
   // Spare photos are dealt into random slots on each visit, so pick a print by position, not by photo.
   const print = page.locator(".rush-print").first();

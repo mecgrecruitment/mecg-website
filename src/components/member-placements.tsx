@@ -17,9 +17,9 @@ export default function MemberPlacements() {
         <section id="placements" className={`member-placements ${styles.section}`} aria-labelledby="placements-title">
           <PlacementCarousel>
             {employers.map(({ name, logo }) => (
-              <li key={name} title={name}>
+              <li key={name}>
                 <span className={styles.logo}>
-                  <Image src={logo} alt={name} fill sizes="(max-width: 560px) 128px, 168px" className="object-contain" />
+                  <Image src={logo} alt={name} fill sizes="144px" className="object-contain" />
                 </span>
               </li>
             ))}

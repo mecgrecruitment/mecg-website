@@ -211,9 +211,8 @@
   font-family: var(--font-display), var(--font-ui);
   font-size: 44px;
   font-weight: 800;
-  text-transform: uppercase;
   letter-spacing: var(--tracking-heading);
-  line-height: 0.9;
+  line-height: 0.95;
   color: var(--color-mecg-navy);
   overflow-wrap: anywhere;
 }
@@ -222,7 +221,7 @@
   font-weight: 800;
   letter-spacing: var(--tracking-heading);
 }
-/* Section headings inside the workspace stay in the text face: Big Shoulders reads thin below 24px. */
+/* Section headings inside the workspace stay in the text face below 24px. */
 :is(.workspace-stack:has(.workspace-sidebar), .workspace-private) h2:is(.text-lg, .text-xl, .text-2xl) {
   font-family: var(--font-ui);
   font-weight: 700;

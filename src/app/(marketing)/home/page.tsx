@@ -7,10 +7,9 @@ import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
+import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import { nextRushEvent } from "@/lib/rush-week";
 import RushNext from "@/components/rush/rush-next";
-import RushStepList from "@/components/rush/rush-step-list";
-import ScrubText from "@/components/rush/scrub-text";
 import { PAST_PROJECTS, STATS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
@@ -55,24 +54,23 @@ function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox
 export default async function HomePage() {
   const [recruitment, project] = await Promise.all([fetchPublicRecruitment(), getFeaturedPublicProject()]);
   const now = new Date();
-  const next = nextRushEvent(recruitment.events, now);
+  const next = nextRushEvent(publicRushSchedule(recruitment, now.getTime()).events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
-        <h1 id="rush-title" className="rush-display"><span><span className="rush-line">Welcome</span></span>{" "}<span><span className="rush-line">to <span className="rush-hot">MECG.</span></span></span></h1>
+        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
         <div className="rush-reel-side">
           <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
 
-      <div className="rush-cover">
       <RushNext next={next} recruitment={recruitment} now={now.getTime()} />
 
       <section className="rush-work" aria-labelledby="rush-work-title">
         <div className="rush-work-intro">
-          <h2 id="rush-work-title" className="rush-display"><ScrubText text="Do meaningful work." /></h2>
+          <h2 id="rush-work-title" className="rush-display">Do meaningful work.</h2>
           <p>A team of 6–8 students answers one client’s question over the semester.</p>
           <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
         </div>
@@ -109,16 +107,16 @@ export default async function HomePage() {
       </section>
 
       <PhotoTable photos={TABLE} spares={SPARES}>
-        <h2 id="rush-table-title" className="rush-display"><ScrubText text="Come meet us." /></h2>
+        <h2 id="rush-table-title" className="rush-display">Come meet us.</h2>
         <p className="rush-hint" id="rush-table-hint">Tap to open a photo, or drag it sideways to move it.<span className="sr-only"> Use the arrow keys to move a focused photo.</span></p>
       </PhotoTable>
 
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display"><ScrubText text="HOW RUSH WORKS" /></h2>
+          <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
         </div>
-        <RushStepList>
+        <ol>
           {RECRUITMENT_STEPS.map((step, i) => (
             <li key={step.title} className="rush-step">
               <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
@@ -126,9 +124,8 @@ export default async function HomePage() {
               <small>{step.eyebrow}</small>
             </li>
           ))}
-        </RushStepList>
+        </ol>
       </section>
-      </div>
     </main>
   );
 }

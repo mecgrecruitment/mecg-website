@@ -22,7 +22,7 @@ export default function SiteFooter() {
           <Link href="/home" aria-label="MECG home" className="rush-footer-logo">
             <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" style={{ width: "auto", height: 40 }} />
           </Link>
-          <p>Pro bono consulting by University of Michigan students. Open to every major.</p>
+          <p>Consulting by University of Michigan students. Open to every major.</p>
         </div>
         <nav aria-label="Footer navigation">
           {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}

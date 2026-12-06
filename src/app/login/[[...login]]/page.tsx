@@ -14,15 +14,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const clerkConfigured = hasClerkRuntimeConfiguration();
   if (!clerkConfigured) {
     return (
-      <PortalShell
-        eyebrow="Account access"
-        title="Sign-in is temporarily unavailable."
-        description="The authentication service is not configured on this deployment."
-        centered
-        compact
-      >
+      <PortalShell title="Sign-in unavailable" compact>
         <OperationNotice kind="error">
-          No credentials were accepted or transmitted. Contact <a href="mailto:mecg-board@umich.edu" className="underline">mecg-board@umich.edu</a> if you need immediate access.
+          For help, email <a href="mailto:mecg-board@umich.edu" className="underline">mecg-board@umich.edu</a>.
         </OperationNotice>
       </PortalShell>
     );
@@ -34,13 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const returnTo = validatedRedirect(requestedRedirect);
 
   return (
-    <PortalShell
-      eyebrow="Account access"
-      title="Sign in to MECG."
-      description="Use the email attached to your application or member account. We’ll send you to the right workspace."
-      centered
-      compact
-    >
+    <PortalShell title="Sign in" description="Use the email on your application or member account." compact>
       <SignIn
         path="/login"
         routing="path"
@@ -89,7 +77,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         }}
         fallback={<ClerkLoadingFallback />}
       />
-      <p className="mt-4 text-center text-xs text-muted">Secure authentication powered by Clerk.</p>
+      <p className="mt-4 text-center text-xs text-muted">Powered by Clerk</p>
     </PortalShell>
   );
 }

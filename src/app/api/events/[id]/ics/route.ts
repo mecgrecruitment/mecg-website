@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { buildCalendar } from "@/lib/ics";
+import { parsePublicRecruitment } from "@/lib/public-recruitment";
+import { publicRushSchedule } from "@/lib/public-rush-schedule";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,7 +15,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ? scheduleResult.data as { rsvps?: { eventId: string; eventName: string; startsAt: string; endsAt: string; location?: string | null }[] }
     : {};
   const bookedEvent = (schedule.rsvps ?? []).find((item) => item.eventId === id);
-  if (error && !bookedEvent) {
+  const publicSchedule = publicRushSchedule(parsePublicRecruitment(data));
+  const announcedEvent = publicSchedule.kind === "announced" ? publicSchedule.events.find(item => item.id === id) : undefined;
+  if (error && !bookedEvent && !announcedEvent) {
     console.error("public_recruitment failed", error);
     return NextResponse.json({ error: "Calendar is unavailable, try again" }, { status: 503 });
   }
@@ -21,7 +25,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const publicEvent = events.find((item) => item.id === id);
   const event = bookedEvent
     ? { id, name: bookedEvent.eventName, startsAt: bookedEvent.startsAt, endsAt: bookedEvent.endsAt, location: bookedEvent.location }
-    : publicEvent;
+    : publicEvent ?? announcedEvent;
   if (!event) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const ics = buildCalendar([event]);
   return new NextResponse(ics, { headers: { "Content-Type": "text/calendar", "Content-Disposition": `attachment; filename="mecg-event.ics"` } });

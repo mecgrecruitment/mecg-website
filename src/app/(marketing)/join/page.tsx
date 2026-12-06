@@ -7,6 +7,7 @@ import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
 import PageHandoff from "@/components/page-handoff";
+import RushSchedule from "@/components/rush/rush-schedule";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
   applicationCycleStatus,
@@ -16,11 +17,9 @@ import {
   recruitmentAction,
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
-import { isRushEventOver, rushDateParts } from "@/lib/rush-dates";
-import RushEventList from "@/components/rush/rush-event-list";
+import { rushDateParts } from "@/lib/rush-dates";
+import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import InterestForm from "./interest-form";
-import CoffeeChatForm from "./coffee-chat-form";
-import { coffeeChatsAvailable } from "@/lib/coffee-chats";
 
 // This page reads one public RPC and no session, so it is served from the
 // ISR cache instead of rendering cold on every visit. The Supabase client is
@@ -32,49 +31,54 @@ export const revalidate = 60;
 
 export const metadata: Metadata = MARKETING_METADATA.join;
 
-const REASON_PHOTOS = [
-  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One" },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
-  { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a club formal" },
-];
-
 function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
 
 export default async function JoinPage() {
-  const [recruitment, coffeeChats] = await Promise.all([fetchPublicRecruitment(), coffeeChatsAvailable()]);
-  const unavailable = recruitment.kind === "unavailable";
-  const events = recruitment.events ?? [];
+  const recruitment = await fetchPublicRecruitment();
+  const now = new Date();
+  const schedule = publicRushSchedule(recruitment, now.getTime());
+  const { events } = schedule;
+  const announced = schedule.kind === "announced";
+  const unavailable = schedule.kind === "unavailable";
   const calendar = rushCalendarLinks(SITE_URL);
-  const nextEventId = events.find(event => !isRushEventOver(event.startsAt, event.endsAt))?.id ?? null;
-  const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
-  const showInterestForm = !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
-  const action = unavailable ? { href: "/apply", label: "Check Application Availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask About Recruitment" } : recruitmentAction(recruitment.cycle, {
+  const nextEventId = events[0]?.id;
+  const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle, now.getTime()) : null;
+  const showInterestForm = !announced && !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
+  const action = announced ? { href: "#rush-dates", label: "See Rush Dates" } : unavailable ? { href: "/apply", label: "Check Application Availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask About Recruitment" } : recruitmentAction(recruitment.cycle, {
+    now: now.getTime(),
     inactiveHref: "#recruitment-updates",
     inactiveLabel: "Get Recruitment Updates",
   });
-  // Only before the window opens. Keyed off isOpen !== true, this countdown also
-  // rendered after closes_at, under an "Applications are closed" heading.
-  const upcomingCycle = recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle) ? recruitment.cycle : null;
-  const statusLine = unavailable ? "Availability is unconfirmed." : status ? `${status.label}. ${status.detail}` : "No recruitment cycle is currently published.";
+  const upcomingCycle = !announced && recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle, now.getTime()) ? recruitment.cycle : null;
+  const statusLine = announced ? schedule.name : unavailable ? "Availability is unconfirmed." : status ? (status.detail.startsWith("Applications") ? status.detail : `${status.label}. ${status.detail}`) : "No recruitment cycle is currently published.";
 
   return (
     <main id="main-content" data-rush className="identity-join">
-      <section className="rush-hero" aria-labelledby="join-title">
+      <section className="rush-hero rush-hero-join" aria-labelledby="join-title">
         <Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits standing in front of the MECG presentation slides" fill preload sizes="100vw" />
         <div className="rush-hero-copy">
-          <h1 id="join-title" className="rush-display"><span>Join</span>{" "}<span className="rush-hot">MECG.</span></h1>
+          <h1 id="join-title" className="rush-display">Join <span className="rush-hot">MECG.</span></h1>
           <div className="rush-reel-side">
             <p>All majors. No consulting experience needed.</p>
             <Link href={action.href} className="rush-button">{action.label} <Arrow /></Link>
-            <p className="rush-hero-status" role="status">{statusLine}{unavailable ? <> <a href="#rush-dates">View status</a>.</> : null}</p>
+            <p className="rush-hero-status" role="status">{statusLine}</p>
           </div>
         </div>
       </section>
 
+      <nav className="rush-join-nav" aria-label="On this page">
+        <ul>
+          <li><a href="#rush-dates">Rush dates</a></li>
+          <li><a href="#how-we-evaluate">How rush works</a></li>
+          <li><a href="#prepare">Before you apply</a></li>
+          <li><a href="#membership">Why join?</a></li>
+        </ul>
+      </nav>
+
       <section id="rush-dates" className="rush-dates" aria-labelledby="dates-title">
         <div className="rush-dates-head">
           <h2 id="dates-title" className="rush-display">Rush dates</h2>
-          {recruitment.cycle?.name ? <p className="rush-cycle"><strong>{recruitment.cycle.name}</strong>{events.length > 0 ? <span>All times Eastern</span> : null}</p> : null}
+          {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>All times Eastern</span> : null}</p> : null}
         </div>
         {upcomingCycle?.opensAt ? <div className="rush-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         {unavailable ? (
@@ -85,14 +89,13 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <RushEventList>
+          <RushSchedule>
             {events.map(event => {
               const when = rushDateParts(event.startsAt, event.endsAt);
-              const over = isRushEventOver(event.startsAt, event.endsAt);
-              const today = !over && isTodayInAnnArbor(event.startsAt);
+              const today = isTodayInAnnArbor(event.startsAt, now);
               const next = event.id === nextEventId;
               return (
-                <li key={event.id} className="rush-event" data-state={over ? "over" : next ? "next" : undefined}>
+                <li key={event.id} className="rush-event" data-state={next ? "next" : undefined}>
                   <p className="rush-event-date">
                     <time dateTime={event.startsAt} aria-hidden="true">
                       <span className="rush-event-day">{when.day}</span>
@@ -102,23 +105,21 @@ export default async function JoinPage() {
                     <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
                   </p>
                   <div className="rush-event-body">
-                    {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : over ? <p className="rush-event-tag rush-event-tag-over">Done</p> : null}
+                    {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : null}
                     <h3>{event.name}</h3>
                     <p className="rush-event-meta">
                       <span aria-hidden="true">{when.time}</span>
                       <span className="rush-event-place">{event.location ?? "Location shared closer to the event"}</span>
                     </p>
                   </div>
-                  {over ? null : (
-                    <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
-                      <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
-                    </a>
-                  )}
+                  <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                    <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
+                  </a>
                 </li>
               );
             })}
-          </RushEventList>
+          </RushSchedule>
         )}
         {!unavailable && events.length > 0 ? (
           <div className="rush-subscribe">
@@ -131,29 +132,18 @@ export default async function JoinPage() {
         ) : null}
         {showInterestForm ? (
           <div id="recruitment-updates" className="rush-interest">
-            <h3 className="rush-display">{events.length > 0 ? "Get rush updates by email" : "Get the dates by email"}</h3>
+            <h3 className="rush-display">Get recruitment updates</h3>
             <InterestForm />
           </div>
         ) : null}
       </section>
 
-      <section id="membership" className="rush-why" aria-labelledby="why-title">
-        <h2 id="why-title" className="rush-display">Why join?</h2>
-        <ul>
-          {JOIN_REASONS.map((reason, i) => (
-            <li key={reason.title}>
-              <div className="rush-why-photo"><Image src={REASON_PHOTOS[i].src} alt={REASON_PHOTOS[i].alt} fill sizes="(max-width: 900px) 100vw, 33vw" /></div>
-              <h3>{reason.title}</h3>
-              <p>{reason.copy}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section id="how-we-evaluate" className="rush-rounds" aria-labelledby="evaluation-title">
         <div className="rush-rounds-copy">
-          <h2 id="evaluation-title" className="rush-display">How rush works</h2>
-          <p>No frameworks to memorize. We look at how you think and how you work with people.</p>
+          <div className="rush-rounds-pin">
+            <h2 id="evaluation-title" className="rush-display">How rush works</h2>
+            <p>No frameworks to memorize. We look at how you think and how you work with people.</p>
+          </div>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map(step => (
@@ -182,20 +172,27 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <MemberPlacements />
+      <section id="membership" className="rush-why" aria-labelledby="why-title">
+        <h2 id="why-title" className="rush-display">Why join?</h2>
+        <div className="rush-why-photo">
+          <Image
+            src="/mecg/community-formal-group.jpeg"
+            alt="MECG members together at a club formal"
+            fill
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 55vw, 704px"
+          />
+        </div>
+        <ul className="rush-why-reasons">
+          {JOIN_REASONS.map(reason => (
+            <li key={reason.title}>
+              <h3 className="rush-display">{reason.title}</h3>
+              <p>{reason.copy}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      {recruitment.cycle && coffeeChats ? (
-        <section id="coffee-chat" className="rush-chat" aria-labelledby="chat-title">
-          <div className="rush-chat-photo">
-            <Image src="/mecg/rush/ann-arbor-friends.jpg" alt="MECG members out together in Ann Arbor" fill sizes="(max-width: 900px) 100vw, 40vw" />
-          </div>
-          <div className="rush-chat-copy">
-            <h2 id="chat-title" className="rush-display">Coffee chat <span className="rush-hot">before you apply.</span></h2>
-            <p>Ask a member anything about MECG over twenty minutes and a coffee. We match you with someone, ideally in your major, and they email you to set a time.</p>
-            <CoffeeChatForm />
-          </div>
-        </section>
-      ) : null}
+      <MemberPlacements />
 
       <section className="rush-faq" aria-labelledby="faq-title">
         <div>

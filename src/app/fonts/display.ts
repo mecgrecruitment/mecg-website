@@ -1,14 +1,14 @@
 import localFont from "next/font/local";
 
-// The whole site uses two faces (rush redesign, December 2026; docs/design/redo-2026-12/DIRECTION.md).
-// Big Shoulders Display (SIL OFL 1.1, BIG-SHOULDERS-OFL.txt) was drawn for Chicago, where the club's treks
-// happen; it carries display lines, page titles and figures on public pages, the applicant flow and the workspace.
+// The whole site uses two faces (December 5, 2026; the owner chose "simple but good" from ten rendered options).
+// Schibsted Grotesk (SIL OFL 1.1, SCHIBSTED-GROTESK-OFL.txt) carries display lines, page titles and figures
+// on public pages, the applicant flow and the workspace. It is set in sentence case at 800 with tight tracking.
 export const display = localFont({
-  src: "./big-shoulders-display-latin-variable.woff2",
-  weight: "100 900",
+  src: "./schibsted-grotesk-latin-variable.woff2",
+  weight: "400 900",
   variable: "--font-display",
   display: "swap",
-  fallback: ["Arial Narrow", "Roboto Condensed", "sans-serif"],
+  fallback: ["Helvetica Neue", "Arial", "sans-serif"],
 });
 
 // Public Sans (SIL OFL 1.1, PUBLIC-SANS-OFL.txt) is a plain, very legible text face built for public-service
