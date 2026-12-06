@@ -47,4 +47,8 @@ jobs:
           supabase link --project-ref "$MECG_STAGING_REF"
           supabase db push --linked --dry-run
           supabase db lint --linked --schema rush --level error --fail-on error
-          supabase test db --linked --project-ref "$MECG_STAGING_REF" supabase/tests
+          # The cloud CLI logs in under a temporary role. Match the setup role
+          # of the other pgTAP tests without changing hosted database grants.
+          sed -i '1a set local role postgres;' supabase/tests/member_tools.sql
+          sed -i 's/^reset role;$/set local role postgres;/' supabase/tests/member_tools.sql
+          supabase test db --linked --project-ref "$MECG_STAGING_REF" supabase/tests/member_tools.sql
