@@ -7,6 +7,7 @@ export function workspaceMemberTools({
   isScreeningReviewer,
   openScreeningCount,
   hasGradingEvent,
+  leadsProject = false,
 }: {
   hasSpeedDatingRound: boolean;
   hasGroupCaseWork: boolean;
@@ -14,6 +15,7 @@ export function workspaceMemberTools({
   isScreeningReviewer: boolean;
   openScreeningCount: number;
   hasGradingEvent: boolean;
+  leadsProject?: boolean;
 }): WorkspaceNavLink[] {
   return [
     ...(hasSpeedDatingRound ? [["/member/speed-dating", "Speed Dating"] as const] : []),
@@ -23,11 +25,15 @@ export function workspaceMemberTools({
       ? [["/member/screening", `Read applications${openScreeningCount ? ` · ${openScreeningCount}` : ""}`] as const]
       : []),
     ...(hasGradingEvent ? [["/member/event", "Live event"] as const] : []),
+    ...(leadsProject ? [["/member/projects", "Projects I lead"] as const] : []),
     ["/member/refer", "Refer someone"],
     ["/member/benefits", "Benefits"],
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
     ["/member/tools/lab", "AI lab"],
+    ["/member/staffing", "Staffing availability"],
+    ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ];
@@ -49,7 +55,15 @@ export function workspaceAdminTools({
       ? [["/admin/audit", "Activity"] as const]
       : []),
     ...(isBoard ? [["/admin/projects", "Projects"] as const, ["/admin/links", "Rush links"] as const, ["/admin/coffee-chats", "Coffee chats"] as const] : []),
+    ...(isBoard ? [["/admin/standing", "Member standing"] as const] : []),
+    ...(canManageCycle ? [["/admin/staffing", "Staffing"] as const] : []),
+    ...(isBoard ? [["/admin/opportunities", "Opportunities"] as const] : []),
+    ...(isBoard ? [["/admin/decisions", "Board decisions"] as const] : []),
+    ...(isBoard ? [["/admin/handoffs", "Officer handoffs"] as const] : []),
+    ...(isBoard ? [["/admin/budget", "Budget"] as const] : []),
+    ...(isBoard ? [["/admin/consulting", "Consulting hub"] as const] : []),
     ...(canManageCycle ? [["/admin/settings", "Settings"] as const] : []),
+    ...(isOwner ? [["/admin/records", "Cycle records"] as const] : []),
     ...(isOwner ? [["/admin/operations", "Operations"] as const] : []),
   ];
 }

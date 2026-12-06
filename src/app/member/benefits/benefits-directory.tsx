@@ -37,7 +37,7 @@ export default function BenefitsDirectory() {
         <label className="flex min-h-11 cursor-pointer items-center gap-2"><input type="checkbox" checked={studentOnly} onChange={(event) => setStudentOnly(event.target.checked)} />Student benefits</label>
         {filtered && <button type="button" onClick={clearFilters} className="min-h-11 text-mecg-blue underline underline-offset-4">Clear filters</button>}
       </div>
-      <p className="mt-2 text-sm leading-6 text-muted">Free access may be limited to selected content, a student account or a fixed period. Check the terms before signing up.</p>
+      <p className="mt-2 text-sm leading-6 text-muted">Free access may be limited to selected content, a student account, or a fixed period. Check the terms before signing up.</p>
     </div>
 
     <p role="status" aria-live="polite" aria-atomic="true" className="text-sm text-muted">Showing {visible.length} of {benefits.length} resources</p>
@@ -60,7 +60,7 @@ export default function BenefitsDirectory() {
         </h2>
         <p className="mt-2 max-w-3xl text-base leading-7">{benefit.description}.</p>
         <details className="mt-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold text-mecg-blue">Eligibility, cost and how to access</summary>
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold text-mecg-blue">Eligibility, cost, and how to access</summary>
           <dl className="flex max-w-3xl flex-col gap-4 rounded-xl bg-wash p-4 leading-6">
             <div><dt className="font-semibold">Cost</dt><dd className="text-muted">{benefit.cost}</dd></div>
             <div><dt className="font-semibold">Eligibility and limits</dt><dd className="text-muted">{benefit.terms}</dd></div>

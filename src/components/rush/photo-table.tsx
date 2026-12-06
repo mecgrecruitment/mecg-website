@@ -241,7 +241,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
           <span className="rush-print-caption">{photo.caption}</span>
         </button>
       ))}
-      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy the table"}</button>
+      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy The Table"}</button>
       <dialog
         ref={dialog}
         className="rush-photo-view"

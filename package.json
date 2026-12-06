@@ -35,7 +35,17 @@
     "preview:workspaces": "node scripts/preview-workspaces.mjs",
     "verify:release-config": "node scripts/verify-release-config.mjs",
     "verify:member-tools": "node scripts/verify-member-tools.mjs",
-    "verify:member-tools:ui": "node scripts/verify-member-tools-ui.mjs"
+    "verify:member-tools:ui": "node scripts/verify-member-tools-ui.mjs",
+    "verify:engagement-tracker": "node scripts/verify-engagement-tracker.mjs",
+    "verify:client-closeout": "node scripts/verify-client-closeout.mjs",
+    "verify:member-standing": "node scripts/verify-member-standing.mjs",
+    "verify:staffing-planner": "node scripts/verify-staffing-planner.mjs",
+    "verify:pipeline-rollup": "node scripts/verify-pipeline-rollup.mjs",
+    "verify:decision-log": "node scripts/verify-decision-log.mjs",
+    "verify:officer-handoff": "node scripts/verify-officer-handoff.mjs",
+    "verify:cycle-records": "node scripts/verify-cycle-records.mjs",
+    "verify:budget-log": "node scripts/verify-budget-log.mjs",
+    "verify:alumni-directory": "node scripts/verify-alumni-directory.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^3.17.0",
@@ -61,6 +71,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
+    "marked": "^18.2.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   },

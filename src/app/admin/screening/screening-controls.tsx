@@ -136,10 +136,10 @@ export default function ScreeningControls({
           </>
         ) : undefined}
       >
-        <p className="text-sm text-muted">Recruitment Committee, Board and Owner members can read. Panel members are excluded because they approve decisions. Pick everyone who will read; each application goes to three of them at random, conflicts excluded.</p>
+        <p className="text-sm text-muted">Recruitment Committee, Board, and Owner members can read. Panel members are excluded because they approve decisions. Pick everyone who will read; each application goes to three of them at random, conflicts excluded.</p>
         {members.length === 0 && (
           <p className="mt-4 rounded-xl bg-mecg-orange/15 px-4 py-3 text-sm text-mecg-orange-ink">
-            No eligible readers are available. Add Recruitment Committee, Board or Owner members before creating the review batch.
+            No eligible readers are available. Add Recruitment Committee, Board, or Owner members before creating the review batch.
           </p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -235,7 +235,7 @@ export default function ScreeningControls({
 
       <Step
         number={4}
-        title="Track, close and release internal ranking"
+        title="Track, close, and release internal ranking"
         open={Boolean(batch) && batch?.status !== "DRAFT"}
         state={step4State}
         summary={batch?.status === "FROZEN" ? `Closed · ${batch.submitted} of ${batch.assigned} reviews submitted${batch.releasedAt ? " · internal ranking visible to Board and Recruitment Committee" : ""}` : undefined}

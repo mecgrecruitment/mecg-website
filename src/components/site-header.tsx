@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import SignOutAction from "@/components/sign-out-action";
 
 const PublicAccountSession = dynamic(() => import("./public-account-session"), { ssr: false });
@@ -38,11 +38,12 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
   const menuButton = useRef<HTMLButtonElement>(null);
-  // Vercel can prerender the root with an /index pathname. The marketing layout's root has no child segment.
+  // Vercel can prerender the root with an /index pathname. The marketing layout’s root has no child segment.
   const overlay = segment === null || ["/home", "/join", "/team", "/work", "/contact"].includes(pathname);
   // Over a photo opening the bar stays clear so the photo reads edge to edge; it picks up the glass once the page moves.
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
+  // Read restored scroll before paint to avoid flashing the wrong header state.
+  useLayoutEffect(() => {
     if (!overlay) return;
     const update = () => setScrolled(window.scrollY > 8);
     update();
@@ -50,14 +51,21 @@ export default function SiteHeader() {
     return () => window.removeEventListener("scroll", update);
   }, [overlay, pathname]);
 
+  // Open account routes in a new document so Clerk starts with the account layout’s configuration.
+  function openAccount(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- The account route needs a fresh Clerk runtime.
+    window.location.assign("/login");
+  }
+
   function accountActions(onNavigate?: () => void) {
     return (
       <>
         {signOut
           ? <SignOutAction className="site-header-account" signOut={signOut} onComplete={onNavigate} />
-          : <Link href="/login" prefetch={false} onClick={onNavigate} className="site-header-account">Member Log In</Link>}
+          : <Link href="/login" prefetch={false} onNavigate={openAccount} className="site-header-account">Member Log In</Link>}
         {signOut
-          ? <Link href="/login" prefetch={false} onClick={onNavigate} className="button-secondary site-header-action">My workspace</Link>
+          ? <Link href="/login" prefetch={false} onNavigate={openAccount} className="button-secondary site-header-action">My workspace</Link>
           : <Link href="/join" onClick={onNavigate} aria-current={pathname === "/join" ? "page" : undefined} className="button-primary site-header-action">
               Join MECG
               <svg aria-hidden="true" className="site-header-action-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -74,6 +82,9 @@ export default function SiteHeader() {
       data-scrolled={overlay && scrolled ? "true" : undefined}
       data-menu-open={open ? "true" : undefined}
       className="identity-header sticky top-0 z-50"
+      onBlur={(event) => {
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);

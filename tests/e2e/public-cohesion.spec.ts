@@ -41,7 +41,7 @@ test("Join presents member contributions and preparation before employer outcome
   const criteria = page.getByRole("heading", { name: "What We Look For", exact: true });
   await criteria.scrollIntoViewIfNeeded();
   await expect(criteria).toBeVisible();
-  const lastStep = await page.getByRole("heading", { name: "Group Case", exact: true }).boundingBox();
+  const lastStep = await page.getByRole("heading", { name: "Interviews", exact: true }).boundingBox();
   const criteriaBox = await criteria.boundingBox();
   expect(lastStep && criteriaBox && criteriaBox.y > lastStep.y).toBe(true);
 });
@@ -51,7 +51,9 @@ test("student and client pages keep one contextual ending and a complete footer 
     await page.goto(`/${route}`);
     await expect(page.locator(".identity-footer-invitation")).toBeHidden();
     await expect(page.getByRole("navigation", { name: "Footer navigation" }).getByRole("link", { name: "Client Services" })).toBeAttached();
-    if (route === "team" || route === "join") await expect(page.locator(".public-handoff")).toBeVisible();
+    // Team and Join end on the rush closer; Work on its client closer.
+    if (route === "team" || route === "join") await expect(page.getByRole("heading", { name: "See you at rush.", exact: true })).toBeAttached();
+    if (route === "work") await expect(page.getByRole("heading", { name: "Have a decision coming up?", exact: true })).toBeAttached();
   }
 });
 

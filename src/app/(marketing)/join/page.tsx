@@ -6,7 +6,7 @@ import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
-import PageHandoff from "@/components/page-handoff";
+import RushCloser from "@/components/rush/rush-closer";
 import RushSchedule from "@/components/rush/rush-schedule";
 import LookFor from "@/components/rush/look-for";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
@@ -208,7 +208,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet The Club" />
+      <RushCloser status={statusLine} action={action} secondary={{ href: "/team", label: "Meet the club" }} />
     </main>
   );
 }

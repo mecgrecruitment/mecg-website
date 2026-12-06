@@ -183,7 +183,7 @@ export function ReleaseAllButton({ cycleId, lockedCount }: { cycleId: string; lo
       if (!response.ok) {
         setReview(null);
         setError(response.status === 409
-          ? "The cohort, outcomes or readiness changed. Review the current cohort and confirm again."
+          ? "The cohort, outcomes, or readiness changed. Review the current cohort and confirm again."
           : "Release could not be confirmed. Refresh the board and review current outcomes before retrying.");
         router.refresh();
         return;

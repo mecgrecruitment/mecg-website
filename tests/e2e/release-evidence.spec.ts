@@ -24,7 +24,7 @@ test("complete evidence does not promise release, approval or notification", asy
   await page.goto("/apply/test-harness/release-evidence?scenario=ready");
   await expect(page.getByRole("heading", { name: "Evidence requirements are met", exact: true })).toBeVisible();
   await expect(page.getByText("This round meets the evidence requirement.", { exact: true })).toHaveCount(2);
-  await expect(page.getByText(/Recusals, approvals, permissions and the complete reviewed cohort are checked again/)).toBeVisible();
+  await expect(page.getByText(/Recusals, approvals, permissions, and the complete reviewed cohort are checked again/)).toBeVisible();
   await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 });
 

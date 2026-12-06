@@ -52,7 +52,7 @@ export function insights(project: Project, workflow: Module, asOf: string, value
       const incoming = new Set([...edges.values()].flat());
       const starts = stages.filter(s => !incoming.has(s.id)), ends = stages.filter(s => !(edges.get(s.id)?.length));
       lines.push(`MAP CHECK: ${stages.length} stages, ${[...edges.values()].reduce((n, e) => n + e.length, 0)} valid directed edges; starts ${starts.map(s => s.id).join(", ") || "none"}; exits ${ends.map(s => s.id).join(", ") || "none"}.`);
-      if (stages.length > 1 && (starts.length !== 1 || ends.length !== 1)) issue("map-boundary", "Process map", "Map has multiple or missing entry/exit points. Confirm scope, branching and disconnected stages with the process owner.");
+      if (stages.length > 1 && (starts.length !== 1 || ends.length !== 1)) issue("map-boundary", "Process map", "Map has multiple or missing entry/exit points. Confirm scope, branching, and disconnected stages with the process owner.");
       for (const stage of stages) {
         const time = Number(stage.minutes), capacity = Number(stage.capacity);
         if (time > 0 && capacity > 0 && Number.isInteger(capacity)) lines.push(`SENSITIVITY ${stage.id}: at half / recorded / double active time, standalone capacity is ${(120 * capacity / time).toFixed(2)} / ${(60 * capacity / time).toFixed(2)} / ${(30 * capacity / time).toFixed(2)} units/hour. Assumption exercise only.`);
@@ -78,7 +78,7 @@ export function insights(project: Project, workflow: Module, asOf: string, value
       lines.push("DRAFT PROJECT SCOPE", `Problem / decision: ${project.question || "Confirm the client decision before release."}`);
       for (const item of project.records.proposal) lines.push(`Deliverable: ${item.deliverable || "Unspecified"}\nRequirement: ${item.requirement}\nAcceptance: ${item.acceptance || "Unspecified"}\nStaffing/review basis: ${item.capacity || "Unconfirmed"}`);
       const unresolved = project.records.requirements.filter(r => r.state === "proposed" || r.state === "awaiting confirmation");
-      lines.push(`Not agreed / discovery questions: ${unresolved.map(r => `${r.id}: ${r.text}`).join("; ") || "None recorded — verify completeness."}`, "Exclusions: unapproved commercial terms, unsupported credentials and requirements without an explicit disposition. No commitment is created by this draft.");
+      lines.push(`Not agreed / discovery questions: ${unresolved.map(r => `${r.id}: ${r.text}`).join("; ") || "None recorded — verify completeness."}`, "Exclusions: unapproved commercial terms, unsupported credentials, and requirements without an explicit disposition. No commitment is created by this draft.");
       for (const item of project.records.proposal) {
         const r = project.records.requirements.find(r => r.id === item.requirement);
         if (r && (!r.speaker.trim() || !r.source.trim() || !r.quote.trim())) issue(`${item.id}-attribution`, item.id, "Scope reference lacks an attributable source passage/speaker.", "blocker");
@@ -98,10 +98,10 @@ export function insights(project: Project, workflow: Module, asOf: string, value
     case "review": {
       for (const match of project.draft.matchAll(/\[\[claim:([^\]]+)\]\]/g)) {
         const c = project.records.claims.find(c => c.id === match[1]); const source = c && project.records.sources.find(s => s.id === c.source);
-        if (!c || c.support !== "supported" || !source || source.authority !== "approved" || !source.permission || !c.quote.trim() || !source.text.includes(c.quote)) issue(`claim-reference-${match[1]}`, "Report text", `Claim ${match[1]} is missing, unreviewed or unsupported; it cannot be rendered as verified text.`, "blocker");
+        if (!c || c.support !== "supported" || !source || source.authority !== "approved" || !source.permission || !c.quote.trim() || !source.text.includes(c.quote)) issue(`claim-reference-${match[1]}`, "Report text", `Claim ${match[1]} is missing, unreviewed, or unsupported; it cannot be rendered as verified text.`, "blocker");
       }
       if (/\b(?:TODO|TBD|FIXME|lorem ipsum)\b|\[insert\b/i.test(project.draft)) issue("unfinished", "Report text", "Unfinished placeholder text remains in the deliverable.", "blocker");
-      for (const row of project.records.reviewLog.filter(r => r.state !== "open")) if (!row.reviewer.trim() || !row.evidence.trim() || !/^[a-f0-9]{64}$/i.test(row.snapshot)) issue(`${row.id}-disposition`, row.id, "A disposition needs reviewer, evidence and a valid checked-snapshot hash. It never suppresses automated blockers.");
+      for (const row of project.records.reviewLog.filter(r => r.state !== "open")) if (!row.reviewer.trim() || !row.evidence.trim() || !/^[a-f0-9]{64}$/i.test(row.snapshot)) issue(`${row.id}-disposition`, row.id, "A disposition needs reviewer, evidence, and a valid checked-snapshot hash. It never suppresses automated blockers.");
       lines.push(`REVIEW COVERAGE: ${project.records.claims.length} claims, ${project.records.metrics.length} metrics and ${project.records.requirements.length} scope items supplied. Untagged prose requires independent inspection.`); break;
     }
     case "handoff": {

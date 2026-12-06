@@ -85,6 +85,9 @@ test("a signed-in applicant before opens_at sees the countdown, not a closed bad
   assert.doesNotMatch(markup, /Applications closed/);
   assert.match(markup, /Applications open in/);
   assert.match(markup, /Applications open at \d{1,2}:\d{2}\s?(AM|PM)/);
+  const process = markup.match(/<h2>After you submit<\/h2><ol>(.*?)<\/ol>/);
+  assert.ok(process);
+  assert.deepEqual(Array.from(process[1].matchAll(/<b>(.*?)<\/b>/g), match => match[1]), ["Speed Dating", "Interviews"]);
 });
 
 

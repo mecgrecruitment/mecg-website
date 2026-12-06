@@ -118,7 +118,7 @@ export default async function RoundCalibrationPage({ params, searchParams }: {
           {speedDating ? (
             <>
               <li>Score the whole conversation with one star rating.</li>
-              <li>Write 1–2 sentences for every 1, 2 or 5.</li>
+              <li>Write 1–2 sentences for every 1, 2, or 5.</li>
               <li>Do not compare notes or scores with peers before submitting.</li>
             </>
           ) : groupCase ? (

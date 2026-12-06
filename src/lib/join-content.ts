@@ -34,19 +34,7 @@ export const MEMBER_EXPECTATIONS = [
   },
 ] as const;
 
-export const RECRUITMENT_STEPS = [
-  {
-    number: "01",
-    title: "Apply",
-    eyebrow: "Online Application",
-    copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
-  },
-  {
-    number: "02",
-    title: "Meet Our Members",
-    eyebrow: "Open Events",
-    copy: "Talk to us at student organization fests and our rush events. We’re here to answer your questions.",
-  },
+export const EVALUATED_RECRUITMENT_ROUNDS = [
   {
     number: "03",
     title: "Speed Dating",
@@ -55,10 +43,26 @@ export const RECRUITMENT_STEPS = [
   },
   {
     number: "04",
-    title: "Group Case",
+    title: "Interviews",
     eyebrow: "Evaluated Round",
-    copy: "Work through a team problem. We score how each person frames, listens, and contributes, not the group's final answer.",
+    copy: "Sit down with MECG members. We score how you frame problems, listen, and explain your thinking.",
   },
+] as const;
+
+export const RECRUITMENT_STEPS = [
+  {
+    number: "01",
+    title: "Meet Our Members",
+    eyebrow: "Open Events",
+    copy: "Talk to us at student organization fests and our rush events. We’re here to answer your questions.",
+  },
+  {
+    number: "02",
+    title: "Apply",
+    eyebrow: "Online Application",
+    copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
+  },
+  ...EVALUATED_RECRUITMENT_ROUNDS,
 ] as const;
 
 export const EVALUATION_TRAITS = [
@@ -71,7 +75,7 @@ export const EVALUATION_TRAITS = [
 export const PREPARATION_NOTES = [
   "Read the prompt closely and answer the question that was asked.",
   "Practice explaining your reasoning without hiding behind a memorized framework.",
-  "Come ready to listen, change your mind, and make room for teammates.",
+  "Come ready to listen and change your mind when the evidence changes.",
 ] as const;
 
 export const JOIN_FAQS = [
@@ -80,7 +84,7 @@ export const JOIN_FAQS = [
   ["Does missing a rush event hurt my application?", "No. Events help you learn about MECG. Attendance is operational only and is never a score."],
   ["I applied before and was not admitted. Can I reapply?", "Yes. Reapplying is treated as continued interest, not a negative."],
   ["What is Meet Our Members versus Speed Dating?", "Meet Our Members events are a chance to talk with members. Speed Dating is the evaluated round, with short structured conversations, assigned members, and a rubric."],
-  ["What is Group Case?", "It is a team problem. We score individual behavior, including how you frame, listen, and share work. We do not score whether your group found a clever answer."],
+  ["What happens in the interview?", "You meet with MECG members. We score how you frame problems, listen, and explain your reasoning, not whether you know a memorized framework."],
   ["How do I prepare?", "Read how we evaluate. We do not gate on memorized case frameworks."],
   ["When does recruitment happen?", "Recruitment runs by semester. When a cycle is active, the dates on this page are the live dates."],
 ] as const;

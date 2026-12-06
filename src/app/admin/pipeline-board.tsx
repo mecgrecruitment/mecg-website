@@ -294,7 +294,7 @@ function ApplicantRoster({
         </ul>
       ) : (
         <p className="mt-3 rounded-xl border-[1.5px] border-dashed border-line p-8 text-center text-sm text-muted">
-          {total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters. Change the search, status or resume filter to see more."}
+          {total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters. Change the search, status, or resume filter to see more."}
         </p>
       )}
     </div>
@@ -629,7 +629,7 @@ function PipelineBoardInner({
               <button ref={advanceTriggerRef} type="button" disabled={advancePending || !selectedApplications.length} className="button-light text-sm" onClick={() => reviewAdvancement(selectedIds)}>Review advancement</button>
             </div>
           </div>
-          {showSelected && view === "ALL" && <p className="mt-2 text-sm text-white/70">Showing the selected cohort across all search, status and resume filters.</p>}
+          {showSelected && view === "ALL" && <p className="mt-2 text-sm text-white/70">Showing the selected cohort across all search, status, and resume filters.</p>}
           {advanceReview && (
             <div ref={advanceReviewRef} tabIndex={-1} className="mt-4 border-t border-white/15 pt-4" role="region" aria-label="Review advancement to Speed Dating">
               <h3 className="text-base font-semibold">Advance {advanceReview.length} applicants to Speed Dating</h3>

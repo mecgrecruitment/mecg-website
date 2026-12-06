@@ -142,7 +142,7 @@
 .rush-next p { margin: 4px 0 0; color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
 .rush-next p.rush-next-label { display: flex; gap: 8px; align-items: center; color: var(--rush-orange); font-weight: 700; }
 .rush-next-dot { width: 6px; height: 6px; border-radius: var(--rush-radius-pill); background: currentColor; }
-.rush-next[data-today] .rush-next-dot { animation: rush-pulse 1.6s ease-in-out infinite; }
+.rush-next[data-today] .rush-next-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 @keyframes rush-pulse { 50% { transform: scale(0.6); opacity: 0.5; } }
 .rush-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .rush-next .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); }
@@ -168,7 +168,7 @@
 .rush-work-intro > p { margin: 20px 0 0; max-width: 38ch; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 28px 0 0; padding: 20px 0 0; border-top: 1px solid var(--color-public-rule); }
 .rush-facts dt { color: var(--rush-muted); font-size: var(--text-sm); }
-.rush-facts dd { margin: 4px 0 0; font-family: var(--rush-display); font-weight: 800; font-size: clamp(30px, 3.2vw, 46px); line-height: 1; letter-spacing: var(--tracking-display); }
+.rush-facts dd { margin: 4px 0 0; font-family: var(--rush-display); font-weight: 800; font-size: clamp(30px, 3.2vw, 46px); line-height: 1; letter-spacing: var(--tracking-heading); }
 .rush-work-brief { min-width: 0; margin: 0; padding: clamp(18px, 3vw, 40px); border: 1px solid var(--color-public-rule); border-top: 4px solid var(--rush-blue); border-radius: var(--rush-radius-print); background: var(--rush-ground); }
 .rush-work-brief h3 { margin: 0; font-size: clamp(34px, 4.2vw, 62px); line-height: 0.95; overflow-wrap: anywhere; }
 .rush-work-brief p { margin: 16px 0 0; color: var(--rush-muted); }
@@ -321,50 +321,47 @@
 .rush-event[data-state="next"] .rush-event-day { color: var(--color-mecg-orange-ink); }
 .rush-event[data-state="next"] .rush-event-add { border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
 @media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-inked]::after { animation: rush-date-ink 420ms var(--ease-out) both; }
+  .rush-events[data-inked]::after { animation: rush-date-ink 560ms var(--ease-out) both; }
+  .rush-event[data-revealed] .rush-event-date time {
+    animation: rush-date-flip 720ms var(--ease-out) var(--rush-date-delay, 0ms) backwards;
+  }
+  .rush-event[data-revealed] .rush-event-date time::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(105deg, transparent 25%, var(--rush-orange) 100%);
+    pointer-events: none;
+    animation: rush-date-sweep 720ms var(--ease-out) var(--rush-date-delay, 0ms) both;
+  }
+  .rush-event[data-revealed] .rush-event-day {
+    animation: rush-date-number 620ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 70ms) backwards;
+  }
+  .rush-event[data-revealed] .rush-event-body {
+    animation: rush-date-details 560ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 130ms) backwards;
+  }
   .rush-event-add { transition: background-color 0.15s ease, border-color 0.15s ease; }
 }
 @keyframes rush-date-ink { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-event-date time { view-timeline: --rush-date-stamp block; }
-    .rush-event-date time::after {
-      animation: rush-date-parallax linear both;
-      animation-timeline: --rush-date-stamp;
-      animation-range: entry 5% exit 95%;
-    }
-  }
+@keyframes rush-date-flip {
+  0% { transform: perspective(400px) rotateX(-76deg) translateY(18px) scale(0.92); opacity: 0.35; }
+  60% { transform: perspective(400px) rotateX(12deg) translateY(-4px) scale(1.04); opacity: 1; }
+  82% { transform: perspective(400px) rotateX(-4deg); }
+  100% { transform: perspective(400px) rotateX(0); }
 }
-@keyframes rush-date-parallax { from { transform: translateY(-16px); } to { transform: translateY(16px); } }
-
-/* Rows rise into place as they scroll in. The date stamp and the calendar
-   button start lower than the title, so they travel farther and land a beat
-   later, which gives the row depth. Scroll-linked where supported; elsewhere
-   RushSchedule reveals each row once with the same offsets. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-event {
-      view-timeline: --rush-row block;
-      animation: rush-row-rise linear both;
-      animation-timeline: --rush-row;
-      animation-range: entry 0% entry 85%;
-    }
-    .rush-event-date, .rush-event-add {
-      animation: rush-row-layer linear both;
-      animation-timeline: --rush-row;
-      animation-range: entry 10% cover 35%;
-    }
-    .rush-event-date { --rush-layer: 72px; }
-    .rush-event-add { --rush-layer: 40px; }
-  }
+@keyframes rush-date-sweep {
+  0% { transform: translateX(-105%) skewX(-18deg); opacity: 0; }
+  30% { opacity: 0.72; }
+  100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
 }
-@keyframes rush-row-rise {
-  from { opacity: 0; transform: translateY(64px) scale(0.96); }
-  to { opacity: 1; transform: none; }
+@keyframes rush-date-number {
+  0% { transform: translateY(65%); opacity: 0.25; }
+  56% { transform: translateY(-8%); opacity: 1; }
+  100% { transform: translateY(0); }
 }
-@keyframes rush-row-layer {
-  from { opacity: 0; transform: translateY(var(--rush-layer)); }
-  to { opacity: 1; transform: none; }
+@keyframes rush-date-details {
+  from { transform: translateY(16px); opacity: 0.55; }
+  to { transform: translateY(0); opacity: 1; }
 }
 /* Pinned showcase (RushSchedule turns it on when motion is allowed). The stage
    sticks while the section scrolls one step per event; each row reads
@@ -514,6 +511,52 @@
 .rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, calc(1 - var(--look-distance, 0) * 0.6)); }
 .rush-look-scroll[data-on] .rush-look-stage li p { opacity: max(0, calc(1 - var(--look-distance, 0) * 2.5)); }
 
+/* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
+/* Team photo band: the image drifts inside the crop while the figure stays in flow. */
+.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-deep); }
+.rush-band img { object-fit: cover; object-position: 50% 45%; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rush-band { view-timeline: --rush-photo-band block; }
+    .rush-band img {
+      animation: rush-band-drift linear both;
+      animation-timeline: --rush-photo-band;
+      animation-range: cover;
+    }
+  }
+}
+@keyframes rush-band-drift {
+  from { transform: translateY(-2.5%) scale(1.06); }
+  to { transform: translateY(2.5%) scale(1.06); }
+}
+.rush-band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 60%, var(--rush-scrim-bottom) 100%); }
+.rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
+
+/* Closer (Home, Join): one big line and the main action on the deep ground. */
+.rush-closer { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding: clamp(96px, 14vh, 160px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 9vh, 96px); background: var(--rush-deep); color: var(--rush-white); }
+/* With a photo the closer is a full-screen end card. The line sits up top on the dark sky,
+   the middle stays clear so the lights and the people under them show, and the status and
+   action sit on a darkened strip at the bottom. */
+.rush-closer[data-photo] { grid-template-rows: auto 1fr; align-items: start; min-height: 100svh; padding-top: calc(var(--site-header-height) + 56px); }
+.rush-closer[data-photo] h2 { grid-row: 1; }
+.rush-closer[data-photo] .rush-closer-side { grid-column: 2; grid-row: 2; align-self: end; }
+.rush-closer-photo { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.rush-closer-photo img { object-fit: cover; transform-origin: 50% 100%; }
+.rush-closer-photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 100% 100%, var(--rush-scrim-bottom) 0%, transparent 100%), linear-gradient(180deg, var(--rush-scrim-top) 0%, transparent 44%, transparent 58%, var(--rush-scrim-bottom) 100%); }
+.rush-closer::after { content: ""; position: absolute; inset: auto max(var(--rush-gutter), calc((100% - 1320px) / 2)) 0; height: 1px; background: var(--rush-on-dark-line); }
+.rush-closer h2 { margin: 0; max-width: 9ch; text-wrap: balance; font-size: clamp(64px, 10vw, 176px); }
+.rush-closer h2[data-long] { max-width: 13ch; font-size: clamp(52px, 7vw, 116px); }
+.rush-closer-side { max-width: 34ch; padding-bottom: 12px; }
+.rush-closer-side p { margin: 0 0 24px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
+.rush-closer .rush-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.rush-closer .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 700; }
+@media (max-width: 900px) {
+  .rush-closer { grid-template-columns: 1fr; padding-block: 88px 64px; }
+  .rush-closer[data-photo] { grid-template-rows: auto 1fr auto; min-height: 92svh; padding-top: calc(var(--site-header-height) + 40px); }
+  .rush-closer[data-photo] .rush-closer-side { grid-column: 1; grid-row: 3; }
+  .rush-band { height: clamp(260px, 56svh, 480px); }
+}
+
 .rush-prepare { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px; padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-prepare > h2 { grid-column: 1 / -1; }
 .rush-prepare h2 { margin: 0; font-size: clamp(44px, 5vw, 80px); }
@@ -537,7 +580,11 @@
 /* One content edge: these full-width grid sections line up with the 1320px column the other sections use. */
 .rush-join-nav, .rush-rounds, .rush-prepare, .rush-why, .rush-faq { padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); }
 .rush-faq summary::-webkit-details-marker { display: none; }
-.rush-faq summary > span:last-child { color: var(--rush-blue); font-size: var(--text-xl); transition: transform 0.2s ease; }
+.rush-faq summary > span:last-child { color: var(--rush-blue); font-size: var(--text-xl); }
+@media (prefers-reduced-motion: no-preference) {
+  .rush-faq summary > span:last-child { transition: transform var(--t-control) var(--ease-out); }
+  .rush-faq details[open] > p { animation: rush-disclosure-in var(--t-control) var(--ease-out); }
+}
 .rush-faq details[open] summary > span:last-child { transform: rotate(45deg); }
 .rush-faq summary:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 2px; }
 .rush-faq details p { margin: 0 0 20px; max-width: 60ch; padding-right: 32px; color: var(--rush-muted); line-height: 1.5; }
@@ -717,7 +764,6 @@
 .rush-contact-details address { font-style: normal; }
 
 @media (max-width: 900px) {
-  .rush-look-stage li { grid-template-columns: 1fr; }
   .rush-next-inner { grid-template-columns: 1fr; }
   .rush-work { grid-template-columns: 1fr; }
   .rush-case-row { grid-template-columns: 1fr; padding-block: 64px; }
@@ -731,6 +777,7 @@
   .rush-footer-main > div:first-child { grid-column: 1 / -1; }
   .rush-rounds, .rush-prepare, .rush-faq { grid-template-columns: 1fr; }
   .rush-rounds-pin { position: static; }
+  .rush-look-stage li { grid-template-columns: 1fr; }
   .rush-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -925,7 +972,7 @@
 .rush-banner-close:hover { color: var(--rush-white); }
 @media (prefers-reduced-motion: no-preference) {
   .rush-banner { animation: rush-banner-in 0.4s ease both 0.6s; }
-  .rush-banner-dot { animation: rush-pulse 1.6s ease-in-out infinite; }
+  .rush-banner-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 }
 @keyframes rush-banner-in { from { opacity: 0; transform: translate(-50%, 24px); } }
 [data-marketing]:has(.identity-join) .rush-banner { display: none; }

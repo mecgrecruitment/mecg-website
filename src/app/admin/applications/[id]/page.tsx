@@ -376,7 +376,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
 
       <div className="flex min-w-0 flex-col gap-4">
         <details className="reading-profile">
-          <summary>Applicant details <span>Contact, background and event attendance</span></summary>
+          <summary>Applicant details <span>Contact, background, and event attendance</span></summary>
           <div className="mt-4 flex flex-col gap-4">
 
           {application.offer_response && (

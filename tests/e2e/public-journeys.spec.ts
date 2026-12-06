@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { serveReelPhotos } from "./reel-photos";
 
 for (const path of ["/home", "/work", "/team", "/join", "/contact"]) {
   test(`${path} has one public heading, indexable metadata, and fits the viewport`, async ({ page }) => {
@@ -10,17 +11,21 @@ for (const path of ["/home", "/work", "/team", "/join", "/contact"]) {
   });
 }
 
-test("mobile menu supports Escape and returns focus to its trigger", async ({ page }) => {
-  await page.setViewportSize({ width: 820, height: 600 });
+test("mobile menu closes on Escape and when focus leaves the header", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 568 });
   await page.goto("/home");
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(menu).toBeVisible();
-  await menu.getByRole("link", { name: "Client Services", exact: true }).focus();
-  await page.keyboard.press("Escape");
+  await menu.getByRole("link", { name: "Client Services", exact: true }).press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await menu.getByRole("link", { name: "Join MECG", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Previous photo" })).toBeFocused();
+  await expect(menu).toHaveCount(0);
   await trigger.click();
   await menu.getByRole("link", { name: "Client Services", exact: true }).click();
   await expect(page).toHaveURL(/\/work$/);
@@ -33,14 +38,14 @@ test("students can find preparation materials and evaluation criteria", async ({
   await expect(page.getByText("Communication", { exact: true })).toBeVisible();
   await page.getByText("How do I prepare?", { exact: true }).click();
   await page.getByRole("link", { name: "See our evaluation criteria" }).click();
-  await expect(page).toHaveURL(/#how-we-evaluate$/);
+  await expect(page).toHaveURL(/#what-we-look-for$/);
 });
 
 test("clients can inspect engagement terms and receive an inquiry confirmation", async ({ page }) => {
   await page.goto("/work");
   await page.getByText("What do clients contribute?", { exact: true }).click();
   await expect(page.getByText(/Clients contribute time, context, and access/)).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Discuss a project" }).first().click();
+  await page.getByRole("link", { name: "Discuss a project" }).and(page.locator(".rush-closer a")).click();
   await expect(page).toHaveURL(/\/contact#message$/);
   await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();
   await page.route("**/api/contact", (route) => route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
@@ -53,6 +58,7 @@ test("clients can inspect engagement terms and receive an inquiry confirmation",
 });
 
 test("home opens on the club reel and a photo table visitors can move", async ({ page }) => {
+  await serveReelPhotos(page);
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to MECG.");
   const caption = page.locator(".rush-caption");
@@ -63,7 +69,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   const initialScroll = await page.evaluate(() => window.scrollY);
   await next.click();
   await expect(caption).toContainText("McKinsey");
-  await expect(page.getByRole("img", { name: /members on an office visit at McKinsey/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: "MECG members on an office visit at McKinsey & Company" })).toBeVisible();
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
   await previous.click();
@@ -83,11 +89,22 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => print.evaluate(element => getComputedStyle(element).getPropertyValue("--x"))).not.toBe(before);
   // Tidy straightens every print into rows even when nothing was moved, and pressing again scatters them.
-  const tidy = page.getByRole("button", { name: "Tidy the table" });
+  const tidy = page.getByRole("button", { name: "Tidy The Table", exact: true });
   await tidy.click();
   const scatter = page.getByRole("button", { name: "Scatter them again" });
   await expect(scatter).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.every(element => (element as HTMLElement).style.getPropertyValue("--r") === "0.0deg"))).toBe(true);
+  await print.press("Enter");
+  const gallery = page.getByRole("dialog");
+  await expect(gallery).toBeVisible();
+  const firstPhoto = await gallery.getByRole("heading").innerText();
+  await gallery.getByRole("button", { name: "Next table photo" }).click();
+  await expect(gallery.getByRole("heading")).not.toHaveText(firstPhoto);
+  await page.keyboard.press("ArrowLeft");
+  await expect(gallery.getByRole("heading")).toHaveText(firstPhoto);
+  await page.keyboard.press("Escape");
+  await expect(gallery).toBeHidden();
+  await expect(print).toBeFocused();
   await scatter.click();
   await expect(tidy).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => page.locator(".rush-print").evaluateAll(prints => prints.some(element => (element as HTMLElement).style.getPropertyValue("--r") !== "0.0deg"))).toBe(true);
@@ -96,12 +113,12 @@ test("home opens on the club reel and a photo table visitors can move", async ({
 
 test("a chosen client question carries its area into the contact form", async ({ page }) => {
   await page.goto("/work");
-  const question = page.getByRole("link", { name: /What is our data telling us\?/ });
+  const question = page.getByRole("link", { name: /Who are our guests, and is our point-of-sale system good enough\?/ });
   await question.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
+  await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=Who%20are%20our%20guests%2C%20and%20is%20our%20point-of-sale%20system%20good%20enough%3F#message$/);
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
-  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: What is our data telling us?\n\n");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: Who are our guests, and is our point-of-sale system good enough?\n\n");
   await page.getByLabel("Subject", { exact: true }).fill("A more specific question");
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
 });

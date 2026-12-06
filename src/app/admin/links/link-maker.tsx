@@ -43,7 +43,7 @@ export default function LinkMaker({ siteUrl }: { siteUrl: string }) {
   return (
     <section aria-labelledby="link-maker-title" className="rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-6">
       <h2 id="link-maker-title" className="text-xl font-semibold text-mecg-navy">Make a link</h2>
-      <p className="mt-1 text-sm leading-6 text-muted">Name where it will appear. Each flyer, post or announcement gets its own link so you can see which ones bring people in.</p>
+      <p className="mt-1 text-sm leading-6 text-muted">Name where it will appear. Each flyer, post, or announcement gets its own link so you can see which ones bring people in.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">
         <div>
           <label htmlFor={labelId} className="text-sm font-semibold text-mecg-navy">Where will it appear?</label>

@@ -23,12 +23,112 @@ const coffeeChats = [
   { id: 'chat-1', cycle_id: 'preview-cycle', name: 'Sample Student', email: 'student1@example.invalid', uniqname: 'sample1', major: 'Industrial and Operations Engineering', topics: 'What a semester project looks like and how much time it takes.', availability: 'Weekday afternoons', status: 'NEW', matched_with: null, created_at: '2026-12-01T15:00:00Z' },
   { id: 'chat-2', cycle_id: 'preview-cycle', name: 'Another Student', email: 'student2@example.invalid', uniqname: null, major: 'Computer Science', topics: null, availability: 'Tuesdays after 3', status: 'MATCHED', matched_with: 'Morgan Member', created_at: '2026-11-30T15:00:00Z' },
 ];
-const tableData = { coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
+const previewProjects = [['preview-project-1', 'Fleet electrification study', 'Fall 2026'], ['preview-project-2', 'Plant layout review', 'Fall 2026'], ['preview-project-3', 'Battery supplier scan', 'Winter 2027']].map(([id, title, semester], i) => ({ id, slug: id, title, semester, client_label: '', industry: '', decision: '', context: '', handoff: '', methods: [], deliverables: [], constraints: [], member_work: [], is_public: false, sort_order: i }));
+const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
 const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCount: 3, openEvaluationCount: 2, openCalibrationCount: 0, openLiveEventCount: 0, openTaskCount: 2, hasGradingEvent: false, hasSpeedDatingRound: true, hasGroupCaseWork: true };
+const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
+const engagementTracker = { canManage: true, projects: [
+  delivery('preview-project-1', 'Warehouse slotting study', 'Sample logistics client', { health: 'AT_RISK', healthNote: 'Order history export is a week late; analysis start slips unless it lands Friday.', healthSetAt: '2026-11-16T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-14', lastContactNote: 'Weekly call. Client IT owns the export.', milestones: [{ id: 'm1', title: 'Kickoff and data request', due: '2026-10-20', done: '2026-10-20' }, { id: 'm2', title: 'Current-state baseline', due: '2026-11-12', done: '' }, { id: 'm3', title: 'Final recommendation deck', due: '2026-12-05', done: '' }], risks: [{ id: 'r1', kind: 'BLOCKER', text: 'Waiting on order history export', status: 'OPEN' }, { id: 'r2', kind: 'RISK', text: 'Two members out for exams the week of Dec 1', status: 'OPEN' }] }),
+  delivery('preview-project-2', 'Clinic intake redesign', 'Sample health nonprofit', { status: 'SCOPING', leadId: null, leadName: null, leadStaffed: false, isLead: false, revision: 0, updatedAt: null }),
+  delivery('preview-project-3', 'Battery supplier scan', 'Sample automotive startup', { status: 'FINAL', health: 'ON_TRACK', healthSetAt: '2026-11-03T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-03', milestones: [{ id: 'm4', title: 'Supplier long list', due: '2026-10-15', done: '2026-10-14' }] }),
+  delivery('preview-project-4', 'Campus dining demand model', 'Sample university office', { status: 'CLOSED', closedAt: '2026-11-07T20:00:00Z', lastContactOn: '2026-11-07', milestones: [{ id: 'm5', title: 'Final readout', due: '2026-11-07', done: '2026-11-07' }] }),
+  delivery('preview-project-5', 'Retail loyalty teardown', 'Sample regional grocer', { status: 'CLOSED', closedAt: '2026-10-30T20:00:00Z', lastContactOn: '2026-10-30' }),
+] };
+const closeoutOverview = [
+  { projectId: 'preview-project-5', cycleId: cycle.id, leadName: 'Morgan Member', state: 'RECEIVED', requestedAt: '2026-10-31T15:00:00Z', expiresAt: null, submittedAt: '2026-11-04T16:30:00Z', satisfaction: 4, wouldRehire: 'YES', quote: 'The team turned three years of loyalty data into two changes we could make before the holidays.', attribution: 'Marketing director', quotePermission: true, logoPermission: false, permissionScope: 'MECG website and recruiting slides. No paid ads.', evidenceCreated: true },
+];
+const standingMember = (userId, name, roles, eventsAttended, projects, onboardingDone, onboardingTotal) => ({ userId, name, roles, eventsAttended, eventsHeld: 6, projects, onboardingDone, onboardingTotal });
+const memberStanding = { cycleId: cycle.id, thresholds: { minAttendancePct: 50, minProjects: 1, requireOnboarding: true, revision: 0, updatedAt: null, configured: false }, members: [
+  standingMember('preview-user', 'Morgan Member', ['MEMBER'], 5, 1, 5, 5),
+  standingMember('preview-member-1', 'Bailey Board', ['BOARD', 'MEMBER'], 6, 2, null, null),
+  standingMember('preview-member-3', 'Olivia Owner', ['OWNER'], 4, 0, null, null),
+  standingMember('preview-member-4', 'Casey Newcomer', ['MEMBER'], 2, 0, 3, 5),
+  standingMember('preview-member-5', 'Riley Analyst', ['MEMBER'], 3, 1, 5, 5),
+  standingMember('preview-member-6', 'Alexandra Montgomery-Vasquez', ['MEMBER', 'RECRUITMENT_COMMITTEE'], 1, 1, 5, 5),
+] };
+const staffingProjects = [{ id: 'preview-project-1', title: 'Fleet electrification study', semester: 'Fall 2026', staffCount: 2 }, { id: 'preview-project-2', title: 'Plant layout review', semester: 'Fall 2026', staffCount: 1 }, { id: 'preview-project-3', title: 'Battery supplier scan', semester: 'Winter 2027', staffCount: 0 }];
+const availability = (submitted, weeklyHours, skills, preferredProjectIds, notes = '') => ({ submitted, weeklyHours, skills, preferredProjectIds, notes, revision: submitted ? 1 : 0, updatedAt: submitted ? '2026-11-18T09:00:00Z' : null });
+const staffingPlan = { cycleId: cycle.id, projects: staffingProjects, members: [
+  { userId: 'preview-user', name: 'Morgan Member', roles: ['MEMBER'], staffedProjectIds: ['preview-project-1'], ...availability(true, 6, ['Excel modeling', 'Market sizing'], ['preview-project-3', 'preview-project-2'], 'Exams in week 12.') },
+  { userId: 'preview-member-1', name: 'Bailey Board', roles: ['BOARD', 'MEMBER'], staffedProjectIds: ['preview-project-1', 'preview-project-2'], ...availability(true, 0, ['Client communication'], []) },
+  { userId: 'preview-member-3', name: 'Olivia Owner', roles: ['OWNER'], staffedProjectIds: [], ...availability(false, null, [], []) },
+  { userId: 'preview-member-4', name: 'Alexandra Montgomery-Vasquez', roles: ['MEMBER', 'RECRUITMENT_COMMITTEE'], staffedProjectIds: [], ...availability(true, 10, ['SQL', 'Python', 'Supply chain analytics', 'Financial modeling', 'CAD'], ['preview-project-3', 'preview-project-1', 'preview-project-2'], 'Can lead a workstream; free most afternoons.') },
+] };
+const rollupCounts = { Research: [3, 1], Qualified: [2, 1], Conversation: [2, 0], Proposal: [1, 1], Agreed: [1, 0], Dormant: [1, 0], Closed: [0, 2] };
+const rollupOverdue = { 'Research|Client': 1, 'Proposal|Sponsor': 1, 'Qualified|Client': 1 };
+const rollupCells = Object.entries(rollupCounts).flatMap(([stage, [client, sponsor]]) => [['Client', client], ['Sponsor', sponsor]].map(([track, count]) => ({ stage, track, count, overdue: rollupOverdue[`${stage}|${track}`] ?? 0 })));
+// PREVIEW_PIPELINE_REVIEWER=1 previews the view of a board member who is also a pipeline reviewer.
+const pipelineReviewer = process.env.PREVIEW_PIPELINE_REVIEWER === '1';
+const pipelineRollup = { cycleId: cycle.id, asOf: '2026-11-18', total: rollupCells.reduce((sum, cell) => sum + cell.count, 0), overdue: 3, unclassified: 0, canReview: pipelineReviewer, cells: rollupCells,
+  overdueRecords: pipelineReviewer ? [
+    { id: 'preview-opp-1', title: 'Great Lakes Robotics Cooperative of Southeast Michigan', stage: 'Research', track: 'Client', nextDate: '2026-11-04', ownerName: 'Riley Analyst' },
+    { id: 'preview-opp-2', title: 'Huron Valley Manufacturing', stage: 'Qualified', track: 'Client', nextDate: '2026-11-12', ownerName: 'Morgan Member' },
+    { id: 'preview-opp-3', title: 'Arbor Instruments', stage: 'Proposal', track: 'Sponsor', nextDate: '2026-11-17', ownerName: 'Alexandra Montgomery-Vasquez' },
+  ] : null };
+const decision = (id, decidedOn, title, category, outcome, extra) => ({ id, decidedOn, title, category, outcome, summary: '', votes: null, minutesUrl: '', revision: 1, createdAt: `${decidedOn}T23:00:00Z`, updatedAt: `${decidedOn}T23:00:00Z`, createdByName: 'Morgan Member', updatedByName: 'Morgan Member', ...extra });
+const decisionLog = { decisions: [
+  decision('preview-decision-1', '2026-11-12', 'Adopt the spring dues schedule', 'FINANCE', 'APPROVED', { summary: 'Dues stay at $40 for spring. Hardship waivers go to the treasurer and are not discussed at board.', votes: { for: 7, against: 1, abstain: 1 }, minutesUrl: 'https://docs.example.invalid/minutes/2026-11-12-board-meeting-with-a-long-shared-drive-path', revision: 2, updatedAt: '2026-11-13T15:00:00Z', updatedByName: 'Bailey Board' }),
+  decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
+  decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
+] };
+const handoffItem = (id, kind, label, detail, doneAt) => ({ id, kind, label, detail, done: !!doneAt, doneAt, doneByName: doneAt ? 'Bailey Board' : null });
+const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 'Bailey Board' }, { id: '00000000-0000-4000-8000-000000000006', name: 'Morgan Member' }, { id: '00000000-0000-4000-8000-000000000007', name: 'Riley Recruiter' }], handoffs: [
+  { id: '00000000-0000-4000-8000-0000000000a1', roleTitle: 'Treasurer', outgoingId: '00000000-0000-4000-8000-000000000002', outgoingName: 'Bailey Board', incomingId: '00000000-0000-4000-8000-000000000006', incomingName: 'Morgan Member', dueOn: '2026-12-15', status: 'OPEN', notes: 'The bank needs both officers at the branch to change the signatory.', items: [
+    handoffItem('00000000-0000-4000-8000-0000000000b1', 'ACCOUNT', 'Club bank account signatory', 'Branch appointment on Dec 9', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b2', 'ACCOUNT', 'Shared drive folders and documents owned by the outgoing officer', 'Finance folder ownership moved', '2026-11-16T18:00:00Z'),
+    handoffItem('00000000-0000-4000-8000-0000000000b3', 'ACCESS', 'Cycle roles in Settings (Owner, Board, Recruitment committee)', '', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b4', 'ACCESS', 'Member-tool reviewer grants', '', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b5', 'OPEN_ITEM', 'Pending reimbursements and payments', 'Two receipts from the fall mass meeting', null),
+  ], access: { outgoing: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'OWNER' }, { cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'BOARD' }], reviewerGrants: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', tool: 'evidence' }] }, incoming: { roles: [], reviewerGrants: [] } },
+    revision: 3, completedAt: null, createdAt: '2026-11-14T15:00:00Z', updatedAt: '2026-11-16T18:00:00Z', createdByName: 'Bailey Board', updatedByName: 'Bailey Board' },
+  { id: '00000000-0000-4000-8000-0000000000a2', roleTitle: 'Vice President of Recruitment', outgoingId: '00000000-0000-4000-8000-000000000009', outgoingName: 'Casey Graduate', incomingId: '00000000-0000-4000-8000-000000000007', incomingName: 'Riley Recruiter', dueOn: null, status: 'COMPLETE', notes: '', items: [
+    handoffItem('00000000-0000-4000-8000-0000000000b6', 'ACCESS', 'Cycle roles in Settings (Owner, Board, Recruitment committee)', '', '2026-05-02T18:00:00Z'),
+  ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
+    revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
+] };
+const cycleRecordsStatus = process.env.PREVIEW_CYCLE_STATUS ?? 'CLOSED';
+const cycleRecords = { cycle: { id: 'preview-cycle', name: 'Fall recruitment · Sample cycle', status: cycleRecordsStatus, archivedAt: cycleRecordsStatus === 'ARCHIVED' ? '2026-11-18T15:00:00Z' : null },
+  tools: [{ kind: 'pipeline', records: 14, full: false }, { kind: 'evidence', records: 9, full: true }, { kind: 'lab', records: 3, full: false }], projects: 6,
+  lastExportAt: '2026-11-18T14:00:00Z', exportedSinceClose: process.env.PREVIEW_NOT_EXPORTED ? null : '2026-11-18T14:00:00Z' };
+const retentionReport = { generatedAt: '2026-11-18T16:00:00Z', categories: [
+  { category: 'audit_events', keepMonths: null, revision: 1, updatedAt: '2026-11-18T00:00:00Z', eligible: null, byCycle: null },
+  { category: 'member_tool_records', keepMonths: 36, revision: 2, updatedAt: '2026-11-18T00:00:00Z', eligible: 41, byCycle: [{ cycleId: 'fall-2022', cycleName: 'Fall 2022 recruitment', archivedAt: '2023-01-10T15:00:00Z', records: 29 }, { cycleId: 'winter-2023', cycleName: 'Winter 2023 recruitment', archivedAt: '2023-05-02T15:00:00Z', records: 12 }] },
+] };
+const budgetRequest = (id, title, extra) => ({ id, kind: 'REIMBURSEMENT', title, category: 'EVENTS', amountCents: 8450, spentOn: '2026-11-10', receiptUrl: '', notes: '', status: 'SUBMITTED', isMine: false, requesterName: 'Jordan Patel', decisionNote: '', decidedAt: null, decidedByName: null, paidOn: null, paymentNote: '', paidRecordedByName: null, revision: 1, createdAt: '2026-11-11T20:00:00Z', updatedAt: '2026-11-11T20:00:00Z', ...extra });
+const budgetRequests = [
+  budgetRequest('preview-budget-1', 'Pizza and drinks for the Thursday case workshop with the sophomore cohort', { receiptUrl: 'https://drive.example.invalid/receipts/2026-11-10-pizza-house-workshop-order-4471.pdf', notes: 'Paid on my own card at Pizza House. 18 people came; receipt includes tip.' }),
+  budgetRequest('preview-budget-2', 'Printer paper and toner', { category: 'OPERATIONS', amountCents: 4299, isMine: true, requesterName: 'Morgan Member', createdAt: '2026-11-15T20:00:00Z' }),
+  budgetRequest('preview-budget-3', 'Banner for the winter mass meeting', { kind: 'PURCHASE', category: 'MARKETING', amountCents: 12000, spentOn: null, status: 'APPROVED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Use the vendor from last term.', revision: 2 }),
+  budgetRequest('preview-budget-4', 'Coffee for interviewers', { category: 'RECRUITMENT', amountCents: 2500, status: 'PAID', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', paidOn: '2026-11-14', paymentNote: 'Club Venmo', paidRecordedByName: 'Olivia Owner', revision: 3 }),
+  budgetRequest('preview-budget-5', 'Team hoodies', { category: 'OTHER', amountCents: 64000, status: 'DENIED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Not in this term’s budget. Bring it to the spring budget meeting.', revision: 2 }),
+];
+const alumniListing = (id, name, extra) => ({ id, isMine: false, name, gradTerm: '', major: '', employer: '', jobTitle: '', location: '', linkedinUrl: '', contactEmail: '', note: '', revision: 1, updatedAt: '2026-11-18T20:00:00Z', ...extra });
+const alumniEntries = [
+  alumniListing('preview-alum-1', 'Alex Alum', { gradTerm: 'Winter 2025', major: 'Mechanical Engineering', employer: 'Deloitte', jobTitle: 'Consultant', location: 'Chicago, IL', linkedinUrl: 'https://www.linkedin.com/in/alex-alum-example', note: 'Recruiting for strategy consulting, case prep, and moving to Chicago after graduation.' }),
+  alumniListing('preview-alum-2', 'Jordan Patel', { gradTerm: 'Winter 2024', employer: 'Ford Motor Company', jobTitle: 'Manufacturing Engineering Supervisor, Electrified Propulsion', contactEmail: 'jordan.patel.longer-address@example.invalid' }),
+  alumniListing('preview-alum-3', 'Morgan Member', { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering', isMine: true }),
+  alumniListing('preview-alum-4', 'Sam Lee', { gradTerm: 'Fall 2023' }),
+];
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
+    case 'budget_request_log': return { requests: budgetRequests };
+    case 'my_budget_requests': return { requests: budgetRequests.map(request => ({ ...request, isMine: true, requesterName: 'Morgan Member' })) };
+    case 'cycle_records_overview': return cycleRecords;
+    case 'retention_report': return retentionReport;
+    case 'officer_handoffs': return handoffs;
+    case 'board_decision_log': return decisionLog;
+    case 'pipeline_rollup': return pipelineRollup;
+    case 'member_standing': return memberStanding;
+    case 'member_standing_thresholds': return memberStanding.thresholds;
+    case 'staffing_plan': return staffingPlan;
+    case 'my_staffing_availability': return { cycleId: cycle.id, ...staffingPlan.members[0] };
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
+    case 'engagement_tracker': return engagementTracker;
+    case 'engagement_leads_any': return true;
+    case 'client_closeout_overview': return closeoutOverview;
+    case 'client_feedback_form': return { projectTitle: 'Campus dining demand model', clientLabel: 'Sample university office', expiresAt: '2026-12-07T20:00:00Z' };
     case 'is_active_screening_reviewer': return false;
     case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'cycle_application_questions': return [];
     case 'is_decision_ready': case 'can_start_application': return false;

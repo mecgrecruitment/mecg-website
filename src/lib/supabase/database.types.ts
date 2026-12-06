@@ -2574,8 +2574,41 @@ export type Database = {
         Returns: string
       }
       save_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
+      board_decision_log: { Args: never; Returns: Json }
+      save_board_decision: { Args: { target_id: string | null; expected_revision: number; payload: Json }; Returns: Json }
+      officer_handoffs: { Args: never; Returns: Json }
+      save_officer_handoff: { Args: { target_id: string | null; expected_revision: number; payload: Json }; Returns: Json }
+      my_budget_requests: { Args: never; Returns: Json }
+      budget_request_log: { Args: never; Returns: Json }
+      save_budget_request: { Args: { target_id: string | null; expected_revision: number; payload: Json }; Returns: Json }
+      act_on_budget_request: { Args: { target_id: string; expected_revision: number; action: string; payload: Json }; Returns: Json }
+      alumni_directory: { Args: never; Returns: Json }
+      save_alumni_listing: { Args: { expected_revision: number; payload: Json }; Returns: Json }
+      remove_alumni_listing: { Args: { target_id: string | null }; Returns: boolean }
       review_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       set_member_tool_reviewer: { Args: { c: string; k: string; target_user: string; enabled: boolean }; Returns: boolean }
+      engagement_tracker: { Args: never; Returns: Json }
+      engagement_leads_any: { Args: never; Returns: boolean }
+      save_project_delivery: { Args: { target_project_id: string; expected_revision: number; payload: Json }; Returns: Json }
+      set_project_health: { Args: { target_project_id: string; flag: string; note: string }; Returns: Json }
+      set_project_lead: { Args: { target_project_id: string; expected_revision: number; target_user: string | null }; Returns: Json }
+      client_closeout_overview: { Args: never; Returns: Json }
+      create_client_feedback_link: { Args: { target_project_id: string; target_cycle_id: string }; Returns: Json }
+      revoke_client_feedback_link: { Args: { target_project_id: string }; Returns: Json }
+      client_feedback_form: { Args: { raw_token: string }; Returns: Json }
+      submit_client_feedback: { Args: { raw_token: string; payload: Json }; Returns: boolean }
+      member_standing: { Args: { target_cycle_id: string }; Returns: Json }
+      member_standing_thresholds: { Args: { target_cycle_id: string }; Returns: Json }
+      save_member_standing_thresholds: { Args: { target_cycle_id: string; expected_revision: number; min_attendance_pct: number; min_projects: number; require_onboarding: boolean }; Returns: Json }
+      my_staffing_availability: { Args: { target_cycle_id: string }; Returns: Json }
+      save_my_staffing_availability: { Args: { target_cycle_id: string; expected_revision: number; weekly_hours: number; skills: Json; preferred_project_ids: Json; notes: string }; Returns: Json }
+      staffing_plan: { Args: { target_cycle_id: string }; Returns: Json }
+      pipeline_rollup: { Args: { target_cycle_id: string }; Returns: Json }
+      cycle_records_overview: { Args: { c: string }; Returns: Json }
+      export_cycle_records: { Args: { c: string; section: string }; Returns: Json }
+      archive_cycle_records: { Args: { c: string }; Returns: Json }
+      retention_report: { Args: never; Returns: Json }
+      save_retention_policy: { Args: { target_category: string; months: number | null; expected_revision: number }; Returns: Json }
 
       actor_can_read_colleague_profile: {
         Args: { target_user_id: string }

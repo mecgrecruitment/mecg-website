@@ -56,6 +56,6 @@ export default function ResourceDirectory({ query = "", category = "", cycleId =
         </article>)}
       </div>
     </section>)}
-    <p className="text-sm leading-6 text-muted">Public provider pages were reviewed; sign-ups, downloads and software entitlements were not tested. This collection is not an automatic sync or a complete Drive inventory. Personal worksheets, rosters, contacts and client deliverables are outside this collection.</p>
+    <p className="text-sm leading-6 text-muted">Public provider pages were reviewed; sign-ups, downloads, and software entitlements were not tested. This collection is not an automatic sync or a complete Drive inventory. Personal worksheets, rosters, contacts, and client deliverables are outside this collection.</p>
   </div>;
 }

@@ -6,9 +6,10 @@ import RushReel, { type ReelFrame } from "@/components/rush/rush-reel";
 import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/photo-table";
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
-import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
+import { applicationCycleStatus, fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import { nextRushEvent } from "@/lib/rush-week";
+import RushCloser from "@/components/rush/rush-closer";
 import RushNext from "@/components/rush/rush-next";
 import { PAST_PROJECTS, STATS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
@@ -23,7 +24,7 @@ export const metadata: Metadata = marketingMetadata({
 const REEL: [ReelFrame, ...ReelFrame[]] = [
   { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago Trek", detail: "The Bean, in suits" },
   { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office Visit", detail: "McKinsey & Company" },
-  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On the river, after" },
+  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On the river" },
 ];
 
 const TABLE: TablePhoto[] = [
@@ -44,8 +45,8 @@ const SPARES: SparePrint[] = [
 ];
 
 const STEP_PHOTOS = [
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
   { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago" },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
   { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors" },
   { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation" },
 ];
@@ -55,8 +56,14 @@ function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox
 export default async function HomePage() {
   const [recruitment, project] = await Promise.all([fetchPublicRecruitment(), getFeaturedPublicProject()]);
   const now = new Date();
-  const next = nextRushEvent(publicRushSchedule(recruitment, now.getTime()).events, now);
+  const schedule = publicRushSchedule(recruitment, now.getTime());
+  const next = nextRushEvent(schedule.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
+  const statusLine = schedule.kind === "announced"
+    ? schedule.name
+    : recruitment.cycle
+      ? applicationCycleStatus(recruitment.cycle, now.getTime()).detail
+      : "See the Join page for rush dates.";
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
@@ -115,7 +122,7 @@ export default async function HomePage() {
       <section className="rush-steps" aria-labelledby="rush-steps-title">
         <div className="rush-steps-head">
           <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
-          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything about joining"} <Arrow /></Link>
+          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything About Joining"} <Arrow /></Link>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map((step, i) => (
@@ -127,6 +134,7 @@ export default async function HomePage() {
           ))}
         </ol>
       </section>
+      <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
     </main>
   );
 }

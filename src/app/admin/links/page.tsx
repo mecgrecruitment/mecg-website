@@ -56,7 +56,7 @@ export default async function RushLinksPage() {
       <WorkspaceHeader
         eyebrow="Recruitment outreach"
         title="Rush links"
-        description="Give every flyer, post and announcement its own link, then see which ones bring people to the site and onto the interest list."
+        description="Give every flyer, post, and announcement its own link, then see which ones bring people to the site and onto the interest list."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/links" />
 

@@ -98,7 +98,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
       </nav>
       <section className="workspace-panel">
         <h2 className="text-base font-semibold">{statusLabel(event.status)} · Attendance event</h2>
-        <p className="mt-2 text-sm text-muted">Attendance and event observations are operational context. They do not establish round staffing, qualifying evaluations or applicant readiness.</p>
+        <p className="mt-2 text-sm text-muted">Attendance and event observations are operational context. They do not establish round staffing, qualifying evaluations, or applicant readiness.</p>
         <p className="mt-3 text-sm text-muted">
           Check-in window: {formatEasternDateTime(event.checkin_opens_at)} to {formatEasternDateTime(event.checkin_closes_at)}
         </p>

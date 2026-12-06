@@ -83,7 +83,7 @@ export default function ReadinessPanel() {
         <p className="font-semibold">{result.ready ? "Required configuration checks passed." : "Required configuration checks need attention."}</p>
         <p className="mt-1 text-sm opacity-75">Checked {formatEasternDateTime(result.checkedAt)}</p>
       </div>
-      <p className="text-sm text-muted">These checks cover database access and required configuration. Email provider acceptance, inbox delivery and recruitment readiness require separate verification.</p>
+      <p className="text-sm text-muted">These checks cover database access and required configuration. Email provider acceptance, inbox delivery, and recruitment readiness require separate verification.</p>
       {error && <p role="alert" className="text-sm text-danger">Could not refresh checks: {error} The previous result above has not been updated.</p>}
       <ul className="grid gap-3 sm:grid-cols-2">
         {checks.map(([label, ok, detail]) => (

@@ -1,13 +1,21 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import Image from "next/image";
-import { MEMBER_PLACEMENTS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
+import { MEMBER_PLACEMENTS, NETWORK_ORGANIZATIONS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
 import PlacementCarousel from "./placement-carousel";
 import styles from "./placement-carousel.module.css";
+
+const featuredEmployers = ["BCG", "Microsoft", "Goldman Sachs", "NASA", "Disney"];
+const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
 
 const employers = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
-].sort((first, second) => first.name.localeCompare(second.name, "en"));
+  ...NETWORK_ORGANIZATIONS,
+].sort((first, second) => {
+  const firstPosition = featuredOrder.get(first.name) ?? featuredEmployers.length;
+  const secondPosition = featuredOrder.get(second.name) ?? featuredEmployers.length;
+  return firstPosition - secondPosition || first.name.localeCompare(second.name, "en");
+});
 
 export default function MemberPlacements() {
   const people = PEOPLE_PLACEMENTS.filter(person => person.consentedOn);
@@ -18,7 +26,7 @@ export default function MemberPlacements() {
           <PlacementCarousel>
             {employers.map(({ name, logo }) => (
               <li key={name}>
-                <span className={styles.logo}>
+                <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
                   <Image src={logo} alt={name} fill sizes="144px" className="object-contain" />
                 </span>
               </li>

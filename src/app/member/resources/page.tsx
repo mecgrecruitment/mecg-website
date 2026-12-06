@@ -20,7 +20,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams?: P
   const category = typeof params?.category === "string" ? params.category : "";
 
   return <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
-    <WorkspaceHeader eyebrow="MECG community" title="Club resources" description="Find consulting templates, workshop materials and practical resources for your next case or client project." />
+    <WorkspaceHeader eyebrow="MECG community" title="Club resources" description="Find consulting templates, workshop materials, and practical resources for your next case or client project." />
     <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/resources" />
     <ResourceDirectory query={query} category={category} cycleId={membership.cycleId} />
   </main>;
