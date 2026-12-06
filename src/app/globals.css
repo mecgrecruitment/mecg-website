@@ -48,7 +48,7 @@
   --shadow-lift: 0 28px 56px -28px rgb(18 33 62 / 50%);
   --shadow-pop: 0 18px 55px rgb(7 13 31 / 18%);
   --tracking-display: -0.035em;
-  --tracking-heading: -0.01em;
+  --tracking-heading: -0.03em;
   --tracking-label: 0.12em;
   --tracking-poster: -0.02em;
 }
@@ -615,7 +615,7 @@ details[open] > summary .disclosure-chevron {
   }
 }
 
-/* Public headings speak in the display face (Big Shoulders); body copy stays on Public Sans. */
+/* Public headings speak in the display face (Schibsted Grotesk, sentence case); body copy stays on Public Sans. */
 [data-marketing] main :is(h1, h2) {
   font-family: var(--font-display), var(--font-ui);
   font-weight: 800;
@@ -633,9 +633,9 @@ details[open] > summary .disclosure-chevron {
 .poster-word {
   display: block;
   font-family: var(--font-display), var(--font-ui);
-  font-stretch: 70%;
-  font-weight: 900;
-  line-height: 0.84;
+  font-stretch: normal;
+  font-weight: 800;
+  line-height: 0.92;
   letter-spacing: var(--tracking-poster);
   word-spacing: 0.06em;
   overflow-wrap: anywhere;

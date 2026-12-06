@@ -66,7 +66,7 @@ Three first screens were rendered (`explore/a.html`, `b.html`, `c.html`; shots i
 `src/app/(marketing)/rush.css`, scoped to `[data-rush]`:
 
 - **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#102042` (grounds), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
-- **Type:** Big Shoulders Display carries display text; it was drawn for Chicago, where the treks happen. Public Sans carries text and UI. Both are self-hosted under SIL OFL.
+- **Type:** Schibsted Grotesk carries display text at 800 in sentence case (owner's choice on December 5, 2026, "simple but good", from ten rendered options; it replaced Big Shoulders Display). Public Sans carries text and UI. Both are self-hosted under SIL OFL.
 - **Shape:** 28px cards, pill actions, 4px prints.
 
 ### Home grammar
@@ -202,3 +202,10 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 - **Fix:** "How rush works" now pins inside its own column (`.rush-rounds-pin`), so it no longer slides over "What we look for".
 
 - **Hill climb (December 5):** a circle iris, a split headline and a rounded window were each rendered at five scroll points and judged by an independent critic. The rounded window won (8/8/8/8) and scored 8/9/9/9 after one round of fixes, when the critic called it ready to ship.
+
+## Homepage entrance and type change (December 5, 2026)
+
+- **Type:** headings moved from Big Shoulders Display (uppercase, condensed) to Schibsted Grotesk at 800 in sentence case. The owner turned down Big Shoulders, Bricolage Grotesque and several other options before choosing it. Heading sizes came down about 20% for the wider face. The notes above that say "uppercase" or "Big Shoulders" describe the earlier state.
+- **Entrance:** after General Matter's homepage (generalmatter.com). An ink curtain builds "MECG." letter by letter. The white drains out of the letters to show the hero photo through them, then the view rushes through the stem of the E onto the photo, and "Welcome to MECG." rises. It plays on a full page load only. Without JavaScript the reveal runs from CSS at 4 s; with Reduce Motion there is no curtain. The owner picked this "portal" version from three recorded candidates (the others were the word flying into the headline, and the four words folding into their initials).
+- **Scroll:** the hero photo stays pinned and pushes in while the headline lines drift apart and blur, and the next section rises over it as a card. The figures under "Do meaningful work." count up the first time they come into view.
+
