@@ -6,7 +6,7 @@ import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import MemberPlacements from "@/components/member-placements";
-import PageHandoff from "@/components/page-handoff";
+import RushCloser from "@/components/rush/rush-closer";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
   applicationCycleStatus,
@@ -37,9 +37,10 @@ export const metadata: Metadata = MARKETING_METADATA.join;
 // The opener opens on the sharpest group photo; the two office visits sit at half width in their panels,
 // and "Learn across majors" is a type panel so no photo repeats on the page.
 const WHY_OPENER_PHOTO = { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a club formal" };
-const REASON_PHOTOS: ({ src: string; alt: string } | null)[] = [
+// The opener and panels run their own motion, so their headings opt out of the page-wide ink fill (data-ink="done").
+const REASON_PHOTOS: ({ src: string; alt: string; position?: string } | null)[] = [
   { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One" },
-  { src: "/mecg/chicago-community-2026.jpeg", alt: "MECG members together by the Chicago River" },
+  { src: "/mecg/rush/laptop-session.jpg", alt: "Two MECG members in club hoodies at a work session with a laptop", position: "center 24%" },
   null,
 ];
 
@@ -155,7 +156,7 @@ export default async function JoinPage() {
             <div className="rush-why-iris">
               <Image src={WHY_OPENER_PHOTO.src} alt={WHY_OPENER_PHOTO.alt} fill sizes="100vw" />
             </div>
-            <h2 id="why-title" className="rush-display"><span className="rush-why-word">Why</span>{" "}<span className="rush-why-word">join?</span></h2>
+            <h2 id="why-title" className="rush-display" data-ink="done"><span className="rush-why-word">Why</span>{" "}<span className="rush-why-word">join?</span></h2>
           </div>
         </RushWhyOpener>
         <RushWhyPanels>
@@ -163,10 +164,10 @@ export default async function JoinPage() {
             const photo = REASON_PHOTOS[i];
             return (
               <li key={reason.title} className="rush-why-panel" data-kind={photo ? "photo" : "type"}>
-                {photo ? <div className="rush-why-photo"><Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 100vw, 50vw" /></div> : null}
+                {photo ? <div className="rush-why-photo"><Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 100vw, 50vw" style={photo.position ? { objectPosition: photo.position } : undefined} /></div> : null}
                 <div className="rush-why-copy">
                   <span className="rush-why-number" aria-hidden="true">{reason.number}</span>
-                  <h3 className="rush-display">{reason.title}</h3>
+                  <h3 className="rush-display" data-ink="done">{reason.title}</h3>
                   <p>{reason.copy}</p>
                 </div>
               </li>
@@ -195,6 +196,12 @@ export default async function JoinPage() {
           <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
         </div>
       </section>
+
+      {/* A full-width photo break between how rush works and what to prepare. */}
+      <figure className="rush-band" aria-label="MECG members on a Chicago trek">
+        <Image src="/mecg/chicago-community-2026.jpeg" alt="MECG members taking a group selfie on the Chicago Riverwalk" fill sizes="100vw" />
+        <figcaption>Chicago trek</figcaption>
+      </figure>
 
       <section id="prepare" className="rush-prepare" aria-labelledby="prepare-title">
         <h2 id="prepare-title" className="rush-display">Before you apply</h2>
@@ -239,7 +246,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <PageHandoff label="Get to know MECG" title="Meet the people you’ll learn with." href="/team" action="Meet The Club" />
+      <RushCloser status={statusLine} action={action} secondary={{ href: "/team", label: "Meet the club" }} />
     </main>
   );
 }
