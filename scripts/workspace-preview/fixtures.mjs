@@ -31,9 +31,19 @@ const decisionLog = { decisions: [
   decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
   decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
 ] };
+const cycleRecordsStatus = process.env.PREVIEW_CYCLE_STATUS ?? 'CLOSED';
+const cycleRecords = { cycle: { id: 'preview-cycle', name: 'Fall recruitment · Sample cycle', status: cycleRecordsStatus, archivedAt: cycleRecordsStatus === 'ARCHIVED' ? '2026-11-18T15:00:00Z' : null },
+  tools: [{ kind: 'pipeline', records: 14, full: false }, { kind: 'evidence', records: 9, full: true }, { kind: 'lab', records: 3, full: false }], projects: 6,
+  lastExportAt: '2026-11-18T14:00:00Z', exportedSinceClose: process.env.PREVIEW_NOT_EXPORTED ? null : '2026-11-18T14:00:00Z' };
+const retentionReport = { generatedAt: '2026-11-18T16:00:00Z', categories: [
+  { category: 'audit_events', keepMonths: null, revision: 1, updatedAt: '2026-11-18T00:00:00Z', eligible: null, byCycle: null },
+  { category: 'member_tool_records', keepMonths: 36, revision: 2, updatedAt: '2026-11-18T00:00:00Z', eligible: 41, byCycle: [{ cycleId: 'fall-2022', cycleName: 'Fall 2022 recruitment', archivedAt: '2023-01-10T15:00:00Z', records: 29 }, { cycleId: 'winter-2023', cycleName: 'Winter 2023 recruitment', archivedAt: '2023-05-02T15:00:00Z', records: 12 }] },
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'cycle_records_overview': return cycleRecords;
+    case 'retention_report': return retentionReport;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
