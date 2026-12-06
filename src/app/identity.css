@@ -9,10 +9,6 @@ body {
 [data-marketing] main :is(h1,h2), [data-marketing] .display-face {
   font-weight: 800; letter-spacing: var(--tracking-heading);
 }
-.identity-header { background: white; backdrop-filter: none; }
-.identity-header > div { min-height: 80px; }
-.identity-header nav { gap: 28px; }
-.identity-header [aria-current="page"] { border-bottom: 2px solid var(--color-mecg-blue); color: var(--color-mecg-blue); }
 :is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { border-radius: var(--identity-radius); padding: 12px 24px; }
 [data-marketing] .button-primary { font-weight: 600; }
 [data-marketing] :is(.rounded-xl,.rounded-lg) { border-radius: 4px; }
@@ -67,14 +63,12 @@ body {
   .workspace-sidebar { padding-top: 0; }
 }
 @media (max-width:1023px) {
-  .identity-header > div { min-height: 72px; }
   .workspace-sidebar { border-right: 0; border-bottom: 1px solid var(--color-public-rule); }
   .workspace-sidebar-brand { padding-block: 16px; }
   .workspace-sidebar-body { background: white; }
   .workspace-menu-toggle:hover { color: var(--color-mecg-navy); background: var(--color-paper); }
 }
 @media (max-width:767px) {
-  .identity-header nav { gap: 0; }
   .workspace-page-description { font-size: var(--text-sm); }
   :is(.workspace-page-header h1,.workspace-title) { font-size: 32px; }
   .applicant-page-heading { padding-top: 28px; }
@@ -240,9 +234,6 @@ body {
 .portal-split-body { width: 100%; max-width: 440px; margin: 24px auto 0; padding-block: 24px; }
 @media (min-width: 1024px) { .portal-split-body { margin: auto; padding-block: 40px; } }
 .portal-split-body h1 { line-height: 0.95; }
-.portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-mecg-navy); container-type: inline-size; }
+.portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-mecg-navy); }
 @media (min-width: 1024px) { .portal-split-photo { display: block; position: sticky; top: 0; height: 100dvh; } }
 .portal-split-photo img { object-fit: cover; object-position: 45% 50%; }
-.portal-split-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--color-mecg-navy) 82%, transparent), transparent 55%); }
-.portal-split-photo p { position: absolute; z-index: 1; left: 48px; right: 48px; bottom: 40px; margin: 0; color: white; font-family: var(--font-display), var(--font-ui); font-size: clamp(40px, 12cqi, 96px); font-weight: 800; line-height: 0.95; text-wrap: balance; }
-.portal-split-photo p span { color: var(--color-mecg-orange); }

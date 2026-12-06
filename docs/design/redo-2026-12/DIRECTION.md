@@ -214,3 +214,18 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 - **Entrance:** after General Matter's homepage (generalmatter.com). An ink curtain builds "MECG." letter by letter. The white drains out of the letters to show the hero photo through them, then the view rushes through the stem of the E onto the photo, and "Welcome to MECG." rises. That prototype played on a full page load only. Without JavaScript the reveal runs from CSS at 4 s; with Reduce Motion there is no curtain. The owner picked this "portal" version from three recorded candidates (the others were the word flying into the headline, and the four words folding into their initials).
 - **Scroll:** the hero photo stays pinned and pushes in while the headline lines drift apart and blur, and the next section rises over it as a card. The figures under "Do meaningful work." count up the first time they come into view.
 
+## Public scroll and motion (December 6, 2026)
+
+- Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
+- The Team photo band has a short image-only drift as it passes through the viewport. FAQ answers ease in when opened. Keep both static in reduced motion.
+- Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
+- Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
+- Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
+
+## Join page hierarchy (December 6, 2026)
+
+The shorter chapter-photo hero keeps eligibility, application status, and the primary action together. The floating application banner is hidden on Join so the schedule stays visible on phones. Links below the hero lead to dates, selection, preparation, and membership. Dates and application guidance come first. One formal photo sits beside three reasons to join, followed by placements and questions. The public coffee-chat form and its availability check were removed from Join.
+
+### Winter 2027 public schedule
+
+Join, Home, and the calendar feed show upcoming public events. The January calendar supplies five public events while the live site still shows the prior application cycle. The live Winter 2027 cycle takes over its schedule once published. The announcement does not open applications or route signups to Fall 2026.

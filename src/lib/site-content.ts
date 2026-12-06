@@ -6,6 +6,20 @@ export const STATS = [
 ];
 
 export const BOARD = [
+  { name: "Evie Price", role: "President" },
+  { name: "Will Hernly", role: "VP Internal" },
+  { name: "Donny Cooney", role: "VP External" },
+  { name: "Rahil Bhavan", role: "VP Recruitment" },
+  { name: "Raina Vakharia", role: "VP Finance" },
+  { name: "Ayaan Vaswani", role: "VP Consulting" },
+  { name: "Giada Garzelloni", role: "VP Consulting" },
+  { name: "Aditya Muli", role: "VP Education" },
+  { name: "Owen Silverman", role: "VP Education" },
+  { name: "Zu Zu Pont Strong", role: "VP Marketing" },
+];
+
+// Profiles from the 2026 public board, used to enrich historical admin directories.
+export const BOARD_2026 = [
   { name: "Annie Callam", role: "President", src: "/board/annie-new.jpeg", objectPosition: "center", linkedin: "https://www.linkedin.com/in/ana-callam-413bb5274/" },
   { name: "Nandini Tatiwala", role: "VP External", src: "/board/nandini.jpeg", linkedin: "https://www.linkedin.com/in/nandini-tatiwala/" },
   { name: "Abby Osterhart", role: "VP Internal", src: "/board/abby.jpeg", linkedin: "https://www.linkedin.com/in/abigailosterhart/" },

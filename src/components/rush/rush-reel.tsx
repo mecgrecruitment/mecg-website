@@ -80,7 +80,6 @@ export default function RushReel({ frames, children }: { frames: readonly [ReelF
           </figure>
         ))}
       </div>
-      <div className="rush-reel-dim" aria-hidden="true" />
       <div className="rush-reel-controls" role="group" aria-label="Club photos">
         <button type="button" className="rush-reel-previous" aria-label="Previous photo" onClick={() => move(-1)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>

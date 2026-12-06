@@ -7,11 +7,10 @@ import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { applicationCycleStatus, fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
+import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import { nextRushEvent } from "@/lib/rush-week";
-import RushNext from "@/components/rush/rush-next";
-import RushStepList from "@/components/rush/rush-step-list";
 import RushCloser from "@/components/rush/rush-closer";
-import CountUp from "@/components/rush/count-up";
+import RushNext from "@/components/rush/rush-next";
 import { PAST_PROJECTS, STATS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
@@ -56,10 +55,14 @@ function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox
 export default async function HomePage() {
   const [recruitment, project] = await Promise.all([fetchPublicRecruitment(), getFeaturedPublicProject()]);
   const now = new Date();
-  const next = nextRushEvent(recruitment.events, now);
+  const schedule = publicRushSchedule(recruitment, now.getTime());
+  const next = nextRushEvent(schedule.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
-  const cycleStatus = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
-  const statusLine = recruitment.kind === "unavailable" ? "Rush dates are on the Join page." : cycleStatus ? (cycleStatus.detail.startsWith("Applications") ? cycleStatus.detail : `${cycleStatus.label}. ${cycleStatus.detail}`) : "Rush dates go up on the Join page as soon as the Board sets them.";
+  const statusLine = schedule.kind === "announced"
+    ? schedule.name
+    : recruitment.cycle
+      ? applicationCycleStatus(recruitment.cycle, now.getTime()).detail
+      : "See the Join page for rush dates.";
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
@@ -69,8 +72,6 @@ export default async function HomePage() {
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
-      {/* Everything below the hero slides up over the pinned photo. */}
-      <div className="rush-cover">
 
       <RushNext next={next} recruitment={recruitment} now={now.getTime()} />
 
@@ -78,7 +79,7 @@ export default async function HomePage() {
         <div className="rush-work-intro">
           <h2 id="rush-work-title" className="rush-display">Do meaningful work.</h2>
           <p>A team of 6–8 students answers one client’s question over the semester.</p>
-          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd><CountUp value={stat.value} /></dd></div>)}</dl>
+          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
         </div>
         <figure className="rush-work-brief">
           {project ? (
@@ -122,7 +123,7 @@ export default async function HomePage() {
           <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
           <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything About Joining"} <Arrow /></Link>
         </div>
-        <RushStepList>
+        <ol>
           {RECRUITMENT_STEPS.map((step, i) => (
             <li key={step.title} className="rush-step">
               <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
@@ -130,12 +131,9 @@ export default async function HomePage() {
               <small>{step.eyebrow}</small>
             </li>
           ))}
-        </RushStepList>
+        </ol>
       </section>
-
-      {/* The closing ask is set over the bonfire photo: one end card instead of a dark photo strip and an empty band. */}
       <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
-      </div>
     </main>
   );
 }

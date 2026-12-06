@@ -16,7 +16,7 @@ import BoardOnboarding, { type BoardOnboardingItem } from "./onboarding";
 import PeopleDirectory from "./directory";
 import PeopleWorkspace from "./people-workspace";
 import { type DirectoryEntry } from "./directory-model";
-import { BOARD } from "@/lib/site-content";
+import { BOARD_2026 } from "@/lib/site-content";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -31,7 +31,7 @@ function publicBoardProfile(name: string, roles: string[]) {
   if (!roles.some((role) => role === "BOARD" || role === "OWNER")) return null;
   const original = normalizedName(name);
   const key = BOARD_NAME_ALIASES[original] ?? original;
-  return BOARD.find((person) => normalizedName(person.name) === key) ?? null;
+  return BOARD_2026.find((person) => normalizedName(person.name) === key) ?? null;
 }
 
 function parseDirectory(value: unknown): DirectoryEntry[] {
