@@ -81,19 +81,19 @@ export default function RushReel({ frames, children }: { frames: readonly [ReelF
         ))}
       </div>
       <div className="rush-reel-controls" role="group" aria-label="Club photos">
+        <button type="button" className="rush-reel-previous" aria-label="Previous photo" onClick={() => move(-1)}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
         <p className="rush-caption" aria-live="polite" aria-atomic="true">
           <span key={frame.src} className="rush-caption-frame" data-enter={direction}>
             <b>{frame.title}</b>
             <span>{frame.detail}</span>
             <span className="sr-only">Photo {current.index + 1} of {frames.length}</span>
           </span>
+          <span className="rush-reel-progress" aria-hidden="true">
+            {frames.map((item, index) => <span key={item.src} data-current={index === current.index} />)}
+          </span>
         </p>
-        <button type="button" className="rush-reel-previous" aria-label="Previous photo" onClick={() => move(-1)}>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>
-        </button>
-        <span className="rush-reel-progress" aria-hidden="true">
-          {frames.map((item, index) => <span key={item.src} data-current={index === current.index} />)}
-        </span>
         <button type="button" className="rush-reel-next" aria-label="Next photo" onClick={() => move(1)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
         </button>

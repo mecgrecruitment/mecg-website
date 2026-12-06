@@ -38,7 +38,7 @@ test("Join presents member contributions and preparation before employer outcome
   await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Join MECG", exact: true })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
   // The criteria sit with the rounds they score, after the four steps.
-  const criteria = page.getByRole("heading", { name: "What we look for", exact: true });
+  const criteria = page.getByRole("heading", { name: "What We Look For", exact: true });
   await criteria.scrollIntoViewIfNeeded();
   await expect(criteria).toBeVisible();
   const lastStep = await page.getByRole("heading", { name: "Group Case", exact: true }).boundingBox();
