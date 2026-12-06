@@ -5,17 +5,17 @@ export const STATS = [
   { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
 
-export const BOARD: { name: string; role: string; portrait?: string }[] = [
-  { name: "Evie Price", role: "President" },
-  { name: "Will Hernly", role: "VP Internal" },
-  { name: "Donny Cooney", role: "VP External" },
-  { name: "Rahil Bhavan", role: "VP Recruitment" },
-  { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia.webp" },
-  { name: "Ayaan Vaswani", role: "VP Consulting", portrait: "/board/ayaan-vaswani.webp" },
-  { name: "Giada Garzelloni", role: "VP Consulting" },
-  { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli.webp" },
-  { name: "Owen Silverman", role: "VP Education" },
-  { name: "Zu Zu Pont Strong", role: "VP Marketing" },
+export const BOARD: { name: string; role: string; portrait?: string; linkedin?: string }[] = [
+  { name: "Evie Price", role: "President", portrait: "/board/evie-price.webp", linkedin: "https://www.linkedin.com/in/evieprice/" },
+  { name: "Will Hernly", role: "VP Internal", portrait: "/board/will-hernly.webp", linkedin: "https://www.linkedin.com/in/william-hernly/" },
+  { name: "Donny Cooney", role: "VP External", portrait: "/board/donny-cooney.webp", linkedin: "https://www.linkedin.com/in/donny-cooney/" },
+  { name: "Rahil Bhavan", role: "VP Recruitment", portrait: "/board/rahil-bhavan.webp", linkedin: "https://www.linkedin.com/in/rahil-bhavan/" },
+  { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia.webp", linkedin: "https://www.linkedin.com/in/raina-vakharia/" },
+  { name: "Ayaan Vaswani", role: "VP Consulting", portrait: "/board/ayaan-vaswani.webp", linkedin: "https://www.linkedin.com/in/ayaanvaswani/" },
+  { name: "Giada Garzelloni", role: "VP Consulting", portrait: "/board/giada-garzelloni.webp", linkedin: "https://www.linkedin.com/in/giada-garzelloni/" },
+  { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli.webp", linkedin: "https://www.linkedin.com/in/amuli/" },
+  { name: "Owen Silverman", role: "VP Education", portrait: "/board/owen-silverman.webp", linkedin: "https://www.linkedin.com/in/owensilverman/" },
+  { name: "Zu Zu Pont Strong", role: "VP Marketing", portrait: "/board/zu-zu-pont-strong.webp", linkedin: "https://www.linkedin.com/in/zu-zu-pont-strong/" },
 ];
 
 // Profiles from the 2026 public board, used to enrich historical admin directories.

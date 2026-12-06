@@ -30,12 +30,12 @@ export default function TeamPage() {
           <Link href="/contact" className="rush-link">Contact the board</Link>
         </div>
         <ul role="list">
-          {BOARD.map(({ name, role, portrait }) => (
+          {BOARD.map(({ name, role, portrait, linkedin }) => (
             <li key={name}>
               <span className="rush-board-portrait" aria-hidden="true">
                 {portrait ? <Image src={portrait} alt="" fill sizes="64px" /> : name.split(" ").map((part) => part[0]).join("")}
               </span>
-              <b>{name}</b>
+              <b>{linkedin ? <a className="rush-link" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${name} on LinkedIn, opens in a new tab`}>{name}</a> : name}</b>
               <small>{role}</small>
             </li>
           ))}
