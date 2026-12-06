@@ -2597,6 +2597,11 @@ export type Database = {
       save_my_staffing_availability: { Args: { target_cycle_id: string; expected_revision: number; weekly_hours: number; skills: Json; preferred_project_ids: Json; notes: string }; Returns: Json }
       staffing_plan: { Args: { target_cycle_id: string }; Returns: Json }
       pipeline_rollup: { Args: { target_cycle_id: string }; Returns: Json }
+      cycle_records_overview: { Args: { c: string }; Returns: Json }
+      export_cycle_records: { Args: { c: string; section: string }; Returns: Json }
+      archive_cycle_records: { Args: { c: string }; Returns: Json }
+      retention_report: { Args: never; Returns: Json }
+      save_retention_policy: { Args: { target_category: string; months: number | null; expected_revision: number }; Returns: Json }
 
       actor_can_read_colleague_profile: {
         Args: { target_user_id: string }

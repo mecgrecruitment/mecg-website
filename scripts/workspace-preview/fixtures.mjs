@@ -86,9 +86,19 @@ const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 
   ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
     revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
 ] };
+const cycleRecordsStatus = process.env.PREVIEW_CYCLE_STATUS ?? 'CLOSED';
+const cycleRecords = { cycle: { id: 'preview-cycle', name: 'Fall recruitment · Sample cycle', status: cycleRecordsStatus, archivedAt: cycleRecordsStatus === 'ARCHIVED' ? '2026-11-18T15:00:00Z' : null },
+  tools: [{ kind: 'pipeline', records: 14, full: false }, { kind: 'evidence', records: 9, full: true }, { kind: 'lab', records: 3, full: false }], projects: 6,
+  lastExportAt: '2026-11-18T14:00:00Z', exportedSinceClose: process.env.PREVIEW_NOT_EXPORTED ? null : '2026-11-18T14:00:00Z' };
+const retentionReport = { generatedAt: '2026-11-18T16:00:00Z', categories: [
+  { category: 'audit_events', keepMonths: null, revision: 1, updatedAt: '2026-11-18T00:00:00Z', eligible: null, byCycle: null },
+  { category: 'member_tool_records', keepMonths: 36, revision: 2, updatedAt: '2026-11-18T00:00:00Z', eligible: 41, byCycle: [{ cycleId: 'fall-2022', cycleName: 'Fall 2022 recruitment', archivedAt: '2023-01-10T15:00:00Z', records: 29 }, { cycleId: 'winter-2023', cycleName: 'Winter 2023 recruitment', archivedAt: '2023-05-02T15:00:00Z', records: 12 }] },
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'cycle_records_overview': return cycleRecords;
+    case 'retention_report': return retentionReport;
     case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
     case 'pipeline_rollup': return pipelineRollup;
