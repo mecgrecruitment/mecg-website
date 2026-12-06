@@ -12,7 +12,9 @@ type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
 const registerHooks: unknown = Reflect.get(nodeModule, "registerHooks");
 if (typeof registerHooks !== "function") throw new Error("Node JSX test loading is unavailable");
 registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) {
-  if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
+  const pathname = new URL(url).pathname;
+  if (pathname.endsWith(".module.css")) return { format: "module", shortCircuit: true, source: "export default {};" };
+  if (!pathname.endsWith(".tsx")) return nextLoad(url, context);
   return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
   }).outputText };

@@ -999,72 +999,21 @@
   }
 }
 
-/* Homepage entrance and scroll (December 5, 2026), after General Matter's homepage (generalmatter.com).
-   An ink curtain builds "MECG." letter by letter; the white drains out of the letters to show the hero photo
-   through them, and the camera rushes through the stem of the E onto the photo (rush-intro.tsx). Scrolling
-   pins the photo and pushes into it while the headline lines drift apart and the next section rises over it. */
-[data-rush] { --rush-ease-gm: cubic-bezier(0.38, 0.005, 0.215, 1); --rush-ease-rise: cubic-bezier(0.215, 0.61, 0.355, 1); --rush-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1); }
+/* The photo settles behind the visible headline, then stays put as the page scrolls over it. */
 .rush-reel-stage { position: absolute; inset: 0; }
 .rush-reel-dim { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: var(--rush-ink); opacity: 0; }
-.rush-reel-title h1 > span { overflow: clip; padding-block-end: 0.06em; margin-block-end: -0.06em; }
-.rush-line { display: block; }
-.rush-curtain { display: none; }
-
-/* The photo stays put and the rest of the page slides over it. Only when the hero fits the window: on a
-   shorter one (the hero keeps a 600px minimum) a pinned hero would hold its title and button below the fold. */
-@media (min-height: 600px) { .rush-reel { position: sticky; top: 0; z-index: 0; } }
-.rush-cover { position: relative; z-index: 1; background: var(--rush-ground); box-shadow: var(--rush-shadow-cover); }
+.rush-reel { position: sticky; top: 0; z-index: 0; }
+.rush-cover { position: relative; z-index: 1; background: var(--rush-ground); box-shadow: 0 -32px 64px -16px rgb(0 0 0 / 35%); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rush-curtain { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; pointer-events: none; color: var(--rush-white); animation: rush-curtain-fallback 0.6s var(--rush-ease-gm) 4s both; }
-  /* The ink sheet with "MECG." cut out of it. The cut stays shut until the white word has built. */
-  .rush-portal { position: absolute; inset: 0; overflow: visible; }
-  .rush-portal-sheet { fill: var(--rush-ink); }
-  .rush-portal-text { font-family: var(--rush-display); font-weight: 800; font-size: clamp(110px, min(25vw, 40svh), 420px); letter-spacing: var(--tracking-display); }
-  .rush-portal-fill { fill: transparent; }
-  .rush-portal-cut { opacity: 0; }
-  /* The white word: each letter rises out of its mask while the letters pull together, and the whole
-     word creeps toward the camera, so the screen is never still. */
-  .rush-curtain-center { position: relative; display: grid; justify-items: center; gap: clamp(12px, 2.4vh, 24px); animation: rush-portal-creep 2.4s cubic-bezier(0.3, 0, 0.4, 1) both; }
-  [data-marketing] [data-rush] .rush-curtain-word { display: inline-flex; margin: 0; overflow: clip; padding-block: 0.04em; font-size: clamp(110px, min(25vw, 40svh), 420px); line-height: 0.92; animation: rush-word-tighten 1.2s var(--rush-ease-gm) 0.1s both; }
-  /* A hairline stroke covers the sub-pixel seam between the white letters and the cut lined up beneath them. */
-  .rush-curtain-letter { display: inline-block; will-change: transform, clip-path; -webkit-text-stroke: 0.012em currentColor; paint-order: stroke fill; animation: rush-letter-rise 0.8s var(--rush-ease-rise) calc(0.12s + var(--i) * 0.07s) both; }
-  .rush-curtain-dot { color: var(--rush-orange); animation: rush-dot-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.62s both; }
-  .rush-curtain-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.7em; margin: 0; color: var(--rush-on-dark-muted); font-size: clamp(11px, 1.1vw, 15px); font-weight: 600; letter-spacing: var(--tracking-label); text-transform: uppercase; }
-  .rush-curtain-words > span { animation: rush-word-in 0.6s var(--rush-ease-rise) calc(0.28s + var(--i) * 0.07s) both; }
-  .rush-curtain-words b { color: var(--rush-orange); font-weight: 800; }
-
-  /* Without JavaScript the same reveal runs at 4 s. These use their own keyframe names: a CSS animation keeps
-     its start time when only its delay changes, so sharing names with the reveal below would skip ahead. */
-  [data-intro="play"]:not([data-stage]) .rush-reel-stage { animation: rush-settle-late 0.75s var(--rush-ease-gm) 4s both; }
-  [data-intro="play"]:not([data-stage]) .rush-line { animation: rush-line-rise-late 0.9s var(--rush-ease-rise) 4.1s both; }
-  [data-intro="play"]:not([data-stage]) :is(.rush-reel-side, .rush-caption, .rush-reel-controls button) { animation: rush-fade-late 0.5s ease-out 4.3s both; }
-
-  /* JavaScript has opened the portal: the photo settles behind the letters and the headline rises once it is through. */
-  [data-stage] .rush-reel-stage { animation: rush-settle 1.7s var(--rush-ease-gm) both; }
-  [data-stage] .rush-line { animation: rush-line-rise 1s var(--rush-ease-out-expo) 1.42s both; }
-  [data-stage] h1 > span + span .rush-line { animation-delay: 1.52s; }
-  [data-stage] .rush-reel-side { animation: rush-fade-rise 0.6s var(--rush-ease-rise) 1.8s both; }
-  [data-stage] :is(.rush-caption, .rush-reel-controls button) { animation: rush-fade 0.5s ease-out 1.9s both; }
+  .rush-reel-stage { animation: rush-photo-arrive 0.55s ease-out; }
 }
-@keyframes rush-portal-creep { from { transform: scale(0.94); } to { transform: scale(1); } }
-@keyframes rush-word-tighten { from { letter-spacing: var(--tracking-label); } }
-@keyframes rush-letter-rise { from { transform: translateY(105%); } to { transform: none; } }
-@keyframes rush-dot-drop { from { opacity: 0; transform: translateY(-60%) scale(0.4); } to { opacity: 1; transform: none; } }
-@keyframes rush-word-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes rush-curtain-fallback { to { opacity: 0; visibility: hidden; } }
-@keyframes rush-settle { from { transform: scale(1.1); } to { transform: scale(1); } }
-@keyframes rush-line-rise { from { transform: translateY(115%); } to { transform: translateY(0); } }
-@keyframes rush-fade-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes rush-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rush-settle-late { from { transform: scale(1.1); } to { transform: scale(1); } }
-@keyframes rush-line-rise-late { from { transform: translateY(115%); } to { transform: translateY(0); } }
-@keyframes rush-fade-late { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rush-photo-arrive { from { transform: scale(1.04); } to { transform: none; } }
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
     /* The hero leaves in depth: the photo keeps pushing in, sinking and dimming, the two headline lines drift
-       up at different speeds and blur away, and the next section rises over it as a card that flattens out. */
+       up at different speeds and fade, and the next section rises over it as a card that flattens out. */
     .rush-reel-dim { animation: rush-dim linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
     .rush-frame { animation: rush-photo-push linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
     .rush-reel-title h1 > span { animation: rush-line-leave linear both; animation-timeline: scroll(root); animation-range: 0 42svh; }
@@ -1076,14 +1025,14 @@
 }
 @keyframes rush-dim { to { opacity: 0.6; } }
 @keyframes rush-photo-push { to { scale: 1.16; translate: 0 7%; } }
-@keyframes rush-line-leave { 15% { opacity: 1; filter: blur(0); } to { opacity: 0; translate: 0 -55%; filter: blur(10px); } }
-@keyframes rush-line-leave-slow { 15% { opacity: 1; filter: blur(0); } to { opacity: 0; translate: 0 -20%; filter: blur(10px); } }
+@keyframes rush-line-leave { 15% { opacity: 1; } to { opacity: 0; translate: 0 -55%; } }
+@keyframes rush-line-leave-slow { 15% { opacity: 1; } to { opacity: 0; translate: 0 -20%; } }
 /* Hidden at the end so the faded link and photo buttons stop taking keyboard focus behind the cover. */
 @keyframes rush-side-leave { to { opacity: 0; translate: 0 -24px; visibility: hidden; } }
 @keyframes rush-fade-out { to { opacity: 0; visibility: hidden; } }
 @keyframes rush-cover-rise { from { scale: 0.93; border-radius: 36px 36px 0 0; } to { scale: 1; border-radius: 0; } }
 
-@media (forced-colors: active) { .rush-reel-dim, .rush-curtain { display: none; } }
+@media (forced-colors: active) { .rush-reel-dim { display: none; } }
 
 /* Figures that count up as they arrive (CountUp): the ticking copy sits over the final value, which holds the width. */
 .rush-count { display: inline-grid; font-variant-numeric: tabular-nums; }
