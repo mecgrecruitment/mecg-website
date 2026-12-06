@@ -340,8 +340,7 @@
 [data-marketing] [data-rush] .rush-why-panel[data-kind="type"] .rush-why-copy h3 { font-size: clamp(64px, 9vw, 150px); }
 .rush-why-panel[data-kind="type"] .rush-why-copy p { max-width: 44ch; color: var(--rush-on-dark-muted); font-size: var(--text-xl); }
 @media (max-width: 900px) {
-  .rush-why-panel { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 24px; padding-bottom: 40px; }
-  .rush-why-panel { gap: 20px; padding-top: calc(var(--site-header-height) + 24px); padding-bottom: 32px; }
+  .rush-why-panel { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 20px; padding-top: calc(var(--site-header-height) + 24px); padding-bottom: 32px; }
   .rush-why-photo { height: 30svh; }
   .rush-why-number { margin-bottom: 8px; font-size: 48px; }
   [data-marketing] [data-rush] .rush-why-copy h3 { font-size: clamp(34px, 9vw, 48px); }
