@@ -1,0 +1,60 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import styles from "./placement-carousel.module.css";
+
+export default function PlacementCarousel({ children }: { children: ReactNode }) {
+  const trackId = useId();
+  const trackRef = useRef<HTMLUListElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(true);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const updateEdges = () => {
+      setAtStart(track.scrollLeft <= 1);
+      setAtEnd(track.scrollWidth - track.clientWidth - track.scrollLeft <= 1);
+    };
+
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(track);
+    track.addEventListener("scroll", updateEdges, { passive: true });
+    updateEdges();
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", updateEdges);
+    };
+  }, []);
+
+  function move(direction: -1 | 1) {
+    const track = trackRef.current;
+    if (!track || (direction === -1 ? atStart : atEnd)) return;
+    track.scrollBy({ left: direction * track.clientWidth });
+  }
+
+  return (
+    <div className={styles.inner}>
+      <div className={styles.header}>
+        <h2 id="placements-title" className="rush-display">Where members go next</h2>
+        <p>Employers and other organizations in the MECG network.</p>
+        <div className={styles.controls}>
+          <button type="button" aria-label="Previous employers" aria-controls={trackId} aria-disabled={atStart} onClick={() => move(-1)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5m6 6-6-6 6-6" />
+            </svg>
+          </button>
+          <button type="button" aria-label="Next employers" aria-controls={trackId} aria-disabled={atEnd} onClick={() => move(1)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <ul id={trackId} ref={trackRef} className={styles.track} role="list" aria-label="Employers" tabIndex={0}>
+        {children}
+      </ul>
+    </div>
+  );
+}

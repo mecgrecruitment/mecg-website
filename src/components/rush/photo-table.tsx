@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 export type SparePrint = { src: string; alt: string; caption: string; detail: string; tall?: boolean };
-export type TablePhoto = SparePrint & { x: number; y: number; r: number; w: number };
+export type TablePhoto = SparePrint & { x: number; y: number; r: number; w: number; featured?: boolean };
 
 // Each visit deals a few spare prints into random slots of the same shape, so returning visitors see
 // different photos. The server renders the base set; the swap happens on mount, below the first screen.
@@ -14,7 +14,7 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
   const dealt = [...photos];
   for (const spare of [...spares].sort(() => Math.random() - 0.5)) {
     if (Math.random() < 0.35) continue;
-    const slots = dealt.map((photo, i) => (Boolean(photo.tall) === Boolean(spare.tall) && photos[i] === photo ? i : -1)).filter(i => i >= 0);
+    const slots = dealt.map((photo, i) => (!photo.featured && Boolean(photo.tall) === Boolean(spare.tall) && photos[i] === photo ? i : -1)).filter(i => i >= 0);
     if (!slots.length) continue;
     const slot = slots[Math.floor(Math.random() * slots.length)];
     const { x, y, r, w } = dealt[slot];
@@ -24,6 +24,10 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
 }
 
 type Motion = { x: number; y: number; r: number; vx: number; vy: number; raf: number };
+
+function printHeight(width: number, tall?: boolean) {
+  return 48 + (width - 24) * (tall ? 4 / 3 : 3 / 4);
+}
 
 // Real club prints on a table. Visitors drag and throw them; arrow keys move the focused print.
 // Each print also opens a full-size view without changing its position on the table.
@@ -75,7 +79,8 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
       cancelAnimationFrame(m.raf);
       if (phone) {
         m.x = (i % 3) * (width - w) / 2 + (i % 2 ? 8 : -8);
-        m.y = height - 400 + Math.floor(i / 3) * 120 + (i % 3) * 24;
+        const pileY = height - 400 + Math.floor(i / 3) * 120 + (i % 3) * 24;
+        m.y = Math.min(pileY, height - printHeight(w, photo.tall) - 28);
       } else {
         m.x = Math.min(width - w + 24, photo.x * width);
         m.y = photo.y * height;
@@ -93,7 +98,6 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     const cols = 3, gap = phone ? 8 : 24, pad = phone ? 16 : 32;
     const left = phone ? pad : Math.round(width * 0.4);
     const area = width - left - pad;
-    const printHeight = (w: number, tall?: boolean) => 48 + (w - 24) * (tall ? 4 / 3 : 3 / 4);
     let w = Math.floor((area - gap * (cols - 1)) / cols);
     const rows = Math.ceil(photos.length / cols);
     const rowHeight = (row: number, size: number) => Math.max(...photos.slice(row * cols, row * cols + cols).map((photo) => printHeight(size, photo.tall)));

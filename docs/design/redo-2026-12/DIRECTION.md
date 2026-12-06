@@ -82,7 +82,7 @@ Each section answers one visitor question:
 5. The client band: I'm an organization, so where do I go?
 6. Placements and the footer: these are still on the old system and get rebuilt next.
 
-The home reel places small previous and next chevrons at the left and right edges of the photo. Each has a 44 px tap target and a visible focus state. The caption sits directly on the photo, separate from the controls.
+The home reel groups the caption, progress marks, and 44 px previous and next buttons in a frosted charcoal pane below the header. A thin highlight defines the edge against the photographs. The pane uses a solid fill when blur is unavailable or the visitor prefers reduced transparency or higher contrast.
 
 **Homepage corners.** Full-width sections and the hero-to-content edge are square. The case brief and photo prints use 4 px corners to read as paper. Rush-step photos and utility controls share 12 px corners. The photo viewer uses 20 px on the shell and 8 px on the image, derived from its 12 px inset. Primary buttons use capsules.
 
