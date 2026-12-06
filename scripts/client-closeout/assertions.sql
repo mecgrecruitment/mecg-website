@@ -72,6 +72,15 @@ set role anon;
 select pg_temp.expect_error(format($q$select rush.submit_client_feedback(%L,'{"satisfaction":4,"wouldRehire":"YES","quote":"","attribution":"","quotePermission":false,"logoPermission":false,"permissionScope":""}')$q$,:'token'),'55000');
 reset role;
 update rush.memberships set active=true where user_id='00000000-0000-4000-8000-000000000001';
+-- An unstaffed lead cannot receive a new or existing request, even while active in the cycle.
+reset role;
+delete from rush.project_members where project_id='p1' and user_id='00000000-0000-4000-8000-000000000001';
+set role authenticated;
+select pg_temp.expect_error($q$select rush.create_client_feedback_link('p1','test')$q$,'22023');
+reset role; set role anon;
+select pg_temp.expect_error(format($q$select rush.submit_client_feedback(%L,'{"satisfaction":4,"wouldRehire":"YES","quote":"","attribution":"","quotePermission":false,"logoPermission":false,"permissionScope":""}')$q$,:'token'),'55000');
+reset role;
+insert into rush.project_members(project_id,user_id) values('p1','00000000-0000-4000-8000-000000000001');
 set role anon;
 -- Validation.
 select pg_temp.expect_error(format($q$select rush.submit_client_feedback(%L,'{"satisfaction":6,"wouldRehire":"YES","quote":"","attribution":"","quotePermission":false,"logoPermission":false,"permissionScope":""}')$q$,:'token'),'22023');
