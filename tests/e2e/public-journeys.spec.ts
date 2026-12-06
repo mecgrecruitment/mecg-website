@@ -113,12 +113,12 @@ test("home opens on the club reel and a photo table visitors can move", async ({
 
 test("a chosen client question carries its area into the contact form", async ({ page }) => {
   await page.goto("/work");
-  const question = page.getByRole("link", { name: /What is our data telling us\?/ });
+  const question = page.getByRole("link", { name: /Who are our guests, and is our point-of-sale system good enough\?/ });
   await question.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
-  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: What is our data telling us?\n\n");
+  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: Who are our guests, and is our point-of-sale system good enough?\n\n");
   await page.getByLabel("Subject", { exact: true }).fill("A more specific question");
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
 });

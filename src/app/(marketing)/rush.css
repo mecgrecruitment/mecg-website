@@ -570,6 +570,7 @@
 .rush-questions li { border-bottom: 1px solid var(--rush-wash); }
 .rush-questions a { display: grid; grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr) auto; gap: 8px 32px; align-items: center; padding: 28px 8px; color: var(--rush-ink); text-decoration: none; }
 .rush-questions small { color: var(--rush-blue); font-size: var(--text-base); font-weight: 700; }
+.rush-questions .rush-question-client { color: var(--rush-muted); font: inherit; font-weight: 500; white-space: nowrap; }
 .rush-questions a > span { font: 800 clamp(28px, 3.4vw, 48px)/1 var(--rush-display); }
 .rush-questions svg { color: var(--rush-blue); transition: transform 0.15s ease; }
 .rush-questions a:is(:hover, :focus-visible, :active) { color: var(--rush-orange); }
