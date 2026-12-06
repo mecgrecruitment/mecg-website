@@ -46,9 +46,20 @@ const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 
   ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
     revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
 ] };
+const standingMember = (userId, name, roles, eventsAttended, projects, onboardingDone, onboardingTotal) => ({ userId, name, roles, eventsAttended, eventsHeld: 6, projects, onboardingDone, onboardingTotal });
+const memberStanding = { cycleId: cycle.id, thresholds: { minAttendancePct: 50, minProjects: 1, requireOnboarding: true, revision: 0, updatedAt: null, configured: false }, members: [
+  standingMember('preview-user', 'Morgan Member', ['MEMBER'], 5, 1, 5, 5),
+  standingMember('preview-member-1', 'Bailey Board', ['BOARD', 'MEMBER'], 6, 2, null, null),
+  standingMember('preview-member-3', 'Olivia Owner', ['OWNER'], 4, 0, null, null),
+  standingMember('preview-member-4', 'Casey Newcomer', ['MEMBER'], 2, 0, 3, 5),
+  standingMember('preview-member-5', 'Riley Analyst', ['MEMBER'], 3, 1, 5, 5),
+  standingMember('preview-member-6', 'Alexandra Montgomery-Vasquez', ['MEMBER', 'RECRUITMENT_COMMITTEE'], 1, 1, 5, 5),
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'member_standing': return memberStanding;
+    case 'member_standing_thresholds': return memberStanding.thresholds;
     case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
