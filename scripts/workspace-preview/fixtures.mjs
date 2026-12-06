@@ -94,9 +94,19 @@ const retentionReport = { generatedAt: '2026-11-18T16:00:00Z', categories: [
   { category: 'audit_events', keepMonths: null, revision: 1, updatedAt: '2026-11-18T00:00:00Z', eligible: null, byCycle: null },
   { category: 'member_tool_records', keepMonths: 36, revision: 2, updatedAt: '2026-11-18T00:00:00Z', eligible: 41, byCycle: [{ cycleId: 'fall-2022', cycleName: 'Fall 2022 recruitment', archivedAt: '2023-01-10T15:00:00Z', records: 29 }, { cycleId: 'winter-2023', cycleName: 'Winter 2023 recruitment', archivedAt: '2023-05-02T15:00:00Z', records: 12 }] },
 ] };
+const budgetRequest = (id, title, extra) => ({ id, kind: 'REIMBURSEMENT', title, category: 'EVENTS', amountCents: 8450, spentOn: '2026-11-10', receiptUrl: '', notes: '', status: 'SUBMITTED', isMine: false, requesterName: 'Jordan Patel', decisionNote: '', decidedAt: null, decidedByName: null, paidOn: null, paymentNote: '', paidRecordedByName: null, revision: 1, createdAt: '2026-11-11T20:00:00Z', updatedAt: '2026-11-11T20:00:00Z', ...extra });
+const budgetRequests = [
+  budgetRequest('preview-budget-1', 'Pizza and drinks for the Thursday case workshop with the sophomore cohort', { receiptUrl: 'https://drive.example.invalid/receipts/2026-11-10-pizza-house-workshop-order-4471.pdf', notes: 'Paid on my own card at Pizza House. 18 people came; receipt includes tip.' }),
+  budgetRequest('preview-budget-2', 'Printer paper and toner', { category: 'OPERATIONS', amountCents: 4299, isMine: true, requesterName: 'Morgan Member', createdAt: '2026-11-15T20:00:00Z' }),
+  budgetRequest('preview-budget-3', 'Banner for the winter mass meeting', { kind: 'PURCHASE', category: 'MARKETING', amountCents: 12000, spentOn: null, status: 'APPROVED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Use the vendor from last term.', revision: 2 }),
+  budgetRequest('preview-budget-4', 'Coffee for interviewers', { category: 'RECRUITMENT', amountCents: 2500, status: 'PAID', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', paidOn: '2026-11-14', paymentNote: 'Club Venmo', paidRecordedByName: 'Olivia Owner', revision: 3 }),
+  budgetRequest('preview-budget-5', 'Team hoodies', { category: 'OTHER', amountCents: 64000, status: 'DENIED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Not in this term’s budget. Bring it to the spring budget meeting.', revision: 2 }),
+];
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'budget_request_log': return { requests: budgetRequests };
+    case 'my_budget_requests': return { requests: budgetRequests.map(request => ({ ...request, isMine: true, requesterName: 'Morgan Member' })) };
     case 'cycle_records_overview': return cycleRecords;
     case 'retention_report': return retentionReport;
     case 'officer_handoffs': return handoffs;
