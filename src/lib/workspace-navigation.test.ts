@@ -20,6 +20,9 @@ test("live member tools expose screening, voting, and event tasks with the open 
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
     ["/member/tools/lab", "AI lab"],
+    ["/member/staffing", "Staffing availability"],
+    ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ]);
@@ -40,6 +43,9 @@ test("Speed Dating appears for an eligible member without screening access", () 
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
     ["/member/tools/lab", "AI lab"],
+    ["/member/staffing", "Staffing availability"],
+    ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ]);
@@ -67,8 +73,15 @@ test("owners receive every administrative destination", () => {
     ["/admin/projects", "Projects"],
     ["/admin/links", "Rush links"],
     ["/admin/coffee-chats", "Coffee chats"],
+    ["/admin/standing", "Member standing"],
+    ["/admin/staffing", "Staffing"],
+    ["/admin/opportunities", "Opportunities"],
     ["/admin/decisions", "Board decisions"],
+    ["/admin/handoffs", "Officer handoffs"],
+    ["/admin/budget", "Budget"],
+    ["/admin/consulting", "Consulting hub"],
     ["/admin/settings", "Settings"],
+    ["/admin/records", "Cycle records"],
     ["/admin/operations", "Operations"],
   ]);
 });
@@ -79,4 +92,11 @@ test("the secondary navigation trigger names the current destination", () => {
     "Projects",
   );
   assert.equal(secondaryDestinationLabel("/admin", [["/admin/projects", "Projects"]]), undefined);
+});
+
+test("only current project leads see the projects-I-lead link, after live tasks", () => {
+  const base = { hasSpeedDatingRound: false, hasGroupCaseWork: false, votingOpen: false, isScreeningReviewer: false, openScreeningCount: 0, hasGradingEvent: true };
+  assert.equal(workspaceMemberTools(base).some(([href]) => href === "/member/projects"), false);
+  const links = workspaceMemberTools({ ...base, leadsProject: true });
+  assert.deepEqual(links.slice(0, 2), [["/member/event", "Live event"], ["/member/projects", "Projects I lead"]]);
 });
