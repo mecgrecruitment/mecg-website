@@ -58,7 +58,7 @@ export default async function HomePage() {
   const next = nextRushEvent(recruitment.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
   const cycleStatus = recruitment.cycle ? applicationCycleStatus(recruitment.cycle) : null;
-  const statusLine = recruitment.kind === "unavailable" ? "Rush dates are on the Join page." : cycleStatus ? `${cycleStatus.label}. ${cycleStatus.detail}` : "Rush dates go up on the Join page as soon as the Board sets them.";
+  const statusLine = recruitment.kind === "unavailable" ? "Rush dates are on the Join page." : cycleStatus ? (cycleStatus.detail.startsWith("Applications") ? cycleStatus.detail : `${cycleStatus.label}. ${cycleStatus.detail}`) : "Rush dates go up on the Join page as soon as the Board sets them.";
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
@@ -130,13 +130,8 @@ export default async function HomePage() {
         </RushStepList>
       </section>
 
-      {/* A full-width photo break before the closing ask. */}
-      <figure className="rush-band" aria-label="MECG members around a bonfire at night">
-        <Image src="/mecg/rush/bonfire.jpg" alt="MECG members gathered around a bonfire under string lights at night" fill sizes="100vw" style={{ objectPosition: "50% 78%" }} />
-        <figcaption>Bonfire night</figcaption>
-      </figure>
-
-      <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} />
+      {/* The closing ask is set over the bonfire photo: one end card instead of a dark photo strip and an empty band. */}
+      <RushCloser status={statusLine} action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
     </main>
   );
 }
