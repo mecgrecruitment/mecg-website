@@ -15,7 +15,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id, name } = await params;
   const hub = await loadConsultingHub();
   if (hub.status !== "ready") return NextResponse.json({ error: "Consulting hub unavailable" }, { status: 503 });
-  const file = findHubFile(hub.bundle, decodeURIComponent(id), decodeURIComponent(name));
+  const file = findHubFile(hub.bundle, id, name);
   if (!file) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = new Uint8Array(hubFileBytes(hub.bundle, file));
   const encodedName = encodeURIComponent(file.name);

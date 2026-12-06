@@ -5,9 +5,11 @@ import { NextRequest } from "next/server";
 import type { HubBundle } from "@/lib/consulting-hub/format";
 
 // Synthetic bundle; the real hub is only ever loaded from the encrypted file.
+const percentFilename = "Progress 50%.pdf";
 const bundle = {
   manifest: {
     files: [
+      { id: "pct1", name: percentFilename, mime: "application/pdf", inline: true, sandbox: false, offset: 0, size: 4 },
       { id: "pdf1", name: "brief.pdf", mime: "application/pdf", inline: true, sandbox: false, offset: 0, size: 4 },
       { id: "web1", name: "dash.html", mime: "text/html; charset=utf-8", inline: true, sandbox: true, offset: 4, size: 6 },
       { id: "doc1", name: "plan.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", inline: false, sandbox: false, offset: 10, size: 2 },
@@ -29,7 +31,7 @@ async function call(t: test.TestContext, user: unknown, id: string, name: string
     },
   });
   const { GET } = await import(`./route.ts?case=${Math.random()}`);
-  return GET(new NextRequest(`http://localhost/admin/consulting/file/${id}/${name}`), { params: Promise.resolve({ id, name }) }) as Promise<Response>;
+  return GET(new NextRequest(`http://localhost/admin/consulting/file/${encodeURIComponent(id)}/${encodeURIComponent(name)}`), { params: Promise.resolve({ id, name }) }) as Promise<Response>;
 }
 
 test("members who are not on the board get a 404, not the file", async (t) => {
@@ -64,4 +66,11 @@ test("an id with the wrong name does not serve anything", async (t) => {
 
 test("an unconfigured hub answers 503", async (t) => {
   assert.equal((await call(t, member("BOARD"), "pdf1", "brief.pdf", "missing-key")).status, 503);
+});
+
+test("attachments accept percent signs in file names decoded by Next.js", async (t) => {
+  const res = await call(t, member("BOARD"), "pct1", percentFilename);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-disposition") ?? "", /Progress%2050%25\.pdf/);
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString(), "%PDF");
 });

@@ -29,7 +29,7 @@ export default async function ConsultingDocPage({ params }: { params: Promise<{ 
     );
   }
   const { manifest } = hub.bundle;
-  const doc = findHubDoc(hub.bundle, slug.map((part) => decodeURIComponent(part)).join("/"));
+  const doc = findHubDoc(hub.bundle, slug.join("/"));
   if (!doc) notFound();
   const section = manifest.sections.find((item) => item.id === doc.sectionId);
   const entry = entryForDoc(manifest, doc);
