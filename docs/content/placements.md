@@ -8,6 +8,6 @@ The placements wall on Join stays hidden until real people agree to appear. Noth
 
 Consented profiles appear below the employer carousel on Join. The carousel
 combines the publicly sourced employers in `MEMBER_PLACEMENTS` with organizations
-from the Fall 2026 roster’s Internships column and the existing network directory. The two-row grid shows complete
-tiles, each with a local logo and a visible employer name. Keep names unique across
-both lists and record new logo sources in [the placement source register](../research/member-placements/SOURCES.md).
+from the Fall 2026 roster’s Internships column and the existing network directory.
+The carousel shows one row of logos, with organization names available as image
+alt text. Keep names unique across the lists and record new logo sources in [the placement source register](../research/member-placements/SOURCES.md).

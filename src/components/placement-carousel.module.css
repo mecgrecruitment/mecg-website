@@ -1,17 +1,17 @@
 /* design-owner: client:MECG */
 .section {
-  padding: clamp(48px, 6vw, 80px) var(--rush-gutter);
-  background: var(--rush-ground);
+  padding: clamp(24px, 4vw, 56px) var(--rush-gutter) clamp(48px, 6vw, 80px);
+  background: var(--rush-white);
 }
 
 .header {
   max-width: 1320px;
-  margin: 0 auto 24px;
+  margin: 0 auto 20px;
 }
 
 :global([data-rush]) .header h2:global(.rush-display) {
   margin: 0;
-  font-size: clamp(36px, 4.5vw, 60px);
+  font-size: clamp(32px, 3.8vw, 52px);
   line-height: 1;
 }
 
@@ -21,25 +21,45 @@
   font-size: var(--text-base);
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.track {
+  --placement-columns: 6;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc(100% / var(--placement-columns));
   max-width: 1320px;
-  margin: 12px auto 0;
+  margin: 0 auto;
+  padding: 0;
+  border-block: 1px solid var(--color-public-rule);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--rush-wash) var(--rush-white);
+  scrollbar-width: thin;
+  list-style: none;
 }
 
-.toolbar p {
-  margin: 0;
-  color: var(--rush-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+.track li {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(88px, 9vw, 128px);
+  padding: 16px 12px;
+  scroll-snap-align: start;
+}
+
+.logo {
+  position: relative;
+  width: min(100%, 144px);
+  height: clamp(40px, 4.5vw, 60px);
 }
 
 .controls {
   display: flex;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 1320px;
+  margin: 8px auto 0;
 }
 
 .controls button {
@@ -47,31 +67,21 @@
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid var(--rush-ink);
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: var(--rush-deep);
-  color: var(--rush-white);
+  background: transparent;
+  color: var(--rush-blue);
   cursor: pointer;
 }
 
 .controls button:not([aria-disabled="true"]):hover {
-  background: var(--rush-blue);
-}
-
-.controls button:last-child:not([aria-disabled="true"]) {
-  border-color: var(--rush-orange);
-  background: var(--rush-orange);
-  color: var(--rush-on-orange);
-}
-
-.controls button:last-child:not([aria-disabled="true"]):hover {
-  background: color-mix(in srgb, var(--rush-orange) 88%, var(--rush-ink));
+  border-color: var(--color-public-rule);
+  background: var(--rush-ground);
 }
 
 .controls button[aria-disabled="true"] {
-  border-color: var(--rush-wash);
-  background: transparent;
   color: var(--rush-muted);
+  opacity: 0.55;
   cursor: default;
 }
 
@@ -80,62 +90,10 @@
   height: 20px;
 }
 
-.track {
-  --placement-columns: 6;
-  display: grid;
-  grid-template-rows: repeat(2, minmax(112px, auto));
-  grid-auto-flow: column;
-  grid-auto-columns: calc(100% / var(--placement-columns));
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 0;
-  border: 1px solid var(--rush-wash);
-  border-radius: var(--rush-radius-control);
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
-  scrollbar-color: var(--rush-blue) var(--rush-wash);
-  scrollbar-width: thin;
-  list-style: none;
-}
-
 .controls button:focus-visible,
 .track:focus-visible {
   outline: 2px solid var(--rush-blue);
   outline-offset: 4px;
-}
-
-.track li {
-  display: grid;
-  grid-template-rows: 44px auto;
-  align-content: center;
-  place-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px 16px;
-  border-inline-end: 1px solid var(--rush-wash);
-  background: var(--rush-white);
-  scroll-snap-align: start;
-}
-
-.track li:nth-child(odd) { border-block-end: 1px solid var(--rush-wash); }
-.track li:last-child,
-.track li:nth-last-child(2):nth-child(odd) { border-inline-end: 0; }
-
-.logo {
-  position: relative;
-  width: min(100%, 128px);
-  height: 44px;
-}
-
-.name {
-  color: var(--rush-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 1100px) {
@@ -148,13 +106,10 @@
 
 @media (max-width: 540px) {
   .track { --placement-columns: 2; }
-  .track li { padding-inline: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track {
-    scroll-behavior: auto;
-  }
+  .track { scroll-behavior: auto; }
 }
 
 .logo[data-monochrome] img { filter: brightness(0); }

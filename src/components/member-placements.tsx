@@ -20,9 +20,8 @@ export default function MemberPlacements() {
             {employers.map(({ name, logo }) => (
               <li key={name}>
                 <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
-                  <Image src={logo} alt="" fill sizes="128px" className="object-contain" />
+                  <Image src={logo} alt={name} fill sizes="144px" className="object-contain" />
                 </span>
-                <span className={styles.name}>{name}</span>
               </li>
             ))}
           </PlacementCarousel>
