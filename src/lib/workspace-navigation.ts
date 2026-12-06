@@ -50,6 +50,7 @@ export function workspaceAdminTools({
       : []),
     ...(isBoard ? [["/admin/projects", "Projects"] as const, ["/admin/links", "Rush links"] as const, ["/admin/coffee-chats", "Coffee chats"] as const] : []),
     ...(canManageCycle ? [["/admin/settings", "Settings"] as const] : []),
+    ...(isOwner ? [["/admin/records", "Cycle records"] as const] : []),
     ...(isOwner ? [["/admin/operations", "Operations"] as const] : []),
   ];
 }
