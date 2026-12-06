@@ -1,9 +1,7 @@
 "use client";
 // design-owner: client:MECG because this is the club's public rush site
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-
-export type RushStop = { id: string; name: string; day: string; month: string };
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const subscribeMotion = (notify: () => void) => {
@@ -16,56 +14,56 @@ const motionAllowed = () => !window.matchMedia(REDUCED).matches;
 // reduced-motion visitors keep.
 const serverMotion = () => false;
 
-// How long each event holds still in the centre, as a share of its scroll step.
-const HOLD = 0.3;
+// The line reaches whatever sits at this height of the window.
+const READ_LINE = 0.6;
 
 /**
- * Rush dates as a pinned showcase: the stage sticks to the viewport while the
- * section scrolls past, and each event takes the centre in turn. Rows get
- * --rush-stop (0 = centred, -1 = gone below, 1 = gone above) and
- * --rush-stop-fade, and the CSS moves each layer by a different amount.
+ * Rush dates as a linked timeline. A line joins the date stamps, and an orange
+ * fill runs down it as the page scrolls. When the fill reaches a date, that
+ * row is revealed once: the stamp flips in and the details rise. The list
+ * writes --rush-spine-start and --rush-spine-length (stamp centre to stamp
+ * centre) and --rush-fill (0 to 1).
  */
-export default function RushSchedule({ stops, children }: { stops: readonly RushStop[]; children: ReactNode }) {
-  const shell = useRef<HTMLDivElement>(null);
+export default function RushSchedule({ children }: { children: ReactNode }) {
   const list = useRef<HTMLOListElement>(null);
-  const motion = useSyncExternalStore(subscribeMotion, motionAllowed, serverMotion);
-  const showcase = motion && stops.length > 1;
-  const [active, setActive] = useState(0);
+  const timeline = useSyncExternalStore(subscribeMotion, motionAllowed, serverMotion);
 
   useEffect(() => {
-    const root = shell.current;
     const ol = list.current;
-    if (!showcase || !root || !ol) return;
+    if (!timeline || !ol) return;
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
-    const last = rows.length - 1;
+    const stamps = rows.map(row => row.querySelector<HTMLElement>(".rush-event-date time") ?? row);
     let frame = 0;
 
     const update = () => {
       frame = 0;
-      const box = root.getBoundingClientRect();
-      const travel = box.height - window.innerHeight;
-      const progress = travel > 0 ? Math.min(1, Math.max(0, -box.top / travel)) : 0;
-      const position = progress * last;
-      const current = Math.round(position);
-      rows.forEach((row, index) => {
-        const offset = position - index;
-        const stop = Math.sign(offset) * Math.max(0, Math.abs(offset) - HOLD) / (1 - HOLD);
-        row.style.setProperty("--rush-stop", Math.max(-1.5, Math.min(1.5, stop)).toFixed(4));
-        row.style.setProperty("--rush-stop-fade", Math.max(0, 1 - Math.abs(stop) * 3.6).toFixed(4));
-        row.toggleAttribute("data-current", index === current);
+      const box = ol.getBoundingClientRect();
+      const centres = stamps.map(stamp => { const r = stamp.getBoundingClientRect(); return r.top + r.height / 2; });
+      const start = centres[0] - box.top;
+      const length = Math.max(0, centres[centres.length - 1] - centres[0]);
+      ol.style.setProperty("--rush-spine-start", `${start.toFixed(1)}px`);
+      ol.style.setProperty("--rush-spine-length", `${length.toFixed(1)}px`);
+      const reach = window.innerHeight * READ_LINE;
+      const fill = length > 0 ? Math.min(1, Math.max(0, (reach - centres[0]) / length)) : 1;
+      ol.style.setProperty("--rush-fill", fill.toFixed(4));
+      let current = -1;
+      centres.forEach((centre, index) => {
+        if (centre <= reach + 1) {
+          current = index;
+          rows[index].dataset.revealed = "";
+        }
       });
-      setActive(current);
+      rows.forEach((row, index) => row.toggleAttribute("data-reached", index === current));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
 
-    // Keyboard users tabbing to a hidden event's link bring that event forward.
+    // A keyboard user reaching a row's link counts as reaching that date.
     const focus = (event: FocusEvent) => {
       const row = (event.target as Element | null)?.closest("li");
-      const index = row ? rows.indexOf(row as HTMLElement) : -1;
-      if (index >= 0) scrollToStop(root, index, last, "instant");
+      if (row && rows.includes(row as HTMLElement)) (row as HTMLElement).dataset.revealed = "";
     };
 
-    schedule();
+    update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     ol.addEventListener("focusin", focus);
@@ -74,52 +72,10 @@ export default function RushSchedule({ stops, children }: { stops: readonly Rush
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       ol.removeEventListener("focusin", focus);
-      rows.forEach(row => {
-        row.style.removeProperty("--rush-stop");
-        row.style.removeProperty("--rush-stop-fade");
-        row.removeAttribute("data-current");
-      });
+      ["--rush-spine-start", "--rush-spine-length", "--rush-fill"].forEach(name => ol.style.removeProperty(name));
+      rows.forEach(row => { delete row.dataset.revealed; row.removeAttribute("data-reached"); });
     };
-  }, [showcase]);
+  }, [timeline]);
 
-  return (
-    <div
-      ref={shell}
-      className="rush-showcase"
-      data-on={showcase ? "" : undefined}
-      style={{ "--rush-stops": stops.length } as React.CSSProperties}
-    >
-      <div className="rush-showcase-stage">
-        <ol ref={list} className="rush-events" role="list">{children}</ol>
-        {showcase ? (
-          <nav className="rush-showcase-rail" aria-label="Rush dates">
-            <p className="rush-showcase-count" aria-hidden="true">
-              {String(active + 1).padStart(2, "0")}<span> / {String(stops.length).padStart(2, "0")}</span>
-            </p>
-            <ol role="list">
-              {stops.map((stop, index) => (
-                <li key={stop.id}>
-                  <button
-                    type="button"
-                    aria-current={index === active ? "step" : undefined}
-                    onClick={() => shell.current && scrollToStop(shell.current, index, stops.length - 1, "smooth")}
-                  >
-                    <span className="rush-showcase-day">{stop.day}</span>
-                    <span className="rush-showcase-month">{stop.month}</span>
-                    <span className="sr-only">: {stop.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function scrollToStop(root: HTMLElement, index: number, last: number, behavior: ScrollBehavior) {
-  const travel = root.offsetHeight - window.innerHeight;
-  const top = root.getBoundingClientRect().top + window.scrollY;
-  window.scrollTo({ top: top + (last > 0 ? (index / last) * travel : 0), behavior });
+  return <ol ref={list} className="rush-events" role="list" data-timeline={timeline ? "" : undefined}>{children}</ol>;
 }

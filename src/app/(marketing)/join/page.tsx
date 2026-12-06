@@ -18,7 +18,7 @@ import {
   recruitmentAction,
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
-import { rushDateParts } from "@/lib/rush-dates";
+import { rushDateParts, rushGapLabel } from "@/lib/rush-dates";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import InterestForm from "./interest-form";
 
@@ -90,13 +90,14 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <RushSchedule stops={events.map(event => { const when = rushDateParts(event.startsAt, event.endsAt); return { id: event.id, name: event.name, day: when.day, month: when.month }; })}>
-            {events.map(event => {
+          <RushSchedule>
+            {events.map((event, index) => {
               const when = rushDateParts(event.startsAt, event.endsAt);
               const today = isTodayInAnnArbor(event.startsAt, now);
               const next = event.id === nextEventId;
               return (
                 <li key={event.id} className="rush-event" data-state={next ? "next" : undefined}>
+                  {index > 0 ? <p className="rush-event-gap">{rushGapLabel(events[index - 1].startsAt, event.startsAt)}</p> : null}
                   <p className="rush-event-date">
                     <time dateTime={event.startsAt} aria-hidden="true">
                       <span className="rush-event-day">{when.day}</span>
