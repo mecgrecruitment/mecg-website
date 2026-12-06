@@ -73,7 +73,8 @@ const nextConfig: NextConfig = {
     // Lets a Link opt into a full prefetch on hover or touch (unstable_dynamicOnHover).
     dynamicOnHover: true,
   },
-  allowedDevOrigins: ["127.0.0.1"],
+  // The private preview service can opt in its exact hostname for dev assets and HMR.
+  allowedDevOrigins: ["127.0.0.1", ...(process.env.MECG_PREVIEW_HOST ? [process.env.MECG_PREVIEW_HOST] : [])],
   // pdfjs-dist loads its worker as a real file at runtime. Bundled into a server
   // chunk that file does not exist, so every resume upload died with
   // "Setting up fake worker failed: Cannot find module .../pdf.worker.mjs",
