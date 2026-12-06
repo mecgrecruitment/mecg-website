@@ -52,6 +52,7 @@ export function workspaceAdminTools({
     ...(isBoard ? [["/admin/decisions", "Board decisions"] as const] : []),
     ...(isBoard ? [["/admin/handoffs", "Officer handoffs"] as const] : []),
     ...(canManageCycle ? [["/admin/settings", "Settings"] as const] : []),
+    ...(isOwner ? [["/admin/records", "Cycle records"] as const] : []),
     ...(isOwner ? [["/admin/operations", "Operations"] as const] : []),
   ];
 }
