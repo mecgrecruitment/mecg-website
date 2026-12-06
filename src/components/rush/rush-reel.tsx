@@ -4,6 +4,7 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import HomeEntrance from "./home-entrance";
 
 export type ReelFrame = { src: string; alt: string; title: string; detail: string };
 type ReelPosition = { index: number; direction: -1 | 0 | 1 };
@@ -88,19 +89,18 @@ export default function RushReel({ frames, children }: { frames: readonly [ReelF
           <span key={frame.src} className="rush-caption-frame" data-enter={direction}>
             <b>{frame.title}</b>
             <span>{frame.detail}</span>
-            <small className="rush-caption-count">
-              <span className="sr-only">Photo </span>{current.index + 1} <span aria-hidden="true">/</span><span className="sr-only">of</span> {frames.length}
-            </small>
+            <span className="sr-only">Photo {current.index + 1} of {frames.length}</span>
+          </span>
+          <span className="rush-reel-progress" aria-hidden="true">
+            {frames.map((item, index) => <span key={item.src} data-current={index === current.index} />)}
           </span>
         </p>
-        <span className="rush-reel-progress" aria-hidden="true">
-          {frames.map((item, index) => <span key={item.src} data-current={index === current.index} />)}
-        </span>
         <button type="button" className="rush-reel-next" aria-label="Next photo" onClick={() => move(1)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
         </button>
       </div>
       <div className="rush-reel-title">{children}</div>
+      <HomeEntrance />
     </section>
   );
 }
