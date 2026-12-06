@@ -38,7 +38,8 @@
     "verify:member-tools:ui": "node scripts/verify-member-tools-ui.mjs",
     "verify:engagement-tracker": "node scripts/verify-engagement-tracker.mjs",
     "verify:client-closeout": "node scripts/verify-client-closeout.mjs",
-    "verify:member-standing": "node scripts/verify-member-standing.mjs"
+    "verify:member-standing": "node scripts/verify-member-standing.mjs",
+    "verify:staffing-planner": "node scripts/verify-staffing-planner.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^3.17.0",
