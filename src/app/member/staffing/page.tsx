@@ -21,7 +21,7 @@ export default async function StaffingAvailabilityPage() {
       <WorkspaceHeader
         eyebrow="Client work"
         title="Staffing availability"
-        description="Tell the board how much time you have this cycle, what you're good at and which projects you'd like."
+        description="Tell the board how much time you have this cycle, what you're good at, and which projects you'd like."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/member/staffing" />
       {!eligible ? (

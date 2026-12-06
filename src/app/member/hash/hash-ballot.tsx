@@ -308,7 +308,7 @@ export default function HashBallot({ applicants, votes, presentingId, cycleId }:
     cancelTimer(applicationId);
     const vote = rows[applicationId].vote;
     // The API stores a note only alongside a vote; the draft stays here and goes with the first tap.
-    if (!vote) { setRowStatus(applicationId, { kind: "hint", message: "Note saves with your vote. Pick Yes, Unsure or No." }); return; }
+    if (!vote) { setRowStatus(applicationId, { kind: "hint", message: "Note saves with your vote. Pick Yes, Unsure, or No." }); return; }
     const timer = window.setTimeout(() => {
       delete pending.current[applicationId];
       void save(applicationId, vote, note);

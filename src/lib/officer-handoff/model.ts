@@ -186,7 +186,7 @@ export function describeAccess(access: PersonAccess): string[] {
 // A starting checklist for a new handoff. Every line can be edited or removed.
 export const starterItems: readonly Omit<ItemInput, "id" | "done">[] = [
   { kind: "ACCOUNT", label: "Shared drive folders and documents owned by the outgoing officer", detail: "" },
-  { kind: "ACCOUNT", label: "Club email, mailing lists and calendars", detail: "" },
+  { kind: "ACCOUNT", label: "Club email, mailing lists, and calendars", detail: "" },
   { kind: "ACCOUNT", label: "Social and vendor accounts (move logins to the club password manager)", detail: "" },
   { kind: "ACCESS", label: "Cycle roles in Settings (Owner, Board, Recruitment committee)", detail: "" },
   { kind: "ACCESS", label: "Member-tool reviewer grants", detail: "" },

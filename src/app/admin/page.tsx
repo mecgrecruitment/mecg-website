@@ -140,7 +140,7 @@ export default async function AdminDashboard() {
         <aside className="recruitment-rail lg:col-start-2 lg:row-start-1" aria-label="Cycle priorities">
           <section>
             <h2>Needs your attention</h2>
-            {attentionItems.length ? attentionItems.map(item => <Link data-roster-queue key={item.label} href={withWorkspaceCycle(`/admin?filter=${item.filter}#applicants`, cycleId)} className="recruitment-queue"><span>{item.count}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div><span aria-hidden="true">→</span></Link>) : <p className="text-sm text-muted">No missing resumes, new submissions or applicants in final review. Evidence and release checks remain in each applicant file.</p>}
+            {attentionItems.length ? attentionItems.map(item => <Link data-roster-queue key={item.label} href={withWorkspaceCycle(`/admin?filter=${item.filter}#applicants`, cycleId)} className="recruitment-queue"><span>{item.count}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div><span aria-hidden="true">→</span></Link>) : <p className="text-sm text-muted">No missing resumes, new submissions, or applicants in final review. Evidence and release checks remain in each applicant file.</p>}
           </section>
           <section>
             <h2>Next on the calendar</h2>

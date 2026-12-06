@@ -7,7 +7,7 @@ export default function ReleaseEvidenceView({ report, cycleId }: { report: Relea
   return <div className="min-w-0 space-y-6">
     <section aria-labelledby="evidence-summary" className="border-y border-line py-5">
       <h2 id="evidence-summary" className="text-xl font-semibold">{report.ready ? "Evidence requirements are met" : "Evidence requirements are not met"}</h2>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">This is a current read of required rounds. It does not release an outcome. Recusals, approvals, permissions and the complete reviewed cohort are checked again by the release action.</p>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">This is a current read of required rounds. It does not release an outcome. Recusals, approvals, permissions, and the complete reviewed cohort are checked again by the release action.</p>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">Counts use independent evaluators’ latest nonvoid, locked evaluations on the current rubric, excluding declared conflicts. Submitted forms alone do not count.</p>
       {report.blockers.includes("APPLICATION_INELIGIBLE") && <p className="mt-3 font-medium">This application is a draft or has been withdrawn. Do not release it; review its status with the recruitment owner.</p>}
       {report.blockers.includes("NO_REQUIRED_ROUNDS") && <p className="mt-3 font-medium">No weighted rounds are configured. The recruitment owner must review the cycle setup before release.</p>}

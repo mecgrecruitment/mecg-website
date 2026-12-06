@@ -115,7 +115,7 @@ export default function RubricEditor({ round }: { round: RoundRubric }) {
             {criteria.map((item, index) => {
               const id = `${fieldPrefix}-${index}`;
               const nameError = !item.name.trim() ? "Enter a name for this criterion." : null;
-              const keyError = !KEY_PATTERN.test(item.key) || item.key.length > 80 ? "Use up to 80 lowercase letters, digits and underscores, starting with a letter." : duplicates.includes(item.key) ? "Each criterion needs a different key." : null;
+              const keyError = !KEY_PATTERN.test(item.key) || item.key.length > 80 ? "Use up to 80 lowercase letters, digits, and underscores, starting with a letter." : duplicates.includes(item.key) ? "Each criterion needs a different key." : null;
               const weightError = !Number.isInteger(item.weight) || item.weight < 1 || item.weight > 100 ? "Enter a whole-number weight from 1 to 100." : null;
               return (
               <li key={index} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">

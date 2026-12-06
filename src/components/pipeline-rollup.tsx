@@ -86,7 +86,7 @@ export default function PipelineRollup({ rollup, cycleId }: { rollup: Rollup | n
         <div className="space-y-1 text-sm leading-6 text-muted">
           <p>Past due means the next-action date is before today ({formatCalendarDate(rollup.asOf)}, Detroit time). Closed opportunities are never past due; one with no next-action date is never past due.</p>
           {rollup.unclassified > 0 && <p>{rollup.unclassified} {rollup.unclassified === 1 ? "opportunity has" : "opportunities have"} a stage or type that is no longer offered. {rollup.unclassified === 1 ? "It is" : "They are"} counted in the total only.</p>}
-          {!rollup.canReview && <p>Opportunity names, contacts and notes stay with the members who own them and the cycle&apos;s pipeline reviewers. Board rank shows counts only.</p>}
+          {!rollup.canReview && <p>Opportunity names, contacts, and notes stay with the members who own them and the cycle&apos;s pipeline reviewers. Board rank shows counts only.</p>}
         </div>
       </section>
       {rollup.canReview && <OverdueList rollup={rollup} cycleId={cycleId} />}

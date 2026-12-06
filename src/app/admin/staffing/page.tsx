@@ -24,7 +24,7 @@ export default async function StaffingPage({ searchParams }: { searchParams?: Pr
       <WorkspaceHeader
         eyebrow="Client work"
         title="Staffing"
-        description="Who has time, what they can do and what they want, next to what they're already on. Read before you staff a project."
+        description="Who has time, what they can do, and what they want, next to what they're already on. Read before you staff a project."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/staffing" />
       <StaffingPlanView plan={plan} cycleId={cycleId} skill={skill} />

@@ -19,7 +19,7 @@ test("rubric errors explain every disabled-save condition at its field", async (
   await expect(page.getByRole("button", { name: "Save scoring guide", exact: true })).toBeDisabled();
   await expect(page.getByText("Fix the highlighted fields before saving the scoring guide.")).toBeVisible();
   await keys.last().fill("Bad key");
-  await expect(keys.last()).toHaveAccessibleDescription("Use up to 80 lowercase letters, digits and underscores, starting with a letter.");
+  await expect(keys.last()).toHaveAccessibleDescription("Use up to 80 lowercase letters, digits, and underscores, starting with a letter.");
   await expect(keys.first()).toHaveAttribute("aria-invalid", "false");
   await names.first().fill("Analysis");
   await keys.last().fill("clarity");

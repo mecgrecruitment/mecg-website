@@ -153,7 +153,7 @@ export function AlumniDirectory({ directory }: { directory: Directory | null }) 
         ? <p className="rounded-xl bg-wash p-5 text-sm text-muted">Nobody is listed yet. Alumni appear here once they add themselves.</p>
         : <>
           <div className="space-y-2">
-            <label htmlFor={`${id}-search`} className="block text-sm font-semibold sm:max-w-md">Search by name, employer, city, major or year
+            <label htmlFor={`${id}-search`} className="block text-sm font-semibold sm:max-w-md">Search by name, employer, city, major, or year
               <input id={`${id}-search`} type="search" value={query} onChange={(event) => setQuery(event.target.value)} className={field} />
             </label>
             <p role="status" aria-live="polite" className="tabular text-xs text-muted">{shown.length === directory.entries.length ? `${directory.entries.length} listed` : `Showing ${shown.length} of ${directory.entries.length}`}</p>

@@ -187,7 +187,7 @@ export default function QuestionEditor({
                   </label>
                 )}
                 {!KEY_PATTERN.test(question.key) && (
-                  <p className="mt-2 text-xs text-danger">Keys are lowercase letters, digits and underscores, starting with a letter.</p>
+                  <p className="mt-2 text-xs text-danger">Keys are lowercase letters, digits, and underscores, starting with a letter.</p>
                 )}
               </li>
             ))}

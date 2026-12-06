@@ -79,7 +79,7 @@ export default function StaffingPlanView({ plan, cycleId, skill }: { plan: Staff
         ))}
       </dl>
       <p className="text-sm leading-6 text-muted">
-        Members enter their own hours, skills and project choices for this cycle. Current projects count every project they are staffed on.{" "}
+        Members enter their own hours, skills, and project choices for this cycle. Current projects count every project they are staffed on.{" "}
         <Link className="font-semibold text-mecg-navy underline underline-offset-4" href={withWorkspaceCycle("/admin/projects", cycleId)}>Assign people in Projects</Link>
       </p>
       {wanted.length > 0 && (

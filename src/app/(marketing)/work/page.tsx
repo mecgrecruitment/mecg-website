@@ -55,12 +55,12 @@ export default async function WorkPage() {
       <section id="questions" className="rush-questions" aria-labelledby="questions-title">
         <div className="rush-section-head">
           <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
-          <p>MECG is open to all types of problems.</p>
+          <p>Real questions from recent projects. MECG is open to all types of problems.</p>
         </div>
         <ul>
           {SERVICES.map(service => (
             <li key={service.title}>
-              <Link href={questionHref(service)}><small>{service.title}</small><span>{service.question}</span><Arrow /></Link>
+              <Link href={questionHref(service)}><small>{service.title} <span className="rush-question-client">· {service.askedBy}</span></small><span>{service.question}</span><Arrow /></Link>
             </li>
           ))}
           <li><Link href="/contact#message"><small>Something else</small><span>Tell us your question anyway</span><Arrow /></Link></li>
@@ -70,7 +70,7 @@ export default async function WorkPage() {
       <section className="rush-clientlist" aria-labelledby="clients-title">
         <div className="rush-section-head">
           <h2 id="clients-title" className="rush-display">Who we’ve worked with</h2>
-          <p>From automaking to Michigan golf courses, MECG is open to partnering with any industry.</p>
+          <p>From automakers and commodity traders to Michigan golf courses and adventure parks, MECG is open to partnering with any industry.</p>
         </div>
         {publicProjects.length > 0 ? <div className="rush-cases">{publicProjects.map(project => <ProjectCard key={project.slug} project={project} />)}</div> : null}
         <ClientProjectGrid projects={PAST_PROJECTS} />

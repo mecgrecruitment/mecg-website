@@ -161,12 +161,16 @@ export const PILLARS = [
   },
 ] as const;
 
+// Each question is a real one from a recent MECG project. Clients stay unnamed here
+// because their engagements are covered by confidentiality agreements; add a name
+// only after that client has agreed in writing to be listed.
 export const SERVICES = [
-  { title: "Strategy", body: "We help clients think through growth, positioning, competitors, customers, and practical next steps.", question: "Where should we grow next?", approach: "Explore customers, competitors and positioning to compare possible directions for the business." },
-  { title: "Operations & Management", body: "We look at how work gets done and recommend ways to make processes clearer, smoother, or easier to manage.", question: "Could this process work better?", approach: "Understand how work gets done, find friction and identify practical ways to improve the process." },
-  { title: "Data Analytics", body: "We organize information, look for patterns, and turn data into insights that clients can use.", question: "What is our data telling us?", approach: "Organize the available information, look for patterns and connect the findings to a decision." },
-  { title: "Product Development", body: "We support early product thinking through user research, feature ideas, customer needs, and launch planning.", question: "What should we build first?", approach: "Investigate customer needs, explore feature ideas and clarify the next step for a product." },
-  { title: "Marketing", body: "We help clients understand their audience, refine messaging, and improve how they appear online or in the market.", question: "How do we reach the right people?", approach: "Explore the audience, messaging and market to help shape a clearer marketing direction." },
+  { title: "Strategy", askedBy: "An HR software company", body: "We help clients think through growth, positioning, competitors, customers, pricing, and practical next steps.", question: "How should we price our new product, and who should we sell it to?", approach: "Explore customers, competitors, and positioning to compare possible directions for the business." },
+  { title: "Operations & Management", askedBy: "An automaker", body: "We look at how work gets done and what it costs, and recommend ways to make processes clearer, smoother, or easier to manage.", question: "How do union wages and benefits vary across the country?", approach: "Understand how work gets done, find friction, and identify practical ways to improve the process." },
+  { title: "Data Analytics", askedBy: "An adventure park", body: "We organize information, look for patterns, and turn data into insights that clients can use.", question: "Who are our guests, and is our point-of-sale system good enough?", approach: "Organize the available information, look for patterns, and connect the findings to a decision." },
+  { title: "Product Development", askedBy: "An automotive supplier", body: "We support product decisions through cost modeling, user research, feature ideas, and launch planning.", question: "What should a new part cost a supplier to make?", approach: "Investigate customer needs, model costs, and clarify the next step for a product." },
+  { title: "Marketing", askedBy: "A water filtration company", body: "We help clients understand their audience, refine messaging, and improve how they appear online, on the shelf, or in the market.", question: "What should our packaging look like, and how should it sell?", approach: "Explore the audience, messaging, and market to help shape a clearer marketing direction." },
+  { title: "Technology & AI", askedBy: "A real estate appraiser", body: "We scope and build working tools, from AI assistants that draft reports to systems that track a business end to end.", question: "Can AI draft parts of our appraisal reports?", approach: "Map the workflow and its data, then build and test a tool the client's team can keep using." },
 ] as const;
 
 export const SEMESTER_FACTS = [
@@ -179,14 +183,15 @@ export const HOMEPAGE_LEADERS = BOARD.slice(0, 3);
 
 export const ENGAGEMENT_STEPS = [
   ["01", "Explore fit", "We learn what you’re deciding, by when, what you already know, and who will use the answer.", "A shared view of whether MECG is the right team."],
-  ["02", "Scope the project", "Together, we define the question, client responsibilities, confidentiality needs, and what a useful answer looks like.", "An agreed project scope and working cadence."],
-  ["03", "Build the evidence", "A team of 6–8 members researches, interviews, analyzes, and checks assumptions with the client.", "Research, analysis, and working materials."],
+  ["02", "Scope the project", "Together, we define the question, client responsibilities, confidentiality needs, and what a useful answer looks like.", "A letter of engagement with the scope and meeting cadence."],
+  ["03", "Build the evidence", "A team of 6–8 members researches, interviews, analyzes, and checks assumptions with the client. A senior strategic lead reviews the work at the midpoint.", "A midterm deliverable to react to before the final push."],
   ["04", "Recommend and hand off", "We present the recommendation, its limits, and the practical next steps the client can take.", "A decision brief, supporting files, and implementation plan."],
 ] as const;
 
 export const CLIENT_FAQS = [
   ["What makes a good MECG project?", "A focused question, an engaged client contact, and a decision that can benefit from a semester of research and analysis."],
-  ["Who does the work?", "A team of 6–8 University of Michigan students works under MECG project leadership."],
+  ["Who does the work?", "A team of 6–8 University of Michigan students: a project manager who runs the engagement, an associate project manager, analysts, and a senior strategic lead who reviews every deliverable."],
+  ["Can MECG build software or AI tools?", "Yes. Recent teams have built AI tools that draft report sections and summarize monthly financials, and designed a system to manage a trading business. Tell us what the tool needs to do and where its data lives."],
   ["What do clients contribute?", "Clients contribute time, context, and access to the people or information the team needs."],
   ["How often will we meet?", "MECG and the client set a meeting cadence that fits the project. The team still needs a responsive client contact throughout the engagement."],
   ["How long does an engagement last?", "Most projects run for one academic semester. Longer engagements are possible when the scope requires them."],
@@ -196,13 +201,13 @@ export const CLIENT_FAQS = [
 
 // MECG's founding story, as the club published it on its earlier About page.
 export const FOUNDERS = {
-  names: "Jonathan Fay and Aaryan Singh",
+  names: "Aaryan Singh and Jonathan Fay",
   photo: "/mecg/founders-2024.jpg",
-  photoAlt: "MECG founders Jonathan Fay and Aaryan Singh in the stands at the 2024 national championship game",
+  photoAlt: "MECG founders Aaryan Singh and Jonathan Fay in the stands at the 2024 national championship game",
   story: [
-    "Michigan Engineering Consulting Group was founded in 2023 by Jonathan Fay (Mechanical Engineering, Class of 2026) and Aaryan Singh (Industrial and Operations Engineering, Class of 2026) to give students a place to grow personally, professionally and socially. What began as an idea between two students took shape quickly, and by Winter 2024 MECG welcomed its first cohort.",
-    "At the time, Michigan had few ways for students outside the business school to try consulting. MECG filled that gap: students of every major could build business sense, work on real projects and collaborate, whatever their background or year.",
-    "As the club grew, members took on technical and business projects, met over coffee chats, built teams across disciplines and toured top firms. Each semester MECG has become more than a consulting club: a place where students make their own paths while doing meaningful work and building a closer community.",
+    "Michigan Engineering Consulting Group was founded in 2023 by Jonathan Fay (Mechanical Engineering, Class of 2026) and Aaryan Singh (Industrial and Operations Engineering, Class of 2026) to give students a place to grow personally, professionally, and socially. What began as an idea between two students took shape quickly, and by Winter 2024 MECG welcomed its first cohort.",
+    "At the time, Michigan had few ways for students outside the business school to try consulting. MECG filled that gap: students of every major could build business sense, work on real projects, and collaborate, whatever their background or year.",
+    "As the club grew, members took on technical and business projects, met over coffee chats, built teams across disciplines, and toured top firms. Each semester MECG has become more than a consulting club: a place where students make their own paths while doing meaningful work and building a closer community.",
   ],
 } as const;
 
