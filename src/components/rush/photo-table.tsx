@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 export type SparePrint = { src: string; alt: string; caption: string; detail: string; tall?: boolean };
-export type TablePhoto = SparePrint & { x: number; y: number; r: number; w: number; featured?: boolean };
+export type TablePhoto = SparePrint & { r: number; w: number; featured?: boolean };
 
 // Each visit deals a few spare prints into random slots of the same shape, so returning visitors see
 // different photos. The server renders the base set; the swap happens on mount, below the first screen.
@@ -17,8 +17,8 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
     const slots = dealt.map((photo, i) => (!photo.featured && Boolean(photo.tall) === Boolean(spare.tall) && photos[i] === photo ? i : -1)).filter(i => i >= 0);
     if (!slots.length) continue;
     const slot = slots[Math.floor(Math.random() * slots.length)];
-    const { x, y, r, w } = dealt[slot];
-    dealt[slot] = { ...spare, x, y, r, w };
+    const { r, w } = dealt[slot];
+    dealt[slot] = { ...spare, r, w };
   }
   return dealt;
 }
@@ -27,6 +27,88 @@ type Motion = { x: number; y: number; r: number; vx: number; vy: number; raf: nu
 
 function printHeight(width: number, tall?: boolean) {
   return 48 + (width - 24) * (tall ? 4 / 3 : 3 / 4);
+}
+
+type Spot = { x: number; y: number; w: number; r: number };
+type Shelf = { left: number; right: number; top: number; height: number; items: number[]; widths: number[] };
+
+// Small fixed offsets so the rows read as a scatter, not a grid. Fixed rather than random so
+// server and client agree and a resize keeps every print near where it was.
+const JITTER = [0.15, 0.85, 0.4, 0.95, 0.05, 0.6, 0.3, 0.75];
+
+// Places the prints in the open parts of the table, clear of the heading and the button. Wide
+// screens fill shelves beside the heading, then across below it, shrinking the prints until they
+// fit. Phones stack two columns under the heading and grow the table to hold them.
+function layout(photos: TablePhoto[], box: HTMLElement): Spot[] {
+  const width = box.clientWidth, height = box.clientHeight;
+  const copy = box.querySelector<HTMLElement>(".rush-table-copy");
+  const button = box.querySelector<HTMLElement>(".rush-table-reset");
+  const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : 0;
+  const buttonSpace = (button?.offsetHeight ?? 44) + 40;
+
+  if (width < 640) {
+    const pad = 16, gap = 12, w = Math.floor((width - pad * 2 - gap) / 2);
+    const columns = [copyBottom + 32, copyBottom + 72];
+    const spots = photos.map((photo, i) => {
+      const col = columns[0] <= columns[1] ? 0 : 1;
+      const spot = { x: pad + col * (w + gap) + (JITTER[i % 8] - 0.5) * 8, y: columns[col], w, r: photo.r * 0.5 };
+      columns[col] += printHeight(w, photo.tall) + gap;
+      return spot;
+    });
+    box.style.setProperty("--rush-table-room", `${Math.ceil(Math.max(...columns) + buttonSpace - copyBottom)}px`);
+    return spots;
+  }
+  box.style.removeProperty("--rush-table-room");
+
+  const pad = 32, gap = 28;
+  const copyRight = copy ? copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth) : 0;
+  const bottom = height - buttonSpace;
+  const fit = (scale: number) => {
+    const shelves: Shelf[] = [];
+    let y = pad, i = 0;
+    while (i < photos.length) {
+      const beside = y < copyBottom;
+      const shelf: Shelf = { left: beside ? copyRight + gap * 2 : pad, right: width - pad, top: y, height: 0, items: [], widths: [] };
+      let used = 0;
+      while (i < photos.length) {
+        const w = Math.round(photos[i].w * scale);
+        const next = used + (shelf.items.length ? gap : 0) + w;
+        if (next > shelf.right - shelf.left) break;
+        shelf.items.push(i); shelf.widths.push(w); used = next;
+        shelf.height = Math.max(shelf.height, printHeight(w, photos[i].tall));
+        i++;
+      }
+      if (!shelf.items.length) {
+        // Nothing fits beside the heading: carry on below it.
+        if (beside) { y = copyBottom + gap; continue; }
+        return null;
+      }
+      shelves.push(shelf);
+      y += shelf.height + gap;
+    }
+    return y - gap <= bottom ? shelves : null;
+  };
+  let scale = 1, shelves = fit(scale);
+  while (!shelves && scale > 0.5) shelves = fit(scale -= 0.04);
+  shelves ??= fit(0.5) ?? [];
+
+  // Share the spare height between the shelves, but keep beside-heading shelves level with it.
+  const used = shelves.length ? shelves[shelves.length - 1].top + shelves[shelves.length - 1].height : 0;
+  const spare = Math.max(0, bottom - used) / (shelves.length + 1);
+  const spots: Spot[] = [];
+  shelves.forEach((shelf, s) => {
+    const top = shelf.top + spare * (s + (shelf.top < copyBottom ? 0 : 1)) * 0.8;
+    const room = shelf.right - shelf.left - shelf.widths.reduce((a, b) => a + b, 0) - gap * (shelf.items.length - 1);
+    const step = room / (shelf.items.length + 1);
+    let x = shelf.left + step;
+    shelf.items.forEach((i, k) => {
+      const w = shelf.widths[k], j = JITTER[i % 8];
+      const lift = (shelf.height - printHeight(w, photos[i].tall)) * j + Math.min(spare * 0.6, 24) * (j - 0.5);
+      spots[i] = { x: x + Math.min(step * 0.4, 24) * (j - 0.5), y: top + lift, w, r: photos[i].r };
+      x += w + gap + step;
+    });
+  });
+  return spots;
 }
 
 // Real club prints on a table. Visitors drag and throw them; arrow keys move the focused print.
@@ -69,23 +151,16 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
   const scatter = useCallback(() => {
     const box = table.current;
     if (!box) return;
-    const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
-    photos.forEach((photo, i) => {
+    const spots = layout(photos, box);
+    photos.forEach((_, i) => {
       const el = prints.current[i];
       if (!el) return;
-      const w = phone ? Math.round(width * 0.5) : photo.w;
-      el.style.setProperty("--w", `${w}px`);
+      el.style.setProperty("--w", `${spots[i].w}px`);
       const m = motion.current[i];
       cancelAnimationFrame(m.raf);
-      if (phone) {
-        m.x = (i % 3) * (width - w) / 2 + (i % 2 ? 8 : -8);
-        const pileY = height - 400 + Math.floor(i / 3) * 120 + (i % 3) * 24;
-        m.y = Math.min(pileY, height - printHeight(w, photo.tall) - 28);
-      } else {
-        m.x = Math.min(width - w + 24, photo.x * width);
-        m.y = photo.y * height;
-      }
-      m.r = photo.r;
+      m.x = spots[i].x;
+      m.y = spots[i].y;
+      m.r = spots[i].r;
       paint(i);
     });
   }, [photos]);
@@ -102,8 +177,9 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     const rows = Math.ceil(photos.length / cols);
     const rowHeight = (row: number, size: number) => Math.max(...photos.slice(row * cols, row * cols + cols).map((photo) => printHeight(size, photo.tall)));
     // Rows start level with the heading (clear of the floating header) and stop above the button.
-    const start = phone ? height - 404 : (box.querySelector<HTMLElement>(".rush-table-copy")?.offsetTop ?? pad);
-    const room = phone ? 404 - 88 : height - start - 96;
+    const copy = box.querySelector<HTMLElement>(".rush-table-copy");
+    const start = phone ? (copy ? copy.offsetTop + copy.offsetHeight + 24 : pad) : (copy?.offsetTop ?? pad);
+    const room = height - start - (phone ? 88 : 96);
     const fullHeight = (size: number) => Array.from({ length: rows }, (_, row) => rowHeight(row, size)).reduce((a, b) => a + b, 0) + gap * (rows - 1);
     while (w > 80 && fullHeight(w) > room) w -= 8;
     const inset = Math.max(0, Math.floor((area - (cols * w + gap * (cols - 1))) / 2));

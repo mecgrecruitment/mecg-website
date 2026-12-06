@@ -773,7 +773,7 @@
   .rush-reel-title { grid-template-columns: 1fr; gap: 12px; }
   .rush-work-brief dl > div { grid-template-columns: 1fr; }
   .rush-photo-view-image { aspect-ratio: 1; }
-  .rush-table { min-height: 0; padding-bottom: 420px; }
+  .rush-table { min-height: 0; padding-bottom: var(--rush-table-room, 420px); }
   .rush-step:nth-child(even) { margin-top: 32px; }
   .rush-step h3 { font-size: 26px; }
   .rush-step-photo::after { font-size: 64px; }
