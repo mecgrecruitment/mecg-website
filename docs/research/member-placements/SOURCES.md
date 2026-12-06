@@ -99,3 +99,21 @@ The owner supplied the 2026 MECG Network slide on December 4, 2026. Fifteen
 additional organizations and their marks came from that slide. The slide
 identifies them as part of the MECG network. It provides no individual placement
 records. Existing logos also shown on the slide use their existing sources.
+
+### Colour marks for the network organizations (December 6, 2026)
+
+The owner asked for a colourful carousel. These network logos now use colour
+versions instead of the white cutouts in `mono/`:
+
+- BCG — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Boston_Consulting_Group_2020_logo.svg)
+- EY — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:EY_logo_2019.svg)
+- Ford — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg)
+- Meta — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Meta_Platforms_Inc._logo.svg)
+- Microsoft — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Microsoft_logo_(2012).svg)
+- NASA — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:NASA_logo.svg)
+- SpaceX — [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SpaceX_logo_black.svg)
+- BNP Paribas, Blue Cross Blue Shield and United Airlines — the slide cutouts
+  recoloured in brand colour (#00915A, #0072CE and #005DAA).
+
+AlphaSights, ClearView, Cornerstone Research, INSIGHT2PROFIT and JPMorgan Chase
+still use the dark cutouts until verified colour marks are sourced.

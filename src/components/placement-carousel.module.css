@@ -51,21 +51,16 @@
   transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.controls button:last-child:not([aria-disabled="true"]) {
+.controls button:last-child {
   border-color: var(--rush-orange);
   background: var(--rush-orange);
   color: var(--rush-on-orange);
 }
 
-.controls button:not([aria-disabled="true"]):hover {
+.controls button:hover {
   border-color: var(--rush-deep);
   background: var(--rush-deep);
   color: var(--rush-white);
-}
-
-.controls button[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .controls svg {
@@ -83,10 +78,13 @@
   border: 1px solid var(--color-public-rule);
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   list-style: none;
+}
+
+.track[data-drifting] {
+  scroll-snap-type: none;
 }
 
 .track li {
@@ -134,7 +132,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track { scroll-behavior: auto; }
   .controls button { transition: none; }
 }
 
