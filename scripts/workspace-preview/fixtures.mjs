@@ -46,9 +46,17 @@ const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 
   ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
     revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
 ] };
+const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
+const engagementTracker = { canManage: true, projects: [
+  delivery('preview-project-1', 'Warehouse slotting study', 'Sample logistics client', { health: 'AT_RISK', healthNote: 'Order history export is a week late; analysis start slips unless it lands Friday.', healthSetAt: '2026-11-16T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-14', lastContactNote: 'Weekly call. Client IT owns the export.', milestones: [{ id: 'm1', title: 'Kickoff and data request', due: '2026-10-20', done: '2026-10-20' }, { id: 'm2', title: 'Current-state baseline', due: '2026-11-12', done: '' }, { id: 'm3', title: 'Final recommendation deck', due: '2026-12-05', done: '' }], risks: [{ id: 'r1', kind: 'BLOCKER', text: 'Waiting on order history export', status: 'OPEN' }, { id: 'r2', kind: 'RISK', text: 'Two members out for exams the week of Dec 1', status: 'OPEN' }] }),
+  delivery('preview-project-2', 'Clinic intake redesign', 'Sample health nonprofit', { status: 'SCOPING', leadId: null, leadName: null, leadStaffed: false, isLead: false, revision: 0, updatedAt: null }),
+  delivery('preview-project-3', 'Battery supplier scan', 'Sample automotive startup', { status: 'FINAL', health: 'ON_TRACK', healthSetAt: '2026-11-03T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-03', milestones: [{ id: 'm4', title: 'Supplier long list', due: '2026-10-15', done: '2026-10-14' }] }),
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'engagement_tracker': return engagementTracker;
+    case 'engagement_leads_any': return true;
     case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
