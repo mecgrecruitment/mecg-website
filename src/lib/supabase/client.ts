@@ -18,6 +18,6 @@ function useClerkSupabase() {
   }) : null, [anonKey, session, url]);
 }
 
-// The root layout renders no ClerkProvider without a publishable key, and useSession throws outside one.
+// The account layout renders no ClerkProvider without a publishable key, and useSession throws outside one.
 // The key is inlined at build time, so the choice never changes between renders.
 export const useSupabase = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ? useClerkSupabase : () => null;
