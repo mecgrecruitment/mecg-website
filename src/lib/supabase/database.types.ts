@@ -2574,6 +2574,8 @@ export type Database = {
         Returns: string
       }
       save_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
+      board_decision_log: { Args: never; Returns: Json }
+      save_board_decision: { Args: { target_id: string | null; expected_revision: number; payload: Json }; Returns: Json }
       review_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       set_member_tool_reviewer: { Args: { c: string; k: string; target_user: string; enabled: boolean }; Returns: boolean }
       engagement_tracker: { Args: never; Returns: Json }

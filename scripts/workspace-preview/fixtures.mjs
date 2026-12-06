@@ -65,9 +65,16 @@ const pipelineRollup = { cycleId: cycle.id, asOf: '2026-11-18', total: rollupCel
     { id: 'preview-opp-2', title: 'Huron Valley Manufacturing', stage: 'Qualified', track: 'Client', nextDate: '2026-11-12', ownerName: 'Morgan Member' },
     { id: 'preview-opp-3', title: 'Arbor Instruments', stage: 'Proposal', track: 'Sponsor', nextDate: '2026-11-17', ownerName: 'Alexandra Montgomery-Vasquez' },
   ] : null };
+const decision = (id, decidedOn, title, category, outcome, extra) => ({ id, decidedOn, title, category, outcome, summary: '', votes: null, minutesUrl: '', revision: 1, createdAt: `${decidedOn}T23:00:00Z`, updatedAt: `${decidedOn}T23:00:00Z`, createdByName: 'Morgan Member', updatedByName: 'Morgan Member', ...extra });
+const decisionLog = { decisions: [
+  decision('preview-decision-1', '2026-11-12', 'Adopt the spring dues schedule', 'FINANCE', 'APPROVED', { summary: 'Dues stay at $40 for spring. Hardship waivers go to the treasurer and are not discussed at board.', votes: { for: 7, against: 1, abstain: 1 }, minutesUrl: 'https://docs.example.invalid/minutes/2026-11-12-board-meeting-with-a-long-shared-drive-path', revision: 2, updatedAt: '2026-11-13T15:00:00Z', updatedByName: 'Bailey Board' }),
+  decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
+  decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'board_decision_log': return decisionLog;
     case 'pipeline_rollup': return pipelineRollup;
     case 'member_standing': return memberStanding;
     case 'member_standing_thresholds': return memberStanding.thresholds;
