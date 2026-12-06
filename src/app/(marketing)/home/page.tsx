@@ -44,8 +44,8 @@ const SPARES: SparePrint[] = [
 ];
 
 const STEP_PHOTOS = [
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
   { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago" },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
   { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors" },
   { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation" },
 ];

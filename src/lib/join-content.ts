@@ -37,15 +37,15 @@ export const MEMBER_EXPECTATIONS = [
 export const RECRUITMENT_STEPS = [
   {
     number: "01",
-    title: "Apply",
-    eyebrow: "Online Application",
-    copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
-  },
-  {
-    number: "02",
     title: "Meet Our Members",
     eyebrow: "Open Events",
     copy: "Talk to us at student organization fests and our rush events. We’re here to answer your questions.",
+  },
+  {
+    number: "02",
+    title: "Apply",
+    eyebrow: "Online Application",
+    copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
   },
   {
     number: "03",
