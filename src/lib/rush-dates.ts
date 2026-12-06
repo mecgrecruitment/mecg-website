@@ -31,5 +31,5 @@ export function rushDateParts(startsAt: string, endsAt?: string | null) {
 /** An event counts as over once its end (or, with no end, its start plus two hours) has passed. */
 export function isRushEventOver(startsAt: string, endsAt: string | null | undefined, now = Date.now()) {
   const end = endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + DEFAULT_RUSH_EVENT_LENGTH_MS;
-  return end < now;
+  return end <= now;
 }

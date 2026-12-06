@@ -2,36 +2,27 @@
 import Image from "next/image";
 import { MEMBER_PLACEMENTS, NETWORK_ORGANIZATIONS, PEOPLE_PLACEMENTS, ROSTER_INTERNSHIP_ORGANIZATIONS } from "@/lib/placement-content";
 import PlacementCarousel from "./placement-carousel";
+import styles from "./placement-carousel.module.css";
 
-const featuredNames = [
-  "BlackRock", "IBM", "Crowe", "Tesla", "General Motors", "Deloitte",
-  "Disney", "Procter & Gamble", "Jane Street", "Milwaukee Tool", "PwC", "Comcast",
-];
-
-const featuredOrder = new Map(featuredNames.map((name, index) => [name, index]));
 const employers = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
   ...NETWORK_ORGANIZATIONS,
-].sort((first, second) => {
-  const firstRank = featuredOrder.get(first.name) ?? featuredNames.length;
-  const secondRank = featuredOrder.get(second.name) ?? featuredNames.length;
-  return firstRank - secondRank || first.name.localeCompare(second.name, "en");
-});
+].sort((first, second) => first.name.localeCompare(second.name, "en"));
 
 export default function MemberPlacements() {
   const people = PEOPLE_PLACEMENTS.filter(person => person.consentedOn);
   return (
     <>
       {employers.length > 0 ? (
-        <section id="placements" className="member-placements rush-employers" aria-labelledby="placements-title">
+        <section id="placements" className={`member-placements ${styles.section}`} aria-labelledby="placements-title">
           <PlacementCarousel>
             {employers.map(({ name, logo }) => (
               <li key={name}>
-                <span className="rush-employer-logo">
-                  <Image src={logo} alt="" fill unoptimized className="object-contain" />
+                <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
+                  <Image src={logo} alt="" fill sizes="128px" className="object-contain" />
                 </span>
-                <span>{name}</span>
+                <span className={styles.name}>{name}</span>
               </li>
             ))}
           </PlacementCarousel>

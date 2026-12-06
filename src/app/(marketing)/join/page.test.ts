@@ -20,13 +20,18 @@ registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, cont
   }).outputText };
 } });
 
-for (const scenario of ["outage", "no-cycle", "empty-events"]) {
+for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"]) {
   const unavailable = scenario === "outage";
   test(`Join distinguishes ${scenario} recruitment data`, async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date(scenario === "announced-winter" ? "2026-12-06" : "2027-02-01") });
     t.mock.module("next/image", { defaultExport: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }) });
     t.mock.module("next/link", { defaultExport: ({ href, children }: { href: string; children: ReactNode }) => createElement("a", { href }, children) });
-    t.mock.module("@/lib/public-recruitment", { namedExports: { ...recruitment, fetchPublicRecruitment: async () => ({ kind: unavailable ? "unavailable" : "available", cycle: scenario === "empty-events" ? { name: "Synthetic cycle", status: "DRAFT", opensAt: null, closesAt: null } : null, events: [] }) } });
-    t.mock.module("@/lib/coffee-chats", { namedExports: { coffeeChatsAvailable: async () => false } });
+    const cycle = scenario === "empty-events"
+      ? { name: "Synthetic cycle", status: "DRAFT", opensAt: null, closesAt: null }
+      : scenario === "announced-winter"
+        ? { name: "Fall 2026 Rush", status: "OPEN", opensAt: null, closesAt: "2026-09-11T15:00:00Z" }
+        : null;
+    t.mock.module("@/lib/public-recruitment", { namedExports: { ...recruitment, fetchPublicRecruitment: async () => ({ kind: unavailable ? "unavailable" : "available", cycle, events: [] }) } });
     const { default: JoinPage } = await import(`./page.tsx?case=${scenario}`);
     const html = renderToStaticMarkup(await JoinPage());
     if (unavailable) {
@@ -41,6 +46,11 @@ for (const scenario of ["outage", "no-cycle", "empty-events"]) {
       assert.match(html, /Ask About Recruitment/);
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
       assert.doesNotMatch(html, /for this cycle yet/);
+    } else if (scenario === "announced-winter") {
+      for (const event of ["Union Winterfest", "North Winterfest", "Mass Meeting", "Professional Panel", "Meet the Members"]) {
+        assert.ok(html.includes(event), event);
+      }
+      assert.doesNotMatch(html, /Fall 2026|Application Hash|Applications closed|recruitment-updates/);
     } else {
       assert.match(html, /Dates go up here as soon as the Board sets them/);
       assert.match(html, /Join The Interest List/);

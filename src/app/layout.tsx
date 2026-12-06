@@ -15,8 +15,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-scroll-behavior="smooth"
       className="h-full scroll-smooth antialiased"
-      // The public motion boot script adds a class here before hydration (page-motion.tsx).
-      suppressHydrationWarning
     >
       <body className={`${body.variable} ${display.variable} min-h-full flex flex-col`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(ORGANIZATION_JSON_LD) }} />
