@@ -5,7 +5,7 @@ export const STATS = [
   { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
 
-export const BOARD: { name: string; role: string; portrait?: string; linkedin?: string }[] = [
+export const BOARD: { name: string; role: string; portrait: string; linkedin: string }[] = [
   { name: "Evie Price", role: "President", portrait: "/board/evie-price.webp", linkedin: "https://www.linkedin.com/in/evieprice/" },
   { name: "Will Hernly", role: "VP Internal", portrait: "/board/will-hernly.webp", linkedin: "https://www.linkedin.com/in/william-hernly/" },
   { name: "Donny Cooney", role: "VP External", portrait: "/board/donny-cooney.webp", linkedin: "https://www.linkedin.com/in/donny-cooney/" },

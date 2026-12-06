@@ -5,8 +5,15 @@ on:
   push:
     branches: [main]
 
+# A newer push to the same pull request cancels the run it replaces. Pushes to
+# main always finish, because live-migration-parity only runs there.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  application:
+  # Static checks run beside the build instead of in front of it.
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +30,22 @@ jobs:
       # reject valid legacy PL/pgSQL bodies that PostgreSQL itself accepts.
       - run: pip3 install --quiet pglast==7.21
       - run: npm run check:sql
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
         env:
           # next.config.ts computes the CSP at build time, so this has to be set
@@ -42,20 +65,48 @@ jobs:
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kuaW52YWxpZCQ
           CLERK_SECRET_KEY: sk_test_ci-placeholder
           CLERK_ISSUER: https://clerk.ci.invalid
-      - run: npx playwright install --with-deps chromium
-      - name: Exercise consulting workbench at desktop and phone widths
-        run: node scripts/verify-consulting-workbench.mjs
-      - name: Retain consulting browser evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+      # A tarball keeps the hidden .next directory, symlinks and modes intact.
+      # The shards check out at the same workspace path, so absolute paths in
+      # the build output still resolve.
+      - run: tar --exclude=.next/cache -cf next-build.tar .next
+      - uses: actions/upload-artifact@v4
         with:
-          name: consulting-workbench-ui
-          path: |
-            docs/features/consulting-workbench/desktop.png
-            docs/features/consulting-workbench/mobile.png
-            docs/features/consulting-workbench/ui-failure.txt
-          if-no-files-found: ignore
-      - run: npm run test:e2e
+          name: next-build
+          path: next-build.tar
+          retention-days: 1
+
+  # The 480-odd browser tests split across four machines, each serving the
+  # same build.
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-build
+      - run: tar -xf next-build.tar && rm next-build.tar
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
@@ -75,6 +126,38 @@ jobs:
           # time regardless of what this step sets.
           NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuY2kuaW52YWxpZCQ
           CLERK_ISSUER: https://clerk.ci.invalid
+      - name: Retain traces from failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  # The workbench check starts its own dev server from source, so it does not
+  # wait for the build.
+  workbench-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise consulting workbench at desktop and phone widths
+        run: node scripts/verify-consulting-workbench.mjs
+      - name: Retain consulting browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consulting-workbench-ui
+          path: |
+            docs/features/consulting-workbench/desktop.png
+            docs/features/consulting-workbench/mobile.png
+            docs/features/consulting-workbench/ui-failure.txt
+          if-no-files-found: ignore
 
   database:
     runs-on: ubuntu-latest

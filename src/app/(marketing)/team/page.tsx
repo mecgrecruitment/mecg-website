@@ -32,11 +32,24 @@ export default function TeamPage() {
         <ul role="list">
           {BOARD.map(({ name, role, portrait, linkedin }) => (
             <li key={name}>
-              <span className="rush-board-portrait" aria-hidden="true">
-                {portrait ? <Image src={portrait} alt="" fill sizes="64px" /> : name.split(" ").map((part) => part[0]).join("")}
-              </span>
-              <b>{linkedin ? <a className="rush-link" href={linkedin} target="_blank" rel="noreferrer" aria-label={`${name} on LinkedIn, opens in a new tab`}>{name}</a> : name}</b>
-              <small>{role}</small>
+              <a className="rush-board-profile" href={linkedin} target="_blank" rel="noreferrer">
+                <Image
+                  className="rush-board-portrait"
+                  src={portrait}
+                  alt=""
+                  width={512}
+                  height={512}
+                  unoptimized
+                />
+                <span className="rush-board-caption">
+                  <b>{name}</b>
+                  <small>{role}</small>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M6 18 18 6M8 6h10v10" />
+                  </svg>
+                </span>
+                <span className="sr-only"> on LinkedIn, opens in a new tab</span>
+              </a>
             </li>
           ))}
         </ul>
