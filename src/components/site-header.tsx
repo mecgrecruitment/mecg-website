@@ -64,7 +64,12 @@ export default function SiteHeader() {
           : <Link href="/login" prefetch={false} onNavigate={openAccount} className="site-header-account">Member Log In</Link>}
         {signOut
           ? <Link href="/login" prefetch={false} onNavigate={openAccount} className="button-secondary site-header-action">My workspace</Link>
-          : <Link href="/join" onClick={onNavigate} aria-current={pathname === "/join" ? "page" : undefined} className="button-primary site-header-action">Join MECG</Link>}
+          : <Link href="/join" onClick={onNavigate} aria-current={pathname === "/join" ? "page" : undefined} className="button-primary site-header-action">
+              Join MECG
+              <svg aria-hidden="true" className="site-header-action-arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 8h9m-4-4 4 4-4 4" />
+              </svg>
+            </Link>}
       </>
     );
   }
@@ -87,8 +92,8 @@ export default function SiteHeader() {
     >
       {accountRequested && <PublicAccountSession onSession={updateSession} />}
       <div className="site-header-row">
-        <Link href="/home" className="flex min-h-11 items-center justify-self-start rounded-sm" aria-label="MECG home" onClick={() => setOpen(false)}>
-          <Image src={overlay ? "/logos/mecg-white.svg" : "/logos/mecg-color.svg"} alt="MECG" width={168} height={40} preload className="h-8 w-auto sm:h-9" style={{ width: "auto" }} />
+        <Link href="/home" className="site-header-brand" aria-label="MECG home" onClick={() => setOpen(false)}>
+          <Image src={overlay ? "/logos/mecg-white.svg" : "/logos/mecg-color.svg"} alt="" width={120} height={36} preload />
         </Link>
         <nav aria-label="Main navigation" className="site-header-links hidden lg:flex">
           {NAV_LINKS.map(({ href, label }) => (
@@ -117,7 +122,7 @@ export default function SiteHeader() {
           className="site-header-trigger lg:hidden"
         >
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-            <path d={open ? "m6 6 12 12M18 6 6 18" : "M4 9h16M4 15h16"} />
+            <path d={open ? "m6 6 12 12M18 6 6 18" : "M4 9h16M8 15h12"} />
           </svg>
           {open ? "Close" : "Menu"}
         </button>
