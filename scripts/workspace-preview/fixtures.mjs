@@ -102,9 +102,17 @@ const budgetRequests = [
   budgetRequest('preview-budget-4', 'Coffee for interviewers', { category: 'RECRUITMENT', amountCents: 2500, status: 'PAID', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', paidOn: '2026-11-14', paymentNote: 'Club Venmo', paidRecordedByName: 'Olivia Owner', revision: 3 }),
   budgetRequest('preview-budget-5', 'Team hoodies', { category: 'OTHER', amountCents: 64000, status: 'DENIED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Not in this term’s budget. Bring it to the spring budget meeting.', revision: 2 }),
 ];
+const alumniListing = (id, name, extra) => ({ id, isMine: false, name, gradTerm: '', major: '', employer: '', jobTitle: '', location: '', linkedinUrl: '', contactEmail: '', note: '', revision: 1, updatedAt: '2026-11-18T20:00:00Z', ...extra });
+const alumniEntries = [
+  alumniListing('preview-alum-1', 'Alex Alum', { gradTerm: 'Winter 2025', major: 'Mechanical Engineering', employer: 'Deloitte', jobTitle: 'Consultant', location: 'Chicago, IL', linkedinUrl: 'https://www.linkedin.com/in/alex-alum-example', note: 'Recruiting for strategy consulting, case prep, and moving to Chicago after graduation.' }),
+  alumniListing('preview-alum-2', 'Jordan Patel', { gradTerm: 'Winter 2024', employer: 'Ford Motor Company', jobTitle: 'Manufacturing Engineering Supervisor, Electrified Propulsion', contactEmail: 'jordan.patel.longer-address@example.invalid' }),
+  alumniListing('preview-alum-3', 'Morgan Member', { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering', isMine: true }),
+  alumniListing('preview-alum-4', 'Sam Lee', { gradTerm: 'Fall 2023' }),
+];
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
     case 'budget_request_log': return { requests: budgetRequests };
     case 'my_budget_requests': return { requests: budgetRequests.map(request => ({ ...request, isMine: true, requesterName: 'Morgan Member' })) };
     case 'cycle_records_overview': return cycleRecords;

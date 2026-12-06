@@ -44,7 +44,8 @@
     "verify:decision-log": "node scripts/verify-decision-log.mjs",
     "verify:officer-handoff": "node scripts/verify-officer-handoff.mjs",
     "verify:cycle-records": "node scripts/verify-cycle-records.mjs",
-    "verify:budget-log": "node scripts/verify-budget-log.mjs"
+    "verify:budget-log": "node scripts/verify-budget-log.mjs",
+    "verify:alumni-directory": "node scripts/verify-alumni-directory.mjs"
   },
   "dependencies": {
     "@clerk/backend": "^3.17.0",

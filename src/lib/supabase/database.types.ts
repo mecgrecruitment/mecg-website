@@ -2582,6 +2582,9 @@ export type Database = {
       budget_request_log: { Args: never; Returns: Json }
       save_budget_request: { Args: { target_id: string | null; expected_revision: number; payload: Json }; Returns: Json }
       act_on_budget_request: { Args: { target_id: string; expected_revision: number; action: string; payload: Json }; Returns: Json }
+      alumni_directory: { Args: never; Returns: Json }
+      save_alumni_listing: { Args: { expected_revision: number; payload: Json }; Returns: Json }
+      remove_alumni_listing: { Args: { target_id: string | null }; Returns: boolean }
       review_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       set_member_tool_reviewer: { Args: { c: string; k: string; target_user: string; enabled: boolean }; Returns: boolean }
       engagement_tracker: { Args: never; Returns: Json }

@@ -33,6 +33,7 @@ export function workspaceMemberTools({
     ["/member/tools/lab", "AI lab"],
     ["/member/staffing", "Staffing availability"],
     ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ];
