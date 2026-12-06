@@ -31,9 +31,20 @@ const decisionLog = { decisions: [
   decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
   decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
 ] };
+const standingMember = (userId, name, roles, eventsAttended, projects, onboardingDone, onboardingTotal) => ({ userId, name, roles, eventsAttended, eventsHeld: 6, projects, onboardingDone, onboardingTotal });
+const memberStanding = { cycleId: cycle.id, thresholds: { minAttendancePct: 50, minProjects: 1, requireOnboarding: true, revision: 0, updatedAt: null, configured: false }, members: [
+  standingMember('preview-user', 'Morgan Member', ['MEMBER'], 5, 1, 5, 5),
+  standingMember('preview-member-1', 'Bailey Board', ['BOARD', 'MEMBER'], 6, 2, null, null),
+  standingMember('preview-member-3', 'Olivia Owner', ['OWNER'], 4, 0, null, null),
+  standingMember('preview-member-4', 'Casey Newcomer', ['MEMBER'], 2, 0, 3, 5),
+  standingMember('preview-member-5', 'Riley Analyst', ['MEMBER'], 3, 1, 5, 5),
+  standingMember('preview-member-6', 'Alexandra Montgomery-Vasquez', ['MEMBER', 'RECRUITMENT_COMMITTEE'], 1, 1, 5, 5),
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'member_standing': return memberStanding;
+    case 'member_standing_thresholds': return memberStanding.thresholds;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
