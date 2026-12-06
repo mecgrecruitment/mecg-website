@@ -52,3 +52,25 @@ jobs:
           sed -i '1a set local role postgres;' supabase/tests/member_tools.sql
           sed -i 's/^reset role;$/set local role postgres;/' supabase/tests/member_tools.sql
           supabase test db --linked --project-ref "$MECG_STAGING_REF" supabase/tests/member_tools.sql
+
+  production-engagement:
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN: ci-placeholder.clerk.accounts.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - name: Apply the reviewed engagement-tracker migration to production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: node scripts/feature-rollout-production.mjs engagement
