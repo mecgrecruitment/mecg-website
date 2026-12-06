@@ -89,7 +89,7 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <RushSchedule>
+          <RushSchedule stops={events.map(event => { const when = rushDateParts(event.startsAt, event.endsAt); return { id: event.id, name: event.name, day: when.day, month: when.month }; })}>
             {events.map(event => {
               const when = rushDateParts(event.startsAt, event.endsAt);
               const today = isTodayInAnnArbor(event.startsAt, now);
