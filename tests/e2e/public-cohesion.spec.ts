@@ -41,7 +41,7 @@ test("Join presents member contributions and preparation before employer outcome
   const criteria = page.getByRole("heading", { name: "What we look for", exact: true });
   await criteria.scrollIntoViewIfNeeded();
   await expect(criteria).toBeVisible();
-  const lastStep = await page.getByRole("heading", { name: "Group Case", exact: true }).boundingBox();
+  const lastStep = await page.getByRole("heading", { name: "Interviews", exact: true }).boundingBox();
   const criteriaBox = await criteria.boundingBox();
   expect(lastStep && criteriaBox && criteriaBox.y > lastStep.y).toBe(true);
 });

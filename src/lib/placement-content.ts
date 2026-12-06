@@ -75,20 +75,20 @@ export const ROSTER_INTERNSHIP_ORGANIZATIONS: readonly Pick<MemberPlacement, "na
 
 export const NETWORK_ORGANIZATIONS: readonly Pick<MemberPlacement, "name" | "logo">[] = [
   { name: "AlphaSights", logo: "/images/employers/mono/alphasights.webp" },
-  { name: "BCG", logo: "/images/employers/mono/bcg.webp" },
-  { name: "Blue Cross Blue Shield", logo: "/images/employers/mono/blue-cross-blue-shield.webp" },
-  { name: "BNP Paribas", logo: "/images/employers/mono/bnp-paribas.webp" },
+  { name: "BCG", logo: "/images/employers/bcg.webp" },
+  { name: "Blue Cross Blue Shield", logo: "/images/employers/blue-cross-blue-shield.webp" },
+  { name: "BNP Paribas", logo: "/images/employers/bnp-paribas.webp" },
   { name: "ClearView Healthcare Partners", logo: "/images/employers/mono/clearview.webp" },
   { name: "Cornerstone Research", logo: "/images/employers/mono/cornerstone-research.webp" },
-  { name: "EY", logo: "/images/employers/mono/ey.webp" },
-  { name: "Ford", logo: "/images/employers/mono/ford.webp" },
+  { name: "EY", logo: "/images/employers/ey.webp" },
+  { name: "Ford", logo: "/images/employers/ford.webp" },
   { name: "INSIGHT2PROFIT", logo: "/images/employers/mono/insight2profit.webp" },
   { name: "JPMorgan Chase & Co.", logo: "/images/employers/mono/jpmorgan-chase.webp" },
-  { name: "Meta", logo: "/images/employers/mono/meta.webp" },
-  { name: "Microsoft", logo: "/images/employers/mono/microsoft.webp" },
-  { name: "NASA", logo: "/images/employers/mono/nasa.webp" },
-  { name: "SpaceX", logo: "/images/employers/mono/spacex.webp" },
-  { name: "United Airlines", logo: "/images/employers/mono/united-airlines.webp" },
+  { name: "Meta", logo: "/images/employers/meta.webp" },
+  { name: "Microsoft", logo: "/images/employers/microsoft.webp" },
+  { name: "NASA", logo: "/images/employers/nasa.webp" },
+  { name: "SpaceX", logo: "/images/employers/spacex.webp" },
+  { name: "United Airlines", logo: "/images/employers/united-airlines.webp" },
 ];
 
 /** People on the placements wall. Add someone only after they agree to appear; `consentedOn`
