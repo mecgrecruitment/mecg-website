@@ -116,7 +116,7 @@ test("a chosen client question carries its area into the contact form", async ({
   const question = page.getByRole("link", { name: /Who are our guests, and is our point-of-sale system good enough\?/ });
   await question.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=What%20is%20our%20data%20telling%20us%3F#message$/);
+  await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=Who%20are%20our%20guests%2C%20and%20is%20our%20point-of-sale%20system%20good%20enough%3F#message$/);
   await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
   await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: Who are our guests, and is our point-of-sale system good enough?\n\n");
   await page.getByLabel("Subject", { exact: true }).fill("A more specific question");
