@@ -16,18 +16,29 @@ env:
 
 jobs:
   checks:
+    name: checks (${{ matrix.check }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, unit, types, sql]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      - run: npm run lint
-      - run: npm test
-      - run: npx tsc --noEmit
+        if: matrix.check != 'sql'
+      - if: matrix.check == 'lint'
+        run: npm run lint
+      - if: matrix.check == 'unit'
+        run: npm test
+      - if: matrix.check == 'types'
+        run: npx tsc --noEmit
       # check-sql.py parses every migration with libpg_query and exits 2 without it.
       # Keep libpg_query behavior deterministic. Newer pglast releases can
       # reject valid legacy PL/pgSQL bodies that PostgreSQL itself accepts.
-      - run: pip3 install --quiet pglast==7.21
-      - run: npm run check:sql
+      - if: matrix.check == 'sql'
+        run: pip3 install --quiet pglast==7.21
+      - if: matrix.check == 'sql'
+        run: npm run check:sql
 
   workbench:
     runs-on: ubuntu-latest
