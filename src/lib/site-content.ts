@@ -201,9 +201,9 @@ export const CLIENT_FAQS = [
 
 // MECG's founding story, as the club published it on its earlier About page.
 export const FOUNDERS = {
-  names: "Jonathan Fay and Aaryan Singh",
+  names: "Aaryan Singh and Jonathan Fay",
   photo: "/mecg/founders-2024.jpg",
-  photoAlt: "MECG founders Jonathan Fay and Aaryan Singh in the stands at the 2024 national championship game",
+  photoAlt: "MECG founders Aaryan Singh and Jonathan Fay in the stands at the 2024 national championship game",
   story: [
     "Michigan Engineering Consulting Group was founded in 2023 by Jonathan Fay (Mechanical Engineering, Class of 2026) and Aaryan Singh (Industrial and Operations Engineering, Class of 2026) to give students a place to grow personally, professionally and socially. What began as an idea between two students took shape quickly, and by Winter 2024 MECG welcomed its first cohort.",
     "At the time, Michigan had few ways for students outside the business school to try consulting. MECG filled that gap: students of every major could build business sense, work on real projects and collaborate, whatever their background or year.",
