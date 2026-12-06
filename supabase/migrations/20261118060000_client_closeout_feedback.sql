@@ -83,9 +83,11 @@ begin
   raise exception 'Board access in this cycle required' using errcode='42501'; end if;
  select * into d from rush.project_delivery where project_id=target_project_id for update;
  if not found or d.status<>'CLOSED' then raise exception 'Close the project before asking for feedback' using errcode='22023'; end if;
- if d.lead_id is null or not exists(select 1 from rush.memberships m join rush.profiles p on p.id=m.user_id
-  where m.cycle_id=target_cycle_id and m.user_id=d.lead_id and m.active and p.active and m.role in ('MEMBER','BOARD','PANEL','OWNER')) then
-  raise exception 'Assign a lead who is an active member of this cycle first' using errcode='22023'; end if;
+ if not exists(select 1 from rush.project_members pm
+  join rush.memberships m on m.user_id=pm.user_id join rush.profiles p on p.id=pm.user_id
+  where pm.project_id=d.project_id and pm.user_id=d.lead_id and m.cycle_id=target_cycle_id
+   and m.active and p.active and m.role in ('MEMBER','BOARD','PANEL','OWNER') for key share of pm) then
+  raise exception 'Assign a staffed lead who is an active member of this cycle first' using errcode='22023'; end if;
  select * into existing from rush.client_feedback where project_id=target_project_id for update;
  if found and existing.submitted_at is not null then raise exception 'Feedback already received for this project' using errcode='55000'; end if;
  insert into rush.client_feedback(project_id,cycle_id,lead_id,token_digest,expires_at,requested_at,requested_by)
@@ -102,12 +104,13 @@ create function rush.revoke_client_feedback_link(target_project_id text) returns
 language plpgsql security definer set search_path='' as $$
 declare f rush.client_feedback%rowtype;
 begin
- if not rush.engagement_is_board() or not exists(select 1 from rush.client_feedback c where c.project_id=target_project_id
-  and rush.has_cycle_role(c.cycle_id,array['BOARD','OWNER']::rush.member_role[])) then
+ if not rush.engagement_is_board() then raise exception 'Board access in this cycle required' using errcode='42501'; end if;
+ select * into f from rush.client_feedback where project_id=target_project_id for update;
+ if not found or not rush.has_cycle_role(f.cycle_id,array['BOARD','OWNER']::rush.member_role[]) then
   raise exception 'Board access in this cycle required' using errcode='42501'; end if;
- update rush.client_feedback set token_digest=null
-  where project_id=target_project_id and submitted_at is null and token_digest is not null returning * into f;
- if not found then raise exception 'No open feedback link for this project' using errcode='55000'; end if;
+ if f.submitted_at is not null or f.token_digest is null then
+  raise exception 'No open feedback link for this project' using errcode='55000'; end if;
+ update rush.client_feedback set token_digest=null where project_id=f.project_id;
  insert into rush.audit_events(actor_id,cycle_id,action,resource,resource_id,metadata)
  values(rush.actor_id(),f.cycle_id,'CLIENT_FEEDBACK_LINK_REVOKED','Project',target_project_id,'{}'::jsonb);
  return rush.client_feedback_json(target_project_id);
@@ -124,6 +127,7 @@ $$;
 create function rush.submit_client_feedback(raw_token text, payload jsonb) returns boolean
 language plpgsql security definer set search_path='' as $$
 declare f rush.client_feedback%rowtype; d rush.project_delivery%rowtype; title text; record_id uuid := gen_random_uuid();
+ feedback_project_id text; digest text := rush.client_feedback_digest(raw_token);
  sat int; rehire text; quote_text text; credit text; scope text; quote_ok boolean; logo_ok boolean; result_text text; use_text text;
 begin
  if jsonb_typeof(payload) is distinct from 'object'
@@ -145,14 +149,19 @@ begin
  if quote_ok and quote_text='' then raise exception 'Add the quote you are allowing us to use' using errcode='22023'; end if;
  if (quote_ok or logo_ok) and scope='' then raise exception 'Say where and how we may use it' using errcode='22023'; end if;
 
- select * into f from rush.client_feedback where token_digest=rush.client_feedback_digest(raw_token) for update;
+ -- Link creation locks delivery before feedback. Identify the project without a
+ -- lock, then lock in the same order and re-check the token after waiting.
+ select project_id into feedback_project_id from rush.client_feedback where token_digest=digest;
+ select * into d from rush.project_delivery where project_id=feedback_project_id for update;
+ select * into f from rush.client_feedback
+  where project_id=feedback_project_id and token_digest=digest for update;
  if not found or f.submitted_at is not null or f.expires_at<=now() then
   raise exception 'This feedback link has expired or was already used' using errcode='P0002'; end if;
- -- Re-check what the link was issued under: still Closed, and the draft goes
- -- to the current lead, who must still be an active member of the cycle.
- select * into d from rush.project_delivery where project_id=f.project_id for update;
- if not found or d.status<>'CLOSED' or d.lead_id is null or not exists(select 1 from rush.memberships m join rush.profiles p on p.id=m.user_id
-  where m.cycle_id=f.cycle_id and m.user_id=d.lead_id and m.active and p.active and m.role in ('MEMBER','BOARD','PANEL','OWNER')) then
+ -- Drafts can go only to the current staffed lead of a closed project.
+ if d.project_id is null or d.status<>'CLOSED' or not exists(select 1 from rush.project_members pm
+  join rush.memberships m on m.user_id=pm.user_id join rush.profiles p on p.id=pm.user_id
+  where pm.project_id=d.project_id and pm.user_id=d.lead_id and m.cycle_id=f.cycle_id
+   and m.active and p.active and m.role in ('MEMBER','BOARD','PANEL','OWNER') for key share of pm) then
   raise exception 'This feedback link is no longer active. Ask your MECG contact for a new one.' using errcode='55000'; end if;
  select pr.title into title from rush.projects pr where pr.id=f.project_id;
 
