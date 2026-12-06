@@ -679,7 +679,7 @@
   .rush-reel-controls button svg { filter: none; }
 }
 
-/* Public navigation follows the hero gutters and gains a surface after scrolling. */
+/* Public navigation follows the hero gutters over a full-width navy tint. */
 .identity-header {
   --site-header-content: 1320px;
   --site-nav-rule: var(--color-public-rule);
@@ -697,8 +697,12 @@
   position: fixed;
   inset: 0 0 auto;
   border: 0;
-  background: transparent;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--rush-deep) 18%, transparent), transparent);
   color: var(--rush-white);
+}
+.identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]) {
+  background: color-mix(in srgb, var(--rush-deep) 66%, transparent);
+  --site-nav-underline: currentColor;
 }
 .site-header-row,
 .site-header-mobile-inner {
@@ -840,32 +844,8 @@
   border-radius: var(--rush-radius-pill);
   box-shadow: inset 0 1px 0 var(--rush-glass-highlight), inset 0 0 0 1px var(--rush-glass-edge), var(--rush-glass-shadow);
 }
-.identity-header[data-overlay="true"]::before {
-  position: absolute;
-  z-index: -1;
-  inset: var(--site-header-frame-top) 0 0;
-  display: none;
-  width: min(calc(100% - 2 * var(--rush-gutter)), var(--site-header-content));
-  margin-inline: auto;
-  border: 1px solid var(--site-nav-rule);
-  border-radius: var(--rush-radius-media);
-  pointer-events: none;
-  content: "";
-}
-.identity-header[data-overlay="true"][data-scrolled="true"]::before { display: block; }
-.identity-header[data-overlay="true"]::before,
-.rush-banner {
-  background: var(--rush-deep);
-}
+.rush-banner { background: var(--rush-deep); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .identity-header[data-overlay="true"]::before {
-    background: transparent;
-    -webkit-backdrop-filter: blur(12px) brightness(0.4);
-    backdrop-filter: blur(12px) brightness(0.4);
-  }
-  .identity-header[data-overlay="true"][data-scrolled="true"] {
-    --site-nav-underline: currentColor;
-  }
   .rush-banner {
     background: var(--rush-glass-fill);
     -webkit-backdrop-filter: var(--rush-glass-filter);
@@ -873,16 +853,9 @@
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .identity-header[data-overlay="true"]::before,
+  .identity-header[data-overlay="true"],
+  .identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]),
   .rush-banner {
-    background: var(--rush-deep);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-@media (width < 64rem) {
-  .identity-header[data-overlay="true"][data-menu-open="true"]::before {
-    display: block;
     background: var(--rush-deep);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -892,9 +865,8 @@
   text-shadow: 0 1px 2px color-mix(in srgb, var(--rush-deep) 45%, transparent);
 }
 @media (forced-colors: active) {
-  .identity-header[data-overlay="true"] { color: CanvasText; }
-  .identity-header[data-overlay="true"]::before { display: block; }
-  .identity-header[data-overlay="true"]::before,
+  .identity-header[data-overlay="true"],
+  .identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]),
   .rush-banner {
     border: 1px solid CanvasText;
     background: Canvas;
