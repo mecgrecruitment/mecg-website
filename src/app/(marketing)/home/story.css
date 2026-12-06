@@ -53,7 +53,8 @@
 .story[data-armed] .story-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 4vw, 64px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; perspective: 1400px; }
 .story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: end; padding-bottom: 28px; }
 .story[data-armed] .story-prints { position: relative; z-index: 2; display: block; transform-style: preserve-3d; }
-.story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity 0.45s ease, visibility 0s linear 0.45s; }
+/* Inactive phases fade out but stay in the accessibility tree for screen readers. */
+.story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 /* Each phase still carries its year for the static layouts; pinned, the odometer stands in. */
 .story[data-armed] .story-phase .story-year { display: none; }
 .story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(170px, min(23vw, 42svh), 420px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
@@ -66,7 +67,7 @@
 .story[data-armed] .story-line { font-size: clamp(24px, min(2.3vw, 4.4svh), 36px); transform: translateY(14px); transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"],
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"],
-.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] { opacity: 1; visibility: visible; transition: opacity 0.5s ease 0.15s, visibility 0s; }
+.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"] .story-line,
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"] .story-line,
 .story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line { transform: none; }
@@ -84,7 +85,6 @@
   position: absolute; top: calc(var(--y) * 1%); left: calc(var(--x) * 1%); z-index: calc(2 + var(--z) * 3 + var(--i));
   width: calc(var(--w) * 1%); max-width: 360px; opacity: calc(clamp(0, var(--k) * 2, 1) * (0.62 + var(--z) * 0.19)); rotate: none;
   transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.9 + var(--k) * 0.1))) rotate(var(--r));
-  filter: blur(calc((2 - var(--z)) * 0.9px));
 }
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
 .story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
@@ -160,10 +160,13 @@
 .semester[data-armed] .semester-rail::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: color-mix(in srgb, var(--rush-white) 28%, transparent); }
 .semester[data-armed] .semester-rail-fill { position: absolute; inset: auto 0 0; z-index: 1; height: 2px; background: var(--rush-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .semester[data-armed] .semester-panels { display: grid; min-height: 0; }
-.semester[data-armed] .semester-panel { grid-area: 1 / 1; opacity: 0; visibility: hidden; translate: 0 40px; transition: opacity 0.4s ease, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.4s; }
+.semester[data-armed] .semester-panel { grid-area: 1 / 1; opacity: 0; pointer-events: none; translate: 0 40px; transition: opacity 0.4s ease, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .semester[data-armed]:is([data-phase="0"]) .semester-panel[data-for="0"],
 .semester[data-armed]:is([data-phase="1"]) .semester-panel[data-for="1"],
-.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] { opacity: 1; visibility: visible; translate: none; transition: opacity 0.45s ease 0.1s, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s, visibility 0s; }
+.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] { opacity: 1; pointer-events: auto; translate: none; transition: opacity 0.45s ease 0.1s, translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s; }
+/* Keyboard focus on a faded panel brings that panel forward in place of the scroll's choice. */
+.semester[data-armed]:focus-within .semester-panel { opacity: 0; pointer-events: none; }
+.semester[data-armed] .semester-panel:focus-within { opacity: 1; pointer-events: auto; translate: none; }
 .semester[data-armed] .semester-copy h3 { font-size: clamp(64px, min(7vw, 13svh), 120px); }
 .semester[data-armed] .semester-team-size { font-size: clamp(140px, min(18vw, 34svh), 300px); }
 /* The client briefs fan out from one stack as the first panel plays. */
