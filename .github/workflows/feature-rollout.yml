@@ -20,3 +20,35 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node scripts/feature-rollout-preflight.mjs
+
+  staging:
+    needs: inspect
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN: ci-placeholder.clerk.accounts.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - name: Provision an empty staging project on the free plan
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/feature-rollout-stage.mjs
+      - name: Validate all reviewed migrations on the staging project
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$MECG_STAGING_REF" != chrxtsohxazngabdcpzb
+          supabase link --project-ref "$MECG_STAGING_REF"
+          supabase db push --linked --dry-run
+          supabase db push --linked --yes
+          supabase db lint --linked --schema rush --level error --fail-on error
+          supabase test db --project-ref "$MECG_STAGING_REF" supabase/tests
