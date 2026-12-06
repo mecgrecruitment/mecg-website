@@ -537,23 +537,66 @@
 .rush-footer-base { max-width: 1320px; margin: 56px auto 0; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
 [data-marketing]:has(:is(.identity-team, .identity-join, .identity-work, .identity-contact, .identity-case-study)) .rush-footer-invite { display: none; }
 
-/* Team: the club photo, followed by the board directory. */
-.rush-board { scroll-margin-top: 96px; padding: clamp(56px, 7vw, 96px) var(--rush-gutter); background: var(--rush-white); }
-.rush-board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; max-width: 1320px; margin: 0 auto 32px; }
-.rush-board-head h2 { margin: 0; font-size: clamp(40px, 5.5vw, 80px); }
-.rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); }
-.rush-board ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-board li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 20px 0; border-top: 1px solid var(--color-public-rule); }
-.rush-board-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--rush-wash); color: var(--rush-blue); font-weight: 700; }
-.rush-board-portrait img { object-fit: cover; }
-.rush-board b { font: 800 clamp(24px, 2.5vw, 36px)/1.05 var(--rush-display); }
-.rush-board small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
-@media (max-width: 720px) {
-  .rush-board ul { grid-template-columns: minmax(0, 1fr); }
-  .rush-board li { grid-template-columns: 64px minmax(0, 1fr); }
-  .rush-board-portrait { grid-row: span 2; }
-  .rush-board b { align-self: end; }
-  .rush-board small { align-self: start; }
+/* Team: the club photo, followed by the staggered board portraits. */
+.rush-board {
+  --board-width: 1320px;
+  scroll-margin-top: 96px;
+  padding: clamp(48px, 6vw, 88px) var(--rush-gutter);
+  background: var(--rush-white);
+}
+.rush-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px 24px;
+  max-width: var(--board-width);
+  margin: 0 auto clamp(24px, 3vw, 40px);
+}
+.rush-board-head h2 { margin: 0; font-size: clamp(36px, 5vw, 72px); text-wrap: balance; }
+.rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); text-decoration: underline; }
+.rush-board ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 28px 20px;
+  max-width: var(--board-width);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.rush-board li:nth-child(even) { padding-top: 24px; }
+.rush-board-profile {
+  display: grid;
+  gap: 12px;
+  color: var(--rush-ink);
+  text-decoration: none;
+  border-radius: var(--rush-radius-media);
+}
+.rush-board-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 4px; }
+.rush-board-profile:is(:hover, :focus-visible) b { text-decoration: underline; text-underline-offset: 3px; }
+.rush-board-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--rush-radius-media);
+  background: var(--rush-wash);
+}
+.rush-board-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding-inline: 2px;
+}
+.rush-board-caption b { grid-column: 1 / -1; font: 800 clamp(17px, 1.65vw, 23px)/1.15 var(--rush-display); }
+.rush-board-caption small { color: var(--rush-muted); font-size: var(--text-sm); font-weight: 600; }
+.rush-board-caption svg { color: var(--rush-blue); }
+@media (max-width: 960px) {
+  .rush-board { --board-width: 620px; }
+  .rush-board ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .rush-board li:nth-child(even) { padding-top: 12px; }
 }
 
 /* Work: for clients. The question list carries its area into the contact form. */
