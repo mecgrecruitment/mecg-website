@@ -63,7 +63,7 @@ export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview |
             {overview.tools.map((tool) => <tr key={tool.kind} className="border-t border-line">
               <th scope="row" className="py-2 pr-4 font-semibold">{toolLabels[tool.kind]}</th>
               <td className="tabular py-2 pr-4 text-right">{tool.records.toLocaleString("en-US")}</td>
-              <td className="py-2">{tool.full ? "Full content and review" : "Owner, dates and status only"}</td>
+              <td className="py-2">{tool.full ? "Full content and review" : "Owner, dates, and status only"}</td>
             </tr>)}
             <tr className="border-t border-line">
               <th scope="row" className="py-2 pr-4 font-semibold">Projects</th>

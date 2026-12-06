@@ -113,7 +113,7 @@ export default function AvailabilityForm({ availability, projects }: { availabil
           disabled={pending}
           className="mt-2 w-full rounded-xl bg-white p-3 text-sm font-normal inset-ring inset-ring-line-strong outline-none focus:inset-ring-2 focus:inset-ring-mecg-navy"
         />
-        <span id="staffing-notes-hint" className="mt-2 block text-xs font-normal leading-5 text-muted">Optional. Exams, travel or anything else the board should plan around.</span>
+        <span id="staffing-notes-hint" className="mt-2 block text-xs font-normal leading-5 text-muted">Optional. Exams, travel, or anything else the board should plan around.</span>
       </div>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <button type="submit" className="button-primary" disabled={pending}>{pending ? "Saving…" : "Save availability"}</button>

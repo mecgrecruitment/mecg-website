@@ -4,7 +4,7 @@ type Field = { key: string; label: string; required?: boolean; type?: "url" | "d
 export const tools = {
   pipeline: {
     title: "Client & sponsor pipeline", action: "Add opportunity",
-    description: "Keep a business problem, relationship and next step together. Client opportunities and sponsorship asks stay separate.",
+    description: "Keep a business problem, relationship, and next step together. Client opportunities and sponsorship asks stay separate.",
     fields: [
       { key: "title", label: "Company or organization", required: true },
       { key: "track", label: "Opportunity type", options: ["Client", "Sponsor"], required: true },
@@ -20,17 +20,17 @@ export const tools = {
   },
   evidence: {
     title: "Project evidence library", action: "Submit project evidence",
-    description: "Capture the problem, deliverable and supported result. Verification and permission to share are reviewed separately.",
+    description: "Capture the problem, deliverable, and supported result. Verification and permission to share are reviewed separately.",
     fields: [
       { key: "title", label: "Project title", required: true },
       { key: "problem", label: "Problem and context", type: "textarea", required: true },
       { key: "approach", label: "Approach and your contribution", type: "textarea", required: true },
       { key: "source", label: "Original deliverable link", type: "url", required: true },
-      { key: "result", label: "Result or deliverable produced", type: "textarea", required: true, hint: "Distinguish measured results, client reports and estimates. Unknown impact is acceptable." },
-      { key: "measurement", label: "Measurement method, baseline and limitations", type: "textarea", required: true },
+      { key: "result", label: "Result or deliverable produced", type: "textarea", required: true, hint: "Distinguish measured results, client reports, and estimates. Unknown impact is acceptable." },
+      { key: "measurement", label: "Measurement method, baseline, and limitations", type: "textarea", required: true },
       { key: "feedback", label: "Client feedback source", type: "url" },
       { key: "permission", label: "Permission source", type: "url", hint: "Optional. Submission does not authorize sharing." },
-      { key: "allowedUse", label: "Requested or documented sharing scope", type: "textarea", hint: "Specify audience, channels, names, logos, quotes and restrictions." },
+      { key: "allowedUse", label: "Requested or documented sharing scope", type: "textarea", hint: "Specify audience, channels, names, logos, quotes, and restrictions." },
     ] satisfies readonly Field[],
   },
   lab: {
@@ -38,13 +38,13 @@ export const tools = {
     description: "Build a useful demo, compare it with a manual baseline and explain where it fails. Start with the synthetic case below.",
     fields: [
       { key: "title", label: "Demo title", required: true },
-      { key: "problem", label: "User, decision and scope", type: "textarea", required: true },
+      { key: "problem", label: "User, decision, and scope", type: "textarea", required: true },
       { key: "source", label: "Demo or recorded fallback link", type: "url", required: true },
       { key: "setup", label: "Reproduction steps and tool/model version", type: "textarea", required: true },
-      { key: "evaluation", label: "Evaluation report link", type: "url", required: true, hint: "Question-by-question baseline, AI output, citation, expected result and observed error." },
+      { key: "evaluation", label: "Evaluation report link", type: "url", required: true, hint: "Question-by-question baseline, AI output, citation, expected result, and observed error." },
       { key: "baseline", label: "Manual baseline and observed comparison", type: "textarea", required: true },
-      { key: "effort", label: "Setup, verification effort and cost assumptions", type: "textarea", required: true },
-      { key: "limits", label: "Failures, risks and maintenance handoff", type: "textarea", required: true },
+      { key: "effort", label: "Setup, verification effort, and cost assumptions", type: "textarea", required: true },
+      { key: "limits", label: "Failures, risks, and maintenance handoff", type: "textarea", required: true },
       { key: "recommendation", label: "Recommendation", options: ["Adopt", "Revise", "Do not adopt"], required: true },
     ] satisfies readonly Field[],
   },

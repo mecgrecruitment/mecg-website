@@ -217,7 +217,7 @@ export default function EngagementTracker({ tracker, now, today, closeout }: { t
   return <section aria-labelledby="delivery-heading" className="space-y-5">
     <div>
       <h2 id="delivery-heading" className="text-xl font-semibold text-mecg-navy">Delivery</h2>
-      <p className="mt-1 text-sm leading-6 text-muted">{tracker.canManage ? "Every engagement’s status, milestones, risks and the lead’s weekly health flag. Visible to the board and each project’s lead only." : "Projects you lead. The board can see these records too."}</p>
+      <p className="mt-1 text-sm leading-6 text-muted">{tracker.canManage ? "Every engagement’s status, milestones, risks, and the lead’s weekly health flag. Visible to the board and each project’s lead only." : "Projects you lead. The board can see these records too."}</p>
     </div>
     {tracker.canManage && tracker.projects.length > 0 && <Summary projects={tracker.projects} now={clock} today={today} />}
     {tracker.projects.length === 0

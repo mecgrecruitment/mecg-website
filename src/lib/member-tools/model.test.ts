@@ -24,7 +24,7 @@ test("persisted records are parsed and malformed records fail closed", () => {
 test("a client close-out draft reads as a draft listing its missing required fields", () => {
   const draft = { title: "Alpha pricing study", result: "Client close-out feedback: satisfaction 5 of 5.", allowedUse: "Client close-out form: quote not permitted." };
   const [record] = parseRecords([{ id: "d", kind: "evidence", owner_id: "lead", owner_name: "Lead", revision: 1, content: draft, review: pendingReview, updated_at: "2026-11-18" }]);
-  assert.deepEqual(record?.missing, ["Problem and context", "Approach and your contribution", "Original deliverable link", "Measurement method, baseline and limitations"]);
+  assert.deepEqual(record?.missing, ["Problem and context", "Approach and your contribution", "Original deliverable link", "Measurement method, baseline, and limitations"]);
   assert.equal(record?.content.source, "");
   // Saving still requires every field.
   assert.equal(parseContent("evidence", draft).ok, false);

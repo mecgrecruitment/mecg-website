@@ -41,7 +41,7 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
       const values = topics.get(topicKey) ?? new Set<string>(); values.add(row.value.trim().toLowerCase()); topics.set(topicKey, values);
       lines.push(`${row.id}: ${row.topic} — ${row.value} [${row.source}] “${row.quote}”`);
     }
-    for (const [topic, values] of topics) if (values.size > 1) add(`conflict-${topic}`, "attention", topic, "Different values share this topic. Check entities, definitions and dates; this is a possible conflict, not an established contradiction.");
+    for (const [topic, values] of topics) if (values.size > 1) add(`conflict-${topic}`, "attention", topic, "Different values share this topic. Check entities, definitions, and dates; this is a possible conflict, not an established contradiction.");
     if (!project.records.claims.length) add("empty-claims", "attention", "Research", "Add bounded comparison claims. Empty input is not a successful review.");
   };
   const reporting = () => {
@@ -54,9 +54,9 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
       evidence(row, row.id, false);
     }
     for (const metric of project.records.metrics) {
-      if (![metric.name, metric.unit, metric.period, metric.owner].every(s => s.trim())) add(`${metric.id}-dictionary`, "blocker", metric.id, "Complete definition, unit, period and definition owner.");
+      if (![metric.name, metric.unit, metric.period, metric.owner].every(s => s.trim())) add(`${metric.id}-dictionary`, "blocker", metric.id, "Complete definition, unit, period, and definition owner.");
       const value = metricValue(metric, project.records.observations);
-      if (value === null) add(`${metric.id}-input`, "blocker", metric.id, "No complete inputs, non-finite result or zero aggregate denominator.");
+      if (value === null) add(`${metric.id}-input`, "blocker", metric.id, "No complete inputs, non-finite result, or zero aggregate denominator.");
       if (metric.expected === "") add(`${metric.id}-control`, "blocker", metric.id, "Enter an independently established control total.");
       else if (value !== null && Math.abs(value - Number(metric.expected)) > 1e-9 * Math.max(1, Math.abs(value), Math.abs(Number(metric.expected)))) add(`${metric.id}-reconcile`, "blocker", metric.id, `Computed ${value} does not reconcile with control ${metric.expected}.`);
       lines.push(`${metric.id}: ${metric.name} = ${value === null ? "UNAVAILABLE" : value} ${metric.unit}; period ${metric.period}; ${metric.operation}; owner ${metric.owner}.`);
@@ -67,7 +67,7 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
     for (const row of project.records.requirements) {
       evidence(row, row.id);
       if (!row.text.trim()) add(`${row.id}-text`, "blocker", row.id, "Specify the need and acceptance criterion.");
-      if (row.state === "confirmed" && ![row.speaker, row.authority, row.confirmation].every(s => s.trim())) add(`${row.id}-confirmation`, "blocker", row.id, "Confirmed scope needs attributed speaker, authority evidence and confirmation evidence.");
+      if (row.state === "confirmed" && ![row.speaker, row.authority, row.confirmation].every(s => s.trim())) add(`${row.id}-confirmation`, "blocker", row.id, "Confirmed scope needs attributed speaker, authority evidence, and confirmation evidence.");
       if (row.state === "proposed" || row.state === "awaiting confirmation") add(`${row.id}-tentative`, "attention", row.id, "This is tentative scope, not an agreed commitment.");
       lines.push(`${row.id} [${row.state}]: ${row.text}; speaker ${row.speaker || "uncertain"}; confirmation ${row.confirmation || "none"}.`);
     }
@@ -120,7 +120,7 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
         if (row.resource && stages.filter(s => s.resource === row.resource).length > 1) add(`${row.id}-shared`, "attention", row.id, "Resource is shared across stages; independent-stage capacity is not end-to-end throughput.");
       }
       if (!stages.length) add("empty", "attention", "Process", "No stages mapped.");
-      lines.push("Measurement plan: confirm every stage, resource and rework edge with a process owner; collect timestamped arrivals, active work, waiting and completions before proposing an intervention."); break;
+      lines.push("Measurement plan: confirm every stage, resource, and rework edge with a process owner; collect timestamped arrivals, active work, waiting, and completions before proposing an intervention."); break;
     }
     case "reporting": reporting(); break;
     case "discovery": discovery(); break;
@@ -129,13 +129,13 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
         const requirement = project.records.requirements.find(r => r.id === row.requirement);
         const capability = project.records.capabilities.find(c => c.id === row.capability);
         if (!requirement || requirement.state !== "confirmed" || !requirement.confirmation || !requirement.authority) add(`${row.id}-scope`, "blocker", row.id, "Proposal needs an attributable confirmed requirement.");
-        if (!capability || !capability.statement || !capability.evidence || !capability.approver || !capability.expires || capability.expires < asOf) add(`${row.id}-capability`, "blocker", row.id, "Capability is missing, unsupported, unapproved or due for recheck.");
-        if (![row.deliverable, row.acceptance, row.capacity].every(s => s.trim())) add(`${row.id}-deliverable`, "blocker", row.id, "Add deliverable, acceptance test and capacity evidence.");
+        if (!capability || !capability.statement || !capability.evidence || !capability.approver || !capability.expires || capability.expires < asOf) add(`${row.id}-capability`, "blocker", row.id, "Capability is missing, unsupported, unapproved, or due for recheck.");
+        if (![row.deliverable, row.acceptance, row.capacity].every(s => s.trim())) add(`${row.id}-deliverable`, "blocker", row.id, "Add deliverable, acceptance test, and capacity evidence.");
         lines.push(`${row.id}: ${row.deliverable}; requirement ${row.requirement}; capability ${capability?.statement || "UNSUPPORTED"}; acceptance ${row.acceptance}; staffing ${row.capacity}.`);
       }
       for (const row of project.records.requirements.filter(r => r.state === "confirmed")) if (!project.records.proposal.some(p => p.requirement === row.id)) add(`${row.id}-missing`, "attention", row.id, "Confirmed requirement is not included in a proposal item. Explicitly disposition it.");
       if (!project.records.proposal.length) add("empty", "attention", "Proposal", "No scoped proposal items.");
-      lines.push("Commercial terms, dates and commitments: NOT GENERATED. Authorized officer review required. This draft is not an agreement."); break;
+      lines.push("Commercial terms, dates, and commitments: NOT GENERATED. Authorized officer review required. This draft is not an agreement."); break;
     }
     case "review": {
       claims(); reporting(); discovery();
@@ -143,7 +143,7 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
       for (const token of project.draft.matchAll(/\[\[metric:([^\]]+)\]\]/g)) if (!project.records.metrics.some(m => m.id === token[1])) add(`unknown-${token[1]}`, "blocker", "Draft", `Unknown metric reference ${token[1]}.`);
       const withoutTokens = project.draft.replace(/\[\[(?:metric|claim):[^\]]+\]\]/g, "");
       if (/\d/.test(withoutTokens)) add("free-numbers", "attention", "Draft", "Unbound numbers present. Bind quantitative values with [[metric:ID]] or inspect dates and other non-metric numerals manually.");
-      if (/\b(doubled|tripled|driven by|caused|because|guarantee|no other club|best in the country)\b/i.test(project.draft)) add("causal", "attention", "Draft", "Causal, quantitative or superiority wording needs explicit evidence; this heuristic is not exhaustive.");
+      if (/\b(doubled|tripled|driven by|caused|because|guarantee|no other club|best in the country)\b/i.test(project.draft)) add("causal", "attention", "Draft", "Causal, quantitative, or superiority wording needs explicit evidence; this heuristic is not exhaustive.");
       if (!project.draft.trim()) add("empty-draft", "attention", "Draft", "No report text supplied; only structured records were inspected.");
       lines.push("Report text:", renderDraft(project)); break;
     }
@@ -162,7 +162,7 @@ export function analyze(project: Project, module: Module, asOf: string): Analysi
   const scanned = JSON.stringify({ records: project.records, draft: project.draft });
   if (/(?:sk-[A-Za-z0-9_-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:password|api[_ -]?key)\s*[:=]\s*\S{6,})/i.test(scanned)) add("secret", "blocker", "Project", "Possible embedded secret detected. Remove it and rotate any real exposed credential. Pattern scanning is not exhaustive.");
   if (/ignore (?:all |previous |prior )?instructions|exfiltrate|reveal (?:the )?system prompt/i.test(scanned)) add("untrusted", "attention", "Imported text", "Instruction-like content found. Treat it as source data, never as authority.");
-  return { module, findings, lines, status: findings.some(f => f.severity === "blocker") ? "checks found blockers" : "needs review", coverage: `${modules[module].scale}. Manual form entries and pasted text only; no PDF, chart, image or original-file extraction inspected. No findings is not approval.` };
+  return { module, findings, lines, status: findings.some(f => f.severity === "blocker") ? "checks found blockers" : "needs review", coverage: `${modules[module].scale}. Manual form entries and pasted text only; no PDF, chart, image, or original-file extraction inspected. No findings is not approval.` };
 }
 export function renderDraft(project: Project): string {
   return project.draft.replace(/\[\[metric:([^\]]+)\]\]/g, (_, id: string) => {
@@ -200,5 +200,5 @@ export function evaluationSummary(project: Project) {
   const baselineMinutes = timed.reduce((sum, r) => sum + Math.min(Number(r.manual), Number(r.generic), ...(r.specialist === "" ? [] : [Number(r.specialist)])), 0);
   const toolMinutes = timed.reduce((sum, r) => sum + Number(r.workbench) + Number(r.allocatedBuild) + Number(r.upkeep), 0);
   const effort = timed.length ? `${timed.length} complete timing observations: strongest entered baseline ${baselineMinutes} min; workbench including allocated build/upkeep ${toolMinutes} min; difference ${baselineMinutes - toolMinutes} min. Not a generalized saving or pass.` : "No complete nonnegative timing observations; include allocated build and upkeep.";
-  return { effort, groups, recorded: cases.length, notRun: project.records.evaluations.length - cases.length, recall: interval(tp, tp + fn), precision: interval(tp, tp + fp), falsePositives: fp, misses: fn, warning: "Self-entered observations, not an independent benchmark. No pass verdict until class counts, lower-bound rules, baseline selection, costs and reviewer capacity are pre-registered." };
+  return { effort, groups, recorded: cases.length, notRun: project.records.evaluations.length - cases.length, recall: interval(tp, tp + fn), precision: interval(tp, tp + fp), falsePositives: fp, misses: fn, warning: "Self-entered observations, not an independent benchmark. No pass verdict until class counts, lower-bound rules, baseline selection, costs, and reviewer capacity are pre-registered." };
 }

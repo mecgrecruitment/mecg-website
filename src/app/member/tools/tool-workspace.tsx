@@ -87,7 +87,7 @@ export default function ToolWorkspace({ kind, cycleId, userId, records, canRevie
   const [query, setQuery] = useState(""); const [track, setTrack] = useState("All"); const [stage, setStage] = useState("All stages"); const searchId = useId();
   const visible = records.filter((record) => `${record.content.title} ${record.content.problem} ${record.content.nextAction ?? ""}`.toLowerCase().includes(query.toLowerCase()) && (track === "All" || record.content.track === track) && (stage === "All stages" || record.content.stage === stage));
   return <>
-    <p className="text-sm leading-6 text-muted">{canReview ? "Reviewer view: your records and submissions from members in this cycle." : "Private view: only your records are shown. An explicitly assigned tool reviewer can help review them."} Saving does not send outreach, publish work or grant access to linked files.</p>
+    <p className="text-sm leading-6 text-muted">{canReview ? "Reviewer view: your records and submissions from members in this cycle." : "Private view: only your records are shown. An explicitly assigned tool reviewer can help review them."} Saving does not send outreach, publish work, or grant access to linked files.</p>
     <section className="rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-6"><h2 className="mb-5 text-xl font-semibold">{tools[kind].action}</h2><RecordForm kind={kind} cycleId={cycleId} /></section>
     <section className="space-y-4">
       <h2 className="text-2xl font-semibold">{canReview ? "Records to work on" : "Your records"}</h2>

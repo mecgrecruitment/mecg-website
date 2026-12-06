@@ -53,7 +53,7 @@ export default function BulkImport({ cycleId, defaultYear }: { cycleId: string; 
     <section className="workspace-panel" aria-labelledby="bulk-import-title">
       <h2 id="bulk-import-title" className="text-base font-semibold">Paste the rush calendar</h2>
       <p className="mt-2 text-sm leading-6 text-muted">
-        Copy rows from the calendar sheet: Date, Event, Time, Location. Tabs, pipes or wide spaces between columns all work, and a header row is skipped.
+        Copy rows from the calendar sheet: Date, Event, Time, Location. Tabs, pipes, or wide spaces between columns all work, and a header row is skipped.
         Times are Detroit time. Check-in opens 30 minutes before each event and closes when it ends.
       </p>
       <label className="mt-4 block text-sm font-medium">

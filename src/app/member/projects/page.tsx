@@ -18,7 +18,7 @@ export default async function LedProjectsPage() {
   const tracker = await loadTracker();
   const now = new Date();
   return <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
-    <WorkspaceHeader eyebrow="Client work" title="Projects I lead" description="Keep status, milestones, risks and client contact current, and record the weekly health flag." />
+    <WorkspaceHeader eyebrow="Client work" title="Projects I lead" description="Keep status, milestones, risks, and client contact current, and record the weekly health flag." />
     <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/projects" />
     <EngagementTracker tracker={tracker} now={now.toISOString()} today={detroitToday(now)} />
   </main>;

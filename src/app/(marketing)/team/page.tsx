@@ -62,7 +62,7 @@ export default function TeamPage() {
         </div>
       </section>
 
-      <RushCloser status="Rush dates, the rounds and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
+      <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
     </main>
   );
 }

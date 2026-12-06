@@ -76,7 +76,7 @@ export default function GroupCaseResultsTable({ results, canViewNotes, canExport
           <a href={exportHref} className="button-secondary text-sm sm:ml-auto" download>Excel backup</a>
         )}
       </div>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">Round scores require two independent valid evaluations. Each evaluation must observe required criteria, its rubric minimum and at least 75% of rubric weight. Partial scores and notes remain visible as evidence. A score alone does not authorize a decision; the round must be frozen and Board approvals still apply.</p>
+      <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">Round scores require two independent valid evaluations. Each evaluation must observe required criteria, its rubric minimum, and at least 75% of rubric weight. Partial scores and notes remain visible as evidence. A score alone does not authorize a decision; the round must be frozen and Board approvals still apply.</p>
       <input
         type="search"
         value={query}

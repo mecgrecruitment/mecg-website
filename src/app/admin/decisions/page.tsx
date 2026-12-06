@@ -22,7 +22,7 @@ export default async function DecisionsPage() {
       <WorkspaceHeader
         eyebrow="Board"
         title="Board decisions"
-        description="What the board decided, when, how the vote went and where the minutes are."
+        description="What the board decided, when, how the vote went, and where the minutes are."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/decisions" />
       <DecisionLog log={log} />

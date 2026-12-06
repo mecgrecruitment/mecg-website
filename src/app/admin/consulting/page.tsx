@@ -26,7 +26,7 @@ export default async function ConsultingHubPage({ searchParams }: { searchParams
       <WorkspaceHeader
         eyebrow="Board only"
         title="Consulting hub"
-        description="Every consulting plan, packet, prospect list and campaign the board has drafted for Winter 2027. Nothing here has been sent or approved."
+        description="Every consulting plan, packet, prospect list, and campaign the board has drafted for Winter 2027. Nothing here has been sent or approved."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current={HUB_ROOT} />
     </>
@@ -86,7 +86,7 @@ export default async function ConsultingHubPage({ searchParams }: { searchParams
           </>
         )}
         <p className="text-sm leading-6 text-muted">
-          Built {new Date(manifest.generatedAt).toLocaleString("en-US", { timeZone: "America/Detroit", dateStyle: "medium", timeStyle: "short" })} from the board operations workspace. Recheck names, titles and emails before contacting anyone. Don&apos;t forward contact lists outside the board.
+          Built {new Date(manifest.generatedAt).toLocaleString("en-US", { timeZone: "America/Detroit", dateStyle: "medium", timeStyle: "short" })} from the board operations workspace. Recheck names, titles, and emails before contacting anyone. Don&apos;t forward contact lists outside the board.
         </p>
       </div>
     </main>

@@ -23,7 +23,7 @@ export default async function StandingPage() {
       <WorkspaceHeader
         eyebrow="Members"
         title="Member standing"
-        description="Who is showing up, staffed and onboarded this cycle. Read-only; counts come from check-ins, project staffing and onboarding."
+        description="Who is showing up, staffed, and onboarded this cycle. Read-only; counts come from check-ins, project staffing, and onboarding."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/standing" />
       <MemberStanding standing={standing} cycleId={cycleId} />

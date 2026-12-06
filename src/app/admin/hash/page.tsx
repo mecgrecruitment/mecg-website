@@ -273,7 +273,7 @@ export default async function HashBoard() {
     if (readiness.ready && voteOutcome === "PENDING" && !decision) labels.push("Member vote has not reached quorum.");
     if (readiness.ready && voteOutcome !== "PENDING" && !decision) labels.push("Vote decided; apply the result.");
     if (decision && !["LOCKED", "RELEASED"].includes(decision.status)) labels.push(`${decision.decision_approvals.length}/2 approvals recorded.`);
-    if (decision?.status === "LOCKED") labels.push("Outcome is locked; review release to check evidence, approvals and your conflicts.");
+    if (decision?.status === "LOCKED") labels.push("Outcome is locked; review release to check evidence, approvals, and your conflicts.");
     return labels.length ? [{ application, labels, blocked: !readiness.ready }] : [];
   });
 

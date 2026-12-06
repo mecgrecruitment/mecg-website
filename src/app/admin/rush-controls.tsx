@@ -428,8 +428,8 @@ export function CloneCycleForm({ cycleId, cycleName }: ControlProps & { cycleNam
       >
         <p className="text-sm font-semibold text-muted">Start the next cycle</p>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
-          Copies the rounds, each round&rsquo;s current scoring guide, the application questions and everyone&rsquo;s access from
-          {" "}{cycleName}. No applicants, evaluations, decisions or events come across. The new cycle starts as a draft. Only one unfinished cycle is allowed; close the current cycle before starting the next.
+          Copies the rounds, each round&rsquo;s current scoring guide, the application questions, and everyone&rsquo;s access from
+          {" "}{cycleName}. No applicants, evaluations, decisions, or events come across. The new cycle starts as a draft. Only one unfinished cycle is allowed; close the current cycle before starting the next.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">

@@ -79,7 +79,7 @@ export default async function ProvisioningPage({ searchParams }: {
                 <div className="min-w-0">
                   <h3 className="break-all text-base font-semibold text-mecg-navy">{incident.email}</h3>
                   <p className="mt-1 text-sm text-muted">Stopped while {PHASE_LABELS[incident.phase] ?? "setting up the account"}.</p>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{PHASE_GUIDANCE[incident.phase] ?? "Inspect the account, identity and cycle membership before retrying."}</p>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{PHASE_GUIDANCE[incident.phase] ?? "Inspect the account, identity, and cycle membership before retrying."}</p>
                   <dl className="mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-[8rem_minmax(0,1fr)]">
                     <dt className="text-muted">Incident reference</dt><dd className="break-all font-mono text-xs text-mecg-navy">{incident.id}</dd>
                     <dt className="text-muted">Recorded</dt><dd className="text-mecg-navy"><time dateTime={incident.created_at}>{dateTime(incident.created_at)} Eastern</time></dd>

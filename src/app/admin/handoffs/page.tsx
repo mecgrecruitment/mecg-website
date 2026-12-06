@@ -22,7 +22,7 @@ export default async function HandoffsPage() {
       <WorkspaceHeader
         eyebrow="Board"
         title="Officer handoffs"
-        description="A checklist for each officer change: accounts, access to reassign and open items, from the outgoing officer to the incoming one."
+        description="A checklist for each officer change: accounts, access to reassign, and open items, from the outgoing officer to the incoming one."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/handoffs" />
       <OfficerHandoffs board={board} />

@@ -392,7 +392,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
       {round.kind === "GROUP_CASE" && canManage && groupCaseResults && (
         <section id="round-results">
           <SectionLabel>Results</SectionLabel>
-          <p className="mt-1 text-sm text-muted">Valid mean out of 40: two independent evaluations must each meet required criteria, the rubric minimum and 75% weighted coverage. Partial observations remain evidence.</p>
+          <p className="mt-1 text-sm text-muted">Valid mean out of 40: two independent evaluations must each meet required criteria, the rubric minimum, and 75% weighted coverage. Partial observations remain evidence.</p>
           <div className="mt-4">
             <GroupCaseResultsTable
               results={groupCaseResults}

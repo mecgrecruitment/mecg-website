@@ -20,7 +20,7 @@ export const resourceGroups: readonly {
 }[] = [
   {
     id: "templates", title: "Consulting templates",
-    description: "Preparation worksheets, communication examples and presentation starting points.",
+    description: "Preparation worksheets, communication examples, and presentation starting points.",
     resources: [
       {
         access: "Google account with permission to the original required.", sourceKind: "drive",
@@ -36,7 +36,7 @@ export const resourceGroups: readonly {
         access: "Google account with permission to the original required.", sourceKind: "drive",
         id: "email-examples", title: "Email examples", format: "Google Docs", period: "Term not specified",
         purpose: "Locate the club’s sample-email document for reference when preparing a draft.",
-        guidance: "Examples are references, not approval to send a message. Check the original and adapt names, facts and context before use.",
+        guidance: "Examples are references, not approval to send a message. Check the original and adapt names, facts, and context before use.",
         sources: [{ title: "Sample Email Examples", url: "https://docs.google.com/document/d/1-mw3bepuwB0r0aTRIcriQM9bOkf78UgC9sJ0WcqGf9w/edit" }],
       },
       {
@@ -63,14 +63,14 @@ export const resourceGroups: readonly {
         access: "Google account with permission to the original required.", sourceKind: "drive",
         id: "ai-workshop", title: "AI workshop", format: "Google Slides", period: "Fall 2026 · F26",
         purpose: "Return to the deck titled F26 MECG AI Workshop.",
-        guidance: "The semester comes from the source title. This listing does not confirm an event date, completion of the workshop or the current accuracy of its contents.",
+        guidance: "The semester comes from the source title. This listing does not confirm an event date, completion of the workshop, or the current accuracy of its contents.",
         sources: [{ title: "F26 MECG AI Workshop", url: "https://docs.google.com/presentation/d/1V8fdF1xvHPG3SyPSx1wlGqWnd-OcjkiNBVCTw4mLltM/edit" }],
       },
       {
         access: "Google account with permission to the original required.", sourceKind: "drive",
         id: "recruiting-workshop", title: "Recruiting workshop", format: "Google Slides", period: "Term not specified",
         purpose: "Find the Recruiting Workshop deck from the member-resource folder.",
-        guidance: "The source title does not specify a semester. This is a learning resource, not a statement of MECG recruitment policy, deadlines or evaluation criteria.",
+        guidance: "The source title does not specify a semester. This is a learning resource, not a statement of MECG recruitment policy, deadlines, or evaluation criteria.",
         sources: [{ title: "Recruiting Workshop", url: "https://docs.google.com/presentation/d/1aMT8khCrRtA-__Nveco3Fvzuk1XKTsimS1RUE8cSweY/edit" }],
       },
     ],
@@ -88,7 +88,7 @@ export const resourceGroups: readonly {
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public guidance and sample cases; no purchase needed to read. This does not grant access to assessments or imply MECG selection policy.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "McKinsey interview preparation",
@@ -99,12 +99,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-2",
       "title": "BCG case interview preparation",
-      "purpose": "Practice structuring a business challenge, explaining calculations and clarifying assumptions.",
+      "purpose": "Practice structuring a business challenge, explaining calculations, and clarifying assumptions.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public guidance. Linked OneDay simulation has a separate sign-up; participation was not tested.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "BCG case interview preparation",
@@ -120,7 +120,7 @@ export const resourceGroups: readonly {
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public hub and linked sample cases. External prep products linked from it have separate terms; do not assume those products are entirely free.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Bain case interview preparation",
@@ -133,7 +133,7 @@ export const resourceGroups: readonly {
 {
   "id": "client-discovery-and-strategy",
   "title": "Client discovery and strategy",
-  "description": "Understand the client problem, test assumptions and explore business models.",
+  "description": "Understand the client problem, test assumptions, and explore business models.",
   "resources": [
     {
       "id": "official-4",
@@ -143,7 +143,7 @@ export const resourceGroups: readonly {
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Method text publicly readable. Site also offers accounts; no account created. Obtain appropriate participant consent and protect confidential notes.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "IDEO.org interview method",
@@ -154,12 +154,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-5",
       "title": "Stanford Design Thinking Bootleg",
-      "purpose": "Choose activities for empathizing, defining, ideating, prototyping and testing.",
+      "purpose": "Choose activities for empathizing, defining, ideating, prototyping, and testing.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public page with downloadable PDF. Explicit CC BY-NC-SA 4.0 license: retain attribution and check noncommercial/share-alike restrictions before adapting or using in a paid engagement.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Stanford Design Thinking Bootleg",
@@ -170,12 +170,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-6",
       "title": "Strategyzer Business Model Canvas",
-      "purpose": "Map customers, value, delivery, costs and revenue on one page, then identify assumptions to investigate.",
+      "purpose": "Map customers, value, delivery, costs, and revenue on one page, then identify assumptions to investigate.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Official tool advertised as free to download and share with the team; guided playbooks are paid. Download flow and reuse terms should be checked before redistribution.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Strategyzer Business Model Canvas",
@@ -193,12 +193,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-7",
       "title": "SBA market research and competitive analysis",
-      "purpose": "Frame research around demand, market size, location, saturation, pricing and competitors.",
+      "purpose": "Frame research around demand, market size, location, saturation, pricing, and competitors.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public guidance with market-research and competitive-analysis sections. Old /business-guide/plan-your-business/market-research-competitive-analysis URL redirects here.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "SBA market research and competitive analysis",
@@ -213,8 +213,8 @@ export const resourceGroups: readonly {
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
-      "access": "Public Census page and linked tool. Check data vintage, geography and definitions before using figures; interactive download workflow not exercised.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "access": "Public Census page and linked tool. Check data vintage, geography, and definitions before using figures; interactive download workflow not exercised.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Census Business Builder",
@@ -225,12 +225,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-9",
       "title": "BLS data tools",
-      "purpose": "Find official labor, wage, employment, inflation and productivity series for market context.",
+      "purpose": "Find official labor, wage, employment, inflation, and productivity series for market context.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
-      "access": "Public tables and data tools; API also offered. Check units, seasonal adjustment, geography and reference period before comparing series.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "access": "Public tables and data tools; API also offered. Check units, seasonal adjustment, geography, and reference period before comparing series.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "BLS data tools",
@@ -241,12 +241,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-10",
       "title": "World Bank indicators",
-      "purpose": "Find country-level economic, population and sector indicators for international market context.",
+      "purpose": "Find country-level economic, population, and sector indicators for international market context.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
-      "access": "Public indicator catalog. Coverage and methodology vary by indicator; check source notes, units, reference years and licensing for any selected dataset.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "access": "Public indicator catalog. Coverage and methodology vary by indicator; check source notes, units, reference years, and licensing for any selected dataset.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "World Bank indicators",
@@ -269,7 +269,7 @@ export const resourceGroups: readonly {
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public help content. Excel application access is separate and may require a license; no student entitlement assumed. Older video-training URL redirects here.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Microsoft Excel help and learning",
@@ -280,12 +280,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-12",
       "title": "Microsoft Learn for Power BI",
-      "purpose": "Learn data connection, Power Query preparation, modeling, reports and visualization through official learning paths.",
+      "purpose": "Learn data connection, Power Query preparation, modeling, reports, and visualization through official learning paths.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
-      "access": "Public training catalog and learning pages. Sign-in may be used for progress; product sharing, instructor-led training and certification have separate access/cost requirements.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "access": "Public training catalog and learning pages. Sign-in may be used for progress; product sharing, instructor-led training, and certification have separate access/cost requirements.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Microsoft Learn for Power BI",
@@ -298,17 +298,17 @@ export const resourceGroups: readonly {
 {
   "id": "project-delivery",
   "title": "Project delivery",
-  "description": "Plan the work, clarify decisions and review progress with your team.",
+  "description": "Plan the work, clarify decisions, and review progress with your team.",
   "resources": [
     {
       "id": "official-13",
       "title": "Atlassian project plan template",
-      "purpose": "Define project roles, scope, milestones and reference materials before delivery starts.",
+      "purpose": "Define project roles, scope, milestones, and reference materials before delivery starts.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public instructions and example. Using the hosted template requires an Atlassian workspace/account and its plan limits; no club subscription assumed.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Atlassian project plan template",
@@ -319,12 +319,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-14",
       "title": "Atlassian project poster",
-      "purpose": "Keep the project problem, assumptions, supporting evidence and possible solutions in a living reference.",
+      "purpose": "Keep the project problem, assumptions, supporting evidence, and possible solutions in a living reference.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public play instructions; hosted templates/tools have separate account requirements. Can apply the planning questions in an approved existing workspace.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Atlassian project poster",
@@ -335,12 +335,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-15",
       "title": "Atlassian DACI decision framework",
-      "purpose": "Clarify the driver, approver, contributors and informed participants for a specific decision.",
+      "purpose": "Clarify the driver, approver, contributors, and informed participants for a specific decision.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public instructions. Optional Confluence template requires its own account; this is a proposed method, not MECG approval authority.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Atlassian DACI decision framework",
@@ -351,12 +351,12 @@ export const resourceGroups: readonly {
     {
       "id": "official-16",
       "title": "Atlassian retrospective",
-      "purpose": "Review what worked, identify improvements and assign follow-through actions after a project milestone.",
+      "purpose": "Review what worked, identify improvements, and assign follow-through actions after a project milestone.",
       "format": "Official resource",
       "period": "Reviewed November 12, 2026",
       "sourceKind": "external",
       "access": "Public play instructions. Optional Atlassian tools/templates have separate account terms; do not upload client information without authorization.",
-      "guidance": "Read the linked provider’s current terms before downloading, adapting or using tools with client information. This resource does not imply a MECG partnership.",
+      "guidance": "Read the linked provider’s current terms before downloading, adapting, or using tools with client information. This resource does not imply a MECG partnership.",
       "sources": [
         {
           "title": "Atlassian retrospective",
