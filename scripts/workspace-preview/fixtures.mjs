@@ -46,9 +46,17 @@ const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 
   ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
     revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
 ] };
+const alumniListing = (id, name, extra) => ({ id, isMine: false, name, gradTerm: '', major: '', employer: '', jobTitle: '', location: '', linkedinUrl: '', contactEmail: '', note: '', revision: 1, updatedAt: '2026-11-18T20:00:00Z', ...extra });
+const alumniEntries = [
+  alumniListing('preview-alum-1', 'Alex Alum', { gradTerm: 'Winter 2025', major: 'Mechanical Engineering', employer: 'Deloitte', jobTitle: 'Consultant', location: 'Chicago, IL', linkedinUrl: 'https://www.linkedin.com/in/alex-alum-example', note: 'Recruiting for strategy consulting, case prep, and moving to Chicago after graduation.' }),
+  alumniListing('preview-alum-2', 'Jordan Patel', { gradTerm: 'Winter 2024', employer: 'Ford Motor Company', jobTitle: 'Manufacturing Engineering Supervisor, Electrified Propulsion', contactEmail: 'jordan.patel.longer-address@example.invalid' }),
+  alumniListing('preview-alum-3', 'Morgan Member', { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering', isMine: true }),
+  alumniListing('preview-alum-4', 'Sam Lee', { gradTerm: 'Fall 2023' }),
+];
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
     case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
