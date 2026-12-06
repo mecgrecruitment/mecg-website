@@ -49,14 +49,21 @@ export default function SiteHeader() {
     return () => window.removeEventListener("scroll", update);
   }, [overlay, pathname]);
 
+  // Open account routes in a new document so Clerk starts with the account layout’s configuration.
+  function openAccount(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- The account route needs a fresh Clerk runtime.
+    window.location.assign("/login");
+  }
+
   function accountActions(onNavigate?: () => void) {
     return (
       <>
         {signOut
           ? <SignOutAction className="site-header-account" signOut={signOut} onComplete={onNavigate} />
-          : <Link href="/login" prefetch={false} onClick={onNavigate} className="site-header-account">Member Log In</Link>}
+          : <Link href="/login" prefetch={false} onNavigate={openAccount} className="site-header-account">Member Log In</Link>}
         {signOut
-          ? <Link href="/login" prefetch={false} onClick={onNavigate} className="button-secondary site-header-action">My workspace</Link>
+          ? <Link href="/login" prefetch={false} onNavigate={openAccount} className="button-secondary site-header-action">My workspace</Link>
           : <Link href="/join" onClick={onNavigate} aria-current={pathname === "/join" ? "page" : undefined} className="button-primary site-header-action">Join MECG</Link>}
       </>
     );

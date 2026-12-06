@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { serveReelPhotos } from "./reel-photos";
 
 for (const path of ["/home", "/work", "/team", "/join", "/contact"]) {
   test(`${path} has one public heading, indexable metadata, and fits the viewport`, async ({ page }) => {
@@ -17,8 +18,7 @@ test("mobile menu closes on Escape and when focus leaves the header", async ({ p
   await trigger.click();
   const menu = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(menu).toBeVisible();
-  await menu.getByRole("link", { name: "Client Services", exact: true }).focus();
-  await page.keyboard.press("Escape");
+  await menu.getByRole("link", { name: "Client Services", exact: true }).press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
   await trigger.press("Enter");
@@ -58,6 +58,7 @@ test("clients can inspect engagement terms and receive an inquiry confirmation",
 });
 
 test("home opens on the club reel and a photo table visitors can move", async ({ page }) => {
+  await serveReelPhotos(page);
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to MECG.");
   const caption = page.locator(".rush-caption");

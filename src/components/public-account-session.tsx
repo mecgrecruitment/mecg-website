@@ -17,5 +17,5 @@ function AccountSession({ onSession }: { onSession: OnSession }) {
 }
 
 export default function PublicAccountSession({ onSession }: { onSession: OnSession }) {
-  return <ClerkProvider prefetchUI={false}><AccountSession onSession={onSession} /></ClerkProvider>;
+  return <ClerkProvider><AccountSession onSession={onSession} /></ClerkProvider>;
 }
