@@ -16,6 +16,7 @@ test("home shows its heading and rush action while the first photo loads", async
     await expect(reel.getByRole("heading")).toBeInViewport();
     await expect(reel.getByRole("link", { name: /How Rush Works|Apply Now/ })).toBeInViewport();
     await expect(reel.locator(".rush-reel-title")).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("banner")).toHaveCSS("opacity", "1");
     await expect(reel.locator("img")).toHaveCount(1);
     expect(laterPhotos).toEqual([]);
   } finally {
