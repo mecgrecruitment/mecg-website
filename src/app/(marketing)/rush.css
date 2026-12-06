@@ -65,7 +65,7 @@
 .rush-link { color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .rush-link:focus-visible { outline: 3px solid currentcolor; outline-offset: 3px; border-radius: var(--rush-radius-print); }
 
-/* 1. The reel: the trek photos fill one screen and change with the edge controls. */
+/* 1. The reel: the trek photos fill one screen and change with the controls in the glass pane. */
 .rush-reel { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: var(--rush-deep); color: var(--rush-white); }
 .rush-frame { position: absolute; inset: 0; margin: 0; opacity: 0; }
 .rush-frame[data-on="true"] { z-index: 1; opacity: 1; }
@@ -79,29 +79,51 @@
 .rush-reel-title h1 .rush-hot { display: inline-block; color: var(--rush-orange); }
 .rush-reel-side { max-width: 340px; padding-bottom: 12px; }
 .rush-reel-side p { margin: 0 0 20px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-reel-controls { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
-.rush-reel-controls button {
+.rush-reel-controls {
+  --rush-reel-pane: #191b20;
   position: absolute;
-  top: 46%;
+  z-index: 5;
+  inset-block-start: calc(var(--site-header-height) + 16px);
+  inset-inline-end: var(--rush-gutter);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(208px, calc(100% - 2 * var(--rush-gutter)));
+  padding: 4px;
+  border: 1px solid var(--rush-glass-edge);
+  border-radius: var(--rush-radius-media);
+  background: var(--rush-reel-pane);
+  box-shadow: inset 0 1px var(--rush-glass-highlight), var(--rush-glass-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .rush-reel-controls {
+    background: color-mix(in srgb, var(--rush-reel-pane) 76%, transparent);
+    -webkit-backdrop-filter: var(--rush-glass-filter);
+    backdrop-filter: var(--rush-glass-filter);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .rush-reel-controls {
+    background: var(--rush-reel-pane);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+.rush-reel-controls button {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border: 0;
   border-radius: var(--rush-radius-control);
-  background: var(--rush-scrim-mid);
+  background: transparent;
   color: var(--rush-white);
   cursor: pointer;
-  pointer-events: auto;
-  transform: translateY(-50%);
 }
-.rush-reel-previous { left: max(4px, env(safe-area-inset-left, 0px)); }
-.rush-reel-next { right: max(4px, env(safe-area-inset-right, 0px)); }
-.rush-reel-controls button svg { filter: drop-shadow(0 1px 2px var(--rush-ink)) drop-shadow(0 0 3px var(--rush-ink)); }
-.rush-reel-controls button:is(:focus-visible, :active) { background: var(--rush-scrim-top); }
+.rush-reel-controls button:is(:focus-visible, :active) { background: var(--rush-glass-edge); }
 .rush-reel-controls button:focus-visible { outline: 2px solid var(--rush-white); outline-offset: -3px; }
 @media (hover: hover) {
-  .rush-reel-controls button:hover { background: var(--rush-scrim-top); }
+  .rush-reel-controls button:hover { background: var(--rush-glass-edge); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .rush-frame { transition: opacity 360ms var(--ease-out); }
@@ -119,19 +141,16 @@
 @keyframes rush-reel-caption-in { from { opacity: 0.7; transform: translateX(calc(6px * var(--rush-entry-side))); } }
 @keyframes rush-caption-in { from { opacity: 0.6; transform: translateY(3px); } }
 .rush-caption {
-  position: absolute;
-  top: calc(var(--site-header-height) + 16px);
-  inset-inline-end: var(--rush-gutter);
-  max-width: calc(100% - 2 * var(--rush-gutter));
+  grid-column: 1 / -1;
   margin: 0;
+  padding: 8px 8px 12px;
+  border-block-end: 1px solid var(--rush-glass-edge);
   font-size: var(--text-sm);
   line-height: 1.35;
-  text-align: end;
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 3px var(--rush-ink), 0 0 6px var(--rush-ink);
 }
 .rush-caption-frame, .rush-caption b { display: block; }
-.rush-reel-progress { display: flex; justify-content: end; gap: 4px; margin-top: 8px; }
+.rush-reel-progress { display: flex; justify-content: center; gap: 4px; }
 .rush-reel-progress span { width: 14px; height: 2px; border-radius: var(--rush-radius-pill); background: currentColor; opacity: 0.65; transform: scaleX(0.7); }
 .rush-reel-progress [data-current="true"] { opacity: 1; transform: scaleY(1.5); }
 
@@ -691,7 +710,6 @@
   .rush-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .rush-reel-controls button { top: 37%; }
   .rush-reel-title h1 { font-size: clamp(64px, 19vw, 120px); }
   .rush-reel-title { grid-template-columns: 1fr; gap: 12px; }
   .rush-work-brief dl > div { grid-template-columns: 1fr; }
@@ -718,9 +736,9 @@
 }
 @media (forced-colors: active) {
   .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-traits, .rush-interest, .rush-placement-logo, .rush-contact-form { border: 1px solid CanvasText; }
-  .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
+  .rush-reel-controls { border-color: CanvasText; background: Canvas; box-shadow: none; backdrop-filter: none; }
+  .rush-reel-controls button, .rush-caption { color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
-  .rush-reel-controls button svg { filter: none; }
 }
 
 /* Public navigation follows the hero gutters over a full-width navy tint. */
