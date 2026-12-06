@@ -20,6 +20,9 @@ test("live member tools expose screening, voting, and event tasks with the open 
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
     ["/member/tools/lab", "AI lab"],
+    ["/member/staffing", "Staffing availability"],
+    ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ]);
@@ -40,6 +43,9 @@ test("Speed Dating appears for an eligible member without screening access", () 
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
     ["/member/tools/lab", "AI lab"],
+    ["/member/staffing", "Staffing availability"],
+    ["/member/budget", "Budget requests"],
+    ["/member/alumni", "Alumni"],
     ["/member/resources", "Club resources"],
     ["/admin/people", "People"],
   ]);
@@ -67,9 +73,14 @@ test("owners receive every administrative destination", () => {
     ["/admin/projects", "Projects"],
     ["/admin/links", "Rush links"],
     ["/admin/coffee-chats", "Coffee chats"],
+    ["/admin/standing", "Member standing"],
+    ["/admin/staffing", "Staffing"],
+    ["/admin/opportunities", "Opportunities"],
     ["/admin/decisions", "Board decisions"],
     ["/admin/handoffs", "Officer handoffs"],
+    ["/admin/budget", "Budget"],
     ["/admin/settings", "Settings"],
+    ["/admin/records", "Cycle records"],
     ["/admin/operations", "Operations"],
   ]);
 });
