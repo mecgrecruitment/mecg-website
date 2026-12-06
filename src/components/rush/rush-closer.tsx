@@ -11,7 +11,7 @@ export default function RushCloser({ title = "See you at rush.", status, action,
   title?: string;
   status?: string;
   action: { href: string; label: string };
-  secondary: { href: string; label: string };
+  secondary?: { href: string; label: string };
   photo?: { src: string; alt: string; position?: string };
 }) {
   return (
@@ -22,7 +22,7 @@ export default function RushCloser({ title = "See you at rush.", status, action,
         {status ? <p>{status}</p> : null}
         <div className="rush-row">
           <Link href={action.href} className="rush-button">{action.label} <Arrow /></Link>
-          <Link href={secondary.href} className="rush-link">{secondary.label}</Link>
+          {secondary ? <Link href={secondary.href} className="rush-link">{secondary.label}</Link> : null}
         </div>
       </div>
     </section>

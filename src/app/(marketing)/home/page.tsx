@@ -129,7 +129,7 @@ export default async function HomePage() {
           ))}
         </ol>
       </section>
-      <RushCloser action={studentAction} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
+      <RushCloser action={studentAction} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
     </main>
   );
 }
