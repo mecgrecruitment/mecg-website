@@ -31,9 +31,25 @@ const decisionLog = { decisions: [
   decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
   decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
 ] };
+const handoffItem = (id, kind, label, detail, doneAt) => ({ id, kind, label, detail, done: !!doneAt, doneAt, doneByName: doneAt ? 'Bailey Board' : null });
+const handoffs = { people: [{ id: '00000000-0000-4000-8000-000000000002', name: 'Bailey Board' }, { id: '00000000-0000-4000-8000-000000000006', name: 'Morgan Member' }, { id: '00000000-0000-4000-8000-000000000007', name: 'Riley Recruiter' }], handoffs: [
+  { id: '00000000-0000-4000-8000-0000000000a1', roleTitle: 'Treasurer', outgoingId: '00000000-0000-4000-8000-000000000002', outgoingName: 'Bailey Board', incomingId: '00000000-0000-4000-8000-000000000006', incomingName: 'Morgan Member', dueOn: '2026-12-15', status: 'OPEN', notes: 'The bank needs both officers at the branch to change the signatory.', items: [
+    handoffItem('00000000-0000-4000-8000-0000000000b1', 'ACCOUNT', 'Club bank account signatory', 'Branch appointment on Dec 9', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b2', 'ACCOUNT', 'Shared drive folders and documents owned by the outgoing officer', 'Finance folder ownership moved', '2026-11-16T18:00:00Z'),
+    handoffItem('00000000-0000-4000-8000-0000000000b3', 'ACCESS', 'Cycle roles in Settings (Owner, Board, Recruitment committee)', '', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b4', 'ACCESS', 'Member-tool reviewer grants', '', null),
+    handoffItem('00000000-0000-4000-8000-0000000000b5', 'OPEN_ITEM', 'Pending reimbursements and payments', 'Two receipts from the fall mass meeting', null),
+  ], access: { outgoing: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'OWNER' }, { cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'BOARD' }], reviewerGrants: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', tool: 'evidence' }] }, incoming: { roles: [], reviewerGrants: [] } },
+    revision: 3, completedAt: null, createdAt: '2026-11-14T15:00:00Z', updatedAt: '2026-11-16T18:00:00Z', createdByName: 'Bailey Board', updatedByName: 'Bailey Board' },
+  { id: '00000000-0000-4000-8000-0000000000a2', roleTitle: 'Vice President of Recruitment', outgoingId: '00000000-0000-4000-8000-000000000009', outgoingName: 'Casey Graduate', incomingId: '00000000-0000-4000-8000-000000000007', incomingName: 'Riley Recruiter', dueOn: null, status: 'COMPLETE', notes: '', items: [
+    handoffItem('00000000-0000-4000-8000-0000000000b6', 'ACCESS', 'Cycle roles in Settings (Owner, Board, Recruitment committee)', '', '2026-05-02T18:00:00Z'),
+  ], access: { outgoing: { roles: [], reviewerGrants: [] }, incoming: { roles: [{ cycleId: 'preview-cycle', cycleName: 'Fall 2026 recruitment', role: 'RECRUITMENT_COMMITTEE' }], reviewerGrants: [] } },
+    revision: 4, completedAt: '2026-05-02T18:05:00Z', createdAt: '2026-04-20T15:00:00Z', updatedAt: '2026-05-02T18:05:00Z', createdByName: 'Casey Graduate', updatedByName: 'Bailey Board' },
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
