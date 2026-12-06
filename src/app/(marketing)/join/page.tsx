@@ -38,9 +38,9 @@ export const metadata: Metadata = MARKETING_METADATA.join;
 // and "Learn across majors" is a type panel so no photo repeats on the page.
 const WHY_OPENER_PHOTO = { src: "/mecg/community-formal-group.jpeg", alt: "MECG members from different majors dressed up for a club formal" };
 // The opener and panels run their own motion, so their headings opt out of the page-wide ink fill (data-ink="done").
-const REASON_PHOTOS: ({ src: string; alt: string; position?: string } | null)[] = [
+const REASON_PHOTOS: ({ src: string; alt: string } | null)[] = [
   { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One" },
-  { src: "/mecg/rush/laptop-session.jpg", alt: "Two MECG members in club hoodies at a work session with a laptop", position: "center 24%" },
+  { src: "/mecg/members-board-professional.jpeg", alt: "MECG members in suits on an office staircase" },
   null,
 ];
 
@@ -164,7 +164,7 @@ export default async function JoinPage() {
             const photo = REASON_PHOTOS[i];
             return (
               <li key={reason.title} className="rush-why-panel" data-kind={photo ? "photo" : "type"}>
-                {photo ? <div className="rush-why-photo"><Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 100vw, 50vw" style={photo.position ? { objectPosition: photo.position } : undefined} /></div> : null}
+                {photo ? <div className="rush-why-photo"><Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 100vw, 50vw" /></div> : null}
                 <div className="rush-why-copy">
                   <span className="rush-why-number" aria-hidden="true">{reason.number}</span>
                   <h3 className="rush-display" data-ink="done">{reason.title}</h3>
