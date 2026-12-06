@@ -63,9 +63,8 @@ export default function ClientProjectGrid({
                   src={project.logo}
                   alt=""
                   fill
-                  loading="eager"
                   className="object-contain"
-                  sizes="(min-width: 1024px) 12vw, (min-width: 640px) 24vw, 60vw"
+                  sizes="160px"
                 />
               </span>
               <span className={`mt-4 text-sm leading-snug font-semibold tracking-heading sm:tracking-normal transition-opacity duration-150 ${selected ? "text-mecg-blue" : "text-mecg-navy"}`}>
@@ -92,9 +91,8 @@ export default function ClientProjectGrid({
               src={selectedProject.logo}
               alt={`${selectedProject.name} logo`}
               fill
-              loading="eager"
               className="object-contain"
-              sizes="(min-width: 1024px) 22rem, 70vw"
+              sizes="224px"
             />
           </div>
         </div>

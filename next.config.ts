@@ -92,7 +92,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
     return [
-      { source: "/", destination: "/home", permanent: true },
       { source: "/about", destination: "/team", permanent: true },
       { source: "/socials", destination: "/contact#socials", permanent: true },
     ];
