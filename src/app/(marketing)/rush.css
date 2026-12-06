@@ -1059,6 +1059,16 @@
 
 .rush-home-intro { display: none; }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-marketing] {
+    --rush-intro-fallback-delay: 1050ms;
+    --rush-intro-fallback-duration: 180ms;
+  }
+  [data-marketing]:has(.rush-home-intro:not([hidden], [data-flight])) > .identity-header:not(:focus-within) {
+    animation: rush-home-header-fallback var(--rush-intro-fallback-duration) var(--rush-intro-fallback-delay) ease-out both;
+  }
+  [data-marketing]:has(.rush-home-intro[data-flight]:not([hidden])) > .identity-header:not(:focus-within) {
+    animation: rush-home-header-in 280ms 250ms var(--ease-out) both;
+  }
   .rush-home-intro:not([hidden]) {
     position: absolute;
     inset: 0;
@@ -1066,7 +1076,7 @@
     display: grid;
     place-items: center;
     pointer-events: none;
-    animation: rush-home-intro-fallback 180ms 1050ms ease-out both;
+    animation: rush-home-intro-fallback var(--rush-intro-fallback-duration) var(--rush-intro-fallback-delay) ease-out both;
   }
   .rush-home-intro-ground { position: absolute; inset: 0; background: var(--rush-deep); }
   .rush-home-intro-lockup { position: relative; display: grid; place-items: center; padding-inline: var(--rush-gutter); }
@@ -1091,6 +1101,8 @@
 @keyframes rush-home-mark-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes rush-home-dot-in { from { opacity: 0; } }
 @keyframes rush-home-intro-fallback { to { opacity: 0; visibility: hidden; } }
+@keyframes rush-home-header-fallback { from { opacity: 0; } }
+@keyframes rush-home-header-in { from { opacity: 0; } }
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {

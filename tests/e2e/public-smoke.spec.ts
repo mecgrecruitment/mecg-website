@@ -12,9 +12,12 @@ test("the public entry point serves a usable home page directly", async ({ page 
 
   expect(response?.status()).toBe(200);
   expect(response?.request().redirectedFrom()).toBeNull();
+  expect(await response?.text()).toMatch(/<header\b[^>]*\bdata-overlay="true"/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://mecgmichigan.com/home");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to MECG." })).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("link", { name: "MECG home" })).toBeVisible();
+  const header = page.getByRole("banner");
+  await expect(header).toHaveAttribute("data-overlay", "true");
+  await expect(header.getByRole("link", { name: "MECG home" })).toBeVisible();
   // Students get the rush action up top; clients keep their path in the footer.
   await expect(page.getByRole("contentinfo").getByRole("link", { name: /discuss a project/i })).toBeAttached();
   await expect(page.getByRole("heading", { level: 2, name: "Do meaningful work." })).toBeAttached();
