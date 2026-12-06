@@ -31,3 +31,13 @@ test("home shows its heading and rush action while the first photo loads", async
   await page.getByRole("button", { name: "Next photo" }).click();
   await expect(page.locator(".rush-caption")).toContainText("McKinsey");
 });
+
+test("the public account link opens sign-in in a new document", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/home");
+  await page.evaluate(() => { document.documentElement.dataset.publicAuthDocument = "public"; });
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("link", { name: "Member Log In" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator("html")).not.toHaveAttribute("data-public-auth-document");
+});
