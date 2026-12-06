@@ -1003,7 +1003,7 @@
 .rush-reel-stage { position: absolute; inset: 0; }
 .rush-reel-dim { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: var(--rush-ink); opacity: 0; }
 .rush-reel { position: sticky; top: 0; z-index: 0; }
-.rush-cover { position: relative; z-index: 1; background: var(--rush-ground); box-shadow: 0 -32px 64px -16px rgb(0 0 0 / 35%); }
+.rush-cover { position: relative; z-index: 1; background: var(--rush-ground); box-shadow: var(--rush-shadow-cover); }
 
 @media (prefers-reduced-motion: no-preference) {
   .rush-reel-stage { animation: rush-photo-arrive 0.55s ease-out; }
