@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatRushTimeRange, isRushEventOver, rushDateParts } from "./rush-dates";
+import { formatRushTimeRange, isRushEventOver, rushDateParts, rushGapLabel } from "./rush-dates";
 import { publicRushSchedule } from "./public-rush-schedule";
 
 test("rush times drop zero minutes and share the period when they can", () => {
@@ -44,4 +44,14 @@ test("the public winter schedule matches the announced Eastern dates and drops f
   assert.deepEqual(publicRushSchedule({ ...recruitment, events: [] }, Date.parse("2027-01-29T00:30:00Z")).events, []);
   const winter = { ...recruitment, cycle: { name: "Winter 2027 Rush" }, events: [] };
   assert.deepEqual(publicRushSchedule(winter, now).events, []);
+});
+
+test("the timeline counts calendar days between events in Ann Arbor", () => {
+  // 13 Jan 6 PM and 15 Jan 7 PM Eastern.
+  assert.equal(rushGapLabel("2027-01-13T23:00:00Z", "2027-01-16T00:00:00Z"), "2 days later");
+  // 11 PM Eastern one night to 9 AM the next morning is the next day, not the same UTC date.
+  assert.equal(rushGapLabel("2027-01-20T04:00:00Z", "2027-01-20T14:00:00Z"), "Next day");
+  assert.equal(rushGapLabel("2027-01-20T14:00:00Z", "2027-01-20T22:00:00Z"), "Same day");
+  // A gap across the March clock change still counts whole days.
+  assert.equal(rushGapLabel("2027-03-12T23:00:00Z", "2027-03-15T22:00:00Z"), "3 days later");
 });
