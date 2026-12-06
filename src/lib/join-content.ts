@@ -34,6 +34,21 @@ export const MEMBER_EXPECTATIONS = [
   },
 ] as const;
 
+export const EVALUATED_RECRUITMENT_ROUNDS = [
+  {
+    number: "03",
+    title: "Speed Dating",
+    eyebrow: "Evaluated Round",
+    copy: "Have short, assigned conversations with members. This is separate from the open Meet Our Members events.",
+  },
+  {
+    number: "04",
+    title: "Group Case",
+    eyebrow: "Evaluated Round",
+    copy: "Work through a team problem. We score how each person frames, listens, and contributes, not the group's final answer.",
+  },
+] as const;
+
 export const RECRUITMENT_STEPS = [
   {
     number: "01",
@@ -47,18 +62,7 @@ export const RECRUITMENT_STEPS = [
     eyebrow: "Online Application",
     copy: "Tell us what you want to learn and how you work. You can save a draft before submitting.",
   },
-  {
-    number: "03",
-    title: "Speed Dating",
-    eyebrow: "Evaluated Round",
-    copy: "Have short, assigned conversations with members. This is separate from the open Meet Our Members events.",
-  },
-  {
-    number: "04",
-    title: "Group Case",
-    eyebrow: "Evaluated Round",
-    copy: "Work through a team problem. We score how each person frames, listens, and contributes, not the group's final answer.",
-  },
+  ...EVALUATED_RECRUITMENT_ROUNDS,
 ] as const;
 
 export const EVALUATION_TRAITS = [

@@ -19,7 +19,7 @@ import ApplicationForm from "./application-form";
 import { parseApplicationDraftSnapshot } from "./application-server-draft";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { gradTermBaseYear } from "@/lib/grad-term";
-import { EVALUATION_TRAITS, RECRUITMENT_STEPS } from "@/lib/join-content";
+import { EVALUATED_RECRUITMENT_ROUNDS, EVALUATION_TRAITS } from "@/lib/join-content";
 
 export const metadata: Metadata = { title: "Apply" };
 
@@ -265,7 +265,7 @@ function ProcessAside() {
       <h2>What we look for</h2>
       <dl>{EVALUATION_TRAITS.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
       <h2>After you submit</h2>
-      <ol>{RECRUITMENT_STEPS.slice(1).map(step => <li key={step.number}><b>{step.title}</b> {step.copy}</li>)}</ol>
+      <ol>{EVALUATED_RECRUITMENT_ROUNDS.map(step => <li key={step.number}><b>{step.title}</b> {step.copy}</li>)}</ol>
     </aside>
   );
 }
