@@ -83,7 +83,7 @@
   --k: clamp(0, (var(--p, 1) - var(--t)) * 10, 1);
   --drift: calc(clamp(0, var(--p, 1) - var(--t), 0.28) * (var(--z) + 1) * -12svh);
   position: absolute; top: calc(var(--y) * 1%); left: calc(var(--x) * 1%); z-index: calc(2 + var(--z) * 3 + var(--i));
-  width: calc(var(--w) * 1%); max-width: 360px; opacity: calc(clamp(0, var(--k) * 2, 1) * (0.62 + var(--z) * 0.19)); rotate: none;
+  width: calc(var(--w) * 1%); max-width: 360px; opacity: calc(clamp(0, var(--k) * 2, 1) * (0.86 + var(--z) * 0.07)); rotate: none;
   transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.9 + var(--k) * 0.1))) rotate(var(--r));
 }
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
@@ -97,7 +97,7 @@
   transform: translate(-50%, -50%) translateY(calc(var(--s) * -3svh)) scale(calc(1 - var(--s) * 0.22)) rotateY(calc(var(--s) * 10deg)) rotate(calc(var(--s) * -2deg));
 }
 .story[data-armed] .story-print-founders .story-print-photo { height: calc(100% - 28px); aspect-ratio: auto; }
-.story[data-armed] .story-print-founders img { transform: scale(calc(1 + var(--o) * 0.25 + var(--s) * 0.04)); }
+.story[data-armed] .story-print-founders img { transform: scale(calc(1 + var(--o) * 0.1)); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .story-print-photo { transition: box-shadow 0.3s ease; }
   .story:not([data-armed]) .story-print { transition: scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -105,14 +105,18 @@
 }
 
 /* ---------- 2. A semester: question → research → handoff ---------- */
-.semester { position: relative; background: var(--rush-blue); color: var(--rush-white); }
+/* A lit room in logo blue: light from the upper right where the work sits, the edges falling into navy. */
+.semester { position: relative; isolation: isolate; overflow: clip; background: radial-gradient(70% 80% at 72% 38%, color-mix(in srgb, var(--rush-light) 38%, var(--rush-blue)) 0%, var(--rush-blue) 48%, color-mix(in srgb, var(--rush-blue) 55%, var(--rush-deep)) 100%); color: var(--rush-white); }
+.semester::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 70% at 50% 120%, color-mix(in srgb, var(--rush-deep) 55%, transparent), transparent 60%); }
 .semester::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.08; mix-blend-mode: overlay; background: var(--rush-grain); }
 .semester-sticky { position: relative; z-index: 1; }
 .semester-sticky { display: grid; gap: 40px; max-width: 1320px; margin: 0 auto; padding: clamp(64px, 12vw, 112px) var(--rush-gutter); }
 .semester-head h2 { margin: 0; max-width: 15ch; font-size: clamp(48px, 7vw, 84px); text-wrap: balance; }
 .semester-rail { display: none; }
 .semester-panels { display: grid; gap: 64px; }
-.semester-panel { display: grid; gap: 28px; }
+.semester-panel { position: relative; display: grid; gap: 28px; }
+/* Each step's number stands huge and hollow behind its work: the back plane of the stage. */
+.semester-ghost { display: none; }
 .semester-copy h3 { margin: 0; font-size: clamp(56px, 12vw, 96px); line-height: 0.88; }
 .semester-copy > p { margin: 16px 0 0; max-width: 30ch; color: color-mix(in srgb, var(--rush-white) 92%, transparent); font-size: var(--text-lg); line-height: 1.45; }
 .semester-case { display: grid; gap: 4px; margin: 24px 0 0; }
@@ -120,7 +124,7 @@
 .semester-case .rush-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--rush-white); }
 
 .semester-briefs { display: grid; gap: 16px; }
-.semester-brief { margin: 0; padding: clamp(22px, 3vw, 40px); border-top: 4px solid var(--rush-orange); border-radius: var(--rush-radius-print); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-card); rotate: calc((var(--i) - 1) * 1deg); }
+.semester-brief { margin: 0; padding: clamp(22px, 3vw, 40px); border-top: 4px solid var(--rush-orange); border-radius: var(--rush-radius-print); background: linear-gradient(180deg, var(--rush-white), color-mix(in srgb, var(--rush-ground) 70%, var(--rush-white))); color: var(--rush-ink); box-shadow: 0 1px 0 color-mix(in srgb, var(--rush-white) 90%, transparent) inset, 0 2px 4px color-mix(in srgb, var(--rush-deep) 18%, transparent), 0 24px 40px -18px color-mix(in srgb, var(--rush-deep) 55%, transparent), 0 60px 120px -40px color-mix(in srgb, var(--rush-deep) 60%, transparent); rotate: calc((var(--i) - 1) * 1deg); }
 .semester-brief blockquote { margin: 0; font-size: clamp(30px, 3.4vw, 50px); line-height: 0.98; text-wrap: balance; }
 .semester-brief figcaption { margin-top: 16px; color: var(--rush-muted); font-size: var(--text-sm); font-weight: 600; }
 
@@ -128,10 +132,11 @@
 .semester-team-label { margin: 8px 0 0; font-size: var(--text-xl, 22px); font-weight: 700; }
 .semester-team ul { margin: 28px 0 0; padding: 0; list-style: none; }
 .semester-team li { padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--rush-white) 28%, transparent); font-size: var(--text-lg); }
+.semester-team-size { text-shadow: 0 30px 60px color-mix(in srgb, var(--rush-deep) 45%, transparent); }
 
 .semester-clients h4 { margin: 0 0 16px; color: color-mix(in srgb, var(--rush-white) 92%, transparent); font-size: var(--text-sm); font-weight: 700; }
 .semester-clients ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.semester-clients li { display: grid; gap: 12px; align-content: start; padding: 20px; border-radius: var(--rush-radius-control); background: var(--rush-white); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; box-shadow: var(--rush-shadow-print); }
+.semester-clients li { display: grid; gap: 12px; align-content: start; padding: 20px; border-radius: var(--rush-radius-control); background: linear-gradient(180deg, var(--rush-white), color-mix(in srgb, var(--rush-ground) 60%, var(--rush-white))); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; box-shadow: 0 1px 0 var(--rush-white) inset, 0 2px 4px color-mix(in srgb, var(--rush-deep) 16%, transparent), 0 22px 36px -18px color-mix(in srgb, var(--rush-deep) 60%, transparent); }
 .semester-logo { position: relative; display: block; height: 56px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .semester-clients li { transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease; }
@@ -169,9 +174,16 @@
 .semester[data-armed] .semester-panel:focus-within { opacity: 1; pointer-events: auto; translate: none; }
 .semester[data-armed] .semester-copy h3 { font-size: clamp(64px, min(7vw, 13svh), 120px); }
 .semester[data-armed] .semester-team-size { font-size: clamp(140px, min(18vw, 34svh), 300px); }
-/* The client briefs fan out from one stack as the first panel plays. */
-.semester[data-armed] .semester-briefs { --fan: clamp(0, (var(--p, 1) - 0.04) * 5, 1); position: relative; display: grid; }
-.semester[data-armed] .semester-brief { grid-area: 1 / 1; z-index: calc(3 - var(--i)); rotate: none; transform: translate(calc(var(--i) * var(--fan) * 44px), calc(var(--i) * var(--fan) * -34px)) rotate(calc(var(--i) * var(--fan) * 4deg - var(--fan) * 2deg)); }
+.semester[data-armed] .semester-ghost { --g: calc((var(--p, 0.5) - 0.5) * -12svh); position: absolute; top: 50%; right: -2%; z-index: -1; display: block; font-size: min(46svh, 34vw); line-height: 0.8; color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--rush-white) 18%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rush-white) 10%, transparent), transparent 75%); -webkit-background-clip: text; background-clip: text; transform: translateY(calc(-50% + var(--g))); pointer-events: none; }
+.semester[data-armed] .semester-panel { z-index: 0; }
+/* The research step's own 6–8 already stands in that plane. */
+.semester[data-armed] .semester-panel[data-for="1"] .semester-ghost { display: none; }
+/* The client briefs fan out from one stack as the first panel plays, and the stack turns slightly
+   in space as the page moves, so its edges catch the light. */
+.semester[data-armed] .semester-briefs { --fan: clamp(0, (var(--p, 1) - 0.04) * 5, 1); position: relative; display: grid; perspective: 1200px; transform-style: preserve-3d; }
+.semester[data-armed] .semester-briefs::after { content: ""; position: absolute; inset: 20% 6% -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rush-orange) 34%, transparent), transparent); filter: blur(30px); pointer-events: none; }
+.semester[data-armed] .semester-brief { grid-area: 1 / 1; z-index: calc(3 - var(--i)); rotate: none; transform: rotateY(calc((var(--p, 0.2) - 0.2) * -22deg)) rotateX(calc(4deg - var(--fan) * 4deg)) translate3d(calc(var(--i) * var(--fan) * 44px), calc(var(--i) * var(--fan) * -34px), calc(var(--i) * -60px)) rotate(calc(var(--i) * var(--fan) * 4deg - var(--fan) * 2deg)); }
+.semester[data-armed] .semester-brief[data-back] { background: color-mix(in srgb, var(--rush-ground) 80%, var(--rush-light)); }
 .semester[data-armed] .semester-brief[data-back] :is(blockquote, figcaption) { visibility: hidden; }
 /* Client tiles land one after another when the handoff arrives. */
 .semester[data-armed] .semester-clients li { opacity: 0; translate: 0 24px; transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }

@@ -113,7 +113,7 @@ export function StoryStage() {
         </div>
         <div className="story-prints">
           <figure className="story-print story-print-founders" data-arrive="">
-            <span className="story-print-photo"><Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 90vw, 32vw" /></span>
+            <span className="story-print-photo"><Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 92vw, 640px" /></span>
             <figcaption>The founders</figcaption>
           </figure>
           {PRINTS.map((print, index) => (
@@ -125,7 +125,7 @@ export function StoryStage() {
               data-depth={print.z}
               style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--t": print.t, "--i": index, "--z": print.z } as Vars}
             >
-              <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 45vw, 22vw" /></span>
+              <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 400px" /></span>
               <figcaption>{print.caption}</figcaption>
             </figure>
           ))}
@@ -158,6 +158,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
 
         <div className="semester-panels">
           <article className="semester-panel" data-for="0" aria-labelledby="semester-question">
+            <span className="semester-ghost rush-display" aria-hidden="true">01</span>
             <div className="semester-copy">
               <h3 id="semester-question" className="rush-display">The question</h3>
               <p>We agree with the client on the decision they need to make.</p>
@@ -173,6 +174,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
           </article>
 
           <article className="semester-panel" data-for="1" aria-labelledby="semester-research">
+            <span className="semester-ghost rush-display" aria-hidden="true">02</span>
             <div className="semester-copy">
               <h3 id="semester-research" className="rush-display">The research</h3>
               <p>The team interviews people, analyzes data and compares options.</p>
@@ -185,6 +187,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
           </article>
 
           <article className="semester-panel" data-for="2" aria-labelledby="semester-handoff">
+            <span className="semester-ghost rush-display" aria-hidden="true">03</span>
             <div className="semester-copy">
               <h3 id="semester-handoff" className="rush-display">The handoff</h3>
               <p>We present a recommendation and the client’s next steps.</p>
