@@ -2586,6 +2586,9 @@ export type Database = {
       revoke_client_feedback_link: { Args: { target_project_id: string }; Returns: Json }
       client_feedback_form: { Args: { raw_token: string }; Returns: Json }
       submit_client_feedback: { Args: { raw_token: string; payload: Json }; Returns: boolean }
+      member_standing: { Args: { target_cycle_id: string }; Returns: Json }
+      member_standing_thresholds: { Args: { target_cycle_id: string }; Returns: Json }
+      save_member_standing_thresholds: { Args: { target_cycle_id: string; expected_revision: number; min_attendance_pct: number; min_projects: number; require_onboarding: boolean }; Returns: Json }
 
       actor_can_read_colleague_profile: {
         Args: { target_user_id: string }
