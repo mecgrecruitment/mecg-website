@@ -31,9 +31,17 @@ const decisionLog = { decisions: [
   decision('preview-decision-2', '2026-11-05', 'Take on the clinic intake redesign', 'CLIENTS', 'DEFERRED', { summary: 'Waiting for the nonprofit to confirm scope and a data contact.', votes: { for: 4, against: 4, abstain: 1 } }),
   decision('preview-decision-3', '2026-10-01', 'Book the union ballroom for the fall mass meeting', 'RECRUITMENT', 'NOTED'),
 ] };
+const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
+const engagementTracker = { canManage: true, projects: [
+  delivery('preview-project-1', 'Warehouse slotting study', 'Sample logistics client', { health: 'AT_RISK', healthNote: 'Order history export is a week late; analysis start slips unless it lands Friday.', healthSetAt: '2026-11-16T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-14', lastContactNote: 'Weekly call. Client IT owns the export.', milestones: [{ id: 'm1', title: 'Kickoff and data request', due: '2026-10-20', done: '2026-10-20' }, { id: 'm2', title: 'Current-state baseline', due: '2026-11-12', done: '' }, { id: 'm3', title: 'Final recommendation deck', due: '2026-12-05', done: '' }], risks: [{ id: 'r1', kind: 'BLOCKER', text: 'Waiting on order history export', status: 'OPEN' }, { id: 'r2', kind: 'RISK', text: 'Two members out for exams the week of Dec 1', status: 'OPEN' }] }),
+  delivery('preview-project-2', 'Clinic intake redesign', 'Sample health nonprofit', { status: 'SCOPING', leadId: null, leadName: null, leadStaffed: false, isLead: false, revision: 0, updatedAt: null }),
+  delivery('preview-project-3', 'Battery supplier scan', 'Sample automotive startup', { status: 'FINAL', health: 'ON_TRACK', healthSetAt: '2026-11-03T14:00:00Z', healthSetByName: 'Morgan Member', lastContactOn: '2026-11-03', milestones: [{ id: 'm4', title: 'Supplier long list', due: '2026-10-15', done: '2026-10-14' }] }),
+] };
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'engagement_tracker': return engagementTracker;
+    case 'engagement_leads_any': return true;
     case 'board_decision_log': return decisionLog;
     case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'is_active_screening_reviewer': return false;
