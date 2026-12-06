@@ -7,17 +7,23 @@ export default function RushSchedule({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const schedule = list.current;
-    const firstRow = schedule?.firstElementChild;
-    if (!schedule || !firstRow || !("IntersectionObserver" in window)
+    if (!schedule || !("IntersectionObserver" in window)
       || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      schedule.dataset.inked = "";
-      observer.disconnect();
-    }, { rootMargin: "-64px 0px -48px 0px" });
+    const rows = schedule.querySelectorAll<HTMLElement>(":scope > li");
+    const observer = new IntersectionObserver((entries) => {
+      const arriving = entries.filter(entry => entry.isIntersecting);
+      arriving.forEach(({ target }, index) => {
+        if (!(target instanceof HTMLLIElement)) return;
+        const row = target;
+        if (row === rows[0]) schedule.dataset.inked = "";
+        row.style.setProperty("--rush-date-delay", `${Math.min(index, 4) * 85}ms`);
+        row.dataset.revealed = "";
+        observer.unobserve(row);
+      });
+    }, { rootMargin: "-64px 0px -24px 0px", threshold: 0.15 });
 
-    observer.observe(firstRow);
+    rows.forEach(row => observer.observe(row));
     return () => observer.disconnect();
   }, []);
 

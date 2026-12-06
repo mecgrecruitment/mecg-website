@@ -321,21 +321,48 @@
 .rush-event[data-state="next"] .rush-event-day { color: var(--color-mecg-orange-ink); }
 .rush-event[data-state="next"] .rush-event-add { border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
 @media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-inked]::after { animation: rush-date-ink 420ms var(--ease-out) both; }
+  .rush-events[data-inked]::after { animation: rush-date-ink 560ms var(--ease-out) both; }
+  .rush-event[data-revealed] .rush-event-date time {
+    animation: rush-date-flip 720ms var(--ease-out) var(--rush-date-delay, 0ms) backwards;
+  }
+  .rush-event[data-revealed] .rush-event-date time::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(105deg, transparent 25%, var(--rush-orange) 100%);
+    pointer-events: none;
+    animation: rush-date-sweep 720ms var(--ease-out) var(--rush-date-delay, 0ms) both;
+  }
+  .rush-event[data-revealed] .rush-event-day {
+    animation: rush-date-number 620ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 70ms) backwards;
+  }
+  .rush-event[data-revealed] .rush-event-body {
+    animation: rush-date-details 560ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 130ms) backwards;
+  }
   .rush-event-add { transition: background-color 0.15s ease, border-color 0.15s ease; }
 }
 @keyframes rush-date-ink { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-event-date time { view-timeline: --rush-date-stamp block; }
-    .rush-event-date time::after {
-      animation: rush-date-parallax linear both;
-      animation-timeline: --rush-date-stamp;
-      animation-range: entry 5% exit 95%;
-    }
-  }
+@keyframes rush-date-flip {
+  0% { transform: perspective(400px) rotateX(-76deg) translateY(18px) scale(0.92); opacity: 0.35; }
+  60% { transform: perspective(400px) rotateX(12deg) translateY(-4px) scale(1.04); opacity: 1; }
+  82% { transform: perspective(400px) rotateX(-4deg); }
+  100% { transform: perspective(400px) rotateX(0); }
 }
-@keyframes rush-date-parallax { from { transform: translateY(-16px); } to { transform: translateY(16px); } }
+@keyframes rush-date-sweep {
+  0% { transform: translateX(-105%) skewX(-18deg); opacity: 0; }
+  30% { opacity: 0.72; }
+  100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
+}
+@keyframes rush-date-number {
+  0% { transform: translateY(65%); opacity: 0.25; }
+  56% { transform: translateY(-8%); opacity: 1; }
+  100% { transform: translateY(0); }
+}
+@keyframes rush-date-details {
+  from { transform: translateY(16px); opacity: 0.55; }
+  to { transform: translateY(0); opacity: 1; }
+}
 @media (max-width: 640px) {
   .rush-cycle { align-items: flex-start; }
   .rush-events { --rush-date-column: 64px; }
@@ -516,11 +543,17 @@
 .rush-board-head h2 { margin: 0; font-size: clamp(40px, 5.5vw, 80px); }
 .rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); }
 .rush-board ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 5vw, 72px); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-board li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; padding: 20px 0; border-top: 1px solid var(--color-public-rule); }
+.rush-board li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 20px 0; border-top: 1px solid var(--color-public-rule); }
+.rush-board-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--rush-wash); color: var(--rush-blue); font-weight: 700; }
+.rush-board-portrait img { object-fit: cover; }
 .rush-board b { font: 800 clamp(24px, 2.5vw, 36px)/1.05 var(--rush-display); }
 .rush-board small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
 @media (max-width: 720px) {
   .rush-board ul { grid-template-columns: minmax(0, 1fr); }
+  .rush-board li { grid-template-columns: 64px minmax(0, 1fr); }
+  .rush-board-portrait { grid-row: span 2; }
+  .rush-board b { align-self: end; }
+  .rush-board small { align-self: start; }
 }
 
 /* Work: for clients. The question list carries its area into the contact form. */
@@ -528,7 +561,7 @@
 .rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-section-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-figures { padding: 0 var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
-.rush-figures dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-figures dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
 .rush-figures div { display: flex; flex-direction: column; }
 .rush-figures dd { margin: 0; color: var(--rush-orange); font: 800 clamp(48px, 6vw, 88px)/0.9 var(--rush-display); }
 .rush-figures dt { margin-top: 8px; color: var(--rush-on-dark-muted); }
@@ -539,7 +572,7 @@
 .rush-questions small { color: var(--rush-blue); font-size: var(--text-base); font-weight: 700; }
 .rush-questions a > span { font: 800 clamp(28px, 3.4vw, 48px)/1 var(--rush-display); }
 .rush-questions svg { color: var(--rush-blue); transition: transform 0.15s ease; }
-.rush-questions a:is(:hover, :focus-visible, :active) { color: var(--color-mecg-orange-ink); }
+.rush-questions a:is(:hover, :focus-visible, :active) { background: var(--rush-deep); color: var(--rush-orange); }
 .rush-questions a:is(:hover, :focus-visible, :active) :is(small, svg) { color: inherit; }
 .rush-questions a:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 .rush-questions a:hover svg { transform: translateX(4px); }

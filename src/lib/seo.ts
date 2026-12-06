@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://mecgmichigan.com";
 export const SITE_NAME = "Michigan Engineering Consulting Group";
-const SITE_DESCRIPTION = "Pro-bono, student-led consulting at the University of Michigan.";
+const SITE_DESCRIPTION = "Student-led consulting at the University of Michigan.";
 
 export const PUBLIC_MARKETING_PATHS = ["/home", "/team", "/work", "/join", "/contact"];
 
@@ -51,7 +51,7 @@ export const MARKETING_METADATA = {
   }),
   work: marketingMetadata({
     title: "Client Services",
-    description: "Partner with MECG on a semester-long, pro-bono consulting engagement.",
+    description: "Partner with MECG on a semester-long consulting engagement.",
     path: "/work",
   }),
   join: marketingMetadata({

@@ -20,7 +20,6 @@ const BREADCRUMB_JSON_LD = marketingBreadcrumbs([
 ]);
 
 const FIGURES = [
-  ["$0", "consulting fee"],
   ["1", "semester"],
   ["6–8", "students per team"],
   ["30+", "projects since 2023"],
@@ -43,7 +42,7 @@ export default async function WorkPage() {
         <div className="rush-hero-copy">
           <h1 id="work-title" className="rush-display"><span>Bring us a</span>{" "}<span className="rush-hot">question.</span></h1>
           <div className="rush-reel-side">
-            <p>A team of Michigan students researches it for a semester and hands you a recommendation. No consulting fee.</p>
+            <p>A team of Michigan students researches it for a semester and hands you a recommendation.</p>
             <Link href="/contact#message" className="rush-button">Discuss A Project <Arrow /></Link>
           </div>
         </div>
@@ -103,7 +102,7 @@ export default async function WorkPage() {
         </div>
       </section>
 
-      <RushCloser title="Have a decision coming up?" status="No consulting fee. A team of 6–8 Michigan students works on it for a semester and hands you a recommendation." action={{ href: "/contact#message", label: "Discuss A Project" }} secondary={{ href: "mailto:mecg-board@umich.edu", label: "Email the board" }} />
+      <RushCloser title="Have a decision coming up?" status="A team of 6–8 Michigan students works on it for a semester and hands you a recommendation." action={{ href: "/contact#message", label: "Discuss A Project" }} secondary={{ href: "mailto:mecg-board@umich.edu", label: "Email the board" }} />
     </main>
   );
 }

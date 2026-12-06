@@ -4,11 +4,18 @@ import { MEMBER_PLACEMENTS, NETWORK_ORGANIZATIONS, PEOPLE_PLACEMENTS, ROSTER_INT
 import PlacementCarousel from "./placement-carousel";
 import styles from "./placement-carousel.module.css";
 
+const featuredEmployers = ["BCG", "Microsoft", "Goldman Sachs", "NASA", "Disney"];
+const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
+
 const employers = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
   ...NETWORK_ORGANIZATIONS,
-].sort((first, second) => first.name.localeCompare(second.name, "en"));
+].sort((first, second) => {
+  const firstPosition = featuredOrder.get(first.name) ?? featuredEmployers.length;
+  const secondPosition = featuredOrder.get(second.name) ?? featuredEmployers.length;
+  return firstPosition - secondPosition || first.name.localeCompare(second.name, "en");
+});
 
 export default function MemberPlacements() {
   const people = PEOPLE_PLACEMENTS.filter(person => person.consentedOn);
