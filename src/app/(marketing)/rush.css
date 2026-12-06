@@ -142,7 +142,7 @@
 .rush-next p { margin: 4px 0 0; color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
 .rush-next p.rush-next-label { display: flex; gap: 8px; align-items: center; color: var(--rush-orange); font-weight: 700; }
 .rush-next-dot { width: 6px; height: 6px; border-radius: var(--rush-radius-pill); background: currentColor; }
-.rush-next[data-today] .rush-next-dot { animation: rush-pulse 1.6s ease-in-out infinite; }
+.rush-next[data-today] .rush-next-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 @keyframes rush-pulse { 50% { transform: scale(0.6); opacity: 0.5; } }
 .rush-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
 .rush-next .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); }
@@ -393,9 +393,23 @@
 .rush-traits dd { margin: 8px 0 0; color: var(--rush-muted); line-height: 1.5; }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
-/* Photo band: a full-bleed break in a long light run (Home, Join). */
+/* Team photo band: the image drifts inside the crop while the figure stays in flow. */
 .rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-deep); }
 .rush-band img { object-fit: cover; object-position: 50% 45%; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rush-band { view-timeline: --rush-photo-band block; }
+    .rush-band img {
+      animation: rush-band-drift linear both;
+      animation-timeline: --rush-photo-band;
+      animation-range: cover;
+    }
+  }
+}
+@keyframes rush-band-drift {
+  from { transform: translateY(-2.5%) scale(1.06); }
+  to { transform: translateY(2.5%) scale(1.06); }
+}
 .rush-band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 60%, var(--rush-scrim-bottom) 100%); }
 .rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
 
@@ -447,7 +461,11 @@
 /* One content edge: these full-width grid sections line up with the 1320px column the other sections use. */
 .rush-join-nav, .rush-rounds, .rush-prepare, .rush-why, .rush-faq { padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); }
 .rush-faq summary::-webkit-details-marker { display: none; }
-.rush-faq summary > span:last-child { color: var(--rush-blue); font-size: var(--text-xl); transition: transform 0.2s ease; }
+.rush-faq summary > span:last-child { color: var(--rush-blue); font-size: var(--text-xl); }
+@media (prefers-reduced-motion: no-preference) {
+  .rush-faq summary > span:last-child { transition: transform var(--t-control) var(--ease-out); }
+  .rush-faq details[open] > p { animation: rush-disclosure-in var(--t-control) var(--ease-out); }
+}
 .rush-faq details[open] summary > span:last-child { transform: rotate(45deg); }
 .rush-faq summary:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 2px; }
 .rush-faq details p { margin: 0 0 20px; max-width: 60ch; padding-right: 32px; color: var(--rush-muted); line-height: 1.5; }
@@ -778,7 +796,7 @@
 .rush-banner-close:hover { color: var(--rush-white); }
 @media (prefers-reduced-motion: no-preference) {
   .rush-banner { animation: rush-banner-in 0.4s ease both 0.6s; }
-  .rush-banner-dot { animation: rush-pulse 1.6s ease-in-out infinite; }
+  .rush-banner-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 }
 @keyframes rush-banner-in { from { opacity: 0; transform: translate(-50%, 24px); } }
 [data-marketing]:has(.identity-join) .rush-banner { display: none; }

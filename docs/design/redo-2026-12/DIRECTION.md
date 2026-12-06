@@ -217,6 +217,7 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 ## Public scroll and motion (December 6, 2026)
 
 - Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
+- The Team photo band has a short image-only drift as it passes through the viewport. FAQ answers ease in when opened. Keep both static in reduced motion.
 - Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
 - Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
 - Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
