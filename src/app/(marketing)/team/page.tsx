@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA } from "@/lib/seo";
+import MemberPlacements from "@/components/member-placements";
 import RushCloser from "@/components/rush/rush-closer";
 import { BOARD, FOUNDERS, FOUNDERS_MESSAGE, STATS } from "@/lib/site-content";
 
@@ -74,6 +75,8 @@ export default function TeamPage() {
           {FOUNDERS.story.map(paragraph => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
         </div>
       </section>
+
+      <MemberPlacements />
 
       <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
     </main>

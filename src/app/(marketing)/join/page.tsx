@@ -5,7 +5,6 @@ import Link from "next/link";
 import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
-import MemberPlacements from "@/components/member-placements";
 import RushCloser from "@/components/rush/rush-closer";
 import RushSchedule from "@/components/rush/rush-schedule";
 import LookFor from "@/components/rush/look-for";
@@ -191,8 +190,6 @@ export default async function JoinPage() {
           ))}
         </ul>
       </section>
-
-      <MemberPlacements />
 
       <section className="rush-faq" aria-labelledby="faq-title">
         <div>
