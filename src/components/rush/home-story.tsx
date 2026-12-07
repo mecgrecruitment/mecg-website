@@ -265,7 +265,7 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
         <li aria-current="step">2026<span>{stat("Members").value} Members</span></li>
       </ol>
       <div className="turn-body">
-        <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
+        <h2 id="turn-title" className="rush-display"><span className="turn-season">2027</span> Your turn.</h2>
         <div className="turn-side">
           <p>No experience needed. Every major is welcome.</p>
           <div className="turn-actions">
