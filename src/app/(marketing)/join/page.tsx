@@ -1,6 +1,6 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
@@ -52,10 +52,16 @@ export default async function JoinPage() {
   const upcomingCycle = !announced && recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle, now.getTime()) ? recruitment.cycle : null;
   const statusLine = announced ? schedule.name : unavailable ? "Availability is unconfirmed." : status ? (status.detail.startsWith("Applications") ? status.detail : `${status.label}. ${status.detail}`) : "No recruitment cycle is currently published.";
 
+  // A wide crop for wide screens and an upright one for phones, so the hoodies stay the focus on both.
+  const { props: heroWide } = getImageProps({ src: "/mecg/join-hoodies-wide.jpg", alt: "", fill: true, sizes: "100vw", loading: "eager", fetchPriority: "high" });
+  const { props: heroPhone } = getImageProps({ src: "/mecg/join-hoodies-phone.jpg", alt: "", fill: true, sizes: "100vw" });
   return (
     <main id="main-content" data-rush className="identity-join">
       <section className="rush-hero rush-hero-join" aria-labelledby="join-title">
-        <Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits standing in front of the MECG presentation slides" fill preload sizes="100vw" />
+        <picture>
+          <source media="(max-width: 640px)" srcSet={heroPhone.srcSet} sizes="100vw" />
+          <img {...heroWide} alt="Two members seen from behind in Michigan Engineering Consulting Group hoodies on an Ann Arbor street at night" />
+        </picture>
         <div className="rush-hero-copy">
           <h1 id="join-title" className="rush-display">Join <span className="rush-hot">MECG.</span></h1>
           <div className="rush-reel-side">
