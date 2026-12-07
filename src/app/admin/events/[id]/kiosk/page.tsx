@@ -34,7 +34,7 @@ export default async function EventKioskPage({ params, searchParams }: { params:
   const protocol = host?.startsWith("localhost") || host?.startsWith("127.0.0.1") ? "http" : "https";
   const baseUrl = process.env.BASE_URL ?? `${protocol}://${host}`;
   const checkinUrl = token ? `${baseUrl}/checkin/${encodeURIComponent(token)}` : null;
-  const qr = checkinUrl ? await QRCode.toDataURL(checkinUrl, { width: 720, margin: 1, color: { dark: "#102042", light: "#ffffff" } }) : null;
+  const qr = checkinUrl ? await QRCode.toDataURL(checkinUrl, { width: 720, margin: 1, color: { dark: "#0b1339", light: "#ffffff" } }) : null;
   const closed = event.status === "CLOSED" || event.status === "CANCELLED";
 
   return (

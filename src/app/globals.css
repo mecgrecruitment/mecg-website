@@ -31,7 +31,7 @@
   --color-public-ground: #eff3fb;
   --color-public-rule: #d2dff9;
   --color-public-edge: #b1bfd5;
-  --color-public-deep: #102042;
+  --color-public-deep: #0b1339;
 
   /* Roles. docs/DESIGN.md §0 lists the whole palette; scripts/design-tokens.mjs keeps classes on it. */
   --color-muted: #3f4d69;

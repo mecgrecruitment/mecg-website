@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 
-const DEEP = "#102042";
+const DEEP = "#0b1339";
 const ORANGE = "#fe904d";
 const LIGHT = "#90b7fc";
 

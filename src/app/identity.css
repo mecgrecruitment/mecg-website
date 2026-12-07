@@ -97,7 +97,7 @@ body {
 
 /* Applicant home. A deep welcome band carries the headline and where the applicant is in the process;
    below it, the application on the left and the schedule on the right. Pills match the public site. */
-.applicant-hero { background: var(--color-mecg-navy); color: white; }
+.applicant-hero { background: var(--color-public-deep); color: white; }
 .applicant-hero .applicant-page-heading { padding-top: 48px; padding-bottom: 40px; }
 .applicant-hero .applicant-hero-copy > p { color: color-mix(in srgb, white 74%, transparent); }
 .applicant-hero .applicant-hero-copy > p:first-child { color: var(--color-mecg-orange); }
@@ -151,7 +151,7 @@ body {
 .applicant-schedule-label { margin-top: 16px; font-size: var(--text-xs); font-weight: 700; color: var(--color-muted); text-transform: uppercase; letter-spacing: var(--tracking-label); }
 .applicant-booking { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: start; padding: 16px; border-radius: 12px; background: var(--color-wash); font-size: var(--text-sm); }
 .applicant-booking > :nth-child(3) { grid-column: 2; }
-.applicant-date-tile { display: grid; place-items: center; width: 56px; padding: 8px 0 8px; border-radius: 10px; background: var(--color-mecg-navy); color: white; line-height: 1; }
+.applicant-date-tile { display: grid; place-items: center; width: 56px; padding: 8px 0 8px; border-radius: 10px; background: var(--color-public-deep); color: white; line-height: 1; }
 .applicant-date-tile span { font-size: var(--text-xs); font-weight: 700; color: var(--color-mecg-orange); text-transform: uppercase; }
 .applicant-date-tile b { margin-top: 4px; font-family: var(--font-display), var(--font-ui); font-size: 28px; font-weight: 800; }
 .applicant-booking-name { display: block; font-size: var(--text-base); font-weight: 700; }
@@ -165,7 +165,7 @@ body {
 
 /* Application intake. Same welcome band as the applicant home; the form sits between the step guide and a
    panel of real process copy, so a first-time applicant always sees what the work leads to. */
-.application-intake > .apply-hero { max-width: none; padding-top: 0; background: var(--color-mecg-navy); color: white; }
+.application-intake > .apply-hero { max-width: none; padding-top: 0; background: var(--color-public-deep); color: white; }
 .apply-hero-inner { max-width: 1320px; margin: 0 auto; padding: 48px 24px 40px; }
 @media (min-width: 640px) { .apply-hero-inner { padding-inline: 40px; } }
 .apply-hero-eyebrow { font-size: var(--text-sm); font-weight: 700; color: var(--color-mecg-orange); }
@@ -234,6 +234,6 @@ body {
 .portal-split-body { width: 100%; max-width: 440px; margin: 24px auto 0; padding-block: 24px; }
 @media (min-width: 1024px) { .portal-split-body { margin: auto; padding-block: 40px; } }
 .portal-split-body h1 { line-height: 0.95; }
-.portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-mecg-navy); }
+.portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-public-deep); }
 @media (min-width: 1024px) { .portal-split-photo { display: block; position: sticky; top: 0; height: 100dvh; } }
 .portal-split-photo img { object-fit: cover; object-position: 45% 50%; }
