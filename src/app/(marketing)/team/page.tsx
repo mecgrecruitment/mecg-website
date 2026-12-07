@@ -27,7 +27,7 @@ export default function TeamPage() {
 
       <section id="the-board" className="rush-board" aria-labelledby="board-title">
         <div className="rush-board-head">
-          <h2 id="board-title" className="rush-display">Board</h2>
+          <h2 id="board-title" className="rush-display">2027 Board</h2>
           <Link href="/contact" className="rush-link">Contact the board</Link>
         </div>
         <ul role="list">
