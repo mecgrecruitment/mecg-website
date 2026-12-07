@@ -9,12 +9,12 @@
   --rush-radius-media: 20px;
   --rush-radius-card: 28px;
   --rush-radius-pill: 999px;
-  --rush-deep: #102042;
+  --rush-deep: #0b1339;
   --rush-on-orange: #1f0d00;
   --rush-white: #fff;
   --rush-glass-edge: rgb(255 255 255 / 16%);
   --rush-glass-highlight: rgb(255 255 255 / 30%);
-  --rush-glass-fill: rgb(16 32 66 / 88%);
+  --rush-glass-fill: rgb(11 19 57 / 88%);
   --rush-glass-filter: blur(14px) saturate(1.15);
   --rush-glass-shadow: 0 8px 24px rgb(11 20 40 / 18%);
   --mecg-radius-control: var(--rush-radius-control);
@@ -31,13 +31,13 @@
   --rush-muted: #3f4d69;
   --rush-on-dark-muted: rgb(255 255 255 / 80%);
   --rush-on-dark-line: rgb(255 255 255 / 20%);
-  --rush-scrim-top: rgb(16 32 66 / 68%);
-  --rush-scrim-mid: rgb(16 32 66 / 30%);
-  --rush-scrim-bottom: rgb(16 32 66 / 92%);
+  --rush-scrim-top: rgb(11 19 57 / 68%);
+  --rush-scrim-mid: rgb(11 19 57 / 30%);
+  --rush-scrim-bottom: rgb(11 19 57 / 92%);
   --rush-shadow-print: 0 1px 1px rgb(11 20 40 / 8%), 0 18px 34px -16px rgb(11 20 40 / 45%);
   --rush-shadow-lift: 0 2px 2px rgb(11 20 40 / 8%), 0 40px 60px -20px rgb(11 20 40 / 55%);
   --rush-shadow-card: 0 40px 80px -40px rgb(0 0 0 / 60%);
-  --rush-text-glow: 0 2px 40px rgb(16 32 66 / 50%);
+  --rush-text-glow: 0 2px 40px rgb(11 19 57 / 50%);
   --rush-card-light: rgb(255 255 255 / 18%);
   --rush-display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --rush-text: var(--font-body), "Segoe UI", system-ui, sans-serif;
@@ -45,15 +45,6 @@
   font-family: var(--rush-text);
   color: var(--rush-ink);
   background: var(--rush-ground);
-}
-
-/* The join page uses a darker navy than the rest of the public site, header and footer included. */
-[data-marketing]:has(.identity-join) { --rush-deep: #0b1339; --rush-glass-fill: rgb(11 19 57 / 88%); }
-[data-marketing] [data-rush].identity-join {
-  --rush-scrim-top: rgb(11 19 57 / 68%);
-  --rush-scrim-mid: rgb(11 19 57 / 30%);
-  --rush-scrim-bottom: rgb(11 19 57 / 92%);
-  --rush-text-glow: 0 2px 40px rgb(11 19 57 / 50%);
 }
 
 [data-marketing] [data-rush] .rush-display, [data-rush] .rush-display { font-family: var(--rush-display); font-weight: 800; font-stretch: normal; word-spacing: normal; letter-spacing: var(--tracking-display); line-height: 0.92; }

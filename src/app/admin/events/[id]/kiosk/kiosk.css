@@ -1,5 +1,5 @@
 /* The door screen at an event: navy, one big QR code, one big number. Readable from across a room. */
-.kiosk { display: flex; flex-direction: column; min-height: 100svh; padding: 32px clamp(24px, 4vw, 64px); background: var(--color-mecg-navy); color: white; }
+.kiosk { display: flex; flex-direction: column; min-height: 100svh; padding: 32px clamp(24px, 4vw, 64px); background: var(--color-public-deep); color: white; }
 .kiosk-head { display: flex; justify-content: space-between; align-items: center; }
 .kiosk-exit { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; color: color-mix(in srgb, white 60%, transparent); font-size: var(--text-sm); }
 .kiosk-exit:hover, .kiosk-exit:focus-visible { color: white; }
