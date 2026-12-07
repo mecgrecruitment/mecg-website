@@ -820,12 +820,27 @@
   position: fixed;
   inset: 0 0 auto;
   border: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--rush-deep) 18%, transparent), transparent);
+  background: transparent;
   color: var(--rush-white);
 }
-.identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]) {
-  background: color-mix(in srgb, var(--rush-deep) 66%, transparent);
-  --site-nav-underline: currentColor;
+/* Two layers cross-fade on scroll, because a gradient cannot transition into a flat color: the soft
+   top shade (before) gives way to the see-through navy bar (after). */
+.identity-header[data-overlay="true"]::before,
+.identity-header[data-overlay="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.identity-header[data-overlay="true"]::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--rush-deep) 18%, transparent), transparent); }
+.identity-header[data-overlay="true"]::after { background: color-mix(in srgb, var(--rush-deep) 66%, transparent); opacity: 0; }
+.identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]) { --site-nav-underline: currentColor; }
+.identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"])::before { opacity: 0; }
+.identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"])::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .identity-header[data-overlay="true"]::before,
+  .identity-header[data-overlay="true"]::after { transition: opacity 0.5s ease; }
 }
 .site-header-row,
 .site-header-mobile-inner {
@@ -999,6 +1014,8 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  .identity-header[data-overlay="true"]::before,
+  .identity-header[data-overlay="true"]::after { content: none; }
   .identity-header[data-overlay="true"] .site-header-brand img { forced-color-adjust: none; background: var(--rush-deep); }
   .identity-header .site-header-links .site-header-link[aria-current="page"]::after { background: LinkText; }
   .identity-header[data-overlay="true"] :is(a, button):focus-visible { outline-color: Highlight; }
