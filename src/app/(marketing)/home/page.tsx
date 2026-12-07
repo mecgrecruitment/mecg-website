@@ -24,17 +24,17 @@ const REEL: [ReelFrame, ...ReelFrame[]] = [
 
 const TABLE: TablePhoto[] = [
   { src: "/mecg/rush/halloween.jpg", alt: "Members in Halloween costumes, one holding a Mona Lisa frame", caption: "Halloween", detail: "Halloween costumes, including a framed Mona Lisa.", tall: true, r: 5, w: 230 },
-  { src: "/mecg/rush/mecg-group-presentation.jpg", alt: "Eight MECG members standing beneath two screens that say Welcome to MECG", caption: "Final Deliverables", detail: "MECG members pose together in front of the club’s welcome screens.", r: 3, w: 344, featured: true },
-  { src: "/mecg/rush/gameday.jpg", alt: "Members together at a gameday tailgate", caption: "Gameday", detail: "A Michigan football tailgate with MECG members.", r: -5, w: 300 },
-  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Out And About", detail: "A group selfie on a night out together.", r: 6, w: 260 },
-  { src: "/mecg/rush/retreat-lewiston.jpg", alt: "Members walking out on a pier above a choppy lake under a cloudy sky", caption: "Retreat in Lewiston, MI", detail: "Walking out on the pier during the club retreat.", r: 7, w: 290, featured: true },
-  { src: "/mecg/rush/roommates.jpg", alt: "Three roommates from the club smiling together at a party", caption: "MECG Roommates", detail: "Three MECG members who live together.", r: 4, w: 290, featured: true },
+  { src: "/mecg/rush/mecg-group-presentation.jpg", alt: "Eight MECG members standing beneath two screens that say Welcome to MECG", caption: "Final Deliverables", detail: "Members at final deliverables.", r: 3, w: 344, featured: true },
+  { src: "/mecg/rush/gameday-centered.jpg", alt: "Members together at a gameday tailgate", caption: "Gameday", detail: "MECG tailgate", r: -5, w: 300 },
+  { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Out And About", detail: "Members together during a night out.", r: 6, w: 260 },
+  { src: "/mecg/rush/retreat-port-austin.jpg", alt: "Members walking out on a pier above a choppy lake under a cloudy sky", caption: "Retreat in Port Austin", detail: "Walking out on the pier during the club retreat.", r: 7, w: 290, featured: true },
+  { src: "/mecg/rush/roommates-centered.jpg", alt: "Three roommates from the club smiling together at a party", caption: "MECG Roommates", detail: "Three MECG members who live together.", r: 4, w: 290, featured: true },
   { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club Dinner", detail: "MECG members get together for dinner outside their project meetings.", r: -2, w: 320 },
-  { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize And Blue", detail: "Members in their Michigan jerseys on game day.", r: -7, w: 270 },
 ];
 
 // Real club photos not used elsewhere on home, dealt into the table on each visit.
 const SPARES: SparePrint[] = [
+  { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize And Blue", detail: "Members in their Michigan jerseys on game day." },
   { src: "/mecg/community-green-day.jpeg", alt: "Five members in green on a street in Ann Arbor", caption: "St. Patrick's Day", detail: "Members dressed in green for St. Patrick’s Day in Ann Arbor." },
   { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Say Cheese!", detail: "Two MECG members in their Michigan jerseys." },
   { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National Champs", detail: "On the field after Michigan’s national championship win.", tall: true },
