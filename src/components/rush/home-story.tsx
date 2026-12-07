@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import ScrollStage from "./scroll-stage";
-import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS } from "@/lib/site-content";
+import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS, STORY_YEARS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -77,38 +77,59 @@ const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who
 
 type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
 
+/** One year's counts. Each phase counts up from the previous year's figures as it arrives. */
+function StoryStats({ index }: { index: number }) {
+  const current = STORY_YEARS[index];
+  const previous = index > 0 ? STORY_YEARS[index - 1] : null;
+  const start = index === 0 ? 0 : 0.25 * index;
+  const rows = [
+    { label: "Members", value: current.members, from: previous ? Number.parseInt(previous.members, 10) : 2 },
+    { label: "Majors", value: current.majors, from: previous ? Number.parseInt(previous.majors, 10) : 2 },
+    { label: "Projects", value: current.projects, from: previous ? Number.parseInt(previous.projects, 10) || 0 : 0 },
+  ].filter(row => row.value);
+  return (
+    <dl className="story-stats">
+      {rows.map(row => (
+        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01} end={start + 0.1} /></dd></div>
+      ))}
+    </dl>
+  );
+}
+
 export function StoryStage() {
   const members = stat("Members");
-  const majors = stat("Majors");
-  const projects = stat("Projects");
   const founded = stat("Founded").value;
   return (
-    <ScrollStage className="story" labelledBy="story-title" phases={[0.34, 0.58]}>
+    <ScrollStage className="story" labelledBy="story-title" phases={[0.25, 0.5, 0.75]}>
       <h2 id="story-title" className="sr-only">How MECG started</h2>
       <div className="story-sticky">
         <div className="story-text">
           <div className="story-phase" data-for="0">
             <p className="story-label">Founded</p>
             <p className="story-year rush-display" aria-hidden="true">{founded}</p>
-            <p className="story-line"><span className="sr-only">In {founded}: </span><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.13} /> <strong><Reveal text="So two engineering students started one." from={0.14} to={0.24} /></strong></p>
+            <p className="story-line"><span className="sr-only">In {founded}: </span><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.1} /> <strong><Reveal text="So two engineering students started one." from={0.11} to={0.18} /></strong></p>
             <p className="story-note">{FOUNDERS.names}, Class of 2026</p>
+            <StoryStats index={0} />
           </div>
           <div className="story-phase" data-for="1">
             <p className="story-label">Winter</p>
             <p className="story-year rush-display" aria-hidden="true">2024</p>
             <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
+            <StoryStats index={1} />
           </div>
           <div className="story-phase" data-for="2">
+            <p className="story-label">Growing</p>
+            <p className="story-year rush-display" aria-hidden="true">2025</p>
+            <p className="story-line"><span className="sr-only">2025: </span>Professional development progresses through treks, speaker panels, and coffee chats.</p>
+            <StoryStats index={2} />
+          </div>
+          <div className="story-phase" data-for="3">
             <p className="story-label">Today</p>
             <p className="story-year rush-display" aria-hidden="true">2026</p>
-            <p className="story-line"><span className="sr-only">2026: </span>The club has {members.value} members.</p>
-            <dl className="story-stats">
-              <div><dt>Members</dt><dd className="rush-display"><Count value={members.value} from={2} start={0.58} end={0.8} /></dd></div>
-              <div><dt>Majors</dt><dd className="rush-display"><Count value={majors.value} from={1} start={0.66} end={0.84} /></dd></div>
-              {projects.value ? <div><dt>Projects</dt><dd className="rush-display"><Count value={projects.value} from={0} start={0.72} end={0.9} /></dd></div> : null}
-            </dl>
+            <p className="story-line"><span className="sr-only">2026: </span>MECG grows to {members.value} members.</p>
+            <StoryStats index={3} />
           </div>
-          <Odometer years={[founded, "2024", "2026"]} />
+          <Odometer years={STORY_YEARS.map(item => item.year)} />
           <span className="story-track" aria-hidden="true"><span /></span>
         </div>
         <div className="story-prints">

@@ -14,7 +14,8 @@
 .story-print-founders { order: 1; grid-column: 1 / -1; }
 .story-phase[data-for="1"] { order: 2; margin-top: 40px; }
 .story-phase[data-for="2"] { order: 3; margin-top: 40px; }
-.story-print:not(.story-print-founders) { order: 4; }
+.story-phase[data-for="3"] { order: 4; margin-top: 40px; }
+.story-print:not(.story-print-founders) { order: 5; }
 .story-label { margin: 0; color: var(--rush-light); font-size: var(--text-base); font-weight: 700; }
 .story-year, .story-odometer { margin: 0; font-size: clamp(104px, 30vw, 160px); line-height: 0.82; font-variant-numeric: tabular-nums; color: var(--rush-white); }
 .story-odometer { display: none; }
@@ -42,7 +43,7 @@
 }
 
 /* Desktop, pinned. */
-.story[data-armed] { height: 560svh; }
+.story[data-armed] { height: 640svh; }
 .story[data-armed] .story-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 4vw, 64px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; }
 .story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: end; padding-bottom: 28px; }
 .story[data-armed] .story-prints { position: relative; z-index: 2; }
@@ -56,14 +57,17 @@
 .story-odometer-reel > span { display: block; height: 0.86em; }
 .story[data-phase="1"] .story-odometer-reel { transform: translateY(-0.86em); }
 .story[data-phase="2"] .story-odometer-reel { transform: translateY(-1.72em); }
+.story[data-phase="3"] .story-odometer-reel { transform: translateY(-2.58em); }
 .story[data-armed] .story-label { margin-top: 8px; }
 .story[data-armed] .story-line { font-size: clamp(24px, min(2.3vw, 4.4svh), 36px); transform: translateY(14px); transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"],
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"],
-.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
+.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"],
+.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"] .story-line,
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"] .story-line,
-.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line { transform: none; }
+.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line,
+.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] .story-line { transform: none; }
 .story[data-armed] .story-stats dd { font-size: clamp(44px, min(4.4vw, 8svh), 72px); }
 /* Dim to bright, word by word. */
 .story[data-armed] .story-word { opacity: calc(0.5 + 0.5 * clamp(0, (var(--p, 1) - var(--t)) * 40, 1)); }
