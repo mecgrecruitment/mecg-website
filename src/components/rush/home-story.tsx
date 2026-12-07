@@ -89,8 +89,8 @@ function StoryStats({ index }: { index: number }) {
   ].filter(row => row.value);
   return (
     <dl className="story-stats">
-      {rows.map((row, position) => (
-        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01 + position * 0.03} end={start + 0.1 + position * 0.03} /></dd></div>
+      {rows.map(row => (
+        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01} end={start + 0.1} /></dd></div>
       ))}
     </dl>
   );
