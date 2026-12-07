@@ -85,7 +85,7 @@
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
 /* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
 .story[data-armed] .story-prints { container-type: size; }
-.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
+.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
 .story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
 /* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
 .story[data-armed] .story-print-founders {
