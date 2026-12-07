@@ -29,6 +29,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/contact",
   "/api/events(.*)",
   "/api/health",
+  "/api/insights/collect",
   "/api/interest",
   "/api/links/visit",
   "/api/maintenance(.*)",
@@ -103,6 +104,7 @@ const isSessionFreeRoute = createRouteMatcher([
   "/api/contact",
   "/api/events/calendar.ics",
   "/api/health",
+  "/api/insights/collect",
   "/api/interest",
   "/api/links/visit",
 ]);
