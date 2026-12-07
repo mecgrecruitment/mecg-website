@@ -63,7 +63,7 @@ function Count({ value, from = 0, start, end }: { value: string; from?: number; 
 // w is its width (percent of the stage), r its resting tilt, t the progress at which it lands and
 // z its depth: 0 sits far back (small, soft, slow), 2 sits up front (sharp, deep shadow, fast).
 const PRINTS = [
-  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One", caption: "Capital One", x: 80, y: 30, w: 34, r: 3, t: 0.36, z: 2 },
+  { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", x: 80, y: 30, w: 34, r: 3, t: 0.36, z: 2 },
   { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.43, z: 1 },
   { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, x: 14, y: 22, w: 17, r: -3, t: 0.5, z: 0 },
   { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors in Michigan shirts", caption: "Game Day", tall: true, x: 90, y: 68, w: 20, r: 4, t: 0.6, z: 2 },
