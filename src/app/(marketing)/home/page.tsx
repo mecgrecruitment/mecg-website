@@ -6,9 +6,6 @@ import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
-import { publicRushSchedule } from "@/lib/public-rush-schedule";
-import { nextRushEvent } from "@/lib/rush-week";
-import RushNext from "@/components/rush/rush-next";
 import { SemesterStage, StoryStage, YourTurn } from "@/components/rush/home-story";
 import "./story.css";
 
@@ -47,8 +44,6 @@ function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox
 export default async function HomePage() {
   const [recruitment, project] = await Promise.all([fetchPublicRecruitment(), getFeaturedPublicProject()]);
   const now = new Date();
-  const schedule = publicRushSchedule(recruitment, now.getTime());
-  const next = nextRushEvent(schedule.events, now);
   const studentAction = recruitmentAction(recruitment.cycle, { now: now.getTime(), inactiveHref: "/join", inactiveLabel: "How Rush Works" });
   return (
     <main id="main-content" data-rush>
@@ -59,8 +54,6 @@ export default async function HomePage() {
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
         </div>
       </RushReel>
-
-      <RushNext next={next} recruitment={recruitment} now={now.getTime()} />
 
       <StoryStage />
 

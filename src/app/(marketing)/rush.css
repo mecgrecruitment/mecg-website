@@ -135,26 +135,13 @@
 .rush-reel-progress span { width: 14px; height: 2px; border-radius: var(--rush-radius-pill); background: currentColor; opacity: 0.65; transform: scaleX(0.7); }
 .rush-reel-progress [data-current="true"] { opacity: 1; transform: scaleY(1.5); }
 
-/* Recruitment status directly below the reel. */
-.rush-next { padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); background: var(--rush-deep); color: var(--rush-white); }
-.rush-next-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 32px; align-items: center; padding-block: 20px; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-next h2 { margin: 2px 0; font-size: var(--text-xl); line-height: 1.3; }
-.rush-next p { margin: 4px 0 0; color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
-.rush-next p.rush-next-label { display: flex; gap: 8px; align-items: center; color: var(--rush-orange); font-weight: 700; }
-.rush-next-dot { width: 6px; height: 6px; border-radius: var(--rush-radius-pill); background: currentColor; }
-.rush-next[data-today] .rush-next-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 @keyframes rush-pulse { 50% { transform: scale(0.6); opacity: 0.5; } }
-.rush-next-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
-.rush-next .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); }
-.rush-next .rush-disclosure { grid-column: 1 / -1; }
 .rush-disclosure { margin-top: 12px; border-top: 1px solid var(--color-public-rule); }
-.rush-next .rush-disclosure { margin-top: 4px; border-color: var(--rush-on-dark-line); }
 .rush-disclosure summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; font-size: var(--text-sm); font-weight: 750; cursor: pointer; }
 .rush-disclosure summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-inline-end: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .rush-disclosure[open] summary::after { transform: rotate(225deg); }
 .rush-disclosure summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .rush-work-brief .rush-disclosure[open] summary { color: var(--rush-blue); }
-.rush-next .rush-disclosure[open] summary { color: var(--rush-light); }
 @media (prefers-reduced-motion: no-preference) {
   .rush-disclosure summary::after, .rush-work-brief .rush-link svg { transition: transform var(--t-control) var(--ease-out); }
   .rush-disclosure[open] > :not(summary) { animation: rush-disclosure-in var(--t-panel) var(--ease-out); }
@@ -750,7 +737,6 @@
 .rush-contact-details address { font-style: normal; }
 
 @media (max-width: 900px) {
-  .rush-next-inner { grid-template-columns: 1fr; }
   .rush-work { grid-template-columns: 1fr; }
   .rush-case-row { grid-template-columns: 1fr; padding-block: 64px; }
   .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details"; padding-top: 128px; }
@@ -791,7 +777,6 @@
   .rush-contact-form { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rush-next[data-today] .rush-next-dot { animation: none; }
   .rush-frame, .rush-frame img, .rush-step-photo img, .rush-button, .rush-questions svg { transition: none; }
   .rush-frame img { transform: none; }
 }
