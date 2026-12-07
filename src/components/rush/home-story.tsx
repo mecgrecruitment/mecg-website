@@ -219,8 +219,8 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
     <section className="turn" aria-labelledby="turn-title">
       <ol className="turn-years" aria-label="MECG so far">
         <li>2023<span>Founded</span></li>
-        <li>2024<span>First cohort</span></li>
-        <li>2026<span>{stat("Members").value} members</span></li>
+        <li>2024<span>First Cohort</span></li>
+        <li>2026<span>{stat("Members").value} Members</span></li>
         <li aria-current="step">2027<span>You</span></li>
       </ol>
       <div className="turn-body">
