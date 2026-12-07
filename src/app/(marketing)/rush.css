@@ -467,8 +467,8 @@
 .rush-look[data-on] .rush-look-title { grid-row: 1 / span 2; align-content: stretch; padding-bottom: var(--look-band-end); }
 .rush-look[data-on] .rush-look-title h2 { position: sticky; top: var(--look-title-top); align-self: start; }
 
-.rush-look-scroll { padding: clamp(48px, 7vw, 96px) var(--rush-gutter); }
-.rush-look-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: start; }
+.rush-look-scroll { --look-pad: clamp(48px, 7vw, 96px); overflow: clip; padding: var(--look-pad) var(--rush-gutter); }
+.rush-look-stage { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: start; }
 .rush-look-label { margin: 0; font-size: var(--text-sm); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
 .rush-look-gears { grid-row: 2; width: clamp(120px, 14vw, 200px); height: auto; fill: var(--rush-white); }
 .rush-look-gears path + path { fill: var(--rush-orange); }
@@ -495,6 +495,53 @@
 }
 .rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, calc(1 - var(--look-distance, 0) * 0.6)); }
 .rush-look-scroll[data-on] .rush-look-stage li p { opacity: max(0, calc(1 - var(--look-distance, 0) * 2.5)); }
+
+/* Fluted glass behind the stage (Join only, owner request December 7). One soft light is drawn four
+   times. Each copy shows through its own quarter of every rib and is shifted sideways, so a rib samples
+   the light the way a reeded lens does and the pool breaks into stepped vertical slices. LookFor writes
+   --look-progress (0 to 1); only the four small light layers move, by transform. */
+.rush-look-glass {
+  --look-rib: 34px;
+  --look-bend: 1.5;
+  --look-at-x: -36%; --look-at-y: 12%;
+  --look-seams: repeating-linear-gradient(90deg, color-mix(in srgb, var(--rush-white) 4%, transparent) 0 1px, color-mix(in srgb, var(--rush-deep) 50%, transparent) 1px 3px, transparent 3px var(--look-rib));
+  position: absolute; inset: calc(var(--look-pad) * -1) calc(var(--rush-gutter) * -1); z-index: -1; overflow: hidden; pointer-events: none;
+}
+.rush-look-glass i {
+  --look-from: calc(var(--look-rib) * var(--look-strip) / 4); --look-to: calc(var(--look-rib) * (var(--look-strip) + 1) / 4);
+  --look-mask: repeating-linear-gradient(90deg, transparent 0, transparent var(--look-from), color-mix(in srgb, var(--rush-deep) var(--look-lit), transparent) var(--look-from), color-mix(in srgb, var(--rush-deep) var(--look-lit), transparent) var(--look-to), transparent var(--look-to), transparent var(--look-rib));
+  position: absolute; inset: 0; -webkit-mask-image: var(--look-mask); mask-image: var(--look-mask);
+}
+.rush-look-glass i:nth-child(1) { --look-strip: 0; --look-lit: 100%; }
+.rush-look-glass i:nth-child(2) { --look-strip: 1; --look-lit: 84%; }
+.rush-look-glass i:nth-child(3) { --look-strip: 2; --look-lit: 62%; }
+.rush-look-glass i:nth-child(4) { --look-strip: 3; --look-lit: 40%; }
+/* Drawn at a quarter size and scaled up, since it is all soft gradient. The bloom runs up the gap
+   between the gears and the traits; a blue pool and two faint ones hold the corners. */
+.rush-look-glass i::before {
+  content: ""; position: absolute; inset: 26.25% 30%;
+  background:
+    radial-gradient(ellipse 36% 12% at 50% 50%, color-mix(in srgb, var(--rush-light) 94%, transparent), color-mix(in srgb, var(--rush-light) 44%, transparent) 40%, transparent 78%),
+    radial-gradient(ellipse 7% 4% at 32% 49%, color-mix(in srgb, var(--rush-orange) 30%, transparent), transparent 72%),
+    radial-gradient(ellipse 22% 16% at 23% 34%, color-mix(in srgb, var(--rush-blue) 85%, transparent), transparent 74%),
+    radial-gradient(ellipse 18% 13% at 50% 8%, color-mix(in srgb, var(--rush-blue) 78%, transparent), transparent 74%),
+    radial-gradient(ellipse 14% 12% at 79% 67%, color-mix(in srgb, var(--rush-light) 36%, transparent), transparent 74%);
+  transform: translate3d(calc((var(--look-strip) - 1.5) * var(--look-rib) / 4 * var(--look-bend) + var(--look-progress, 0.5) * 16% + var(--look-at-x)), calc(var(--look-progress, 0.5) * -24% + var(--look-at-y)), 0) scale(4) rotate(-58deg);
+}
+/* A shade under the traits and one under the label, then the seam between ribs, then grain. */
+.rush-look-glass::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(ellipse 44% 66% at 77% 52%, color-mix(in srgb, var(--rush-deep) 96%, transparent) 44%, transparent 100%),
+    radial-gradient(ellipse 15% 12% at 9% 50%, color-mix(in srgb, var(--rush-deep) 90%, transparent) 40%, transparent 100%),
+    var(--look-seams);
+}
+.rush-look-glass::after { content: ""; position: absolute; inset: 0; z-index: 2; opacity: 0.16; mix-blend-mode: overlay; background: var(--rush-grain); }
+.rush-look-scroll[data-on] .rush-look-glass { inset: 0; }
+.rush-look-scroll[data-on] .rush-look-glass i::before { will-change: transform; }
+/* Not pinned (phones, short windows, Reduce Motion): the words fill the block, so the glass sits still and low. */
+.rush-look-scroll:not([data-on]) .rush-look-glass { opacity: 0.55; }
+@media (prefers-contrast: more) { .rush-look-glass { display: none; } }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
 /* Team photo band: the image drifts inside the crop while the figure stays in flow. */
@@ -784,6 +831,8 @@
   .rush-look-hero { min-height: 88svh; }
   .rush-look-title h2 { grid-column: 1; }
   .rush-look-gears { grid-row: auto; width: 96px; }
+  .rush-look-scroll:not([data-on]) .rush-look-glass { --look-rib: 22px; --look-at-x: 42%; --look-at-y: -34%; opacity: 0.8; }
+  .rush-look-glass::before { background: linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--rush-deep) 92%, transparent) 40%), var(--look-seams); }
   .rush-look-stage ol { grid-column: 1; grid-row: auto; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-engagement ol { grid-template-columns: 1fr; }

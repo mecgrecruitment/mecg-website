@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { LARGE_GEAR, SMALL_GEAR } from "./mecg-gears";
+import { GEARS_VIEWBOX, LARGE_GEAR, SMALL_GEAR } from "./mecg-gears";
 
 // Pinning needs room and motion. Phones, short windows, Reduce Motion and
 // no-JS visitors keep the plain list, which carries the same words.
@@ -32,12 +32,12 @@ function glide(position: number) {
 function Gears() {
   const gear = (g: typeof SMALL_GEAR | typeof LARGE_GEAR, className: string) => (
     <g className={className} style={{ transformOrigin: `${g.cx}px ${g.cy}px` }}>
-      <path d={g.body} />
-      <path d={g.ring} />
+      <path d={g.body} fillRule="evenodd" />
+      <path d={g.ring} fillRule="evenodd" />
     </g>
   );
   return (
-    <svg className="rush-look-gears" viewBox="-2 -2 96 102" aria-hidden="true" focusable="false">
+    <svg className="rush-look-gears" viewBox={GEARS_VIEWBOX} aria-hidden="true" focusable="false">
       {gear(LARGE_GEAR, "rush-look-gear-large")}
       {gear(SMALL_GEAR, "rush-look-gear-small")}
     </svg>
@@ -65,6 +65,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       const progress = travel > 0 ? Math.min(1, Math.max(0, -box.top / travel)) : 0;
       const position = glide(progress * last);
       root.style.setProperty("--look-position", position.toFixed(4));
+      root.style.setProperty("--look-progress", progress.toFixed(4));
       root.style.setProperty("--look-turn", `${(progress * SMALL_TURN).toFixed(2)}deg`);
       root.style.setProperty("--look-turn-large", `${(-progress * SMALL_TURN * SMALL_GEAR.teeth / LARGE_GEAR.teeth).toFixed(2)}deg`);
       rows.forEach((row, index) => {
@@ -83,6 +84,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
       root.style.removeProperty("--look-position");
+      root.style.removeProperty("--look-progress");
       root.style.removeProperty("--look-turn");
       root.style.removeProperty("--look-turn-large");
       rows.forEach(row => { row.style.removeProperty("--look-offset"); row.style.removeProperty("--look-distance"); });
@@ -105,6 +107,8 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       </div>
       <div ref={shell} className="rush-look-scroll" data-on={on ? "" : undefined} style={{ "--look-stops": traits.length } as CSSProperties}>
         <div className="rush-look-stage">
+          {/* Fluted glass: four copies of one light, each showing through a quarter of every rib, so the pool breaks at the rib edges. */}
+          <div className="rush-look-glass" aria-hidden="true"><i /><i /><i /><i /></div>
           <p className="rush-look-label">How we evaluate</p>
           <Gears />
           <ol ref={list}>
