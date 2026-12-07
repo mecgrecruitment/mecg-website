@@ -452,8 +452,8 @@
     linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 30%, transparent), transparent 60%);
 }
 .rush-look-hero p { max-width: 38ch; margin: 0; padding-bottom: 0.6em; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; text-shadow: var(--rush-text-glow); }
-.rush-look-hero h2 { margin: 0; font-size: clamp(64px, 8.4vw, 144px); line-height: 0.88; text-wrap: balance; text-shadow: var(--rush-text-glow); }
-.rush-look-hero h2 span { color: var(--rush-orange); }
+.rush-look-hero h2, .rush-look-flyer { margin: 0; font-size: clamp(64px, 8.4vw, 144px); line-height: 0.88; text-wrap: balance; text-shadow: var(--rush-text-glow); }
+.rush-look-hero h2 span, .rush-look-flyer span { color: var(--rush-orange); }
 
 .rush-look-scroll { padding: clamp(48px, 7vw, 96px) var(--rush-gutter); }
 .rush-look-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: start; }
@@ -469,19 +469,22 @@
 
 .rush-look-scroll[data-on] { --look-step: 30svh; height: calc(100svh + (var(--look-stops) - 1) * 70svh); padding: 0; }
 .rush-look-scroll[data-on] .rush-look-stage {
-  position: sticky; top: 0; height: 100svh; overflow: hidden;
+  position: sticky; top: 0; height: 100svh;
   grid-template-rows: 1fr; align-items: center;
   padding: var(--site-header-height) var(--rush-gutter) 0;
 }
 .rush-look-scroll[data-on] .rush-look-label { position: absolute; inset-inline-start: var(--rush-gutter); top: 50%; transform: translateY(-50%); }
 .rush-look-scroll[data-on] .rush-look-gears { grid-row: 1; grid-column: 1; justify-self: center; width: clamp(180px, 19vw, 300px); }
-.rush-look-scroll[data-on] .rush-look-stage ol { position: relative; grid-row: 1; height: 100%; }
+.rush-look-scroll[data-on] .rush-look-stage ol { position: relative; grid-row: 1; height: 100%; overflow: clip; }
+/* The photo's heading stays for layout and screen readers; the flying copy is what shows. */
+.rush-look[data-on] .rush-look-hero h2 { opacity: 0; }
+.rush-look-flyer { position: absolute; transform-origin: 0 0; pointer-events: none; }
 .rush-look-scroll[data-on] .rush-look-stage li {
   position: absolute; inset-inline: 0; top: 50%; padding: 0; border: 0;
   transform: translateY(calc(-50% + var(--look-offset, 0) * var(--look-step)));
   will-change: transform;
 }
-.rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, calc(1 - var(--look-distance, 0) * 0.6)); }
+.rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, min(1 - var(--look-distance, 0) * 0.6, 1 + var(--look-offset, 0) * 2.5)); }
 .rush-look-scroll[data-on] .rush-look-stage li p { opacity: max(0, calc(1 - var(--look-distance, 0) * 2.5)); }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
