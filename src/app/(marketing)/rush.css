@@ -246,6 +246,8 @@
 .rush-hero-copy .rush-hot { color: var(--rush-orange); }
 /* The formal photo is dim and the faces sit high, so Team brightens it, shows its top and sets a smaller headline. */
 .rush-hero-team > img { object-position: 50% 15%; filter: brightness(1.15) saturate(0.95); }
+/* The photo runs to the bottom of the window, so nothing peeks in under it on arrival. */
+.rush-hero.rush-hero-team { min-height: max(640px, 100svh); }
 .rush-hero-team .rush-hero-copy h1, .rush-hero-work .rush-hero-copy h1 { font-size: clamp(56px, 8vw, 140px); }
 .rush-hero-status { margin: 16px 0 0 !important; font-size: var(--text-sm) !important; }
 .rush-hero-join { min-height: clamp(30rem, 70svh, 40rem); padding-block: 112px 40px; }
