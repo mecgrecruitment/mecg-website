@@ -168,7 +168,7 @@ export function StoryStage() {
             <StoryStats index={0} />
           </div>
           <div className="story-phase" data-for="1">
-            <p className="story-label">Winter</p>
+            <p className="story-label">First Members</p>
             <p className="story-year rush-display" aria-hidden="true">2024</p>
             <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
             <StoryStats index={1} />
