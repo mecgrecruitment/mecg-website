@@ -28,6 +28,7 @@ import {
 import HeadshotField from "./headshot-field";
 import { resumeDrop } from "./resume-drop";
 import ApplicationRecoveryReview, { APPLICATION_RECOVERY_FIELDS as RECOVERY_FIELDS } from "./application-recovery-review";
+import { trackEvent } from "@/lib/site-insights-client";
 
 type Step = ApplicationStep;
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; label: string } | { kind: "error"; message: string };
@@ -495,6 +496,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
     const confirming = () => setSubmitState({ kind: "submitting", phase: "confirming" });
     const finishSubmission = (applicationId: string) => {
       setSubmitState({ kind: "submitting", phase: "done" });
+      trackEvent("apply-submit");
       const storage = applicationRecoveryStorage();
       if (storage) {
         clearApplicationDraftRecovery(storage);
