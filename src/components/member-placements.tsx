@@ -4,7 +4,14 @@ import { MEMBER_PLACEMENTS, NETWORK_ORGANIZATIONS, PEOPLE_PLACEMENTS, ROSTER_INT
 import PlacementCarousel from "./placement-carousel";
 import styles from "./placement-carousel.module.css";
 
-const featuredEmployers = ["BCG", "Microsoft", "Goldman Sachs", "NASA", "Disney"];
+// Most prestigious first (a judgment call; edit freely). Anything not listed follows alphabetically.
+const featuredEmployers = [
+  "Goldman Sachs", "BCG", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.",
+  "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Deloitte", "PwC", "EY",
+  "Disney", "Ford", "General Motors", "IBM", "Lockheed Martin", "Capital One",
+  "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research", "AlphaSights",
+  "Crowe", "Stellantis", "Abercrombie & Fitch", "Ally", "Cummins",
+];
 const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
 
 const employers = [
