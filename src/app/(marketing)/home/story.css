@@ -177,11 +177,13 @@
 .semester[data-armed]:focus-within .semester-panel { opacity: 0; pointer-events: none; }
 .semester[data-armed] .semester-panel:focus-within { opacity: 1; pointer-events: auto; translate: none; }
 .semester[data-armed] .semester-copy h3 { font-size: clamp(80px, min(9vw, 16svh), 160px); }
+.semester[data-armed] .semester-team { width: var(--semester-side); max-width: 100%; justify-self: end; }
+.semester[data-armed] .semester-head h2 { translate: 0 1cm; }
 .semester[data-armed] .semester-briefs { width: var(--semester-side); max-width: 100%; justify-self: end; align-self: start; }
 .semester[data-armed] .semester-brief { padding: clamp(10px, 2svh, 20px) 0 clamp(12px, 2.4svh, 24px); }
 .semester[data-armed] .semester-brief blockquote { font-size: clamp(26px, min(3.4vw, 6svh), 50px); }
 .semester[data-armed] .semester-brief[data-back] blockquote { font-size: clamp(18px, min(1.8vw, 3.4svh), 26px); }
-.semester[data-armed] .semester-team-size { font-size: clamp(140px, min(18vw, 34svh), 300px); }
+.semester[data-armed] .semester-team-size { font-size: clamp(120px, min(18vw, 29svh), 300px); }
 /* Client logos fade in one after another when the handoff arrives. */
 .semester[data-armed] .semester-clients li { opacity: 0; translate: 0 12px; transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .semester[data-armed]:is([data-phase="2"]) .semester-clients li { opacity: 1; translate: none; transition-delay: calc(0.15s + var(--i) * 70ms); }
