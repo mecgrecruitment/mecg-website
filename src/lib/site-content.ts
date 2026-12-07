@@ -5,6 +5,14 @@ export const STATS = [
   { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
 
+/** The home page story, one entry per year. Counts are the club's published figures for that year. */
+export const STORY_YEARS = [
+  { year: "2023", members: "2", majors: "2", projects: "" },
+  { year: "2024", members: "50+", majors: "10+", projects: "8" },
+  { year: "2025", members: "70+", majors: "15+", projects: "22" },
+  { year: "2026", members: "80+", majors: "20+", projects: "30+" },
+] as const;
+
 export const BOARD: { name: string; role: string; portrait: string; linkedin: string }[] = [
   { name: "Evie Price", role: "President", portrait: "/board/evie-price.webp", linkedin: "https://www.linkedin.com/in/evieprice/" },
   { name: "Will Hernly", role: "VP Internal", portrait: "/board/will-hernly.webp", linkedin: "https://www.linkedin.com/in/william-hernly/" },
