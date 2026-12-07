@@ -15,7 +15,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
       <section className="rush-contact" aria-labelledby="contact-title">
         <div className="rush-contact-head">
           <h1 id="contact-title" className="rush-display"><span>Get in</span>{" "}<span className="rush-hot">touch.</span></h1>
-          <p>Ask about a project or about joining. The board replies by email.</p>
+          <p>Ask about a project or about joining. We reply by email.</p>
           <a href="mailto:mecg-board@umich.edu" className="rush-link">mecg-board@umich.edu</a>
         </div>
 
