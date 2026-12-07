@@ -175,8 +175,8 @@ export default async function JoinPage() {
         <h2 id="why-title" className="rush-display">Why join?</h2>
         <div className="rush-why-photo">
           <Image
-            src="/mecg/rush/office-visit-group.jpg"
-            alt="MECG members in suits together on an office visit"
+            src="/mecg/rush/why-join-staircase.jpg"
+            alt="Thirteen MECG members in business attire on a stone staircase"
             fill
             sizes="(max-width: 900px) 100vw, (max-width: 1440px) 55vw, 704px"
           />
