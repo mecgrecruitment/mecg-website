@@ -22,8 +22,27 @@ type Props = {
 function clamp01(value: number) { return Math.min(1, Math.max(0, value)); }
 function easeOut(value: number) { return 1 - (1 - value) ** 3; }
 
-function writeCounters(root: HTMLElement, progressFor: (start: number, end: number) => number) {
+type CountStep = [progress: number, value: number, suffix: string];
+
+/** Walks a counter's keyframes: it moves between them with the scroll and rests exactly on each listed number. */
+function stepText(steps: CountStep[], p: number) {
+  let index = 0;
+  while (index < steps.length - 1 && p >= steps[index + 1][0]) index += 1;
+  const [from, fromValue, fromSuffix] = steps[index];
+  const next = steps[index + 1];
+  if (!next || next[1] === fromValue) return `${fromValue}${fromSuffix}`;
+  const k = clamp01((p - from) / Math.max(0.0001, next[0] - from));
+  const value = Math.round(fromValue + (next[1] - fromValue) * k);
+  return k >= 1 ? `${next[1]}${next[2]}` : `${value}`;
+}
+
+function writeCounters(root: HTMLElement, progressFor: (start: number, end: number) => number, p?: number) {
   root.querySelectorAll<HTMLElement>("[data-count-to]").forEach(node => {
+    if (p !== undefined && node.dataset.countSteps) {
+      const text = stepText(JSON.parse(node.dataset.countSteps) as CountStep[], p);
+      if (node.textContent !== text) node.textContent = text;
+      return;
+    }
     const from = Number(node.dataset.countFrom ?? 0);
     const to = Number(node.dataset.countTo);
     const k = easeOut(progressFor(Number(node.dataset.countStart ?? 0), Number(node.dataset.countEnd ?? 1)));
@@ -57,7 +76,7 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
       let phase = 0;
       phases.forEach((start, index) => { if (p >= start) phase = index + 1; });
       if (root.dataset.phase !== String(phase)) root.dataset.phase = String(phase);
-      writeCounters(root, (start, end) => clamp01((p - start) / Math.max(0.0001, end - start)));
+      writeCounters(root, (start, end) => clamp01((p - start) / Math.max(0.0001, end - start)), p);
     };
     const request = () => { if (near && !frame) frame = requestAnimationFrame(update); };
     // One last update when the stage leaves, so a fast jump past it still settles at its first or last frame.

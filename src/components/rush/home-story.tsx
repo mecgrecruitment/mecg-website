@@ -48,12 +48,12 @@ function Odometer({ years }: { years: readonly string[] }) {
 }
 
 /** A count that runs once (pinned: with the scroll; phones: on arrival). The final value is server-rendered. */
-function Count({ value, from = 0, start, end }: { value: string; from?: number; start: number; end: number }) {
+function Count({ value, from = 0, start, end, steps }: { value: string; from?: number; start: number; end: number; steps?: readonly (readonly [number, number, string])[] }) {
   const number = Number.parseInt(value, 10);
   const suffix = value.replace(/^\d+/, "");
   return (
     <>
-      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end}>{value}</span>
+      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end} data-count-steps={steps ? JSON.stringify(steps) : undefined}>{value}</span>
       <span className="sr-only">{value}</span>
     </>
   );
@@ -77,20 +77,39 @@ const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who
 
 type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
 
-/** One year's counts. Each phase counts up from the previous year's figures as it arrives. */
+/** Where each year begins on the stage, and how long a counter rests on its listed number before moving on. */
+const YEAR_LENGTH = 1 / STORY_YEARS.length;
+const REST = 0.06;
+
+/** A counter's keyframes across the whole stage: it rests on each year's listed number, then keeps moving with the scroll to land on the next. */
+function stepsFor(key: "members" | "majors" | "projects") {
+  const numbers = STORY_YEARS.map(year => Number.parseInt(year[key], 10) || 0);
+  const steps: [number, number, string][] = [];
+  numbers.forEach((value, index) => {
+    const suffix = STORY_YEARS[index][key].replace(/^\d+/, "");
+    const begin = index * YEAR_LENGTH;
+    steps.push([begin, value, suffix]);
+    if (index < numbers.length - 1) steps.push([begin + REST, value, suffix]);
+  });
+  steps.push([1, numbers[numbers.length - 1], STORY_YEARS[STORY_YEARS.length - 1][key].replace(/^\d+/, "")]);
+  return steps;
+}
+
+/** One year's counts. In the pinned stage they follow the scroll through every year; elsewhere each shows its own year's figures. */
 function StoryStats({ index }: { index: number }) {
   const current = STORY_YEARS[index];
   const previous = index > 0 ? STORY_YEARS[index - 1] : null;
-  const start = index === 0 ? 0 : 0.25 * index;
-  const rows = [
-    { label: "Members", value: current.members, from: previous ? Number.parseInt(previous.members, 10) : 2 },
-    { label: "Majors", value: current.majors, from: previous ? Number.parseInt(previous.majors, 10) : 2 },
-    { label: "Projects", value: current.projects, from: previous ? Number.parseInt(previous.projects, 10) || 0 : 0 },
-  ].filter(row => row.value);
+  const start = index * YEAR_LENGTH;
+  const rows = (["members", "majors", "projects"] as const).map(key => ({
+    key,
+    label: key.charAt(0).toUpperCase() + key.slice(1),
+    value: current[key],
+    from: previous ? Number.parseInt(previous[key], 10) || 0 : 2,
+  })).filter(row => row.value);
   return (
     <dl className="story-stats">
       {rows.map(row => (
-        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01} end={start + 0.1} /></dd></div>
+        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01} end={start + 0.1} steps={stepsFor(row.key)} /></dd></div>
       ))}
     </dl>
   );
