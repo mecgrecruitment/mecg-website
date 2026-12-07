@@ -67,18 +67,6 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
     let near = false;
     let seenObserver: IntersectionObserver | undefined;
 
-    // Where the year ends, measured from the prints' top-left corner, so prints can stay clear of it.
-    const measure = () => {
-      const year = root.querySelector<HTMLElement>(".story-odometer");
-      const prints = root.querySelector<HTMLElement>(".story-prints");
-      if (!year || !prints) return;
-      const y = year.getBoundingClientRect();
-      const box = prints.getBoundingClientRect();
-      const reel = year.querySelector<HTMLElement>(".story-odometer-window")?.getBoundingClientRect();
-      root.style.setProperty("--keep-x", `${Math.max(0, Math.ceil((reel?.right ?? y.right) - box.left))}px`);
-      root.style.setProperty("--keep-y", `${Math.max(0, Math.ceil(y.bottom - box.top))}px`);
-    };
-
     const update = () => {
       frame = 0;
       const rect = root.getBoundingClientRect();
@@ -123,7 +111,6 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
       nearObserver.disconnect();
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
-      window.removeEventListener("resize", measure);
       delete root.dataset.armed;
       delete root.dataset.arrive;
       root.style.removeProperty("--p");
@@ -133,10 +120,7 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
         nearObserver.observe(root);
         window.addEventListener("scroll", request, { passive: true });
         window.addEventListener("resize", request);
-        window.addEventListener("resize", measure);
         near = true;
-        document.fonts?.ready.then(measure);
-        measure();
         update();
       } else {
         root.dataset.phase = String(phases.length);
@@ -158,7 +142,6 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
       nearObserver.disconnect();
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
-      window.removeEventListener("resize", measure);
       arm.removeEventListener("change", setMode);
       motion.removeEventListener("change", setMode);
     };
