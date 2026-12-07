@@ -46,12 +46,12 @@
 .story[data-armed] { height: 640svh; }
 .story[data-armed] .story-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 4vw, 64px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; }
 .story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: end; padding-bottom: 28px; }
-.story[data-armed] .story-prints { position: relative; z-index: 2; }
+.story[data-armed] .story-prints { position: relative; z-index: 2; display: block; }
 /* Inactive phases fade out but stay in the accessibility tree for screen readers. */
-.story[data-armed] .story-phase { grid-area: 2 / 1; max-width: 100%; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
+.story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 /* Each phase still carries its year for the static layouts; pinned, the odometer stands in. */
 .story[data-armed] .story-phase .story-year { display: none; }
-.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(14.5vw, 42svh), 420px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
+.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(170px, min(23vw, 42svh), 420px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
 .story-odometer-window { display: inline-block; height: 0.86em; overflow: hidden; }
 .story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 0.9s cubic-bezier(0.65, 0, 0.2, 1); }
 .story-odometer-reel > span { display: block; height: 0.86em; }
@@ -74,25 +74,20 @@
 .story[data-armed] .story-track { position: absolute; inset: auto 0 0; display: block; height: 2px; background: var(--rush-on-dark-line); }
 .story[data-armed] .story-track > span { position: absolute; inset: 0; background: var(--rush-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
 
-/* The club's photos sit in their own cells so no two touch and none reaches the text. Each rises in when its turn comes. */
-.story[data-armed] .story-prints { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.4svh, 28px) clamp(14px, 1.6vw, 24px); }
+/* Each photo rises in, then keeps drifting up at a rate set by its depth: far ones slow, near ones fast. */
 .story[data-armed] .story-print {
   --k: clamp(0, (var(--p, 1) - var(--t)) * 10, 1);
-  position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; width: auto; max-width: none; opacity: clamp(0, var(--k) * 2, 1); rotate: none;
-  transform: translateY(calc((1 - var(--k)) * 24svh)) scale(calc(0.96 + var(--k) * 0.04));
+  --drift: calc(clamp(0, var(--p, 1) - var(--t), 0.28) * (var(--z) + 1) * -12svh);
+  position: absolute; top: calc(var(--y) * 1%); left: calc(var(--x) * 1%); z-index: calc(2 + var(--z) * 3 + var(--i));
+  width: calc(var(--w) * 1%); max-width: 360px; opacity: clamp(0, var(--k) * 2, 1); rotate: none;
+  transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
-.story[data-armed] .story-print:not(.story-print-founders) .story-print-photo { flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
-.story[data-armed] .story-print figcaption { flex: none; opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
-.story[data-armed] .story-print:nth-of-type(2) { grid-area: 1 / 1 / 2 / 6; }
-.story[data-armed] .story-print:nth-of-type(3) { grid-area: 2 / 1 / 3 / 5; }
-.story[data-armed] .story-print:nth-of-type(4) { grid-area: 1 / 6 / 2 / 9; }
-.story[data-armed] .story-print:nth-of-type(5) { grid-area: 2 / 10 / 3 / 13; }
-.story[data-armed] .story-print:nth-of-type(6) { grid-area: 2 / 5 / 3 / 10; }
-.story[data-armed] .story-print:nth-of-type(7) { grid-area: 1 / 9 / 2 / 13; }
+.story[data-armed] .story-print[data-tall] { max-width: 240px; }
+.story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
 /* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
 .story[data-armed] .story-print-founders {
-  --o: clamp(0, 0.72 - var(--p, 1) * 5, 1); --s: clamp(0, (var(--p, 1) - 0.26) * 12, 1);
-  position: absolute; top: 50%; left: 50%; z-index: 4; width: auto; height: min(98%, 900px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s)); filter: none; pointer-events: none;
+  --o: clamp(0, 0.72 - var(--p, 1) * 5, 1); --s: clamp(0, (var(--p, 1) - 0.3) * 6, 1);
+  top: 50%; left: 50%; z-index: 4; width: auto; height: min(98%, 900px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s) * 0.35); filter: none;
   clip-path: inset(calc(var(--o) * 46%) calc(var(--o) * 8%));
   transform: translate(-50%, -50%) translateY(calc(var(--s) * -3svh)) scale(calc(1 - var(--s) * 0.22));
 }
