@@ -850,7 +850,7 @@
 .site-header-brand { display: flex; align-items: center; justify-self: start; min-height: 44px; border-radius: var(--rush-radius-print); }
 /* The MECG letters sit in the top of the lockup (gears and CONSULTING hang below),
    so nudge it down until the wordmark lines up with the nav text. */
-.site-header-brand img { display: block; width: auto; height: 32px; transform: translateY(-2.75px); }
+.site-header-brand img { display: block; width: auto; height: 32px; transform: translateY(0.1px); }
 .site-header-link,
 .site-header-account,
 .site-header-trigger {
