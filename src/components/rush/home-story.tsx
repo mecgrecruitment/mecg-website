@@ -220,7 +220,7 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
       <ol className="turn-years" aria-label="MECG so far">
         <li>2023<span>Founded</span></li>
         <li>2024<span>First Cohort</span></li>
-        <li>2025<span>70 Members</span></li>
+        <li>2025<span>Growth</span></li>
         <li aria-current="step">2026<span>{stat("Members").value} Members</span></li>
       </ol>
       <div className="turn-body">
