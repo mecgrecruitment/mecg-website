@@ -545,7 +545,7 @@
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
 /* Team photo band: the image drifts inside the crop while the figure stays in flow. */
-.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-deep); }
+.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-ground); }
 .rush-band img { object-fit: cover; object-position: 50% 45%; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -561,7 +561,13 @@
   from { transform: translateY(-2.5%) scale(1.06); }
   to { transform: translateY(2.5%) scale(1.06); }
 }
-.rush-band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 60%, var(--rush-scrim-bottom) 100%); }
+/* The photo melts into the white board above and the pale ground below. The extra stops ease the fade so no edge shows. */
+.rush-band::after {
+  content: ""; position: absolute; inset: -1px 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--rush-white), color-mix(in srgb, var(--rush-white) 84%, transparent) 6%, color-mix(in srgb, var(--rush-white) 48%, transparent) 13%, color-mix(in srgb, var(--rush-white) 16%, transparent) 20%, transparent 27%),
+    linear-gradient(0deg, var(--rush-ground), color-mix(in srgb, var(--rush-ground) 84%, transparent) 7%, color-mix(in srgb, var(--rush-ground) 48%, transparent) 16%, color-mix(in srgb, var(--rush-ground) 16%, transparent) 25%, transparent 34%);
+}
 .rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
 
 /* Closer (Home, Join): one big line and the main action on the deep ground. */
