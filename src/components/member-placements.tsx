@@ -6,7 +6,7 @@ import styles from "./placement-carousel.module.css";
 
 // Most prestigious first (a judgment call; edit freely). Anything not listed follows alphabetically.
 const featuredEmployers = [
-  "Goldman Sachs", "BCG", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.",
+  "BCG", "Goldman Sachs", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.",
   "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Deloitte", "PwC", "EY",
   "Disney", "Ford", "General Motors", "IBM", "Lockheed Martin", "Capital One",
   "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research", "AlphaSights",
