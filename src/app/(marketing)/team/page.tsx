@@ -57,8 +57,8 @@ export default function TeamPage() {
       </section>
 
       {/* A full-width photo break between the board and the club's history. */}
-      <figure className="rush-band" aria-label="MECG members together on a winter night">
-        <Image src="/mecg/rush/winter-group.jpg" alt="A group of MECG members in winter coats, arm in arm on a porch at night" fill sizes="100vw" style={{ objectPosition: "50% 55%" }} />
+      <figure className="rush-band" aria-label="MECG members together on a retreat">
+        <Image src="/mecg/rush/retreat-house.jpg" alt="A group of MECG members arm in arm beside a staircase in a retreat house" fill sizes="100vw" style={{ objectPosition: "50% 62%" }} />
       </figure>
 
       <section className="rush-founders" aria-labelledby="founders-title">
