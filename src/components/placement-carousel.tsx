@@ -4,10 +4,17 @@ import styles from "./placement-carousel.module.css";
 
 type Row = readonly ReactNode[];
 
+// A logo cell is at most 216px wide; keep the belt wider than the widest screen (about 3840px)
+// even while it has slid one full run along.
+const WIDEST_SCREEN = 3840;
+const WIDEST_CELL = 216;
+const tracksFor = (logos: number) => Math.max(2, Math.ceil(WIDEST_SCREEN / (logos * WIDEST_CELL)) + 1);
+
 /**
  * Employer logos on two endless belts drifting in opposite directions. Each belt
- * holds its logos twice so the loop has no seam; the copy is hidden from
- * assistive tech, which reads one plain list. Pointer or keyboard focus slows a
+ * repeats its logos enough times to stay full even on very wide screens, and the
+ * loop has no seam; the repeats are hidden from assistive tech, which reads one
+ * plain list. Pointer or keyboard focus slows a
  * belt to a stop, and with Reduce Motion the logos sit still as a wrapped wall.
  */
 export default function PlacementCarousel({ items }: { items: readonly ReactNode[] }) {
@@ -21,10 +28,12 @@ export default function PlacementCarousel({ items }: { items: readonly ReactNode
       </div>
       <div className={styles.belts}>
         {rows.map((row, index) => (
-          <div key={index} className={styles.belt} data-reverse={index % 2 ? "" : undefined} style={{ "--count": row.length } as CSSProperties}>
+          <div key={index} className={styles.belt} data-reverse={index % 2 ? "" : undefined} style={{ "--count": row.length, "--tracks": tracksFor(row.length) } as CSSProperties}>
             <div className={styles.run}>
               <ul className={styles.track} role="list" aria-label={index === 0 ? "Employers" : "More employers"}>{row}</ul>
-              <ul className={styles.track} role="list" aria-hidden="true">{row}</ul>
+              {Array.from({ length: tracksFor(row.length) - 1 }, (_, copy) => (
+                <ul key={copy} className={styles.track} role="list" aria-hidden="true">{row}</ul>
+              ))}
             </div>
           </div>
         ))}

@@ -31,7 +31,7 @@ export default function MemberPlacements() {
           <PlacementCarousel items={employers.map(({ name, logo }) => (
             <li key={name}>
               <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
-                <Image src={logo} alt={name} fill sizes="160px" className="object-contain" />
+                <Image src={logo} alt={name} fill sizes="160px" loading="eager" className="object-contain" />
               </span>
             </li>
           ))} />
