@@ -117,3 +117,13 @@ versions instead of the white cutouts in `mono/`:
 
 AlphaSights, ClearView, Cornerstone Research, INSIGHT2PROFIT and JPMorgan Chase
 still use the dark cutouts until verified colour marks are sourced.
+
+## Added logos
+
+Fetched from Wikimedia Commons (rendered at 800px wide, trimmed, converted to WebP):
+
+- Apple — [Apple logo black.svg](https://commons.wikimedia.org/wiki/File:Apple_logo_black.svg)
+- KPMG — [KPMG blue logo.svg](https://commons.wikimedia.org/wiki/File:KPMG_blue_logo.svg)
+- LEK Consulting — [LEK Logo.png](https://commons.wikimedia.org/wiki/File:LEK_Logo.png)
+
+Employer marks are identifiers; their presence is not a sponsorship claim.

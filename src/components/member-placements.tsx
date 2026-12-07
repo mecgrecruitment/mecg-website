@@ -6,21 +6,34 @@ import styles from "./placement-carousel.module.css";
 
 // Most prestigious first (a judgment call; edit freely). Anything not listed follows alphabetically.
 const featuredEmployers = [
-  "BCG", "Deloitte", "PwC", "EY",  "Goldman Sachs", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.", "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Palantir", "Disney", "Ford", "General Motors", "IBM", "Lockheed Martin", "Capital One",
-  "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research", "AlphaSights",
+  "BCG", "Deloitte", "PwC", "EY",  "Goldman Sachs", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.", "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Palantir", "Disney", "General Motors", "IBM", "Lockheed Martin", "Capital One",
+  "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research",
   "Crowe", "Stellantis", "Abercrombie & Fitch", "Ally", "Cummins",
 ];
 const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
 
-const employers = [
+// The bottom belt ends with these, in this order.
+const bottomLine = ["INSIGHT2PROFIT", "LEK Consulting", "Apple", "KPMG", "AlphaSights", "Ford", "United Airlines"];
+// The least prestigious employers, dropped to make room for the bottom line (a judgment call; edit freely).
+const leastPrestigious = new Set(["Razors Edge Ventures", "RJW Logistics", "Helix Linear Technologies", "AHT Global", "Pennoni Engineering", "Archwest Capital", "Wexford Capital Partners"]);
+
+const everyEmployer = [
   ...MEMBER_PLACEMENTS,
   ...ROSTER_INTERNSHIP_ORGANIZATIONS,
   ...NETWORK_ORGANIZATIONS,
-].sort((first, second) => {
-  const firstPosition = featuredOrder.get(first.name) ?? featuredEmployers.length;
-  const secondPosition = featuredOrder.get(second.name) ?? featuredEmployers.length;
-  return firstPosition - secondPosition || first.name.localeCompare(second.name, "en");
-});
+];
+const byName = new Map(everyEmployer.map(employer => [employer.name, employer]));
+
+const employers = [
+  ...everyEmployer
+    .filter(({ name }) => !bottomLine.includes(name) && !leastPrestigious.has(name))
+    .sort((first, second) => {
+      const firstPosition = featuredOrder.get(first.name) ?? featuredEmployers.length;
+      const secondPosition = featuredOrder.get(second.name) ?? featuredEmployers.length;
+      return firstPosition - secondPosition || first.name.localeCompare(second.name, "en");
+    }),
+  ...bottomLine.flatMap(name => byName.get(name) ?? []),
+];
 
 export default function MemberPlacements() {
   const people = PEOPLE_PLACEMENTS.filter(person => person.consentedOn);

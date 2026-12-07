@@ -76,6 +76,7 @@ export const ROSTER_INTERNSHIP_ORGANIZATIONS: readonly Pick<MemberPlacement, "na
 
 export const NETWORK_ORGANIZATIONS: readonly Pick<MemberPlacement, "name" | "logo">[] = [
   { name: "AlphaSights", logo: "/images/employers/mono/alphasights.webp" },
+  { name: "Apple", logo: "/images/employers/apple.webp" },
   { name: "BCG", logo: "/images/employers/bcg.webp" },
   { name: "Blue Cross Blue Shield", logo: "/images/employers/blue-cross-blue-shield.webp" },
   { name: "BNP Paribas", logo: "/images/employers/bnp-paribas.webp" },
@@ -85,6 +86,8 @@ export const NETWORK_ORGANIZATIONS: readonly Pick<MemberPlacement, "name" | "log
   { name: "Ford", logo: "/images/employers/ford.webp" },
   { name: "INSIGHT2PROFIT", logo: "/images/employers/mono/insight2profit.webp" },
   { name: "JPMorgan Chase & Co.", logo: "/images/employers/mono/jpmorgan-chase.webp" },
+  { name: "KPMG", logo: "/images/employers/kpmg.webp" },
+  { name: "LEK Consulting", logo: "/images/employers/lek-consulting.webp" },
   { name: "Meta", logo: "/images/employers/meta.webp" },
   { name: "Microsoft", logo: "/images/employers/microsoft.webp" },
   { name: "NASA", logo: "/images/employers/nasa.webp" },
