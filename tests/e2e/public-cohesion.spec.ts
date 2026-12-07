@@ -24,16 +24,14 @@ for (const width of [390, 1440]) {
   });
 }
 
-test("Join presents member contributions and preparation before employer outcomes", async ({ page }) => {
+test("Join presents member contributions and preparation without employer outcomes", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/join");
   for (const title of ["Come prepared", "Question your first answer", "Own part of the work"]) {
     await expect(page.getByText(title, { exact: true })).toHaveCount(1);
   }
-  expect(await page.locator("#prepare").evaluate(element => {
-    const outcomes = document.querySelector(".member-placements");
-    return Boolean(outcomes && (element.compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING));
-  })).toBe(true);
+  // Employer outcomes live at the bottom of Our Team, not on Join.
+  await expect(page.locator(".member-placements")).toHaveCount(0);
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Join MECG", exact: true })).toHaveAttribute("aria-current", "page");
   await page.keyboard.press("Escape");
@@ -44,6 +42,18 @@ test("Join presents member contributions and preparation before employer outcome
   const lastStep = await page.getByRole("heading", { name: "Interviews", exact: true }).boundingBox();
   const criteriaBox = await criteria.boundingBox();
   expect(lastStep && criteriaBox && criteriaBox.y > lastStep.y).toBe(true);
+});
+
+test("Our Team ends with where members go next, just before the closer", async ({ page }) => {
+  await page.goto("/team");
+  await expect(page.getByRole("heading", { name: "Where members go next", exact: true })).toBeAttached();
+  expect(await page.locator("#founders-title").evaluate(founders => {
+    const outcomes = document.querySelector(".member-placements");
+    const closer = document.querySelector("#closer-title");
+    return Boolean(outcomes && closer
+      && (founders.compareDocumentPosition(outcomes) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && (outcomes.compareDocumentPosition(closer) & Node.DOCUMENT_POSITION_FOLLOWING));
+  })).toBe(true);
 });
 
 test("student and client pages keep one contextual ending and a complete footer directory", async ({ page }) => {
