@@ -18,7 +18,7 @@ import {
   recruitmentAction,
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
-import { rushDateParts } from "@/lib/rush-dates";
+import { rushDateParts, rushGapLabel } from "@/lib/rush-dates";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import InterestForm from "./interest-form";
 
@@ -53,14 +53,6 @@ export default async function JoinPage() {
   const upcomingCycle = !announced && recruitment.cycle && isBeforeApplicationOpen(recruitment.cycle, now.getTime()) ? recruitment.cycle : null;
   const statusLine = announced ? schedule.name : unavailable ? "Availability is unconfirmed." : status ? (status.detail.startsWith("Applications") ? status.detail : `${status.label}. ${status.detail}`) : "No recruitment cycle is currently published.";
 
-  // Inside the showcase the heading rides along on the pinned stage, so it never slides under the header.
-  const datesHead = (
-    <div className="rush-dates-head">
-      <h2 id="dates-title" className="rush-display">Rush dates</h2>
-      {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>All times Eastern</span> : null}</p> : null}
-    </div>
-  );
-
   return (
     <main id="main-content" data-rush className="identity-join">
       <section className="rush-hero rush-hero-join" aria-labelledby="join-title">
@@ -77,7 +69,7 @@ export default async function JoinPage() {
 
       <nav className="rush-join-nav" aria-label="On this page">
         <ul>
-          <li><a href="#rush-dates">Rush dates</a></li>
+          <li><a href="#rush-dates">Rush Dates</a></li>
           <li><a href="#how-we-evaluate">How rush works</a></li>
           <li><a href="#prepare">Before you apply</a></li>
           <li><a href="#membership">Why join?</a></li>
@@ -85,7 +77,10 @@ export default async function JoinPage() {
       </nav>
 
       <section id="rush-dates" className="rush-dates" aria-labelledby="dates-title">
-        {events.length === 0 || unavailable ? datesHead : null}
+        <div className="rush-dates-head">
+          <h2 id="dates-title" className="rush-display">Rush Dates</h2>
+          {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>Eastern Time</span> : null}</p> : null}
+        </div>
         {upcomingCycle?.opensAt ? <div className="rush-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         {unavailable ? (
           <div className="rush-empty">
@@ -95,13 +90,14 @@ export default async function JoinPage() {
         ) : events.length === 0 ? (
           <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <RushSchedule head={datesHead} stops={events.map(event => { const when = rushDateParts(event.startsAt, event.endsAt); return { id: event.id, name: event.name, day: when.day, month: when.month }; })}>
-            {events.map(event => {
+          <RushSchedule>
+            {events.map((event, index) => {
               const when = rushDateParts(event.startsAt, event.endsAt);
               const today = isTodayInAnnArbor(event.startsAt, now);
               const next = event.id === nextEventId;
               return (
                 <li key={event.id} className="rush-event" data-state={next ? "next" : undefined}>
+                  {index > 0 ? <p className="rush-event-gap">{rushGapLabel(events[index - 1].startsAt, event.startsAt)}</p> : null}
                   <p className="rush-event-date">
                     <time dateTime={event.startsAt} aria-hidden="true">
                       <span className="rush-event-day">{when.day}</span>

@@ -4,6 +4,7 @@ import { DEFAULT_RUSH_EVENT_LENGTH_MS } from "@/lib/rush-week";
 
 const ZONE = "America/Detroit";
 const DATE_PARTS = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", weekday: "short", timeZone: ZONE });
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: ZONE });
 const CLOCK_PARTS = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: ZONE });
 
 function clock(iso: string) {
@@ -32,4 +33,13 @@ export function rushDateParts(startsAt: string, endsAt?: string | null) {
 export function isRushEventOver(startsAt: string, endsAt: string | null | undefined, now = Date.now()) {
   const end = endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + DEFAULT_RUSH_EVENT_LENGTH_MS;
   return end <= now;
+}
+
+/** Calendar days between two events in Ann Arbor, as the timeline says it: "Same day", "Next day", "5 days later". */
+export function rushGapLabel(previousStartsAt: string, startsAt: string) {
+  const day = (iso: string) => Date.parse(`${DAY_KEY.format(new Date(iso))}T00:00:00Z`);
+  const days = Math.round((day(startsAt) - day(previousStartsAt)) / 86_400_000);
+  if (days <= 0) return "Same day";
+  if (days === 1) return "Next day";
+  return `${days} days later`;
 }
