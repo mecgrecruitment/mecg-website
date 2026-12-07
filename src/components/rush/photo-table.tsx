@@ -36,6 +36,50 @@ type Shelf = { left: number; right: number; top: number; height: number; items: 
 // server and client agree and a resize keeps every print near where it was.
 const JITTER = [0.15, 0.85, 0.4, 0.95, 0.05, 0.6, 0.3, 0.75];
 
+// Wide screens: three prints beside the heading and the rest in one row below it, all the same
+// height and spaced evenly. Returns null when the window is too small for that to read well.
+const TOP_ROW = 3;
+function evenRows(photos: TablePhoto[], box: HTMLElement): Spot[] | null {
+  const width = box.clientWidth;
+  const copy = box.querySelector<HTMLElement>(".rush-table-copy");
+  const button = box.querySelector<HTMLElement>(".rush-table-reset");
+  if (width < 640 || !copy || photos.length <= TOP_ROW) return null;
+  const copyRight = copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth);
+  const copyBottom = copy.offsetTop + copy.offsetHeight;
+  const bottom = box.clientHeight - (button?.offsetHeight ?? 44) - 40;
+  // The least room between neighbours, enough that tilted corners never touch.
+  const gap = 28;
+  // Rows start below the site header, which floats over the table while it is on screen.
+  const head = 80;
+  const rows = [
+    { items: photos.slice(0, TOP_ROW), left: copyRight, right: width },
+    { items: photos.slice(TOP_ROW), left: 0, right: width },
+  ];
+  // An upright print is narrowed until it stands as tall as the landscape ones.
+  const widthOf = (photo: TablePhoto, w: number) => Math.round(photo.tall ? (w - 24) * 9 / 16 + 24 : w);
+  for (let w = 360; w >= 160; w -= 2) {
+    const height = printHeight(w);
+    const free = bottom - head - 2 * height;
+    const between = Math.max(24, free / 2);
+    const first = head + (free - between) / 2;
+    const tops = [first, Math.max(first + height + between, copyBottom + 24)];
+    const fits = free >= 24 && tops[1] + height <= bottom
+      && rows.every(row => row.items.reduce((sum, photo) => sum + widthOf(photo, w), 0) + gap * (row.items.length + 1) <= row.right - row.left);
+    if (!fits) continue;
+    return rows.flatMap((row, r) => {
+      const widths = row.items.map(photo => widthOf(photo, w));
+      const space = (row.right - row.left - widths.reduce((a, b) => a + b, 0)) / (widths.length + 1);
+      let x = row.left + space;
+      return row.items.map((photo, i) => {
+        const spot = { x, y: tops[r], w: widths[i], r: photo.r * 0.6 };
+        x += widths[i] + space;
+        return spot;
+      });
+    });
+  }
+  return null;
+}
+
 // Places the prints in the open parts of the table, clear of the heading and the button. Wide
 // screens fill shelves beside the heading, then across below it, shrinking the prints until they
 // fit. Phones stack two columns under the heading and grow the table to hold them.
@@ -151,7 +195,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
   const scatter = useCallback(() => {
     const box = table.current;
     if (!box) return;
-    const spots = layout(photos, box);
+    const spots = evenRows(photos, box) ?? layout(photos, box);
     photos.forEach((_, i) => {
       const el = prints.current[i];
       if (!el) return;
@@ -169,6 +213,22 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
   const straighten = useCallback(() => {
     const box = table.current;
     if (!box) return;
+    // On wide screens, tidy is the same even arrangement with the tilt taken out.
+    const even = evenRows(photos, box);
+    if (even) {
+      even.forEach((spot, i) => {
+        const el = prints.current[i];
+        if (!el) return;
+        el.style.setProperty("--w", `${spot.w}px`);
+        const m = motion.current[i];
+        cancelAnimationFrame(m.raf);
+        m.x = spot.x;
+        m.y = spot.y;
+        m.r = 0;
+        paint(i);
+      });
+      return;
+    }
     const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
     const cols = 3, gap = phone ? 8 : 24, pad = phone ? 16 : 32;
     const left = phone ? pad : Math.round(width * 0.4);

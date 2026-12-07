@@ -188,6 +188,8 @@
 .rush-table-copy p { margin: 20px 0 0; max-width: 32ch; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-table-copy .rush-hint { font-size: var(--text-sm); font-weight: 600; color: var(--rush-blue); }
 .rush-table-copy a { pointer-events: auto; }
+/* Two lines on wider screens, leaving room for three prints beside the heading. */
+@media (min-width: 900px) { .rush-table-copy h2 { max-width: 4.5em; } }
 .rush-print { position: absolute; top: 0; left: 0; z-index: 5; width: var(--w, 280px); margin: 0; padding: 12px 12px 36px; border: 0; border-radius: var(--rush-radius-print); background: var(--rush-white); box-shadow: var(--rush-shadow-print); text-align: start; cursor: grab; user-select: none; touch-action: pan-y pinch-zoom; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)); will-change: transform; }
 .rush-print[data-lift="true"] { cursor: grabbing; box-shadow: var(--rush-shadow-lift); }
 .rush-print:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 4px; }
