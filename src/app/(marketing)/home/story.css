@@ -83,6 +83,12 @@
   transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
+/* Trek to Detroit and Formal share one top edge (Formal's sits 2 mm higher) and drift together, so the gap holds at every scroll position. */
+.story[data-armed] .story-print[data-align="top"] {
+  transform-origin: 50% 0;
+  transform: translate(-50%, 0) translateY(calc(clamp(0, var(--p, 1) - 0.34, 0.28) * -36svh + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
+}
+.story[data-armed] .story-print[data-align="top"][data-anchor="formal"] { top: calc(var(--y) * 1% - 2mm); }
 /* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
 .story[data-armed] .story-prints { container-type: size; }
 .story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in - 1cm); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
