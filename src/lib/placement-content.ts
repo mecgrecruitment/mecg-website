@@ -59,6 +59,7 @@ export const ROSTER_INTERNSHIP_ORGANIZATIONS: readonly Pick<MemberPlacement, "na
   { name: "K2 Integrity", logo: "/images/employers/k2-integrity.webp" },
   { name: "KLA", logo: "/images/employers/kla.webp" },
   { name: "Lockheed Martin", logo: "/images/employers/lockheed-martin.webp" },
+  { name: "Palantir", logo: "/images/employers/palantir.webp" },
   { name: "Pennoni Engineering", logo: "/images/employers/pennoni.webp" },
   { name: "Pratt & Whitney", logo: "/images/employers/pratt-whitney.webp" },
   { name: "PwC", logo: "/images/employers/pwc.webp" },
