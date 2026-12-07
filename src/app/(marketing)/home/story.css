@@ -88,7 +88,7 @@
 /* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
 .story[data-armed] .story-print-founders {
   --o: clamp(0, 0.72 - var(--p, 1) * 5, 1); --s: clamp(0, (var(--p, 1) - 0.26) * 12, 1);
-  position: absolute; top: 50%; left: 50%; z-index: 4; width: auto; height: min(80%, 640px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s)); filter: none; pointer-events: none;
+  position: absolute; top: 50%; left: 50%; z-index: 4; width: auto; height: min(98%, 900px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s)); filter: none; pointer-events: none;
   clip-path: inset(calc(var(--o) * 46%) calc(var(--o) * 8%));
   transform: translate(-50%, -50%) translateY(calc(var(--s) * -3svh)) scale(calc(1 - var(--s) * 0.22));
 }
