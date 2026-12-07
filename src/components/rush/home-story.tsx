@@ -68,7 +68,7 @@ const PRINTS = [
   { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, anchor: "founders", x: 40, y: 44, w: 17, r: -3, t: 0.62, z: 0 },
   { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", anchor: "founders-right", x: 85, y: 60, w: 26, r: 4, t: 0.42, z: 2 },
   { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", nudge: "0 0.7cm", x: 56, y: 90, w: 30, r: 1, t: 0.72, z: 1 },
-  { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", anchor: "formal", align: "top", x: 50, y: 15.5, w: 24, r: -2, t: 0.8, z: 0 },
+  { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", anchor: "formal", align: "top", x: 50, y: 15.5, w: 24, r: -2, t: 0.8, z: 0 },
 ] as const;
 
 const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
