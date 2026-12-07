@@ -96,12 +96,12 @@ export function StoryStage() {
           <div className="story-phase" data-for="1">
             <p className="story-label">Winter</p>
             <p className="story-year rush-display" aria-hidden="true">2024</p>
-            <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins. <strong>Any major, any year.</strong></p>
+            <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
           </div>
           <div className="story-phase" data-for="2">
             <p className="story-label">Today</p>
             <p className="story-year rush-display" aria-hidden="true">2026</p>
-            <p className="story-line"><span className="sr-only">2026: </span>Two founders. <strong>Now a club of {members.value}.</strong></p>
+            <p className="story-line"><span className="sr-only">2026: </span>The club has {members.value} members.</p>
             <dl className="story-stats">
               <div><dt>Members</dt><dd className="rush-display"><Count value={members.value} from={2} start={0.58} end={0.8} /></dd></div>
               <div><dt>Majors</dt><dd className="rush-display"><Count value={majors.value} from={1} start={0.66} end={0.84} /></dd></div>
@@ -158,23 +158,23 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
 
         <div className="semester-panels">
           <article className="semester-panel" data-for="0" aria-labelledby="semester-question">
-            <span className="semester-ghost rush-display" aria-hidden="true">01</span>
             <div className="semester-copy">
               <h3 id="semester-question" className="rush-display">The question</h3>
               <p>We agree with the client on the decision they need to make.</p>
             </div>
-            <div className="semester-briefs">
+            <ul className="semester-briefs" aria-label="Questions clients have brought us">
               {QUESTIONS.map((item, index) => (
-                <figure key={item.title} className="semester-brief" data-back={index > 0 ? "" : undefined} style={{ "--i": index } as Vars}>
-                  <blockquote className="rush-display">{item.question}</blockquote>
-                  <figcaption>Asked by {item.askedBy.charAt(0).toLowerCase()}{item.askedBy.slice(1)} · {item.title}</figcaption>
-                </figure>
+                <li key={item.title} className="semester-brief" data-back={index > 0 ? "" : undefined}>
+                  <figure>
+                    <blockquote className="rush-display">{item.question}</blockquote>
+                    <figcaption>Asked by {item.askedBy.charAt(0).toLowerCase()}{item.askedBy.slice(1)} · {item.title}</figcaption>
+                  </figure>
+                </li>
               ))}
-            </div>
+            </ul>
           </article>
 
           <article className="semester-panel" data-for="1" aria-labelledby="semester-research">
-            <span className="semester-ghost rush-display" aria-hidden="true">02</span>
             <div className="semester-copy">
               <h3 id="semester-research" className="rush-display">The research</h3>
               <p>The team interviews people, analyzes data and compares options.</p>
@@ -187,7 +187,6 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
           </article>
 
           <article className="semester-panel" data-for="2" aria-labelledby="semester-handoff">
-            <span className="semester-ghost rush-display" aria-hidden="true">03</span>
             <div className="semester-copy">
               <h3 id="semester-handoff" className="rush-display">The handoff</h3>
               <p>We present a recommendation and the client’s next steps.</p>
@@ -225,7 +224,7 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
         <li aria-current="step">2027<span>You</span></li>
       </ol>
       <div className="turn-body">
-        <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your <span className="rush-hot">turn.</span></h2>
+        <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
         <div className="turn-side">
           <p>No experience needed. Every major is welcome.</p>
           <div className="turn-actions">
