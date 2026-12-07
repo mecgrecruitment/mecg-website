@@ -63,12 +63,12 @@ function Count({ value, from = 0, start, end }: { value: string; from?: number; 
 // w is its width (percent of the stage), r its resting tilt, t the progress at which it lands and
 // z its depth: 0 sits far back (small, soft, slow), 2 sits up front (sharp, deep shadow, fast).
 const PRINTS = [
-  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One", caption: "Capital One", x: 80, y: 30, w: 34, r: 3, t: 0.36, z: 2 },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.43, z: 1 },
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, x: 14, y: 22, w: 17, r: -3, t: 0.5, z: 0 },
-  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors in Michigan shirts", caption: "Game Day", tall: true, x: 90, y: 68, w: 20, r: 4, t: 0.6, z: 2 },
-  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", x: 56, y: 90, w: 30, r: 1, t: 0.66, z: 1 },
-  { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", x: 50, y: 17, w: 24, r: -2, t: 0.72, z: 0 },
+  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One", caption: "Capital One", x: 80, y: 30, w: 34, r: 3, t: 0.34, z: 2 },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.42, z: 1 },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, x: 14, y: 22, w: 17, r: -3, t: 0.52, z: 0 },
+  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors in Michigan shirts", caption: "Game Day", tall: true, x: 90, y: 68, w: 20, r: 4, t: 0.62, z: 2 },
+  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", x: 56, y: 90, w: 30, r: 1, t: 0.72, z: 1 },
+  { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", x: 50, y: 17, w: 24, r: -2, t: 0.8, z: 0 },
 ] as const;
 
 const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
