@@ -261,8 +261,8 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
       <ol className="turn-years" aria-label="MECG so far">
         <li>2023<span>Founded</span></li>
         <li>2024<span>First Cohort</span></li>
-        <li>2026<span>{stat("Members").value} Members</span></li>
-        <li aria-current="step">2027<span>You</span></li>
+        <li>2025<span>70 Members</span></li>
+        <li aria-current="step">2026<span>{stat("Members").value} Members</span></li>
       </ol>
       <div className="turn-body">
         <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>

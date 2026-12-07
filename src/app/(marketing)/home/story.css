@@ -202,8 +202,8 @@
 .turn-years li[aria-current] { color: var(--rush-white); }
 .turn-years li[aria-current] span { color: var(--rush-white); }
 .turn-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; margin-top: clamp(56px, 9vw, 120px); }
-.turn-body h2 { margin: 0; font-size: clamp(84px, 13vw, 210px); line-height: 0.86; }
-.turn-season { display: block; margin-bottom: 0.14em; color: var(--rush-on-dark-muted); font-size: 0.34em; letter-spacing: var(--tracking-heading); line-height: 1; }
+.turn-body h2 { margin: 0; color: var(--rush-orange); font-size: clamp(84px, 13vw, 210px); line-height: 0.86; }
+.turn-season { display: block; text-transform: uppercase; margin-bottom: 0.14em; color: var(--rush-on-dark-muted); font-size: 0.34em; letter-spacing: var(--tracking-heading); line-height: 1; }
 .turn-side p { margin: 0; max-width: 30ch; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.45; }
 .turn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 24px; }
 .turn-actions .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-white); }
