@@ -8,8 +8,8 @@ export const STATS = [
 /** The home page story, one entry per year. Counts are the club's published figures for that year. */
 export const STORY_YEARS = [
   { year: "2023", members: "2", majors: "2", projects: "" },
-  { year: "2024", members: "50+", majors: "10+", projects: "8" },
-  { year: "2025", members: "70+", majors: "15+", projects: "22" },
+  { year: "2024", members: "50", majors: "10", projects: "8" },
+  { year: "2025", members: "70", majors: "15", projects: "22" },
   { year: "2026", members: "80+", majors: "20+", projects: "30+" },
 ] as const;
 
