@@ -39,6 +39,13 @@
   --rush-shadow-card: 0 40px 80px -40px rgb(0 0 0 / 60%);
   --rush-text-glow: 0 2px 40px rgb(11 19 57 / 50%);
   --rush-card-light: rgb(255 255 255 / 18%);
+  /* Frosted light glass for the home semester cards. */
+  --rush-glass-light-top: rgb(255 255 255 / 86%);
+  --rush-glass-light-bottom: rgb(255 255 255 / 70%);
+  --rush-glass-light-edge: rgb(255 255 255 / 70%);
+  --rush-glass-light-highlight: rgb(255 255 255 / 95%);
+  --rush-glass-light-cell: rgb(255 255 255 / 55%);
+  --rush-glass-light-rule: rgb(11 20 40 / 10%);
   --rush-display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --rush-text: var(--font-body), "Segoe UI", system-ui, sans-serif;
   --rush-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");

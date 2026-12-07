@@ -254,3 +254,13 @@ Order: the reel → the rush row → **Story** → **Semester** → the photo ta
 - **Rush dates:** the Join dates pin while the section scrolls. Each event takes the centre in turn, and a rail of dates jumps to any event. Reduce Motion keeps the plain list.
 - **What We Look For:** a Join section after "How rush works", in the format of a reference the owner supplied. The fall retreat lake photo opens it under a navy wash, with "What We Look For" at right. A navy stage then pins while the four traits pass through the centre, and the two gears from the MECG logo turn with the scroll at their tooth ratio. Phones, short windows and Reduce Motion keep a plain list. It replaces the four-column traits table.
 - **Photos:** "Why join?" uses the office-visit group in suits. Will Hernly, Donny Cooney and Giada Garzelloni use their professional headshots.
+
+## Home semester section: photos and glass (December 7, 2026)
+
+Owner: "make the homepage feel less flat", then "add some glass effects". The section was type and a logo table on flat blue, with each step named twice (rail and a large heading).
+
+- **A photo per step**, none used elsewhere on Home: the club outside PwC in Chicago (the question), the office-visit group in suits (the research), and the club in front of the "Final Deliverable" slides (the handoff).
+- **One name per step**: the rail names the step, so the step's label is screen-reader only when pinned; the step's sentence is its display line. Phones keep a small "01 The question" label.
+- **Three layers**: blue ground, the photo (20 px), and a card (briefs, team size, recent clients) crossing the photo's left edge.
+- **Motion** (from Awwwards sticky clip-path reveals and depth parallax): each photo wipes up over the one before and settles from a zoom, the image drifts inside its frame with the step's own scroll, and the card drifts about twice as far so it reads in front. Copy and card enter after the wipe; client logos land last. Reduce Motion, phones and short windows get the static layout.
+- **Glass**: the cards are frosted light glass (white 86% to 70%, `blur(22px) saturate(1.5)`, a bright inner edge) and each photo carries a navy glass tag. This departs from the earlier rule that content cards stay opaque, at the owner's request. Both start solid and turn to glass only with backdrop support; reduced transparency and higher contrast keep them solid.
