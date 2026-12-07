@@ -77,21 +77,20 @@ const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who
 
 type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
 
-/** Where each year begins on the stage, and how long a counter rests on its listed number before moving on. */
+/** Each year spans an equal share of the stage, and a counter rests on that year's listed number for the last part of it. */
 const YEAR_LENGTH = 1 / STORY_YEARS.length;
 const REST = 0.06;
 
-/** A counter's keyframes across the whole stage: it rests on each year's listed number, then keeps moving with the scroll to land on the next. */
+/** A counter's keyframes across the whole stage: it moves with the scroll through each year and reaches that year's listed number at its end. */
 function stepsFor(key: "members" | "majors" | "projects") {
-  const numbers = STORY_YEARS.map(year => Number.parseInt(year[key], 10) || 0);
-  const steps: [number, number, string][] = [];
-  numbers.forEach((value, index) => {
-    const suffix = STORY_YEARS[index][key].replace(/^\d+/, "");
-    const begin = index * YEAR_LENGTH;
-    steps.push([begin, value, suffix]);
-    if (index < numbers.length - 1) steps.push([begin + REST, value, suffix]);
+  const suffix = (index: number) => STORY_YEARS[index][key].replace(/^\d+/, "");
+  const number = (index: number) => Number.parseInt(STORY_YEARS[index][key], 10) || 0;
+  const steps: [number, number, string][] = [[0, number(0), suffix(0)]];
+  STORY_YEARS.forEach((_, index) => {
+    const end = (index + 1) * YEAR_LENGTH;
+    if (index > 0) steps.push([end - REST, number(index), suffix(index)]);
+    steps.push([end, number(index), suffix(index)]);
   });
-  steps.push([1, numbers[numbers.length - 1], STORY_YEARS[STORY_YEARS.length - 1][key].replace(/^\d+/, "")]);
   return steps;
 }
 
