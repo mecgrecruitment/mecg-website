@@ -89,6 +89,14 @@
   transform: translate(-50%, 0) translateY(calc(clamp(0, var(--p, 1) - 0.34, 0.28) * -36svh + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
 .story[data-armed] .story-print[data-align="top"][data-anchor="formal"] { top: calc(var(--y) * 1% - 12mm); }
+/* Fall 2024 fills the gap to the right of the founders photo, below Trek to Detroit, so it touches neither. */
+.story[data-armed] .story-print[data-anchor="founders-right"] {
+  --fh: min(98cqh, 900px);
+  --fw: clamp(110px, calc(52cqw - var(--fh) * 0.3 - 1.5cqw), 240px);
+  width: var(--fw); max-width: none;
+  left: calc(50cqw + var(--fh) * 0.3 + 1.5cqw + var(--fw) / 2);
+  top: calc(15.5cqh + 0.75 * min(34cqw, 360px) + 46px + 10svh + (var(--fw) * 0.75 + 24px) / 2);
+}
 /* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
 .story[data-armed] .story-prints { container-type: size; }
 .story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in - 1cm); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
