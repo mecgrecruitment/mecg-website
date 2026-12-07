@@ -170,12 +170,12 @@
   @media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more)) {
     .semester-photo-tag { background: var(--rush-glass-fill); -webkit-backdrop-filter: var(--rush-glass-filter); backdrop-filter: var(--rush-glass-filter); }
     .semester-card {
-      background: linear-gradient(160deg, rgb(255 255 255 / 86%), rgb(255 255 255 / 70%));
+      background: linear-gradient(160deg, var(--rush-glass-light-top), var(--rush-glass-light-bottom));
       -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 70%), inset 0 1px 0 rgb(255 255 255 / 95%), var(--rush-shadow-lift);
+      box-shadow: inset 0 0 0 1px var(--rush-glass-light-edge), inset 0 1px 0 var(--rush-glass-light-highlight), var(--rush-shadow-lift);
     }
-    .semester-clients ul { border-top-color: rgb(11 20 40 / 10%); background: rgb(11 20 40 / 10%); }
-    .semester-clients li { background: rgb(255 255 255 / 55%); }
+    .semester-clients ul { border-top-color: var(--rush-glass-light-rule); background: var(--rush-glass-light-rule); }
+    .semester-clients li { background: var(--rush-glass-light-cell); }
   }
 }
 
