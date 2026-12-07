@@ -206,7 +206,7 @@ export default async function JoinPage() {
         </div>
       </section>
 
-      <RushCloser status={statusLine} action={action} secondary={{ href: "/team", label: "Meet the club" }} />
+      <RushCloser status={statusLine} action={action} secondary={{ href: "/team", label: "Meet the club" }} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
     </main>
   );
 }
