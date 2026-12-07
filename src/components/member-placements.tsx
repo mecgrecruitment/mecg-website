@@ -15,7 +15,10 @@ const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, inde
 // The bottom belt ends with these, in this order.
 const bottomLine = ["INSIGHT2PROFIT", "LEK Consulting", "Apple", "KPMG", "AlphaSights", "Ford", "United Airlines"];
 // The least prestigious employers, dropped to make room for the bottom line (a judgment call; edit freely).
-const leastPrestigious = new Set(["Razors Edge Ventures", "RJW Logistics", "Helix Linear Technologies", "AHT Global", "Pennoni Engineering", "Archwest Capital", "Wexford Capital Partners"]);
+const leastPrestigious = new Set([
+  "Razors Edge Ventures", "RJW Logistics", "Helix Linear Technologies", "AHT Global", "Pennoni Engineering", "Archwest Capital", "Wexford Capital Partners",
+  "rand* construction", "Dana Corp", "K2 Integrity", "ESPN BET", "Huntington Bank", "Milwaukee Tool", "Tenneco", "Vertiv", "URBN", "Daimler Truck North America", "ClearView Healthcare Partners", "Abercrombie & Fitch", "Ally",
+]);
 
 const everyEmployer = [
   ...MEMBER_PLACEMENTS,
