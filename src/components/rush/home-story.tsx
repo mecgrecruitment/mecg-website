@@ -4,7 +4,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import ScrollStage from "./scroll-stage";
 import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS, STORY_YEARS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
@@ -76,6 +76,44 @@ const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
 const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who does the work?" && answer.includes("reviews every deliverable"));
 
 type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
+
+// One photo per project step, none of them used elsewhere on home.
+const STEP_PHOTOS = [
+  { src: "/mecg/members-professional.jpeg", alt: "MECG members in suits outside PwC in Chicago", caption: "Office visit · PwC" },
+  { src: "/mecg/rush/office-visit-group.jpg", alt: "MECG members in suits together on an office visit", caption: "Office visit" },
+  { src: "/mecg/chapter-presentation-2026.jpeg", alt: "MECG members in suits in front of slides reading MECG Consulting, Final Deliverable", caption: "Final deliverable" },
+] as const;
+
+/**
+ * A project step: the step's line, a photo, and a card that hangs off the photo's edge.
+ * Pinned, the photo wipes up over the last one and drifts inside its frame while the card drifts faster,
+ * driven by the step's own share of the scroll (--a to --b).
+ */
+function SemesterStep({ index, range, title, line, photo, action, children }: {
+  index: number;
+  range: readonly [number, number];
+  title: string;
+  line: string;
+  photo: { src: string; alt: string; caption: string };
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const id = `semester-step-${index}`;
+  return (
+    <article className="semester-panel" data-for={index} aria-labelledby={id} style={{ "--a": range[0], "--b": range[1] } as Vars}>
+      <div className="semester-copy">
+        <h3 id={id}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{title}</h3>
+        <p className="semester-line rush-display">{line}</p>
+        {action}
+      </div>
+      <figure className="semester-photo">
+        <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 92vw, 60vw" />
+        <figcaption className="semester-photo-tag">{photo.caption}</figcaption>
+      </figure>
+      <div className="semester-card">{children}</div>
+    </article>
+  );
+}
 
 /** Each year spans an equal share of the stage, and a counter rests on that year's listed number for the last part of it. */
 const YEAR_LENGTH = 1 / STORY_YEARS.length;
@@ -198,11 +236,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
         </header>
 
         <div className="semester-panels">
-          <article className="semester-panel" data-for="0" aria-labelledby="semester-question">
-            <div className="semester-copy">
-              <h3 id="semester-question" className="rush-display">The question</h3>
-              <p>We agree with the client on the decision they need to make.</p>
-            </div>
+          <SemesterStep index={0} range={[0, 0.36]} title="The question" line="We agree with the client on the decision they need to make." photo={STEP_PHOTOS[0]}>
             <ul className="semester-briefs" aria-label="Questions clients have brought us">
               {QUESTIONS.map((item, index) => (
                 <li key={item.title} className="semester-brief" data-back={index > 0 ? "" : undefined}>
@@ -213,30 +247,30 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
                 </li>
               ))}
             </ul>
-          </article>
+          </SemesterStep>
 
-          <article className="semester-panel" data-for="1" aria-labelledby="semester-research">
-            <div className="semester-copy">
-              <h3 id="semester-research" className="rush-display">The research</h3>
-              <p>The team interviews people, analyzes data, and compares options.</p>
-            </div>
+          <SemesterStep index={1} range={[0.36, 0.68]} title="The research" line="The team interviews people, analyzes data, and compares options." photo={STEP_PHOTOS[1]}>
             <div className="semester-team">
               <p className="semester-team-size rush-display">{team.replace(" members", "")}</p>
-              <p className="semester-team-label">students on every team</p>
-              <ul>{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>
+              <div>
+                <p className="semester-team-label">students on every team</p>
+                <ul>{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>
+              </div>
             </div>
-          </article>
+          </SemesterStep>
 
-          <article className="semester-panel" data-for="2" aria-labelledby="semester-handoff">
-            <div className="semester-copy">
-              <h3 id="semester-handoff" className="rush-display">The handoff</h3>
-              <p>We present a recommendation and the client’s next steps.</p>
-              {project ? (
-                <p className="semester-case"><b>{project.title}</b><Link href={`/work/${project.slug}`} className="rush-link">Read the case study <Arrow /></Link></p>
-              ) : (
-                <p className="semester-case"><Link href="/work" className="rush-link">See client work <Arrow /></Link></p>
-              )}
-            </div>
+          <SemesterStep
+            index={2}
+            range={[0.68, 1]}
+            title="The handoff"
+            line="We present a recommendation and the client’s next steps."
+            photo={STEP_PHOTOS[2]}
+            action={project ? (
+              <p className="semester-case"><b>{project.title}</b><Link href={`/work/${project.slug}`} className="rush-link">Read the case study <Arrow /></Link></p>
+            ) : (
+              <p className="semester-case"><Link href="/work" className="rush-link">See client work <Arrow /></Link></p>
+            )}
+          >
             <div className="semester-clients">
               <h4>Recent clients</h4>
               <ul>
@@ -248,7 +282,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
                 ))}
               </ul>
             </div>
-          </article>
+          </SemesterStep>
         </div>
       </div>
     </ScrollStage>
