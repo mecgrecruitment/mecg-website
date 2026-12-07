@@ -94,7 +94,7 @@
 }
 
 @keyframes belt {
-  to { transform: translateX(-50%); }
+  to { transform: translateX(calc(-100% / var(--tracks))); }
 }
 
 /* With Reduce Motion the belts become one still, wrapped wall of logos. */
