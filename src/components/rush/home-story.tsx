@@ -83,8 +83,8 @@ function StoryStats({ index }: { index: number }) {
   const previous = index > 0 ? STORY_YEARS[index - 1] : null;
   const start = index === 0 ? 0 : 0.25 * index;
   const rows = [
-    { label: "Members", value: current.members, from: previous ? Number.parseInt(previous.members, 10) : 0 },
-    { label: "Majors", value: current.majors, from: previous ? Number.parseInt(previous.majors, 10) : 0 },
+    { label: "Members", value: current.members, from: previous ? Number.parseInt(previous.members, 10) : 2 },
+    { label: "Majors", value: current.majors, from: previous ? Number.parseInt(previous.majors, 10) : 2 },
     { label: "Projects", value: current.projects, from: previous ? Number.parseInt(previous.projects, 10) || 0 : 0 },
   ].filter(row => row.value);
   return (
