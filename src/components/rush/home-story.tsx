@@ -64,9 +64,9 @@ function Count({ value, from = 0, start, end, steps }: { value: string; from?: n
 // z its depth: 0 sits far back (small, soft, slow), 2 sits up front (sharp, deep shadow, fast).
 const PRINTS = [
   { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", align: "top", x: 80, y: 15.5, w: 34, r: 3, t: 0.34, z: 2 },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.42, z: 1 },
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, anchor: "founders", x: 40, y: 44, w: 17, r: -3, t: 0.52, z: 0 },
-  { src: "/mecg/rush/fall-2024.jpg", alt: "MECG members in costumes at a fall 2024 social", caption: "Fall 2024", tall: true, x: 88, y: 58, w: 20, r: 4, t: 0.62, z: 2 },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.52, z: 1 },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, anchor: "founders", x: 40, y: 44, w: 17, r: -3, t: 0.62, z: 0 },
+  { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", x: 85, y: 60, w: 26, r: 4, t: 0.42, z: 2 },
   { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", nudge: "0 0.7cm", x: 56, y: 90, w: 30, r: 1, t: 0.72, z: 1 },
   { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", anchor: "formal", align: "top", x: 50, y: 15.5, w: 24, r: -2, t: 0.8, z: 0 },
 ] as const;
