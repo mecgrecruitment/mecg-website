@@ -64,7 +64,7 @@ export default function TeamPage() {
       <section className="rush-founders" aria-labelledby="founders-title">
         <figure className="rush-founders-photo">
           <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 100vw, 45vw" />
-          <figcaption>{FOUNDERS.names}, founders</figcaption>
+          <figcaption>{FOUNDERS.names}, Founders</figcaption>
         </figure>
         <div className="rush-founders-copy">
           <p className="rush-kicker">Since 2023</p>

@@ -73,7 +73,7 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
   await previous.click();
-  await expect(caption).toContainText("On the river");
+  await expect(caption).toContainText("On The River");
   await next.click();
   await expect(caption).toContainText("The Bean");
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
