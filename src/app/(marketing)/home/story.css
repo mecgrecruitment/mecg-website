@@ -51,7 +51,7 @@
 .story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 /* Each phase still carries its year for the static layouts; pinned, the odometer stands in. */
 .story[data-armed] .story-phase .story-year { display: none; }
-.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(23vw, 42svh, calc(100svh - 470px)), 420px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
+.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(27vw, 46svh, calc(100svh - 460px)), 460px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
 .story-odometer-window { display: inline-block; height: 0.86em; overflow: hidden; }
 .story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 0.9s cubic-bezier(0.65, 0, 0.2, 1); }
 .story-odometer-reel > span { display: block; height: 0.86em; }
@@ -85,7 +85,7 @@
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
 /* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
 .story[data-armed] .story-prints { container-type: size; }
-.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
+.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in - 1cm); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh); }
 .story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
 /* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
 .story[data-armed] .story-print-founders {
