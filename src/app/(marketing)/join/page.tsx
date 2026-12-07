@@ -142,7 +142,7 @@ export default async function JoinPage() {
       <section id="how-we-evaluate" className="rush-rounds" aria-labelledby="evaluation-title">
         <div className="rush-rounds-copy">
           <div className="rush-rounds-pin">
-            <h2 id="evaluation-title" className="rush-display">How rush works</h2>
+            <h2 id="evaluation-title" className="rush-display">How Rush Works</h2>
             <p>No frameworks to memorize. We look at how you think and how you work with people.</p>
           </div>
         </div>
@@ -159,7 +159,7 @@ export default async function JoinPage() {
       <LookFor traits={EVALUATION_TRAITS} />
 
       <section id="prepare" className="rush-prepare" aria-labelledby="prepare-title">
-        <h2 id="prepare-title" className="rush-display">Before you apply</h2>
+        <h2 id="prepare-title" className="rush-display">Before You Apply</h2>
         <div>
           <h3>Have your materials ready</h3>
           <p>A resume as a PDF (up to 10 MB) and your written responses. You can save a draft before submitting.</p>
@@ -172,7 +172,7 @@ export default async function JoinPage() {
       </section>
 
       <section id="membership" className="rush-why" aria-labelledby="why-title">
-        <h2 id="why-title" className="rush-display">Why join?</h2>
+        <h2 id="why-title" className="rush-display">Why Join?</h2>
         <div className="rush-why-photo">
           <Image
             src="/mecg/rush/why-join-staircase.jpg"
