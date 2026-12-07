@@ -57,14 +57,18 @@ function evenRows(photos: TablePhoto[], box: HTMLElement): Spot[] | null {
   ];
   // An upright print is narrowed until it stands as tall as the landscape ones.
   const widthOf = (photo: TablePhoto, w: number) => Math.round(photo.tall ? (w - 24) * 9 / 16 + 24 : w);
-  for (let w = 360; w >= 160; w -= 2) {
+  // Prints are drawn a step smaller than the largest that fits, leaving table to drag them around.
+  const ROOMY = 0.84;
+  for (let largest = 360; largest >= 160; largest -= 2) {
+    const w = Math.round(largest * ROOMY);
     const height = printHeight(w);
     const free = bottom - head - 2 * height;
     const between = Math.max(24, free / 2);
     const first = head + (free - between) / 2;
     const tops = [first, Math.max(first + height + between, copyBottom + 24)];
-    const fits = free >= 24 && tops[1] + height <= bottom
-      && rows.every(row => row.items.reduce((sum, photo) => sum + widthOf(photo, w), 0) + gap * (row.items.length + 1) <= row.right - row.left);
+    const full = printHeight(largest);
+    const fits = bottom - head - 2 * full >= 24 && Math.max(head + full + 24, copyBottom + 24) + full <= bottom
+      && rows.every(row => row.items.reduce((sum, photo) => sum + widthOf(photo, largest), 0) + gap * (row.items.length + 1) <= row.right - row.left);
     if (!fits) continue;
     return rows.flatMap((row, r) => {
       const widths = row.items.map(photo => widthOf(photo, w));
