@@ -438,12 +438,10 @@
    four traits pass through the centre and the logo gears turn with the scroll.
    LookFor writes --look-offset (signed, in traits) and --look-distance to each row. */
 .rush-look { background: var(--rush-deep); color: var(--rush-white); }
-.rush-look-hero {
-  position: relative; isolation: isolate; overflow: hidden;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; align-content: start; gap: 24px clamp(24px, 4vw, 64px);
-  min-height: min(100svh, 980px);
-  padding: calc(var(--site-header-height) + clamp(56px, 12vh, 140px)) var(--rush-gutter) clamp(48px, 8vh, 96px);
-}
+/* Photo, then a navy band holding the intro. The heading is laid over them: on its own
+   it stays on the photo, and pinned-capable screens let it stick down into the band. */
+.rush-look-open { --look-title-top: calc(var(--site-header-height) + clamp(56px, 12vh, 140px)); --look-band-end: clamp(48px, 9svh, 96px); display: grid; grid-template-columns: minmax(0, 1fr); }
+.rush-look-hero { grid-area: 1 / 1; position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 980px); }
 .rush-look-hero img { z-index: -2; object-fit: cover; object-position: center 62%; }
 .rush-look-hero::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
@@ -451,9 +449,16 @@
     linear-gradient(180deg, color-mix(in srgb, var(--rush-deep) 78%, transparent) 0%, color-mix(in srgb, var(--rush-deep) 40%, transparent) 42%, color-mix(in srgb, var(--rush-deep) 10%, transparent) 66%, var(--rush-deep) 100%),
     linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 30%, transparent), transparent 60%);
 }
-.rush-look-hero p { max-width: 38ch; margin: 0; padding-bottom: 0.6em; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; text-shadow: var(--rush-text-glow); }
-.rush-look-hero h2, .rush-look-flyer { margin: 0; font-size: clamp(64px, 8.4vw, 144px); line-height: 0.88; text-wrap: balance; text-shadow: var(--rush-text-glow); }
-.rush-look-hero h2 span, .rush-look-flyer span { color: var(--rush-orange); }
+.rush-look-intro, .rush-look-title { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 64px); padding-inline: var(--rush-gutter); }
+.rush-look-intro { grid-area: 2 / 1; position: relative; align-content: end; padding-block: 40px var(--look-band-end); }
+.rush-look-intro::after { content: ""; position: absolute; inset-inline: var(--rush-gutter); bottom: 0; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-look-intro p { max-width: 38ch; margin: 0; padding-bottom: 0.6em; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
+.rush-look-title { grid-area: 1 / 1; z-index: 1; align-content: start; padding-top: var(--look-title-top); pointer-events: none; }
+.rush-look-title h2 { grid-column: 2; margin: 0; font-size: clamp(64px, 8.4vw, 144px); line-height: 0.88; text-wrap: balance; text-shadow: var(--rush-text-glow); }
+.rush-look-title h2 span { color: var(--rush-orange); }
+.rush-look[data-on] .rush-look-intro { min-height: clamp(340px, 60svh, 560px); }
+.rush-look[data-on] .rush-look-title { grid-row: 1 / span 2; align-content: stretch; padding-bottom: var(--look-band-end); }
+.rush-look[data-on] .rush-look-title h2 { position: sticky; top: var(--look-title-top); align-self: start; }
 
 .rush-look-scroll { padding: clamp(48px, 7vw, 96px) var(--rush-gutter); }
 .rush-look-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: start; }
@@ -469,22 +474,19 @@
 
 .rush-look-scroll[data-on] { --look-step: 30svh; height: calc(100svh + (var(--look-stops) - 1) * 70svh); padding: 0; }
 .rush-look-scroll[data-on] .rush-look-stage {
-  position: sticky; top: 0; height: 100svh;
+  position: sticky; top: 0; height: 100svh; overflow: hidden;
   grid-template-rows: 1fr; align-items: center;
   padding: var(--site-header-height) var(--rush-gutter) 0;
 }
 .rush-look-scroll[data-on] .rush-look-label { position: absolute; inset-inline-start: var(--rush-gutter); top: 50%; transform: translateY(-50%); }
 .rush-look-scroll[data-on] .rush-look-gears { grid-row: 1; grid-column: 1; justify-self: center; width: clamp(180px, 19vw, 300px); }
-.rush-look-scroll[data-on] .rush-look-stage ol { position: relative; grid-row: 1; height: 100%; overflow: clip; }
-/* The photo's heading stays for layout and screen readers; the flying copy is what shows. */
-.rush-look[data-on] .rush-look-hero h2 { opacity: 0; }
-.rush-look-flyer { position: absolute; transform-origin: 0 0; pointer-events: none; }
+.rush-look-scroll[data-on] .rush-look-stage ol { position: relative; grid-row: 1; height: 100%; }
 .rush-look-scroll[data-on] .rush-look-stage li {
   position: absolute; inset-inline: 0; top: 50%; padding: 0; border: 0;
   transform: translateY(calc(-50% + var(--look-offset, 0) * var(--look-step)));
   will-change: transform;
 }
-.rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, min(1 - var(--look-distance, 0) * 0.6, 1 + var(--look-offset, 0) * 2.5)); }
+.rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, calc(1 - var(--look-distance, 0) * 0.6)); }
 .rush-look-scroll[data-on] .rush-look-stage li p { opacity: max(0, calc(1 - var(--look-distance, 0) * 2.5)); }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
@@ -770,9 +772,10 @@
   .rush-interest { padding: 28px 24px; }
   .rush-rounds li { grid-template-columns: 44px 1fr; gap: 12px; }
   .rush-rounds li > span { font-size: 48px; }
-  .rush-look-hero, .rush-look-stage, .rush-look-stage li { grid-template-columns: 1fr; }
-  .rush-look-hero { min-height: 88svh; padding-top: calc(var(--site-header-height) + 40px); }
-  .rush-look-hero h2 { grid-row: 1; }
+  .rush-look-intro, .rush-look-title, .rush-look-stage, .rush-look-stage li { grid-template-columns: 1fr; }
+  .rush-look-open { --look-title-top: calc(var(--site-header-height) + 40px); }
+  .rush-look-hero { min-height: 88svh; }
+  .rush-look-title h2 { grid-column: 1; }
   .rush-look-gears { grid-row: auto; width: 96px; }
   .rush-look-stage ol { grid-column: 1; grid-row: auto; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -44,45 +44,9 @@ function Gears() {
   );
 }
 
-// The largest the heading stays once it has landed above the traits.
-const LANDED_SCALE = 0.75;
-
-// Flies a copy of the heading from its place on the photo to the navy space above
-// the traits, arriving as the stage pins. The copy lives in the sticky stage, so
-// after it lands the browser holds it still with no script.
-function flyTitle(title: HTMLElement, flyer: HTMLElement, shell: HTMLElement, rows: HTMLElement[]) {
-  const section = shell.parentElement!;
-  const stage = flyer.parentElement!;
-  const list = rows[0].parentElement!;
-  const sectionTop = section.getBoundingClientRect().top;
-  const from = title.getBoundingClientRect();
-  const fromTop = from.top - sectionTop;
-  const runway = shell.getBoundingClientRect().top - sectionTop;
-  const left = list.getBoundingClientRect().left - stage.getBoundingClientRect().left;
-  const header = parseFloat(getComputedStyle(stage).paddingTop);
-  const room = (stage.clientHeight - header - Math.max(...rows.map(row => row.offsetHeight))) / 2;
-  const scale = Math.min(LANDED_SCALE, (room - 32) / from.height);
-  const top = header + (room - from.height * scale) / 2;
-
-  const scrolled = -sectionTop;
-  const t = Math.min(1, Math.max(0, scrolled / runway));
-  const eased = t * t * (3 - 2 * t);
-  // Before the stage pins it is still moving up the screen, so cancel that out.
-  const y = scrolled >= runway ? 0
-    : scrolled <= 0 ? fromTop - runway - top
-    : fromTop + (top - fromTop) * eased - (runway - scrolled) - top;
-  const x = (from.left - stage.getBoundingClientRect().left - left) * (1 - eased);
-  flyer.style.width = `${from.width}px`;
-  flyer.style.left = `${left}px`;
-  flyer.style.top = `${top}px`;
-  flyer.style.transform = `translate(${x}px, ${y}px) scale(${1 + (scale - 1) * eased})`;
-}
-
 export default function LookFor({ traits }: { traits: readonly (readonly [string, string])[] }) {
   const shell = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
-  const flyer = useRef<HTMLParagraphElement>(null);
   const on = useSyncExternalStore(subscribeArm, armed, serverArmed) && traits.length > 1;
   const [active, setActive] = useState(0);
 
@@ -109,7 +73,6 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
         row.style.setProperty("--look-distance", Math.abs(offset).toFixed(4));
       });
       setActive(Math.round(position));
-      if (title.current && flyer.current) flyTitle(title.current, flyer.current, root, rows);
     };
     const request = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
@@ -128,16 +91,22 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
 
   return (
     <section id="what-we-look-for" className="rush-look" aria-labelledby="look-title" data-on={on ? "" : undefined}>
-      <header className="rush-look-hero">
-        <Image src="/mecg/rush/retreat-lake.jpg" alt="The club together on a lake beach on a fall retreat" fill sizes="100vw" />
-        <p>Every round of rush comes back to the same four things. None of them takes consulting experience.</p>
-        <h2 ref={title} id="look-title" className="rush-display">What We <span>Look For</span></h2>
-      </header>
+      {/* The heading starts on the photo and, while you scroll, holds its place until the navy band under it carries it off. */}
+      <div className="rush-look-open">
+        <div className="rush-look-hero">
+          <Image src="/mecg/rush/retreat-lake.jpg" alt="The club together on a lake beach on a fall retreat" fill sizes="100vw" />
+        </div>
+        <div className="rush-look-intro">
+          <p>Every round of rush comes back to the same four things. None of them takes consulting experience.</p>
+        </div>
+        <header className="rush-look-title">
+          <h2 id="look-title" className="rush-display">What We <span>Look For</span></h2>
+        </header>
+      </div>
       <div ref={shell} className="rush-look-scroll" data-on={on ? "" : undefined} style={{ "--look-stops": traits.length } as CSSProperties}>
         <div className="rush-look-stage">
           <p className="rush-look-label">How we evaluate</p>
           <Gears />
-          {on && <p ref={flyer} className="rush-display rush-look-flyer" aria-hidden="true">What We <span>Look For</span></p>}
           <ol ref={list}>
             {traits.map(([title, copy], index) => (
               <li key={title} data-current={on && index === active ? "" : undefined}>
