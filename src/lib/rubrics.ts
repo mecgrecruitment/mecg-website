@@ -16,7 +16,7 @@ export const ROUND_DEFINITIONS = [
     // Fall recruitment guide: Collaboration and Composure weighted 2x (see 20260914140000).
     criteria: [
       ["collaboration", "Team Collaboration", 25, true, "Builds on teammates' ideas, pulls in quieter people, resolves disagreement productively, and credits others. Weighted 2x."],
-      ["problem_solving", "Structured Problem-Solving", 13, false, "Breaks the problem into parts, uses the numbers in the data pack to justify the recommendation and anticipates the counterargument."],
+      ["problem_solving", "Structured Problem-Solving", 13, false, "Breaks the problem into parts, uses the numbers in the data pack to justify the recommendation, and anticipates the counterargument."],
       ["leadership", "Leadership & Initiative", 12, false, "Steps up without being asked and without dominating; organizes the group's approach and owns a piece of the deliverable."],
       ["creativity", "Creativity & Business Judgment", 12, false, "Ideas are specific to this client and industry, reflect the stated constraints, and show awareness of trade-offs."],
       ["composure", "Composure & Time Management", 25, false, "Paces work against the clock, stays calm when plans change, and helps the group land a finished deliverable on time. Weighted 2x."],

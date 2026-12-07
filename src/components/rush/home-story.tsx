@@ -177,7 +177,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
           <article className="semester-panel" data-for="1" aria-labelledby="semester-research">
             <div className="semester-copy">
               <h3 id="semester-research" className="rush-display">The research</h3>
-              <p>The team interviews people, analyzes data and compares options.</p>
+              <p>The team interviews people, analyzes data, and compares options.</p>
             </div>
             <div className="semester-team">
               <p className="semester-team-size rush-display">{team.replace(" members", "")}</p>

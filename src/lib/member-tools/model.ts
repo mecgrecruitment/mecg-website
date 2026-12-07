@@ -35,7 +35,7 @@ export const tools = {
   },
   lab: {
     title: "AI consulting lab", action: "Save sprint submission",
-    description: "Build a useful demo, compare it with a manual baseline and explain where it fails. Start with the synthetic case below.",
+    description: "Build a useful demo, compare it with a manual baseline, and explain where it fails. Start with the synthetic case below.",
     fields: [
       { key: "title", label: "Demo title", required: true },
       { key: "problem", label: "User, decision, and scope", type: "textarea", required: true },
