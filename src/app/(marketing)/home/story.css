@@ -178,7 +178,6 @@
 .semester[data-armed] .semester-panel:focus-within { opacity: 1; pointer-events: auto; translate: none; }
 .semester[data-armed] .semester-copy h3 { font-size: clamp(80px, min(9vw, 16svh), 160px); }
 .semester[data-armed] .semester-team { width: var(--semester-side); max-width: 100%; justify-self: end; }
-.semester[data-armed] .semester-head h2 { translate: 0 1cm; }
 .semester[data-armed] .semester-briefs { width: var(--semester-side); max-width: 100%; justify-self: end; align-self: start; }
 .semester[data-armed] .semester-brief { padding: clamp(10px, 2svh, 20px) 0 clamp(12px, 2.4svh, 24px); }
 .semester[data-armed] .semester-brief blockquote { font-size: clamp(26px, min(3.4vw, 6svh), 50px); }
