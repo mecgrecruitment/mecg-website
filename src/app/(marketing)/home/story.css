@@ -14,7 +14,8 @@
 .story-print-founders { order: 1; grid-column: 1 / -1; }
 .story-phase[data-for="1"] { order: 2; margin-top: 40px; }
 .story-phase[data-for="2"] { order: 3; margin-top: 40px; }
-.story-print:not(.story-print-founders) { order: 4; }
+.story-phase[data-for="3"] { order: 4; margin-top: 40px; }
+.story-print:not(.story-print-founders) { order: 5; }
 .story-label { margin: 0; color: var(--rush-light); font-size: var(--text-base); font-weight: 700; }
 .story-year, .story-odometer { margin: 0; font-size: clamp(104px, 30vw, 160px); line-height: 0.82; font-variant-numeric: tabular-nums; color: var(--rush-white); }
 .story-odometer { display: none; }
@@ -42,7 +43,7 @@
 }
 
 /* Desktop, pinned. */
-.story[data-armed] { height: 560svh; }
+.story[data-armed] { height: 640svh; }
 .story[data-armed] .story-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 4vw, 64px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; }
 .story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: end; padding-bottom: 28px; }
 .story[data-armed] .story-prints { position: relative; z-index: 2; display: block; }
@@ -50,20 +51,23 @@
 .story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 /* Each phase still carries its year for the static layouts; pinned, the odometer stands in. */
 .story[data-armed] .story-phase .story-year { display: none; }
-.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(170px, min(23vw, 42svh), 420px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
+.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(27vw, 46svh, calc(100svh - 460px)), 460px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
 .story-odometer-window { display: inline-block; height: 0.86em; overflow: hidden; }
 .story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 0.9s cubic-bezier(0.65, 0, 0.2, 1); }
 .story-odometer-reel > span { display: block; height: 0.86em; }
 .story[data-phase="1"] .story-odometer-reel { transform: translateY(-0.86em); }
 .story[data-phase="2"] .story-odometer-reel { transform: translateY(-1.72em); }
+.story[data-phase="3"] .story-odometer-reel { transform: translateY(-2.58em); }
 .story[data-armed] .story-label { margin-top: 8px; }
 .story[data-armed] .story-line { font-size: clamp(24px, min(2.3vw, 4.4svh), 36px); transform: translateY(14px); transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"],
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"],
-.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
+.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"],
+.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"] .story-line,
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"] .story-line,
-.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line { transform: none; }
+.story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line,
+.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] .story-line { transform: none; }
 .story[data-armed] .story-stats dd { font-size: clamp(44px, min(4.4vw, 8svh), 72px); }
 /* Dim to bright, word by word. */
 .story[data-armed] .story-word { opacity: calc(0.5 + 0.5 * clamp(0, (var(--p, 1) - var(--t)) * 40, 1)); }
@@ -79,11 +83,28 @@
   transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
 .story[data-armed] .story-print[data-tall] { max-width: 240px; }
+/* Trek to Detroit and Formal share one top edge (Retreat's top sits halfway between Trek to Detroit's and Chicago Trek's) and drift together, so the gap holds at every scroll position. */
+.story[data-armed] .story-print[data-align="top"] {
+  transform-origin: 50% 0;
+  transform: translate(-50%, 0) translateY(calc(clamp(0, var(--p, 1) - 0.34, 0.28) * -36svh + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
+}
+.story[data-armed] .story-print[data-align="top"][data-anchor="formal"] { top: calc(var(--y) * 1% + (42cqh - 0.39 * min(98cqh, 900px) + 3.72svh - 0.43 * (min(17cqw, 240px) * 4 / 3 + 28px)) / 2 - 1cm); }
+/* Fall 2024 fills the gap to the right of the founders photo, below Trek to Detroit, so it touches neither. */
+.story[data-armed] .story-print[data-anchor="founders-right"] {
+  --fh: min(98cqh, 900px);
+  --fw: clamp(110px, calc(52cqw - var(--fh) * 0.3 - 1.5cqw), 240px);
+  width: var(--fw); max-width: none;
+  left: calc(50cqw + var(--fh) * 0.3 + 1.5cqw + var(--fw) / 2 + 3mm);
+  top: calc(15.5cqh + 0.75 * min(34cqw, 360px) + 46px + 10svh + (var(--fw) * 0.75 + 24px) / 2);
+}
+/* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
+.story[data-armed] .story-prints { container-type: size; }
+.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in - 1cm + 2.5mm); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh + 1in); }
 .story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
 /* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
 .story[data-armed] .story-print-founders {
   --o: clamp(0, 0.72 - var(--p, 1) * 5, 1); --s: clamp(0, (var(--p, 1) - 0.3) * 6, 1);
-  top: 50%; left: 50%; z-index: 4; width: auto; height: min(80%, 640px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s) * 0.35); filter: none;
+  top: 50%; left: 50%; z-index: 4; width: auto; height: min(98%, 900px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s) * 0.35); filter: none;
   clip-path: inset(calc(var(--o) * 46%) calc(var(--o) * 8%));
   transform: translate(-50%, -50%) translateY(calc(var(--s) * -3svh)) scale(calc(1 - var(--s) * 0.22));
 }
@@ -132,10 +153,11 @@
 
 /* Desktop, pinned: one panel at a time, with the rail as the instrument. */
 .semester[data-armed] { height: 330svh; }
-.semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(20px, 4svh, 48px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; }
-.semester[data-armed] .semester-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px 48px; }
+.semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: hidden; }
+.semester[data-armed] { --semester-side: clamp(420px, 36vw, 640px); }
+.semester[data-armed] .semester-head { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 24px 48px; margin-top: clamp(0px, 2svh, 20px); }
 .semester[data-armed] .semester-head h2 { font-size: clamp(44px, min(5vw, 9svh), 80px); }
-.semester[data-armed] .semester-rail { position: relative; display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); min-width: min(100%, 520px); margin: 0; padding: 0 0 16px; list-style: none; }
+.semester[data-armed] .semester-rail { position: relative; display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); flex: none; width: var(--semester-side); max-width: 100%; margin: 0; padding: 0 0 16px; list-style: none; }
 .semester[data-armed] .semester-rail li { display: grid; gap: 2px; color: color-mix(in srgb, var(--rush-white) 92%, transparent); font-size: var(--text-sm); font-weight: 700; transition: color 0.3s ease; }
 .semester[data-armed] .semester-rail li > span { font-family: var(--rush-display); font-size: 28px; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--rush-white) 66%, transparent); transition: color 0.3s ease; }
 .semester[data-armed]:is([data-phase="0"]) .semester-rail li[data-step="0"],
@@ -154,8 +176,13 @@
 /* Keyboard focus on a faded panel brings that panel forward in place of the scroll's choice. */
 .semester[data-armed]:focus-within .semester-panel { opacity: 0; pointer-events: none; }
 .semester[data-armed] .semester-panel:focus-within { opacity: 1; pointer-events: auto; translate: none; }
-.semester[data-armed] .semester-copy h3 { font-size: clamp(64px, min(7vw, 13svh), 120px); }
-.semester[data-armed] .semester-team-size { font-size: clamp(140px, min(18vw, 34svh), 300px); }
+.semester[data-armed] .semester-copy h3 { font-size: clamp(80px, min(9vw, 16svh), 160px); }
+.semester[data-armed] .semester-team { width: var(--semester-side); max-width: 100%; justify-self: end; }
+.semester[data-armed] .semester-briefs { width: var(--semester-side); max-width: 100%; justify-self: end; align-self: start; }
+.semester[data-armed] .semester-brief { padding: clamp(10px, 2svh, 20px) 0 clamp(12px, 2.4svh, 24px); }
+.semester[data-armed] .semester-brief blockquote { font-size: clamp(26px, min(3.4vw, 6svh), 50px); }
+.semester[data-armed] .semester-brief[data-back] blockquote { font-size: clamp(18px, min(1.8vw, 3.4svh), 26px); }
+.semester[data-armed] .semester-team-size { font-size: clamp(120px, min(18vw, 29svh), 300px); }
 /* Client logos fade in one after another when the handoff arrives. */
 .semester[data-armed] .semester-clients li { opacity: 0; translate: 0 12px; transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .semester[data-armed]:is([data-phase="2"]) .semester-clients li { opacity: 1; translate: none; transition-delay: calc(0.15s + var(--i) * 70ms); }

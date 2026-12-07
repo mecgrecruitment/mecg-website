@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import ScrollStage from "./scroll-stage";
-import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS } from "@/lib/site-content";
+import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS, STORY_YEARS } from "@/lib/site-content";
 import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -48,12 +48,12 @@ function Odometer({ years }: { years: readonly string[] }) {
 }
 
 /** A count that runs once (pinned: with the scroll; phones: on arrival). The final value is server-rendered. */
-function Count({ value, from = 0, start, end }: { value: string; from?: number; start: number; end: number }) {
+function Count({ value, from = 0, start, end, steps }: { value: string; from?: number; start: number; end: number; steps?: readonly (readonly [number, number, string])[] }) {
   const number = Number.parseInt(value, 10);
   const suffix = value.replace(/^\d+/, "");
   return (
     <>
-      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end}>{value}</span>
+      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end} data-count-steps={steps ? JSON.stringify(steps) : undefined}>{value}</span>
       <span className="sr-only">{value}</span>
     </>
   );
@@ -63,12 +63,12 @@ function Count({ value, from = 0, start, end }: { value: string; from?: number; 
 // w is its width (percent of the stage), r its resting tilt, t the progress at which it lands and
 // z its depth: 0 sits far back (small, soft, slow), 2 sits up front (sharp, deep shadow, fast).
 const PRINTS = [
-  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One", caption: "Capital One", x: 80, y: 30, w: 34, r: 3, t: 0.36, z: 2 },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.43, z: 1 },
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, x: 14, y: 22, w: 17, r: -3, t: 0.5, z: 0 },
-  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors in Michigan shirts", caption: "Game Day", tall: true, x: 90, y: 68, w: 20, r: 4, t: 0.6, z: 2 },
-  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", x: 56, y: 90, w: 30, r: 1, t: 0.66, z: 1 },
-  { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", x: 50, y: 17, w: 24, r: -2, t: 0.72, z: 0 },
+  { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", align: "top", x: 80, y: 15.5, w: 34, r: 3, t: 0.34, z: 2 },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.52, z: 1 },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, anchor: "founders", x: 40, y: 44, w: 17, r: -3, t: 0.62, z: 0 },
+  { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", anchor: "founders-right", x: 85, y: 60, w: 26, r: 4, t: 0.42, z: 2 },
+  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", nudge: "0 0.7cm", x: 56, y: 90, w: 30, r: 1, t: 0.72, z: 1 },
+  { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", anchor: "formal", align: "top", x: 50, y: 15.5, w: 24, r: -2, t: 0.8, z: 0 },
 ] as const;
 
 const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
@@ -77,38 +77,77 @@ const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who
 
 type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
 
+/** Each year spans an equal share of the stage, and a counter rests on that year's listed number for the last part of it. */
+const YEAR_LENGTH = 1 / STORY_YEARS.length;
+const REST = 0.06;
+
+/** A counter's keyframes across the whole stage: it moves with the scroll through each year and reaches that year's listed number at its end. */
+function stepsFor(key: "members" | "majors" | "projects") {
+  const suffix = (index: number) => STORY_YEARS[index][key].replace(/^\d+/, "");
+  const number = (index: number) => Number.parseInt(STORY_YEARS[index][key], 10) || 0;
+  const steps: [number, number, string][] = [[0, number(0), suffix(0)]];
+  STORY_YEARS.forEach((_, index) => {
+    const end = (index + 1) * YEAR_LENGTH;
+    if (index > 0) steps.push([end - REST, number(index), suffix(index)]);
+    steps.push([end, number(index), suffix(index)]);
+  });
+  return steps;
+}
+
+/** One year's counts. In the pinned stage they follow the scroll through every year; elsewhere each shows its own year's figures. */
+function StoryStats({ index }: { index: number }) {
+  const current = STORY_YEARS[index];
+  const previous = index > 0 ? STORY_YEARS[index - 1] : null;
+  const start = index * YEAR_LENGTH;
+  const rows = (["members", "majors", "projects"] as const).map(key => ({
+    key,
+    label: key.charAt(0).toUpperCase() + key.slice(1),
+    value: current[key],
+    from: previous ? Number.parseInt(previous[key], 10) || 0 : 2,
+  })).filter(row => row.value);
+  return (
+    <dl className="story-stats">
+      {rows.map(row => (
+        <div key={row.label}><dt>{row.label}</dt><dd className="rush-display"><Count value={row.value} from={row.from} start={start + 0.01} end={start + 0.1} steps={stepsFor(row.key)} /></dd></div>
+      ))}
+    </dl>
+  );
+}
+
 export function StoryStage() {
   const members = stat("Members");
-  const majors = stat("Majors");
-  const projects = stat("Projects");
   const founded = stat("Founded").value;
   return (
-    <ScrollStage className="story" labelledBy="story-title" phases={[0.34, 0.58]}>
+    <ScrollStage className="story" labelledBy="story-title" phases={[0.25, 0.5, 0.75]}>
       <h2 id="story-title" className="sr-only">How MECG started</h2>
       <div className="story-sticky">
         <div className="story-text">
           <div className="story-phase" data-for="0">
             <p className="story-label">Founded</p>
             <p className="story-year rush-display" aria-hidden="true">{founded}</p>
-            <p className="story-line"><span className="sr-only">In {founded}: </span><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.13} /> <strong><Reveal text="So two engineering students started one." from={0.14} to={0.24} /></strong></p>
+            <p className="story-line"><span className="sr-only">In {founded}: </span><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.1} /> <strong><Reveal text="So two engineering students started one." from={0.11} to={0.18} /></strong></p>
             <p className="story-note">{FOUNDERS.names}, Class of 2026</p>
+            <StoryStats index={0} />
           </div>
           <div className="story-phase" data-for="1">
             <p className="story-label">Winter</p>
             <p className="story-year rush-display" aria-hidden="true">2024</p>
             <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
+            <StoryStats index={1} />
           </div>
           <div className="story-phase" data-for="2">
+            <p className="story-label">Growing</p>
+            <p className="story-year rush-display" aria-hidden="true">2025</p>
+            <p className="story-line"><span className="sr-only">2025: </span>Professional development progresses through treks, speaker panels, and coffee chats.</p>
+            <StoryStats index={2} />
+          </div>
+          <div className="story-phase" data-for="3">
             <p className="story-label">Today</p>
             <p className="story-year rush-display" aria-hidden="true">2026</p>
-            <p className="story-line"><span className="sr-only">2026: </span>The club has {members.value} members.</p>
-            <dl className="story-stats">
-              <div><dt>Members</dt><dd className="rush-display"><Count value={members.value} from={2} start={0.58} end={0.8} /></dd></div>
-              <div><dt>Majors</dt><dd className="rush-display"><Count value={majors.value} from={1} start={0.66} end={0.84} /></dd></div>
-              {projects.value ? <div><dt>Projects</dt><dd className="rush-display"><Count value={projects.value} from={0} start={0.72} end={0.9} /></dd></div> : null}
-            </dl>
+            <p className="story-line"><span className="sr-only">2026: </span>MECG grows to {members.value} members.</p>
+            <StoryStats index={3} />
           </div>
-          <Odometer years={[founded, "2024", "2026"]} />
+          <Odometer years={STORY_YEARS.map(item => item.year)} />
           <span className="story-track" aria-hidden="true"><span /></span>
         </div>
         <div className="story-prints">
@@ -121,9 +160,11 @@ export function StoryStage() {
               key={print.src}
               className="story-print"
               data-tall={"tall" in print ? "" : undefined}
+              data-anchor={"anchor" in print ? print.anchor : undefined}
+              data-align={"align" in print ? print.align : undefined}
               data-arrive=""
               data-depth={print.z}
-              style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--t": print.t, "--i": index, "--z": print.z } as Vars}
+              style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--t": print.t, "--i": index, "--z": print.z, translate: "nudge" in print ? print.nudge : undefined } as Vars}
             >
               <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 400px" /></span>
               <figcaption>{print.caption}</figcaption>
