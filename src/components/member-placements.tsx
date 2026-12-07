@@ -30,15 +30,13 @@ export default function MemberPlacements() {
     <>
       {employers.length > 0 ? (
         <section id="placements" className={`member-placements ${styles.section}`} aria-labelledby="placements-title">
-          <PlacementCarousel>
-            {employers.map(({ name, logo }) => (
-              <li key={name}>
-                <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
-                  <Image src={logo} alt={name} fill sizes="144px" className="object-contain" />
-                </span>
-              </li>
-            ))}
-          </PlacementCarousel>
+          <PlacementCarousel items={employers.map(({ name, logo }) => (
+            <li key={name}>
+              <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
+                <Image src={logo} alt={name} fill sizes="160px" className="object-contain" />
+              </span>
+            </li>
+          ))} />
         </section>
       ) : null}
       {people.length > 0 ? (

@@ -1,6 +1,5 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import RushReel, { type ReelFrame } from "@/components/rush/rush-reel";
 import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/photo-table";
@@ -9,10 +8,9 @@ import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import { nextRushEvent } from "@/lib/rush-week";
-import RushCloser from "@/components/rush/rush-closer";
 import RushNext from "@/components/rush/rush-next";
-import { PAST_PROJECTS, STATS } from "@/lib/site-content";
-import { RECRUITMENT_STEPS } from "@/lib/join-content";
+import { SemesterStage, StoryStage, YourTurn } from "@/components/rush/home-story";
+import "./story.css";
 
 export const revalidate = 60;
 export const metadata: Metadata = marketingMetadata({
@@ -44,13 +42,6 @@ const SPARES: SparePrint[] = [
   { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National Champs", detail: "On the field after Michigan’s national championship win.", tall: true },
 ];
 
-const STEP_PHOTOS = [
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago" },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group" },
-  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors" },
-  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation" },
-];
-
 function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
 
 export default async function HomePage() {
@@ -71,65 +62,16 @@ export default async function HomePage() {
 
       <RushNext next={next} recruitment={recruitment} now={now.getTime()} />
 
-      <section className="rush-work" aria-labelledby="rush-work-title">
-        <div className="rush-work-intro">
-          <h2 id="rush-work-title" className="rush-display">Do meaningful work.</h2>
-          <p>A team of 6–8 students answers one client’s question over the semester.</p>
-          <dl className="rush-facts">{STATS.filter(stat => stat.label !== "Founded").map(stat => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>)}</dl>
-        </div>
-        <figure className="rush-work-brief">
-          {project ? (
-            <>
-              <p className="rush-work-meta">{[project.clientLabel, project.semester].filter(Boolean).join(" · ") || "Client project"}</p>
-              <h3 className="rush-display">{project.title}</h3>
-              {project.methods[0] || project.context ? <p>{project.methods[0] || project.context}</p> : null}
-              {project.deliverables.length > 0 ? (
-                <details className="rush-disclosure">
-                  <summary>See what the team delivered</summary>
-                  <ul>{project.deliverables.map((item, i) => <li key={i}>{item}</li>)}</ul>
-                </details>
-              ) : null}
-              <figcaption><Link href={`/work/${project.slug}`} className="rush-link">Read the case study <Arrow /></Link></figcaption>
-            </>
-          ) : (
-            <>
-              <h3 className="rush-display">A semester at MECG</h3>
-              <dl>
-                <div><dt>The question</dt><dd>Agree with the client on a decision the team can help them make.</dd></div>
-                <div><dt>The research</dt><dd>Interview people, analyze data, or compare options, depending on the project.</dd></div>
-                <div><dt>The handoff</dt><dd>Present a recommendation and give the client clear next steps.</dd></div>
-              </dl>
-              <figcaption><Link href="/work" className="rush-link">Explore client work <Arrow /></Link></figcaption>
-            </>
-          )}
-        </figure>
-        <div className="rush-clients">
-          <h3>Recent Clients</h3>
-          <ul>{PAST_PROJECTS.slice(0, 6).map(client => <li key={client.name}><span className="rush-client-logo"><Image src={client.logo} alt="" fill sizes="44px" className="object-contain p-1" /></span>{client.name}</li>)}</ul>
-        </div>
-      </section>
+      <StoryStage />
+
+      <SemesterStage project={project ?? null} />
 
       <PhotoTable photos={TABLE} spares={SPARES}>
         <h2 id="rush-table-title" className="rush-display">Come meet us.</h2>
         <p className="rush-hint" id="rush-table-hint">Tap to open a photo, or drag it sideways to move it.<span className="sr-only"> Use the arrow keys to move a focused photo.</span></p>
       </PhotoTable>
 
-      <section className="rush-steps" aria-labelledby="rush-steps-title">
-        <div className="rush-steps-head">
-          <h2 id="rush-steps-title" className="rush-display">How rush works</h2>
-          <Link href={studentAction.href} className="rush-button rush-button-ink">{studentAction.href === "/apply" ? "Apply now" : "Everything About Joining"} <Arrow /></Link>
-        </div>
-        <ol>
-          {RECRUITMENT_STEPS.map((step, i) => (
-            <li key={step.title} className="rush-step">
-              <div className="rush-step-photo"><Image src={STEP_PHOTOS[i].src} alt={STEP_PHOTOS[i].alt} fill sizes="(max-width: 900px) 50vw, 25vw" /></div>
-              <h3>{step.title}</h3>
-              <small>{step.eyebrow}</small>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <RushCloser action={studentAction} photo={{ src: "/mecg/rush/bonfire.jpg", alt: "MECG members gathered around a bonfire under string lights at night", position: "50% 100%" }} />
+      <YourTurn href={studentAction.href} label={studentAction.href === "/apply" ? "Apply now" : studentAction.label} />
     </main>
   );
 }

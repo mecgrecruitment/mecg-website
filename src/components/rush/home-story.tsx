@@ -1,0 +1,243 @@
+// design-owner: client:MECG because this is the MECG club website under the club's own identity
+// The home page's story: how MECG started, how it grew, what a semester is like, and where the reader comes in.
+// Every fact comes from src/lib/site-content.ts and src/lib/join-content.ts. Do not add dates or numbers that are not published there.
+
+import Image from "next/image";
+import Link from "next/link";
+import type { CSSProperties } from "react";
+import ScrollStage from "./scroll-stage";
+import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS } from "@/lib/site-content";
+import { RECRUITMENT_STEPS } from "@/lib/join-content";
+
+type Vars = CSSProperties & Record<`--${string}`, string | number>;
+
+function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
+
+function stat(label: string) {
+  const value = STATS.find(item => item.label === label)?.value ?? "";
+  return { value, number: Number.parseInt(value, 10), suffix: value.replace(/^\d+/, "") };
+}
+
+/** Words that darken from grey to ink as the stage plays, between `from` and `to` of its progress. */
+function Reveal({ text, from, to }: { text: string; from: number; to: number }) {
+  const words = text.split(" ");
+  return (
+    <>
+      {words.map((word, index) => (
+        <span key={index} className="story-word" style={{ "--t": (from + ((to - from) * index) / words.length).toFixed(4) } as Vars}>{word}{index < words.length - 1 ? " " : ""}</span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The year as an odometer: the shared digits stay put and the last ones roll
+ * from one phase's year to the next. Visual only; each phase states its year in text.
+ */
+function Odometer({ years }: { years: readonly string[] }) {
+  let shared = 0;
+  while (shared < years[0].length && years.every(year => year[shared] === years[0][shared])) shared += 1;
+  return (
+    <p className="story-odometer rush-display" aria-hidden="true">
+      {years[0].slice(0, shared)}
+      <span className="story-odometer-window">
+        <span className="story-odometer-reel">{years.map(year => <span key={year}>{year.slice(shared)}</span>)}</span>
+      </span>
+    </p>
+  );
+}
+
+/** A count that runs once (pinned: with the scroll; phones: on arrival). The final value is server-rendered. */
+function Count({ value, from = 0, start, end }: { value: string; from?: number; start: number; end: number }) {
+  const number = Number.parseInt(value, 10);
+  const suffix = value.replace(/^\d+/, "");
+  return (
+    <>
+      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end}>{value}</span>
+      <span className="sr-only">{value}</span>
+    </>
+  );
+}
+
+// The prints dealt onto the stage, in order. x and y place the print's centre on the stage (percent),
+// w is its width (percent of the stage), r its resting tilt, t the progress at which it lands and
+// z its depth: 0 sits far back (small, soft, slow), 2 sits up front (sharp, deep shadow, fast).
+const PRINTS = [
+  { src: "/mecg/rush/office-visit-capital-one.jpg", alt: "MECG members on an office visit at Capital One", caption: "Capital One", x: 80, y: 30, w: 34, r: 3, t: 0.36, z: 2 },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", x: 16, y: 70, w: 30, r: -2, t: 0.43, z: 1 },
+  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago trek", tall: true, x: 14, y: 22, w: 17, r: -3, t: 0.5, z: 0 },
+  { src: "/mecg/rush/gameday-group.jpg", alt: "A big group of members outdoors in Michigan shirts", caption: "Game day", tall: true, x: 90, y: 68, w: 20, r: 4, t: 0.6, z: 2 },
+  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 board", x: 56, y: 90, w: 30, r: 1, t: 0.66, z: 1 },
+  { src: "/mecg/community-formal-group.jpeg", alt: "Members dressed up together at a club formal", caption: "Formal", x: 50, y: 17, w: 24, r: -2, t: 0.72, z: 0 },
+] as const;
+
+const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
+
+const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who does the work?" && answer.includes("reviews every deliverable"));
+
+type FeaturedProject = { title: string; slug: string; clientLabel?: string | null; semester?: string | null } | null;
+
+export function StoryStage() {
+  const members = stat("Members");
+  const majors = stat("Majors");
+  const projects = stat("Projects");
+  const founded = stat("Founded").value;
+  return (
+    <ScrollStage className="story" labelledBy="story-title" phases={[0.34, 0.58]}>
+      <h2 id="story-title" className="sr-only">How MECG started</h2>
+      <div className="story-sticky">
+        <div className="story-text">
+          <div className="story-phase" data-for="0">
+            <p className="story-label">Founded</p>
+            <p className="story-year rush-display" aria-hidden="true">{founded}</p>
+            <p className="story-line"><span className="sr-only">In {founded}: </span><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.13} /> <strong><Reveal text="So two engineering students started one." from={0.14} to={0.24} /></strong></p>
+            <p className="story-note">{FOUNDERS.names}, Class of 2026</p>
+          </div>
+          <div className="story-phase" data-for="1">
+            <p className="story-label">Winter</p>
+            <p className="story-year rush-display" aria-hidden="true">2024</p>
+            <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
+          </div>
+          <div className="story-phase" data-for="2">
+            <p className="story-label">Today</p>
+            <p className="story-year rush-display" aria-hidden="true">2026</p>
+            <p className="story-line"><span className="sr-only">2026: </span>The club has {members.value} members.</p>
+            <dl className="story-stats">
+              <div><dt>Members</dt><dd className="rush-display"><Count value={members.value} from={2} start={0.58} end={0.8} /></dd></div>
+              <div><dt>Majors</dt><dd className="rush-display"><Count value={majors.value} from={1} start={0.66} end={0.84} /></dd></div>
+              {projects.value ? <div><dt>Projects</dt><dd className="rush-display"><Count value={projects.value} from={0} start={0.72} end={0.9} /></dd></div> : null}
+            </dl>
+          </div>
+          <Odometer years={[founded, "2024", "2026"]} />
+          <span className="story-track" aria-hidden="true"><span /></span>
+        </div>
+        <div className="story-prints">
+          <figure className="story-print story-print-founders" data-arrive="">
+            <span className="story-print-photo"><Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 92vw, 640px" /></span>
+            <figcaption>The founders</figcaption>
+          </figure>
+          {PRINTS.map((print, index) => (
+            <figure
+              key={print.src}
+              className="story-print"
+              data-tall={"tall" in print ? "" : undefined}
+              data-arrive=""
+              data-depth={print.z}
+              style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--t": print.t, "--i": index, "--z": print.z } as Vars}
+            >
+              <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 400px" /></span>
+              <figcaption>{print.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </ScrollStage>
+  );
+}
+
+export function SemesterStage({ project }: { project: FeaturedProject }) {
+  const clients = PAST_PROJECTS.slice(0, 6);
+  const team = SEMESTER_FACTS.find(([label]) => label === "Team")?.[1] ?? "";
+  const facts = [
+    SEMESTER_FACTS.find(([label]) => label === "Length")?.[1],
+    SEMESTER_FACTS.find(([label]) => label === "Confidentiality")?.[1],
+    SENIOR_REVIEW ? "A senior lead reviews every deliverable" : undefined,
+  ].filter(Boolean);
+  return (
+    <ScrollStage className="semester" labelledBy="semester-title" phases={[0.36, 0.68]}>
+      <div className="semester-sticky">
+        <header className="semester-head">
+          <h2 id="semester-title" className="rush-display">A semester on one client’s question.</h2>
+          <ol className="semester-rail" aria-label="Project steps">
+            {["The question", "The research", "The handoff"].map((label, index) => (
+              <li key={label} data-step={index}><span>{String(index + 1).padStart(2, "0")}</span>{label}</li>
+            ))}
+            <span className="semester-rail-fill" aria-hidden="true" />
+          </ol>
+        </header>
+
+        <div className="semester-panels">
+          <article className="semester-panel" data-for="0" aria-labelledby="semester-question">
+            <div className="semester-copy">
+              <h3 id="semester-question" className="rush-display">The question</h3>
+              <p>We agree with the client on the decision they need to make.</p>
+            </div>
+            <ul className="semester-briefs" aria-label="Questions clients have brought us">
+              {QUESTIONS.map((item, index) => (
+                <li key={item.title} className="semester-brief" data-back={index > 0 ? "" : undefined}>
+                  <figure>
+                    <blockquote className="rush-display">{item.question}</blockquote>
+                    <figcaption>Asked by {item.askedBy.charAt(0).toLowerCase()}{item.askedBy.slice(1)} · {item.title}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </article>
+
+          <article className="semester-panel" data-for="1" aria-labelledby="semester-research">
+            <div className="semester-copy">
+              <h3 id="semester-research" className="rush-display">The research</h3>
+              <p>The team interviews people, analyzes data and compares options.</p>
+            </div>
+            <div className="semester-team">
+              <p className="semester-team-size rush-display">{team.replace(" members", "")}</p>
+              <p className="semester-team-label">students on every team</p>
+              <ul>{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>
+            </div>
+          </article>
+
+          <article className="semester-panel" data-for="2" aria-labelledby="semester-handoff">
+            <div className="semester-copy">
+              <h3 id="semester-handoff" className="rush-display">The handoff</h3>
+              <p>We present a recommendation and the client’s next steps.</p>
+              {project ? (
+                <p className="semester-case"><b>{project.title}</b><Link href={`/work/${project.slug}`} className="rush-link">Read the case study <Arrow /></Link></p>
+              ) : (
+                <p className="semester-case"><Link href="/work" className="rush-link">See client work <Arrow /></Link></p>
+              )}
+            </div>
+            <div className="semester-clients">
+              <h4>Recent clients</h4>
+              <ul>
+                {clients.map((client, index) => (
+                  <li key={client.name} style={{ "--i": index } as Vars}>
+                    <span className="semester-logo"><Image src={client.logo} alt="" fill sizes="96px" className="object-contain" /></span>
+                    <span>{client.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </ScrollStage>
+  );
+}
+
+export function YourTurn({ href, label }: { href: string; label: string }) {
+  return (
+    <section className="turn" aria-labelledby="turn-title">
+      <ol className="turn-years" aria-label="MECG so far">
+        <li>2023<span>Founded</span></li>
+        <li>2024<span>First cohort</span></li>
+        <li>2026<span>{stat("Members").value} members</span></li>
+        <li aria-current="step">2027<span>You</span></li>
+      </ol>
+      <div className="turn-body">
+        <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
+        <div className="turn-side">
+          <p>No experience needed. Every major is welcome.</p>
+          <div className="turn-actions">
+            <Link href={href} className="rush-button">{label} <Arrow /></Link>
+            <Link href="/join#rush-dates" className="rush-link">See rush dates</Link>
+          </div>
+        </div>
+      </div>
+      <ol className="turn-steps" aria-label="How rush works">
+        {RECRUITMENT_STEPS.map(step => (
+          <li key={step.title}><span className="rush-display">{step.number}</span><b>{step.title}</b><small>{step.eyebrow}</small></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
