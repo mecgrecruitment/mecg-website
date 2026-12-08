@@ -144,11 +144,16 @@ export default async function JoinPage() {
           <div className="rush-rounds-pin">
             <h2 id="evaluation-title" className="rush-display">How Rush Works</h2>
             <p>No frameworks to memorize. We look at how you think and how you work with people.</p>
+            <aside className="rush-rounds-card" aria-label="What counts">
+              <p><strong>Events never count against you.</strong> Attendance is never a score.</p>
+              <p><strong>Speed Dating and Interviews are scored</strong> on four traits.</p>
+              <a href="#what-we-look-for" className="rush-link">See what we look for <Arrow /></a>
+            </aside>
           </div>
         </div>
         <ol>
           {RECRUITMENT_STEPS.map(step => (
-            <li key={step.number}>
+            <li key={step.number} data-scored={step.eyebrow === "Evaluated Round" ? "" : undefined}>
               <span aria-hidden="true">{Number(step.number)}</span>
               <div><h3>{step.title}</h3><small>{step.eyebrow}</small><p>{step.copy}</p></div>
             </li>
@@ -160,14 +165,16 @@ export default async function JoinPage() {
 
       <section id="prepare" className="rush-prepare" aria-labelledby="prepare-title">
         <h2 id="prepare-title" className="rush-display">Before You Apply</h2>
-        <div>
-          <h3>Have your materials ready</h3>
-          <p>A resume as a PDF (up to 10 MB) and your written responses. You can save a draft before submitting.</p>
-          <ul>{PREPARATION_NOTES.map(note => <li key={note}>{note}</li>)}</ul>
-        </div>
-        <div>
-          <h3>Your part once you’re in</h3>
-          <dl>{MEMBER_EXPECTATIONS.map(expectation => <div key={expectation.title}><dt>{expectation.title}</dt><dd>{expectation.copy}</dd></div>)}</dl>
+        <div className="rush-prepare-notice">
+          <div>
+            <h3>Have your materials ready</h3>
+            <p>A resume as a PDF (up to 10 MB) and your written responses. You can save a draft before submitting.</p>
+            <ul>{PREPARATION_NOTES.map(note => <li key={note}>{note}</li>)}</ul>
+          </div>
+          <div>
+            <h3>Your part once you’re in</h3>
+            <dl>{MEMBER_EXPECTATIONS.map(expectation => <div key={expectation.title}><dt>{expectation.title}</dt><dd>{expectation.copy}</dd></div>)}</dl>
+          </div>
         </div>
       </section>
 
@@ -192,9 +199,14 @@ export default async function JoinPage() {
       </section>
 
       <section className="rush-faq" aria-labelledby="faq-title">
-        <div>
+        <div className="rush-faq-side">
           <h2 id="faq-title" className="rush-display">Questions</h2>
           <Link href={action.href} className="rush-button rush-button-ink">{action.label} <Arrow /></Link>
+          <aside className="rush-faq-card" aria-label="Ask the board">
+            <h3>Still unsure?</h3>
+            <p>Ask about rush or about joining. The board replies by email.</p>
+            <a href="mailto:mecg-board@umich.edu" className="rush-link">mecg-board@umich.edu</a>
+          </aside>
         </div>
         <div className="rush-faq-list">
           {JOIN_FAQS.map(([question, answer]) => (

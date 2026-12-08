@@ -264,3 +264,13 @@ Owner: "make the homepage feel less flat", then "add some glass effects". The se
 - **Three layers**: blue ground, the photo (20 px), and a card (briefs, team size, recent clients) crossing the photo's left edge.
 - **Motion** (from Awwwards sticky clip-path reveals and depth parallax): each photo wipes up over the one before and settles from a zoom, the image drifts inside its frame with the step's own scroll, and the card drifts about twice as far so it reads in front. Copy and card enter after the wipe; client logos land last. Reduce Motion, phones and short windows get the static layout.
 - **Glass**: the cards are frosted light glass (white 86% to 70%, `blur(22px) saturate(1.5)`, a bright inner edge) and each photo carries a navy glass tag. This departs from the earlier rule that content cards stay opaque, at the owner's request. Both start solid and turn to glass only with backdrop support; reduced transparency and higher contrast keep them solid.
+
+## Join flat spaces (December 7, 2026)
+
+Owner: "how can we improve the flat spaces on the page", then "do all five join fixes". The fifth, the bonfire behind the closer, had already landed in #127. Everything here is static, so Join keeps the December 6 motion rule.
+
+- **Grounds alternate:** Rush Dates (ground) → How rush works (white) → What We Look For (deep) → Before you apply (ground) → Why join? (white) → Questions (ground) → the bonfire closer (#127). Old `#how-we-evaluate` and `#prepare` paper rules in `public-pages.css` and `public-editorial.css` were removed so `rush.css` owns these grounds.
+- **How rush works:** a line runs from numeral to numeral so the steps read as a route. The two scored rounds carry a blue "Evaluated Round" chip. Under the intro, a lit blue card says what counts (from the FAQ: attendance is never a score; Speed Dating and Interviews are scored) and links to What We Look For. No unused photo of members at work was available, so the card fills the empty column instead.
+- **Before you apply:** one white paper notice with an orange tab and a layered navy-tinted shadow (`--rush-shadow-notice`). It hangs over the edge into Why join?.
+- **Questions:** the side column stays on screen beside the list and adds a lit "Still unsure?" card with the board email. The questions sit on a white panel.
+- Lit card text is full white, and the light inside the card is capped at 20% so the text keeps 4.5:1 at its brightest point.
