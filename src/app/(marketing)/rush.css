@@ -487,7 +487,7 @@
     linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 30%, transparent), transparent 60%);
 }
 .rush-rounds + .rush-look .rush-look-hero {
-  --look-entry-wash: linear-gradient(180deg, var(--rush-ground), transparent clamp(72px, 12svh, 120px));
+  --look-entry-wash: linear-gradient(180deg, var(--rush-white), transparent clamp(72px, 12svh, 120px));
 }
 /* One pool of blue light crosses the bottom edge of the photo. */
 .rush-look-hero::after {
