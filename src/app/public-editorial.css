@@ -1,5 +1,4 @@
 /* MECG: a working document, real people, and room to think. */
 [data-marketing] { background: var(--color-paper); }
-/* Join uses one paper field through preparation and the full-width closing gutters. */
-[data-marketing] .identity-join,
-[data-marketing] .identity-join #prepare { background: var(--color-paper); }
+/* Join uses one paper field behind the full-width closing gutters. Section grounds live in rush.css. */
+[data-marketing] .identity-join { background: var(--color-paper); }
