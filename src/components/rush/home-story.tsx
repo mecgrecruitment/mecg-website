@@ -59,18 +59,15 @@ function Count({ value, from = 0, start, end, steps }: { value: string; from?: n
   );
 }
 
-// The prints dealt onto the stage, in order. Each print has its own slot in the free space around the year
-// (see story.css): no print overlaps another print or the year. t is the progress at which it lands.
-const PRINTS = [
-  { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", slot: "fall", t: 0.34 },
-  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", slot: "keystone", t: 0.52 },
-  { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", tall: true, slot: "chicago", t: 0.62 },
-  { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", slot: "detroit", t: 0.42 },
-  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", slot: "board", t: 0.72 },
-  { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", slot: "retreat", t: 0.8 },
+// One photo per year of the story so each stop has room to breathe and PhotoTable owns the collage.
+const STORY_PHOTOS = [
+  { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", tall: true },
+  { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024" },
+  { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group" },
+  { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board" },
 ] as const;
 
-const QUESTIONS = [SERVICES[0], SERVICES[1], SERVICES[5]] as const;
+const QUESTIONS = [SERVICES[0], SERVICES[5]] as const;
 
 const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who does the work?" && answer.includes("reviews every deliverable"));
 
@@ -169,7 +166,7 @@ export function StoryStage() {
           <div className="story-phase" data-for="1">
             <p className="story-label">First Members</p>
             <p className="story-year rush-display" aria-hidden="true">2024</p>
-            <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins, open to any major and any year.</p>
+            <p className="story-line"><span className="sr-only">Winter 2024: </span>The first cohort joins and takes on real client work.</p>
             <StoryStats index={1} />
           </div>
           <div className="story-phase" data-for="2">
@@ -188,21 +185,18 @@ export function StoryStage() {
           <span className="story-track" aria-hidden="true"><span /></span>
         </div>
         <div className="story-prints">
-          <figure className="story-print story-print-founders" data-arrive="">
-            <span className="story-print-photo"><Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 92vw, 640px" /></span>
-            <figcaption>The Founders</figcaption>
-          </figure>
-          {PRINTS.map((print, index) => (
+          {STORY_PHOTOS.map((photo, index) => (
             <figure
-              key={print.src}
+              key={photo.src}
               className="story-print"
-              data-tall={"tall" in print ? "" : undefined}
-              data-slot={print.slot}
+              data-for={index}
+              data-tall={"tall" in photo ? "" : undefined}
               data-arrive=""
-              style={{ "--t": print.t, "--i": index } as Vars}
             >
-              <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 400px" /></span>
-              <figcaption>{print.caption}</figcaption>
+              <span className="story-print-photo">
+                <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 900px) 92vw, 52vw" />
+              </span>
+              <figcaption>{photo.caption}</figcaption>
             </figure>
           ))}
         </div>
@@ -272,9 +266,8 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
               <h4>Recent clients</h4>
               <ul>
                 {clients.map((client, index) => (
-                  <li key={client.name} style={{ "--i": index } as Vars}>
-                    <span className="semester-logo"><Image src={client.logo} alt="" fill sizes="96px" className="object-contain" /></span>
-                    <span>{client.name}</span>
+                  <li key={client.name} style={{ "--i": index } as Vars} title={client.name}>
+                    <span className="semester-logo"><Image src={client.logo} alt={client.name} fill sizes="120px" className="object-contain" /></span>
                   </li>
                 ))}
               </ul>
@@ -292,12 +285,6 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
       <div className="turn-photo" aria-hidden="true">
         <Image src="/mecg/rush/retreat-lake.jpg" alt="" fill sizes="100vw" />
       </div>
-      <ol className="turn-years" aria-label="MECG so far">
-        <li>2023<span>Founded</span></li>
-        <li>2024<span>First Cohort</span></li>
-        <li>2025<span>Growth</span></li>
-        <li aria-current="step">2026<span>{stat("Members").value} Members</span></li>
-      </ol>
       <div className="turn-body">
         <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
         <div className="turn-side">

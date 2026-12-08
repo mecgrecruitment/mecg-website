@@ -15,14 +15,14 @@ export default function SiteFooter() {
       {/* Only the home page shows this; the other pages end on their own handoff. */}
       <div className="identity-footer-invitation rush-footer-invite">
         <p className="rush-display">Have a project for us?</p>
-        <Link href="/contact#message" className="rush-button">Discuss A Project <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
+        <Link href="/contact#message" className="rush-button rush-button-ghost">Discuss A Project <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
       </div>
       <div className="rush-footer-main">
         <div>
           <Link href="/home" aria-label="MECG home" className="rush-footer-logo">
             <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" style={{ width: "auto", height: 40 }} />
           </Link>
-          <p>Consulting by University of Michigan students. Open to every major.</p>
+          <p>Student-run consulting at the University of Michigan.</p>
         </div>
         <nav aria-label="Footer navigation">
           {FOOTER_LINKS.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
