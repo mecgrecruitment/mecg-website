@@ -274,3 +274,7 @@ Owner: "how can we improve the flat spaces on the page", then "do all five join 
 - **Before you apply:** one white paper notice with an orange tab and a layered navy-tinted shadow (`--rush-shadow-notice`). It hangs over the edge into Why join?.
 - **Questions:** the side column stays on screen beside the list and adds a lit "Still unsure?" card with the board email. The questions sit on a white panel.
 - Lit card text is full white, and the light inside the card is capped at 20% so the text keeps 4.5:1 at its brightest point.
+
+## Glass over photography
+
+The Home, Work, Team and Join hero actions sit on compact navy glass panels. The Home photo reel uses the same material for its arrows and caption, and Join repeats it over the bonfire photo at the close. The bright rim separates each surface from the image. The existing orange buttons mark the primary actions. Solid surfaces take over when backdrop filters are unavailable, transparency is reduced or contrast is increased.
