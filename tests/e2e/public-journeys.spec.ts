@@ -111,6 +111,34 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("home reel controls clear the headline on a short phone", async ({ page }) => {
+  await page.setViewportSize({ width: 450, height: 610 });
+  await page.emulateMedia({ contrast: "more", reducedMotion: "reduce" });
+  await serveReelPhotos(page);
+  await page.goto("/home");
+  await page.evaluate(() => document.fonts.ready);
+
+  const headline = page.getByRole("heading", { level: 1 });
+  const controls = page.getByRole("group", { name: "Club photos" });
+  const previous = controls.getByRole("button", { name: "Previous photo" });
+  const next = controls.getByRole("button", { name: "Next photo" });
+  const caption = controls.locator(".rush-caption");
+
+  const boxes = await Promise.all([headline, previous, caption, next].map(locator => locator.boundingBox()));
+  const [titleBox, previousBox, captionBox, nextBox] = boxes;
+  if (!titleBox || !previousBox || !captionBox || !nextBox) throw new Error("The reel controls and headline must be visible");
+
+  for (const box of [previousBox, captionBox, nextBox]) {
+    expect(box.y + box.height).toBeLessThanOrEqual(titleBox.y);
+  }
+  expect(previousBox.x + previousBox.width).toBeLessThanOrEqual(captionBox.x);
+  expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(nextBox.x);
+
+  await expect(page.locator(".rush-frame img")).toHaveCount(3);
+  await next.press("Enter");
+  await expect(caption).toContainText("McKinsey");
+});
+
 test("a chosen client question carries its area into the contact form", async ({ page }) => {
   await page.goto("/work");
   const question = page.getByRole("link", { name: /Who are our guests, and is our point-of-sale system good enough\?/ });
