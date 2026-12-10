@@ -92,12 +92,11 @@ function Gears({ stops, active, sparks }: { stops: number; active: number; spark
   );
 }
 
-const VARS = ["--look-dial", "--look-turn", "--look-turn-large", "--look-light-x", "--look-in", "--look-title-out"];
+const VARS = ["--look-dial", "--look-turn", "--look-turn-large", "--look-in"];
 
 export default function LookFor({ traits }: { traits: readonly (readonly [string, string])[] }) {
   const section = useRef<HTMLElement>(null);
   const shell = useRef<HTMLDivElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const sparkFan = useRef<SVGGElement>(null);
   const on = useSyncExternalStore(subscribeArm, armed, serverArmed) && traits.length > 1;
@@ -106,15 +105,13 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
   useEffect(() => {
     const host = section.current;
     const root = shell.current;
-    const title = heading.current;
     const ol = list.current;
     const sparks = sparkFan.current;
-    if (!on || !host || !root || !title || !ol || !sparks) return;
+    if (!on || !host || !root || !ol || !sparks) return;
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
     const last = rows.length - 1;
     let frame = 0;
     let near = false;
-    let stick = Number.NaN;
     let sparkStep: number | undefined;
     let burst: Animation | undefined;
 
@@ -122,8 +119,6 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       frame = 0;
       const view = window.innerHeight;
       const box = root.getBoundingClientRect();
-      if (Number.isNaN(stick)) stick = Number.parseFloat(getComputedStyle(title).top) || 0;
-      const titleBox = title.getBoundingClientRect();
 
       const travel = box.height - view;
       const progress = travel > 0 ? clamp(-box.top / travel) : 0;
@@ -146,9 +141,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       host.style.setProperty("--look-dial", (position / last).toFixed(4));
       host.style.setProperty("--look-turn", `${turn.toFixed(2)}deg`);
       host.style.setProperty("--look-turn-large", `${(-turn * SMALL_GEAR.teeth / LARGE_GEAR.teeth).toFixed(2)}deg`);
-      host.style.setProperty("--look-light-x", `${(turn / SMALL_TURN * 12 - 6).toFixed(2)}%`);
       host.style.setProperty("--look-in", reveal.toFixed(4));
-      host.style.setProperty("--look-title-out", clamp((stick - titleBox.top) / titleBox.height).toFixed(4));
       rows.forEach((row, index) => {
         const offset = Math.max(-2, Math.min(2, index - position));
         row.style.setProperty("--look-offset", offset.toFixed(4));
@@ -157,7 +150,6 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       setActive(Math.round(position));
     };
     const request = () => { if (near && !frame) frame = requestAnimationFrame(update); };
-    const resize = () => { stick = Number.NaN; request(); };
     const observer = new IntersectionObserver(([entry]) => {
       near = entry.isIntersecting;
       request();
@@ -165,13 +157,13 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
     observer.observe(root);
     update();
     window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", request);
     return () => {
       cancelAnimationFrame(frame);
       burst?.cancel();
       observer.disconnect();
       window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", request);
       VARS.forEach(name => host.style.removeProperty(name));
       rows.forEach(row => { row.style.removeProperty("--look-offset"); row.style.removeProperty("--look-distance"); });
     };
@@ -188,7 +180,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
           <p>Every round of rush comes back to the same four things. None of them takes consulting experience.</p>
         </div>
         <header className="rush-look-title">
-          <h2 ref={heading} id="look-title" className="rush-display">What We <span>Look For</span></h2>
+          <h2 id="look-title" className="rush-display">What We <span>Look For</span></h2>
         </header>
       </div>
       <div ref={shell} className="rush-look-scroll" data-on={on ? "" : undefined} style={{ "--look-stops": traits.length } as CSSProperties}>
