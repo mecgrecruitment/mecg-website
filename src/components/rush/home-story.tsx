@@ -7,7 +7,6 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import ScrollStage from "./scroll-stage";
 import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STATS, STORY_YEARS } from "@/lib/site-content";
-import { RECRUITMENT_STEPS } from "@/lib/join-content";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -295,12 +294,6 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
       <div className="turn-photo" aria-hidden="true">
         <Image src="/mecg/rush/retreat-lake.jpg" alt="" fill sizes="100vw" />
       </div>
-      <ol className="turn-years" aria-label="MECG so far">
-        <li>2023<span>Founded</span></li>
-        <li>2024<span>First Cohort</span></li>
-        <li>2025<span>Growth</span></li>
-        <li aria-current="step">2026<span>{stat("Members").value} Members</span></li>
-      </ol>
       <div className="turn-body">
         <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
         <div className="turn-side">
@@ -311,11 +304,6 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
           </div>
         </div>
       </div>
-      <ol className="turn-steps" aria-label="How rush works">
-        {RECRUITMENT_STEPS.map(step => (
-          <li key={step.title}><span className="rush-display">{step.number}</span><b>{step.title}</b><small>{step.eyebrow}</small></li>
-        ))}
-      </ol>
     </section>
   );
 }
