@@ -452,7 +452,6 @@
   top: calc(28px + var(--rounds-num-size) * 0.92 + 12px); bottom: -20px;
   border-radius: 1px; background: var(--rush-wash);
 }
-.rush-rounds li[data-scored] small { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-blue); color: var(--rush-white); }
 /* The lit card: blue, lit from the top left, the one solid colour block on a light section. */
 .rush-rounds-card, .rush-faq-card {
   position: relative; isolation: isolate; overflow: hidden; max-width: 380px; margin-top: 40px; padding: 24px 28px;
