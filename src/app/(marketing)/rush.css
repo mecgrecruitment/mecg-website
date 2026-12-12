@@ -453,16 +453,16 @@
   border-radius: 1px; background: var(--rush-wash);
 }
 /* The lit card: blue, lit from the top left, the one solid colour block on a light section. */
-.rush-rounds-card, .rush-faq-card {
+.rush-faq-card {
   position: relative; isolation: isolate; overflow: hidden; max-width: 380px; margin-top: 40px; padding: 24px 28px;
   border-radius: var(--rush-radius-media); background: var(--rush-blue); color: var(--rush-white); box-shadow: var(--rush-shadow-print);
 }
-.rush-rounds-card::before, .rush-faq-card::before {
+.rush-faq-card::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 90% 80% at 0% 0%, color-mix(in srgb, var(--rush-light) 20%, transparent), transparent 70%);
 }
-.rush-rounds-copy .rush-rounds-card p, .rush-faq-card p { margin: 0 0 12px; max-width: none; color: var(--rush-white); font-size: var(--text-base); line-height: 1.5; }
-.rush-rounds-card .rush-link, .rush-faq-card .rush-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--rush-white); }
+.rush-faq-card p { margin: 0 0 12px; max-width: none; color: var(--rush-white); font-size: var(--text-base); line-height: 1.5; }
+.rush-faq-card .rush-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--rush-white); }
 .rush-faq-card h3 { margin: 0 0 8px; font: 800 28px/1 var(--rush-display); }
 .rush-rounds h3 { margin: 0; font: 800 32px/1 var(--rush-display); }
 .rush-rounds small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
@@ -882,7 +882,7 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-rounds-card, .rush-faq-card, .rush-prepare-notice, .rush-faq-list { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }

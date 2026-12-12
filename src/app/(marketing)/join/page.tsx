@@ -143,12 +143,7 @@ export default async function JoinPage() {
         <div className="rush-rounds-copy">
           <div className="rush-rounds-pin">
             <h2 id="evaluation-title" className="rush-display">How Rush Works</h2>
-            <p>No frameworks to memorize. We look at how you think and how you work with people.</p>
-            <aside className="rush-rounds-card" aria-label="What counts">
-              <p><strong>Events never count against you.</strong> Attendance is never a score.</p>
-              <p><strong>Speed Dating and Interviews are scored</strong> on four traits.</p>
-              <a href="#what-we-look-for" className="rush-link">See what we look for <Arrow /></a>
-            </aside>
+            <p>Nothing to memorize. We look at how you think and how you work in a team.</p>
           </div>
         </div>
         <ol>
