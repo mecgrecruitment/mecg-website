@@ -80,7 +80,7 @@ type FeaturedProject = { title: string; slug: string; clientLabel?: string | nul
 // One photo per project step, none of them used elsewhere on home.
 const STEP_PHOTOS = [
   { src: "/mecg/members-professional.jpeg", alt: "MECG members in suits outside PwC in Chicago", caption: "Office visit · PwC" },
-  { src: "/mecg/rush/office-visit-group.jpg", alt: "MECG members in suits together on an office visit", caption: "Office visit" },
+  { src: "/mecg/rush/why-join-staircase.jpg", alt: "Thirteen MECG members in business attire on a stone staircase", caption: "The team" },
   { src: "/mecg/chapter-presentation-2026.jpeg", alt: "MECG members in suits in front of slides reading MECG Consulting, Final Deliverable", caption: "Final deliverable" },
 ] as const;
 
