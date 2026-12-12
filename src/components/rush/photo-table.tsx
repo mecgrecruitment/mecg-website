@@ -42,11 +42,10 @@ const TOP_ROW = 3;
 function evenRows(photos: TablePhoto[], box: HTMLElement): Spot[] | null {
   const width = box.clientWidth;
   const copy = box.querySelector<HTMLElement>(".rush-table-copy");
-  const button = box.querySelector<HTMLElement>(".rush-table-reset");
-  if (width < 640 || !copy || photos.length <= TOP_ROW) return null;
+  if (width <= 640 || !copy || photos.length <= TOP_ROW) return null;
   const copyRight = copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth);
   const copyBottom = copy.offsetTop + copy.offsetHeight;
-  const bottom = box.clientHeight - (button?.offsetHeight ?? 44) - 40;
+  const bottom = box.clientHeight - 40;
   // The least room between neighbours, enough that tilted corners never touch.
   const gap = 28;
   // Rows start below the site header, which floats over the table while it is on screen.
@@ -90,11 +89,10 @@ function evenRows(photos: TablePhoto[], box: HTMLElement): Spot[] | null {
 function layout(photos: TablePhoto[], box: HTMLElement): Spot[] {
   const width = box.clientWidth, height = box.clientHeight;
   const copy = box.querySelector<HTMLElement>(".rush-table-copy");
-  const button = box.querySelector<HTMLElement>(".rush-table-reset");
   const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : 0;
-  const buttonSpace = (button?.offsetHeight ?? 44) + 40;
+  const bottomInset = 40;
 
-  if (width < 640) {
+  if (width <= 640) {
     const pad = 16, gap = 12, w = Math.floor((width - pad * 2 - gap) / 2);
     const columns = [copyBottom + 32, copyBottom + 72];
     const spots = photos.map((photo, i) => {
@@ -103,19 +101,23 @@ function layout(photos: TablePhoto[], box: HTMLElement): Spot[] {
       columns[col] += printHeight(w, photo.tall) + gap;
       return spot;
     });
-    box.style.setProperty("--rush-table-room", `${Math.ceil(Math.max(...columns) + buttonSpace - copyBottom)}px`);
+    box.style.setProperty("--rush-table-room", `${Math.ceil(Math.max(...columns) + bottomInset - copyBottom)}px`);
     return spots;
   }
   box.style.removeProperty("--rush-table-room");
 
   const pad = 32, gap = 28;
   const copyRight = copy ? copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth) : 0;
-  const bottom = height - buttonSpace;
+  const bottom = height - bottomInset;
   const fit = (scale: number) => {
     const shelves: Shelf[] = [];
     let y = pad, i = 0;
     while (i < photos.length) {
-      const beside = y < copyBottom;
+      // Give the second row the full width when the heading ends near its top.
+      if (shelves.length === 1 && y < copyBottom + gap && copyBottom - y < height * 0.2) {
+        y = copyBottom + gap;
+      }
+      const beside = y < copyBottom + gap;
       const shelf: Shelf = { left: beside ? copyRight + gap * 2 : pad, right: width - pad, top: y, height: 0, items: [], widths: [] };
       let used = 0;
       while (i < photos.length) {
@@ -184,6 +186,7 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
   }
   const motion = useRef<Motion[]>(photos.map(() => ({ x: 0, y: 0, r: 0, vx: 0, vy: 0, raf: 0 })));
   const top = useRef(10);
+  const glideTimeout = useRef<number | undefined>(undefined);
   // "Tidy" lines the prints up in straight rows; pressing again scatters them back. A drag leaves tidy mode.
   const [tidy, setTidy] = useState(false);
   const mode = useRef<"scatter" | "tidy">("scatter");
@@ -233,17 +236,17 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
       });
       return;
     }
-    const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
+    const width = box.clientWidth, height = box.clientHeight, phone = width <= 640;
     const cols = 3, gap = phone ? 8 : 24, pad = phone ? 16 : 32;
     const left = phone ? pad : Math.round(width * 0.4);
     const area = width - left - pad;
     let w = Math.floor((area - gap * (cols - 1)) / cols);
     const rows = Math.ceil(photos.length / cols);
     const rowHeight = (row: number, size: number) => Math.max(...photos.slice(row * cols, row * cols + cols).map((photo) => printHeight(size, photo.tall)));
-    // Rows start level with the heading (clear of the floating header) and stop above the button.
+    // Rows start level with the heading (clear of the floating header) and leave a gutter at the bottom.
     const copy = box.querySelector<HTMLElement>(".rush-table-copy");
     const start = phone ? (copy ? copy.offsetTop + copy.offsetHeight + 24 : pad) : (copy?.offsetTop ?? pad);
-    const room = height - start - (phone ? 88 : 96);
+    const room = height - start - 40;
     const fullHeight = (size: number) => Array.from({ length: rows }, (_, row) => rowHeight(row, size)).reduce((a, b) => a + b, 0) + gap * (rows - 1);
     while (w > 80 && fullHeight(w) > room) w -= 8;
     const inset = Math.max(0, Math.floor((area - (cols * w + gap * (cols - 1))) / 2));
@@ -269,7 +272,12 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     arrange();
     const observer = new ResizeObserver(arrange);
     if (table.current) observer.observe(table.current);
-    return () => observer.disconnect();
+    const motions = motion.current;
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(glideTimeout.current);
+      motions.forEach(m => cancelAnimationFrame(m.raf));
+    };
   }, [arrange]);
 
   // The button glides every print to its new place, so the change is visible even when nothing was moved.
@@ -280,7 +288,8 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     setTidy(next === "tidy");
     if (box && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       box.dataset.gliding = "true";
-      window.setTimeout(() => { delete box.dataset.gliding; }, 700);
+      window.clearTimeout(glideTimeout.current);
+      glideTimeout.current = window.setTimeout(() => { delete box.dataset.gliding; }, 620);
     }
     if (next === "tidy") straighten(); else scatter();
   };
@@ -306,8 +315,9 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
         if (mode.current === "tidy") { mode.current = "scatter"; setTidy(false); }
       }
       const now = performance.now(), dt = Math.max(1, now - last.t);
-      m.vx = ((e.clientX - last.x) / dt) * 16;
-      m.vy = ((e.clientY - last.y) / dt) * 16;
+      const speed = (delta: number) => Math.max(-32, Math.min(32, delta * 16 / dt));
+      m.vx = speed(e.clientX - last.x);
+      m.vy = speed(e.clientY - last.y);
       last = { x: e.clientX, y: e.clientY, t: now };
       m.x = start.ox + dx;
       m.y = start.oy + dy;
@@ -325,14 +335,23 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
       const box = table.current;
       if (!box) return;
       const maxX = box.clientWidth - el.offsetWidth + 40, maxY = box.clientHeight - el.offsetHeight + 40;
-      const glide = () => {
-        m.vx *= 0.92; m.vy *= 0.92;
-        m.r += (photos[i].r - m.r) * 0.08;
-        m.x += m.vx; m.y += m.vy;
+      // Integrate the same deceleration on both 60 Hz and high-refresh screens.
+      let previous = performance.now();
+      if (previous - last.t > 90) m.vx = m.vy = 0;
+      const glide = (now: number) => {
+        const elapsed = Math.max(0, Math.min(now - previous, 50));
+        previous = now;
+        const friction = 0.92 ** (elapsed / 16);
+        const distance = 0.92 * (1 - friction) / (1 - 0.92);
+        m.x += m.vx * distance;
+        m.y += m.vy * distance;
+        m.vx *= friction;
+        m.vy *= friction;
+        m.r += (photos[i].r - m.r) * (1 - friction);
         if (m.x < -40 || m.x > maxX) { m.vx *= -0.6; m.x = Math.min(maxX, Math.max(-40, m.x)); }
         if (m.y < -40 || m.y > maxY) { m.vy *= -0.6; m.y = Math.min(maxY, Math.max(-40, m.y)); }
         paint(i);
-        if (Math.abs(m.vx) + Math.abs(m.vy) > 0.3) m.raf = requestAnimationFrame(glide);
+        if (Math.abs(m.vx) + Math.abs(m.vy) > 0.3 || Math.abs(photos[i].r - m.r) > 0.1) m.raf = requestAnimationFrame(glide);
       };
       m.raf = requestAnimationFrame(glide);
     };
@@ -355,7 +374,10 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
 
   return (
     <section ref={table} className="rush-table" aria-labelledby="rush-table-title">
-      <div className="rush-table-copy">{children}</div>
+      <div className="rush-table-copy">
+        {children}
+        <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy The Table"}</button>
+      </div>
       {photos.map((photo, i) => (
         <button
           type="button"
@@ -381,7 +403,6 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
           <span className="rush-print-caption">{photo.caption}</span>
         </button>
       ))}
-      <button type="button" className="rush-table-reset" onClick={toggleTidy} aria-pressed={tidy}>{tidy ? "Scatter them again" : "Tidy The Table"}</button>
       <dialog
         ref={dialog}
         className="rush-photo-view"

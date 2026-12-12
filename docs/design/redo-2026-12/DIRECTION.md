@@ -274,3 +274,31 @@ Owner: "how can we improve the flat spaces on the page", then "do all five join 
 - **Before you apply:** one white paper notice with an orange tab and a layered navy-tinted shadow (`--rush-shadow-notice`). It hangs over the edge into Why join?.
 - **Questions:** the side column stays on screen beside the list and adds a lit "Still unsure?" card with the board email. The questions sit on a white panel.
 - Lit card text is full white, and the light inside the card is capped at 20% so the text keeps 4.5:1 at its brightest point.
+
+## December 11, 2026 · Photo covers and workspaces
+
+Home, Join, Team and Client Services retain the original edge-to-edge club photos, white lockup and white and orange titles. On desktop the introduction and action share the lower edge. On screens up to 900px wide, the introduction follows the photo in a single column. The photo fades into navy to keep the type legible.
+
+The home reel pairs its caption and position indicator with two arrow buttons below the navigation. The buttons are 48px on desktop and 44px on smaller screens. Shade the caption corner separately from the skyline. Keep the upper right clear when choosing new photos and check the crop of each frame on phones and wide displays. The main action follows recruitment availability. Client Services stays next to it as a separate link.
+
+Member and board screens use navy for the selected destination and orange for its marker. The application guide uses the same selection cue. On phones, recruitment stages wrap into two columns so reviewers can see every count without horizontal scrolling. Keep stage order, focus order and permissions unchanged.
+
+After scrolling, the navigation uses solid navy so text beneath it stays hidden. On the homepage, keep each year's figures in the same columns as the photos and stories change. The semester sequence shows all three step names on wide screens. Phones and reduced-motion layouts show the steps in reading order.
+
+On Client Services, put the service above the client description and reserve the arrow for linked questions. On Join, leave room for the time between events above and below the highlighted date. Each calendar link includes its event name for screen readers.
+
+The Join calendar uses Ann Arbor dates and shares the event list's data. Orange marks the next event day and pale blue marks other event days. Each date links to the first event on that day. Keep the calendar beside the schedule on wide screens and above it on phones. The list retains times, venues and calendar downloads.
+
+On Client Services, the chapter presentation photo sits beside the list of project questions. Contact uses the club's Chicago River photo behind a navy overlay. Keep the form on an opaque white surface so field labels and errors remain easy to read.
+
+## Rush Dates motion and public page audit
+
+The Join page uses the club's bonfire photo as a moving backdrop for Rush Dates. Only the photo moves within the banner. The heading and event links stay in normal document flow. Browsers without scroll timelines and visitors who prefer reduced motion see a still photo. The white outline in the month grid follows the event reached on the timeline. Orange always identifies the next scheduled event.
+
+Keep the photo arrangement button with the instructions on Home so visitors can find it before scrolling through the prints. On Team, the LinkedIn mark identifies the destination for each portrait. The project steps on Client Services align their deliverables across columns and put numbers beside the copy on phones. Contact places the board's reply process beside the form on desktop, with social links and the address below both columns.
+
+## Motion timing
+
+Use the shared settling curve for controls and incoming photos. Reserve the longer sweep for the rolling year, project photo wipe and photo table rearrangement. Let the text arrive while the photo is moving so fast scrolling still shows which step is active. Keep the previous cover photo visible under its replacement during the dissolve.
+
+Measure the fixed date wrappers whenever the list layout changes. Only the inner date face tilts, so the line and calendar marker track the same position throughout. Reduced motion keeps the dates and story readable without waiting for a reveal.

@@ -18,18 +18,23 @@ body {
 /* Each interior cover has its own job rather than repeating the homepage. */
 [data-marketing] :is(input,textarea,select) { border-radius: var(--identity-radius); }
 /* A restrained working canvas. Persistent navigation stays subordinate to the work. */
-:root { --workspace-radius-inset: 4px; --workspace-radius-control: 4px; --workspace-radius-panel: 8px; }
-.workspace-stack:has(.workspace-sidebar) { background: var(--color-paper); }
+/* Keep input and panel geometry shared with workspace.css. */
+:root {
+  --workspace-canvas: color-mix(in srgb, var(--color-public-ground) 48%, white);
+  --workspace-border: color-mix(in srgb, var(--color-public-rule) 70%, var(--color-paper));
+  --workspace-lift: 0 4px 16px color-mix(in srgb, var(--color-public-deep) 5%, transparent);
+}
+.workspace-stack:has(.workspace-sidebar) { background: var(--workspace-canvas); }
 .workspace-sidebar { background: white; color: var(--color-mecg-navy); border-right: 1px solid var(--color-public-rule); }
 .workspace-sidebar :focus-visible { outline-color: var(--color-mecg-blue); }
 .workspace-sidebar-brand { padding-block: 28px 24px; gap: 12px; }
 .workspace-brand-caption { color: var(--color-muted); font-weight: 400; }
-.workspace-sidebar-group > p { color: var(--color-muted); font-weight: 600; padding-top: 8px; }
-.workspace-sidebar-link { color: var(--color-muted); border-radius: 4px; }
+.workspace-sidebar-group > p { color: var(--color-mecg-navy); font-weight: 700; padding-block: 8px 4px; }
+.workspace-sidebar-link { color: var(--color-muted); font-weight: 500; }
 .workspace-sidebar-link:hover { background: var(--color-paper); color: var(--color-mecg-navy); }
-.workspace-sidebar-link[aria-current="page"] { background: var(--color-tint); color: var(--color-mecg-blue); box-shadow: none; }
-.workspace-current-mark { background: var(--color-mecg-blue); width: 4px; height: 16px; border-radius: 2px; }
-.workspace-sidebar-account { border-color: var(--color-public-rule); background: var(--color-paper); }
+.workspace-sidebar-link[aria-current="page"] { background: var(--color-public-deep); color: white; box-shadow: none; }
+.workspace-current-mark { background: var(--color-mecg-orange); width: 4px; height: 16px; border-radius: 2px; }
+.workspace-sidebar-account { border-color: var(--workspace-border); background: var(--workspace-canvas); }
 .workspace-sidebar-account :is(a,.workspace-sign-out) { color: var(--color-muted); }
 .workspace-sidebar-account p { color: var(--color-mecg-navy); }
 .workspace-account-avatar { background: var(--color-mecg-blue); color: white; }
@@ -39,23 +44,39 @@ body {
 .workspace-page-header { padding-bottom: 28px; border-bottom: 1px solid var(--color-public-rule); }
 :is(.workspace-page-header h1,.workspace-title),.workspace-private h1,.applicant-page-heading h1,.identity-portal h1 { font-family: var(--font-display),var(--font-ui); font-weight: 800; letter-spacing: var(--tracking-heading); }
 .applicant-page-heading h1,.identity-portal h1 { line-height: 0.95; }
-:is(.workspace-page-header h1,.workspace-title) { font-size: 36px; line-height: 1.15; }
-.workspace-page-context { font-size: var(--text-sm); margin-bottom: 12px; }
+:is(.workspace-page-header h1,.workspace-title) { font-size: clamp(36px, 3vw, 44px); line-height: 1.1; }
+.workspace-page-context { font-size: var(--text-sm); margin-bottom: 8px; color: var(--color-mecg-blue); font-weight: 600; }
 .workspace-page-description { font-size: var(--text-base); max-width: 62ch; }
-.recruitment-stages { padding-block: 8px; background: white; border-radius: 4px; border: 1px solid var(--color-public-rule); }
+.workspace-stack:has(> .recruitment-stages) > .workspace-page-header { border-bottom: 0; }
+.recruitment-stages { background: white; border-radius: var(--workspace-radius-panel); border: 1px solid var(--workspace-border); }
+.recruitment-stage:first-child { border-start-start-radius: inherit; }
+.recruitment-stage:last-child { border-end-end-radius: inherit; }
+.recruitment-stage[data-attention] { background: color-mix(in srgb, var(--color-mecg-orange) 12%, white); }
+.recruitment-stage:is(:hover, :focus-visible) { background: var(--workspace-selected); }
+.recruitment-stage:focus-visible { outline-offset: -3px; }
+.recruitment-stages, .applicant-roster, .member-task, .application-editor > .surface-card { box-shadow: var(--workspace-lift); }
+.recruitment-queue:is(:focus-visible, :hover) strong { text-decoration: underline; text-underline-offset: 3px; }
+.recruitment-queue strong, .member-task-copy p { font-size: var(--text-sm); }
+.recruitment-rail h2, .member-work-title { font-family: var(--font-display), var(--font-ui); font-size: var(--text-lg); font-weight: 700; }
+.member-task-copy strong { font-size: var(--text-base); }
+.member-work-primary .member-task-index { background: var(--workspace-selected); color: var(--color-mecg-blue); }
+.member-work-primary .member-task-action { font-size: var(--text-sm); }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .recruitment-stage:nth-child(4n + 1) { padding-left: 16px; }
+}
 .recruitment-stage { min-height: 80px; }
 .recruitment-stage strong { font-size: 32px; }
 .recruitment-stage:first-child { padding-left: 16px; }
 .recruitment-stage span { font-size: var(--text-xs); }
 .workspace-panel { box-shadow: none; }
-.applicant-shell { background: var(--color-paper); }
+.applicant-shell { background: var(--workspace-canvas); }
 .applicant-topbar { background: white; }
 .applicant-page-heading { padding-top: 40px; }
 .applicant-page-heading h1 { font-size: clamp(32px, 4vw, 48px); }
 .identity-portal { background: var(--color-paper); }
 .identity-portal > header { background: white; }
 .identity-portal > section { background: var(--color-paper); }
-.identity-portal .shadow-lift { box-shadow: none; border: 1px solid var(--color-public-rule); border-top: 3px solid var(--color-mecg-blue); border-radius: 8px; }
+.identity-portal .shadow-lift { box-shadow: var(--workspace-lift); border: 1px solid var(--workspace-border); border-radius: 16px; }
 .surface-card { border-radius: 8px; }
 .field-control { border-radius: 4px; }
 @media (min-width:1024px) {
@@ -83,9 +104,11 @@ body {
 /* Confirmation batch: readable word shapes, visible availability, task-first phones. */
 .application-editor > .surface-card { border-top: 3px solid var(--color-mecg-blue); }
 @media(max-width:767px) {
-  nav.recruitment-stages { display: flex; overflow-x: auto; width: 100%; max-width: 100%; padding-block: 4px; border-radius: 4px; }
-  .recruitment-stages .recruitment-stage { flex: 0 0 136px; flex-direction: row; align-items: center; min-height: 64px; padding: 8px 12px; gap: 12px; border-top: 0; border-left: 1px solid var(--color-public-rule); }
-  .recruitment-stages .recruitment-stage:first-child { border-left: 0; }
+  nav.recruitment-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recruitment-stages .recruitment-stage { flex-direction: row; align-items: center; min-height: 56px; padding: 8px 12px; gap: 12px; border-top: 1px solid var(--workspace-border); }
+  .recruitment-stages .recruitment-stage:nth-child(odd) { border-left: 0; }
+  .recruitment-stages .recruitment-stage:nth-child(-n+2) { border-top: 0; }
+  .recruitment-stage span { overflow-wrap: anywhere; }
   .recruitment-stages .recruitment-stage strong { font-size: 24px; }
   .recruitment-stages .recruitment-stage span { font-size: var(--text-xs); }
   .applicant-topbar { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -97,11 +120,17 @@ body {
 
 /* Applicant home. A deep welcome band carries the headline and where the applicant is in the process;
    below it, the application on the left and the schedule on the right. Pills match the public site. */
-.applicant-hero { background: var(--color-public-deep); color: white; }
+.applicant-hero, .application-intake > .apply-hero {
+  background: linear-gradient(110deg, var(--color-public-deep) 36%, color-mix(in srgb, var(--color-mecg-blue) 56%, var(--color-public-deep)));
+  color: white;
+}
+.applicant-topbar nav a { font-weight: 600; }
+.applicant-topbar nav a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.applicant-dashboard-layout > section { min-width: 0; }
 .applicant-hero .applicant-page-heading { padding-top: 48px; padding-bottom: 40px; }
 .applicant-hero .applicant-hero-copy > p { color: color-mix(in srgb, white 74%, transparent); }
 .applicant-hero .applicant-hero-copy > p:first-child { color: var(--color-mecg-orange); }
-.applicant-hero .applicant-page-heading h1 { color: white; font-size: clamp(36px, 5vw, 64px); max-width: 22ch; }
+.applicant-hero .applicant-page-heading h1 { color: white; font-size: clamp(36px, 5vw, 64px); max-width: 22ch; text-wrap: balance; }
 .applicant-hero-flag { display: inline-flex; margin-top: 20px; padding: 8px 16px; border-radius: 999px; background: var(--color-mecg-orange); color: var(--color-mecg-navy); font-size: var(--text-sm); font-weight: 700; }
 .applicant-hero .applicant-progress { max-width: 640px; margin-top: 32px; }
 .applicant-shell .applicant-page-content { padding-top: 32px; }
@@ -165,7 +194,7 @@ body {
 
 /* Application intake. Same welcome band as the applicant home; the form sits between the step guide and a
    panel of real process copy, so a first-time applicant always sees what the work leads to. */
-.application-intake > .apply-hero { max-width: none; padding-top: 0; background: var(--color-public-deep); color: white; }
+.application-intake > .apply-hero { max-width: none; padding-top: 0; }
 .apply-hero-inner { max-width: 1320px; margin: 0 auto; padding: 48px 24px 40px; }
 @media (min-width: 640px) { .apply-hero-inner { padding-inline: 40px; } }
 .apply-hero-eyebrow { font-size: var(--text-sm); font-weight: 700; color: var(--color-mecg-orange); }
@@ -208,7 +237,10 @@ body {
 @media (prefers-reduced-motion: reduce) { .submit-progress li[data-state="active"]::before { animation: none; background: var(--color-mecg-orange); } }
 .application-intake .application-editor .apply-continue { border-radius: 999px; padding-inline: 28px; background: var(--color-mecg-orange); color: var(--color-mecg-navy); font-weight: 700; }
 .application-intake .application-editor .apply-continue:hover { background: color-mix(in srgb, var(--color-mecg-orange) 88%, var(--color-mecg-navy)); }
-.application-step-guide button[aria-current="step"] { background: white; box-shadow: inset 0 0 0 1px var(--workspace-border); }
+.application-step-guide > p { font-weight: 700; color: var(--color-mecg-navy); }
+.application-step-guide button[aria-current="step"] { background: var(--color-public-deep); color: white; border-radius: var(--workspace-radius-control); }
+.application-editor .display-face { line-height: 1.08; }
+.application-editor .application-field { border-radius: var(--workspace-radius-control); }
 .application-intake > header > div { max-width: 1240px; }
 
 /* An offer or an acceptance puts a real club photo beside the headline. */
@@ -225,7 +257,7 @@ body {
 .applicant-shell .applicant-page-content .button-primary:is(a, button):not(.is-success) { background: var(--color-mecg-orange); color: var(--color-mecg-navy); }
 .applicant-shell .applicant-page-content :is(select, textarea) { border-radius: 12px; }
 
-/* Sign-in split: form column and a full-height club photo carrying the slogan. */
+/* Sign-in keeps the full chapter in the frame, even on tall laptop screens. */
 .portal-split { display: grid; }
 @media (min-width: 1024px) { .portal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .portal-split-form { display: flex; flex-direction: column; min-height: 100dvh; padding: 16px 24px 40px; }
@@ -233,7 +265,26 @@ body {
 .portal-split-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
 .portal-split-body { width: 100%; max-width: 440px; margin: 24px auto 0; padding-block: 24px; }
 @media (min-width: 1024px) { .portal-split-body { margin: auto; padding-block: 40px; } }
-.portal-split-body h1 { line-height: 0.95; }
+.portal-split-body h1 { line-height: 1.04; }
+.identity-portal .portal-split-form { background: white; }
 .portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-public-deep); }
-@media (min-width: 1024px) { .portal-split-photo { display: block; position: sticky; top: 0; height: 100dvh; } }
-.portal-split-photo img { object-fit: cover; object-position: 45% 50%; }
+@media (min-width: 1024px) { .portal-split-photo { display: grid; place-items: center; position: sticky; top: 0; height: 100dvh; } }
+.portal-split-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  --grid-line: color-mix(in srgb, white 7%, transparent);
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.portal-split-print {
+  position: relative;
+  width: min(82%, 100dvh);
+  aspect-ratio: 3 / 2;
+  rotate: 3deg;
+  border: 12px solid white;
+  border-radius: 4px;
+  background: white;
+  box-shadow: -16px 20px var(--color-mecg-blue);
+}
+.portal-split-print img { object-fit: cover; }

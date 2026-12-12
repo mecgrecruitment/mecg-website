@@ -52,7 +52,10 @@ export default async function HomePage() {
         <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
         <div className="rush-reel-side">
           <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
-          <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
+          <div className="rush-row">
+            <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
+            <Link href="/work" className="rush-link">Client Services</Link>
+          </div>
         </div>
       </RushReel>
 

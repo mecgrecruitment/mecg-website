@@ -43,3 +43,29 @@ export function rushGapLabel(previousStartsAt: string, startsAt: string) {
   if (days === 1) return "Next day";
   return `${days} days later`;
 }
+
+/** Group by local day before doing calendar arithmetic, including late evening events. */
+export function rushMonths(events: readonly { id: string; name: string; startsAt: string }[]) {
+  type Day = { id: string; names: string[]; label: string };
+  const fullDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: ZONE });
+  const months = new Map<string, Map<number, Day>>();
+  for (const event of events) {
+    const date = DAY_KEY.format(new Date(event.startsAt));
+    const month = date.slice(0, 7);
+    const day = Number(date.slice(-2));
+    const days = months.get(month) ?? new Map<number, Day>();
+    const entry: Day = days.get(day) ?? { id: event.id, names: [], label: fullDate.format(new Date(event.startsAt)) };
+    entry.names.push(event.name);
+    days.set(day, entry);
+    months.set(month, days);
+  }
+  return Array.from(months, ([month, days]) => {
+    const first = new Date(`${month}-01T00:00:00Z`);
+    return {
+      label: first.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
+      offset: first.getUTCDay(),
+      length: new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate(),
+      days,
+    };
+  });
+}

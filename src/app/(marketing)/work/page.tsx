@@ -54,13 +54,14 @@ export default async function WorkPage() {
 
       <section id="questions" className="rush-questions" aria-labelledby="questions-title">
         <div className="rush-section-head">
-          <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
+          <h2 id="questions-title" className="rush-display">Questions clients <span>bring us</span></h2>
           <p>Real questions from recent projects. MECG is open to all types of problems.</p>
+          <Image className="rush-project-photo" src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members at a chapter presentation" width={720} height={480} sizes="(max-width: 900px) 90vw, 34vw" />
         </div>
         <ul>
           {SERVICES.map(service => (
             <li key={service.title}>
-              <Link href={questionHref(service)}><small>{service.title} <span className="rush-question-client">· {service.askedBy}</span></small><span>{service.question}</span><Arrow /></Link>
+              <Link href={questionHref(service)}><small>{service.title} <span className="rush-question-client">{service.askedBy}</span></small><span>{service.question}</span><Arrow /></Link>
             </li>
           ))}
           <li><Link href="/contact#message"><small>Something else</small><span>Tell us your question anyway</span><Arrow /></Link></li>
@@ -77,14 +78,14 @@ export default async function WorkPage() {
       </section>
 
       <section className="rush-engagement" aria-labelledby="engagement-title">
-        <h2 id="engagement-title" className="rush-display">How a project works</h2>
+        <h2 id="engagement-title" className="rush-display">How a project <span className="rush-hot">works</span></h2>
         <ol>
           {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
             <li key={title}>
               <span aria-hidden="true">{Number(number)}</span>
               <h3>{title}</h3>
               <p>{body}</p>
-              <p className="rush-engagement-result">You get: <b>{result}</b></p>
+              <p className="rush-engagement-result"><span>You get</span> <b>{result}</b></p>
             </li>
           ))}
         </ol>

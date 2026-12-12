@@ -27,7 +27,7 @@ export default function TeamPage() {
 
       <section id="the-board" className="rush-board" aria-labelledby="board-title">
         <div className="rush-board-head">
-          <h2 id="board-title" className="rush-display">2027 Board</h2>
+          <h2 id="board-title" className="rush-display"><span>2027</span> Board</h2>
           <Link href="/contact" className="rush-link">Contact the board</Link>
         </div>
         <ul role="list">
@@ -45,9 +45,7 @@ export default function TeamPage() {
                 <span className="rush-board-caption">
                   <b>{name}</b>
                   <small>{role}</small>
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M6 18 18 6M8 6h10v10" />
-                  </svg>
+                  <span className="rush-board-network" aria-hidden="true">in</span>
                 </span>
                 <span className="sr-only"> on LinkedIn, opens in a new tab</span>
               </a>
