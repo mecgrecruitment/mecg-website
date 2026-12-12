@@ -10,7 +10,7 @@ import { loadStaffingPlan } from "@/lib/staffing/server";
 
 export const metadata: Metadata = { title: "Staffing" };
 
-export default async function StaffingPage({ searchParams }: { searchParams?: Promise<{ skill?: string }> }) {
+export default async function StaffingPage({ searchParams }: { searchParams?: Promise<{ skill?: string }> } = {}) {
   // Availability is per cycle. MANAGE_CYCLE is exactly Board or Owner of the
   // cycle; the database re-checks the same rule.
   const user = await requireBoard();

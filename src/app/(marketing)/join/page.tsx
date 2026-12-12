@@ -19,7 +19,6 @@ import {
 import { isTodayInAnnArbor } from "@/lib/rush-week";
 import { rushDateParts, rushGapLabel } from "@/lib/rush-dates";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
-import RushCalendar from "./rush-calendar";
 import InterestForm from "./interest-form";
 
 // This page reads one public RPC and no session, so it is served from the
@@ -78,14 +77,8 @@ export default async function JoinPage() {
 
       <section id="rush-dates" className="rush-dates" aria-labelledby="dates-title">
         <div className="rush-dates-head">
-          <div className="rush-dates-scene" aria-hidden="true">
-            <Image src="/mecg/rush/bonfire.jpg" alt="" fill sizes="100vw" />
-          </div>
-          <h2 id="dates-title" className="rush-display">Rush <span>Dates</span></h2>
-          <p className="rush-cycle">
-            {schedule.name ? <strong>{schedule.name}</strong> : null}
-            {events.length > 0 ? <span>Eastern Time</span> : null}
-          </p>
+          <h2 id="dates-title" className="rush-display">Rush Dates</h2>
+          {schedule.name ? <p className="rush-cycle"><strong>{schedule.name}</strong>{events.length > 0 ? <span>Eastern Time</span> : null}</p> : null}
         </div>
         {upcomingCycle?.opensAt ? <div className="rush-countdown"><ApplicationCountdown opensAt={upcomingCycle.opensAt} /></div> : null}
         {unavailable ? (
@@ -94,50 +87,40 @@ export default async function JoinPage() {
             <div className="rush-row"><a href="/join" className="rush-link">Reload dates</a><a href="mailto:mecg-board@umich.edu" className="rush-link">Email the Board (mecg-board@umich.edu)</a></div>
           </div>
         ) : events.length === 0 ? (
-          <div className="rush-empty">
-            <p>{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."}</p>
-            <p>{showInterestForm ? (
-              <a href="#recruitment-updates" className="rush-link">Leave your email below and we’ll send them.</a>
-            ) : (
-              <>Email <a href="mailto:mecg-board@umich.edu" className="rush-link">mecg-board@umich.edu</a> with questions.</>
-            )}</p>
-          </div>
+          <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
         ) : (
-          <div className="rush-agenda">
-            <RushCalendar events={events} />
-            <RushSchedule>
-              {events.map((event, index) => {
-                const when = rushDateParts(event.startsAt, event.endsAt);
-                const today = isTodayInAnnArbor(event.startsAt, now);
-                const next = event.id === nextEventId;
-                return (
-                  <li key={event.id} id={`event-${event.id}`} tabIndex={-1} className="rush-event" data-state={next ? "next" : undefined}>
-                    {index > 0 ? <p className="rush-event-gap">{rushGapLabel(events[index - 1].startsAt, event.startsAt)}</p> : null}
-                    <p className="rush-event-date">
-                      <time dateTime={event.startsAt} aria-hidden="true">
-                        <span className="rush-event-day">{when.day}</span>
-                        <span className="rush-event-month">{when.month}</span>
-                        <span className="rush-event-weekday">{when.weekday}</span>
-                      </time>
-                      <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
+          <RushSchedule>
+            {events.map((event, index) => {
+              const when = rushDateParts(event.startsAt, event.endsAt);
+              const today = isTodayInAnnArbor(event.startsAt, now);
+              const next = event.id === nextEventId;
+              return (
+                <li key={event.id} className="rush-event" data-state={next ? "next" : undefined}>
+                  {index > 0 ? <p className="rush-event-gap">{rushGapLabel(events[index - 1].startsAt, event.startsAt)}</p> : null}
+                  <p className="rush-event-date">
+                    <time dateTime={event.startsAt} aria-hidden="true">
+                      <span className="rush-event-day">{when.day}</span>
+                      <span className="rush-event-month">{when.month}</span>
+                      <span className="rush-event-weekday">{when.weekday}</span>
+                    </time>
+                    <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
+                  </p>
+                  <div className="rush-event-body">
+                    {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : null}
+                    <h3>{event.name}</h3>
+                    <p className="rush-event-meta">
+                      <span aria-hidden="true">{when.time}</span>
+                      <span className="rush-event-place">{event.location ?? "Location shared closer to the event"}</span>
                     </p>
-                    <div className="rush-event-body">
-                      {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : null}
-                      <h3>{event.name}</h3>
-                      <p className="rush-event-meta">
-                        <span aria-hidden="true">{when.time}</span>
-                        <span className="rush-event-place">{event.location ?? "Location shared closer to the event"}</span>
-                      </p>
-                    </div>
-                    <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
-                      <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </RushSchedule>
-          </div>
+                  </div>
+                  <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                    <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
+                  </a>
+                </li>
+              );
+            })}
+          </RushSchedule>
         )}
         {!unavailable && events.length > 0 ? (
           <div className="rush-subscribe">

@@ -700,7 +700,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
 }
 
 function StepHeading({ children }: { children: React.ReactNode }) {
-  return <h2 id="application-step-heading" tabIndex={-1} className="display-face mt-3 text-balance text-4xl outline-none sm:text-5xl">{children}</h2>;
+  return <h2 id="application-step-heading" tabIndex={-1} className="display-face mt-3 text-balance text-4xl uppercase outline-none sm:text-5xl">{children}</h2>;
 }
 
 function DetailsStep({ values, setters, email, errors, gradBaseYear }: { values: Record<string, string>; setters: Record<string, (value: string) => void>; email: string; errors: Record<string, string>; gradBaseYear: number }) {

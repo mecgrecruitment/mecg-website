@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatRushTimeRange, isRushEventOver, rushDateParts, rushGapLabel, rushMonths } from "./rush-dates";
+import { formatRushTimeRange, isRushEventOver, rushDateParts, rushGapLabel } from "./rush-dates";
 import { publicRushSchedule } from "./public-rush-schedule";
 
 test("rush times drop zero minutes and share the period when they can", () => {
@@ -54,17 +54,4 @@ test("the timeline counts calendar days between events in Ann Arbor", () => {
   assert.equal(rushGapLabel("2027-01-20T14:00:00Z", "2027-01-20T22:00:00Z"), "Same day");
   // A gap across the March clock change still counts whole days.
   assert.equal(rushGapLabel("2027-03-12T23:00:00Z", "2027-03-15T22:00:00Z"), "3 days later");
-});
-
-test("calendar groups local dates, links the first event on a shared day and handles leap years", () => {
-  const [feb, mar] = rushMonths([
-    { id: "a", name: "Panel", startsAt: "2028-02-29T22:00:00Z" },
-    { id: "b", name: "Social", startsAt: "2028-03-01T01:00:00Z" },
-    { id: "c", name: "Meeting", startsAt: "2028-03-01T22:00:00Z" },
-  ]);
-  assert.equal(feb.length, 29);
-  assert.equal(feb.offset, 2);
-  assert.deepEqual(feb.days.get(29), { id: "a", names: ["Panel", "Social"], label: "February 29, 2028" });
-  assert.equal(mar.label, "March 2028");
-  assert.equal(mar.days.get(1)?.id, "c");
 });

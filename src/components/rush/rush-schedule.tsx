@@ -32,56 +32,30 @@ export default function RushSchedule({ children }: { children: ReactNode }) {
     const ol = list.current;
     if (!timeline || !ol) return;
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
-    const stamps = rows.map(row => row.querySelector<HTMLElement>(".rush-event-date") ?? row);
-    // A day can have several events. Its link targets the first one.
-    const links = [...(ol.parentElement?.querySelectorAll<HTMLAnchorElement>(".rush-month a") ?? [])];
-    const byId = new Map(links.map(link => [link.hash.slice(1), link]));
-    let day: HTMLAnchorElement | undefined;
-    const dates = rows.map(row => {
-      day = byId.get(row.id) ?? day;
-      return day;
-    });
-    let activeDate: HTMLAnchorElement | undefined;
+    const stamps = rows.map(row => row.querySelector<HTMLElement>(".rush-event-date time") ?? row);
     let frame = 0;
 
-    // Cache the stationary wrappers, not the animated faces of the stamps.
-    // Scrolling only changes the list's position relative to the viewport.
-    let centres: number[] = [];
-    let lastRow = -1;
-    let lastFill = "";
     const update = () => {
       frame = 0;
-      const reach = window.innerHeight * READ_LINE - ol.getBoundingClientRect().top;
-      const length = centres[centres.length - 1] - centres[0];
+      const box = ol.getBoundingClientRect();
+      const centres = stamps.map(stamp => { const r = stamp.getBoundingClientRect(); return r.top + r.height / 2; });
+      const start = centres[0] - box.top;
+      const length = Math.max(0, centres[centres.length - 1] - centres[0]);
+      ol.style.setProperty("--rush-spine-start", `${start.toFixed(1)}px`);
+      ol.style.setProperty("--rush-spine-length", `${length.toFixed(1)}px`);
+      const reach = window.innerHeight * READ_LINE;
       const fill = length > 0 ? Math.min(1, Math.max(0, (reach - centres[0]) / length)) : 1;
-      const value = fill.toFixed(4);
-      if (value !== lastFill) {
-        lastFill = value;
-        ol.style.setProperty("--rush-fill", value);
-      }
-      const current = centres.findLastIndex(centre => centre <= reach + 1);
-      if (lastRow === current) return;
-      for (let i = lastRow + 1; i <= current; i++) rows[i].dataset.revealed = "";
-      rows[lastRow]?.removeAttribute("data-reached");
-      rows[current]?.setAttribute("data-reached", "");
-      lastRow = current;
-      if (activeDate !== dates[current]) {
-        activeDate?.removeAttribute("data-reached");
-        activeDate = dates[current];
-        activeDate?.setAttribute("data-reached", "");
-      }
+      ol.style.setProperty("--rush-fill", fill.toFixed(4));
+      let current = -1;
+      centres.forEach((centre, index) => {
+        if (centre <= reach + 1) {
+          current = index;
+          rows[index].dataset.revealed = "";
+        }
+      });
+      rows.forEach((row, index) => row.toggleAttribute("data-reached", index === current));
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    const measure = () => {
-      const top = ol.getBoundingClientRect().top;
-      centres = stamps.map(stamp => {
-        const rect = stamp.getBoundingClientRect();
-        return rect.top + rect.height / 2 - top;
-      });
-      ol.style.setProperty("--rush-spine-start", `${centres[0].toFixed(1)}px`);
-      ol.style.setProperty("--rush-spine-length", `${(centres[centres.length - 1] - centres[0]).toFixed(1)}px`);
-      schedule();
-    };
 
     // A keyboard user reaching a row's link counts as reaching that date.
     const focus = (event: FocusEvent) => {
@@ -89,22 +63,12 @@ export default function RushSchedule({ children }: { children: ReactNode }) {
       if (row && rows.includes(row as HTMLElement)) (row as HTMLElement).dataset.revealed = "";
     };
 
-    const resize = new ResizeObserver(measure);
-    rows.forEach(row => resize.observe(row));
-    measure();
-    const visibility = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) window.addEventListener("scroll", schedule, { passive: true });
-      else window.removeEventListener("scroll", schedule);
-      schedule();
-    }, { rootMargin: "25% 0px" });
-    visibility.observe(ol);
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     ol.addEventListener("focusin", focus);
     return () => {
-      visibility.disconnect();
-      resize.disconnect();
       cancelAnimationFrame(frame);
-      activeDate?.removeAttribute("data-reached");
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       ol.removeEventListener("focusin", focus);

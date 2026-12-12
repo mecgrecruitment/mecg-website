@@ -12,7 +12,7 @@ import { EntryCard, FileLink, HubUnavailable } from "./hub-parts";
 
 export const metadata: Metadata = { title: "Consulting hub", robots: { index: false, follow: false } };
 
-export default async function ConsultingHubPage({ searchParams }: { searchParams?: Promise<{ q?: string }> }) {
+export default async function ConsultingHubPage({ searchParams }: { searchParams?: Promise<{ q?: string }> } = {}) {
   // Board only: this holds named contacts, unsent outreach and unapproved pricing.
   const user = await requireBoard();
   const cycleId = await selectWorkspaceCycle(user.memberships, "WORKSPACE_ACCESS");

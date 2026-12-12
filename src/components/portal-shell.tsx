@@ -61,9 +61,7 @@ export default function PortalShell({
           </div>
         </section>
         <aside className="portal-split-photo" aria-hidden="true">
-          <div className="portal-split-print">
-            <Image src="/mecg/chapter-presentation-2026.jpeg" alt="" fill sizes="42vw" />
-          </div>
+          <Image src="/mecg/chapter-presentation-2026.jpeg" alt="" fill sizes="50vw" />
         </aside>
       </main>
     );

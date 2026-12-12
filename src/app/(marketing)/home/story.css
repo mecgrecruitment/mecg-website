@@ -7,128 +7,111 @@
 /* ---------- 1. The story: 2023 → 2024 → 2026 ---------- */
 /* Flat navy, plain photographs. No light pools, glows, gradients or glass: the photos and the year carry it. */
 .story { --story-text: var(--rush-white); --story-soft: color-mix(in srgb, var(--rush-white) 72%, transparent); position: relative; overflow: clip; background: var(--rush-deep); color: var(--story-text); }
-.story-sticky { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 24px 16px; padding: clamp(64px, 12vw, 112px) var(--rush-gutter); }
+.story-sticky { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px 16px; padding: clamp(64px, 12vw, 112px) var(--rush-gutter); }
 .story-text, .story-prints { display: contents; }
 .story-phase { grid-column: 1 / -1; max-width: 640px; }
 .story-phase[data-for="0"] { order: 0; }
-.story-print[data-for="0"] { order: 1; }
+.story-print-founders { order: 1; grid-column: 1 / -1; }
 .story-phase[data-for="1"] { order: 2; margin-top: 40px; }
-.story-print[data-for="1"] { order: 3; }
-.story-phase[data-for="2"] { order: 4; margin-top: 40px; }
-.story-print[data-for="2"] { order: 5; }
-.story-phase[data-for="3"] { order: 6; margin-top: 40px; }
-.story-print[data-for="3"] { order: 7; }
+.story-phase[data-for="2"] { order: 3; margin-top: 40px; }
+.story-phase[data-for="3"] { order: 4; margin-top: 40px; }
+.story-print:not(.story-print-founders) { order: 5; }
 .story-label { margin: 0; color: var(--rush-light); font-size: var(--text-base); font-weight: 700; }
 .story-year, .story-odometer { margin: 0; font-size: clamp(104px, 30vw, 160px); line-height: 0.82; font-variant-numeric: tabular-nums; color: var(--rush-white); }
 .story-odometer { display: none; }
 .story-line { margin: 16px 0 0; max-width: 24ch; font-size: clamp(24px, 6.4vw, 30px); font-weight: 500; line-height: 1.22; text-wrap: pretty; }
 .story-line strong { font-weight: 800; }
 .story-note { margin: 12px 0 0; max-width: 40ch; color: var(--story-soft); font-size: var(--text-base); font-weight: 500; }
-.story-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 16px 0 0; border-top: 1px solid var(--rush-on-dark-line); }
-.story-stats > div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.story-stats { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 12px clamp(20px, 4vw, 44px); margin: 24px 0 0; padding: 16px 0 0; border-top: 1px solid var(--rush-on-dark-line); }
 .story-stats dt { color: var(--story-soft); font-size: var(--text-sm); font-weight: 600; }
 .story-stats dd { margin: 2px 0 0; font-size: clamp(40px, 11vw, 64px); line-height: 1; font-variant-numeric: tabular-nums; }
 .story-track { display: none; }
 
-/* Straight print edges keep each year aligned as the images crossfade. */
-.story-print { position: relative; margin: 0; width: min(100%, 540px); }
-.story-print-photo { border: clamp(6px, 0.7vw, 10px) solid var(--rush-white); position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--rush-blue) 15%, var(--rush-deep)); }
-.story-print[data-tall] .story-print-photo { aspect-ratio: 4 / 5; }
+/* Prints are bare photographs, square to the page. */
+.story-print { position: relative; margin: 0; }
+.story-print-founders { justify-self: start; width: min(100%, 420px); margin-top: 24px; }
+.story-print-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--rush-blue) 15%, var(--rush-deep)); }
+.story-print[data-tall] .story-print-photo { aspect-ratio: 3 / 4; }
+.story-print-founders .story-print-photo { aspect-ratio: 4 / 5; }
 .story-print-photo img { object-fit: cover; }
-.story-print figcaption { margin-top: 12px; color: var(--story-soft); font-size: var(--text-sm); font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.story-print figcaption { margin-top: 12px; overflow: hidden; color: var(--story-soft); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 
 /* Phones and short windows with motion: each photo rises in as it arrives. */
 @media (prefers-reduced-motion: no-preference) {
-  .story[data-arrive] .story-print { transition: opacity 400ms ease, translate 640ms var(--rush-settle), scale 640ms var(--rush-settle); }
-  .story[data-arrive] .story-print:not([data-seen]) { opacity: 0; translate: 0 28px; scale: 0.98; }
+  .story[data-arrive] .story-print { transition: opacity 0.6s ease, translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .story[data-arrive] .story-print:not([data-seen]) { opacity: 0; translate: 0 56px; scale: 0.94; }
 }
 
 /* Desktop, pinned. */
-.story[data-armed] { height: 400svh; }
+.story[data-armed] { height: 640svh; }
 .story[data-armed] .story-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: clamp(24px, 4vw, 64px); padding: calc(var(--site-header-height) + 32px) var(--rush-gutter) clamp(28px, 5svh, 56px); overflow: hidden; }
-.story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: center; align-self: center; padding-bottom: 24px; }
+.story[data-armed] .story-text { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-rows: auto auto; align-content: end; padding-bottom: 28px; }
 .story[data-armed] .story-prints { position: relative; z-index: 2; display: block; }
 /* Inactive phases fade out but stay in the accessibility tree for screen readers. */
-.story[data-armed] .story-phase { grid-area: 2 / 1; display: flex; flex-direction: column; margin: 0; opacity: 0; pointer-events: none; transition: opacity 180ms ease-out; }
+.story[data-armed] .story-phase { grid-area: 2 / 1; margin: 0; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
 /* Each phase still carries its year for the static layouts; pinned, the odometer stands in. */
 .story[data-armed] .story-phase .story-year { display: none; }
-[data-marketing] [data-rush] .story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(22vw, 38svh, calc(100svh - 536px)), 440px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
+.story[data-armed] .story-odometer { grid-area: 1 / 1; display: flex; align-self: end; width: max-content; margin: 0 0 0 -0.04em; font-size: clamp(110px, min(27vw, 46svh, calc(100svh - 460px)), 460px); line-height: 0.86; letter-spacing: var(--tracking-poster); background: none; color: var(--rush-white); }
 .story-odometer-window { display: inline-block; height: 0.86em; overflow: hidden; }
-.story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 560ms var(--rush-sweep); }
+.story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 0.9s cubic-bezier(0.65, 0, 0.2, 1); }
 .story-odometer-reel > span { display: block; height: 0.86em; }
 .story[data-phase="1"] .story-odometer-reel { transform: translateY(-0.86em); }
 .story[data-phase="2"] .story-odometer-reel { transform: translateY(-1.72em); }
 .story[data-phase="3"] .story-odometer-reel { transform: translateY(-2.58em); }
 .story[data-armed] .story-label { margin-top: 8px; }
-.story[data-armed] .story-line { font-size: clamp(24px, min(2.2vw, 3.6svh), 36px); transform: translateY(10px); transition: transform 460ms var(--rush-settle); }
+.story[data-armed] .story-line { font-size: clamp(24px, min(2.3vw, 4.4svh), 36px); transform: translateY(14px); transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"],
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"],
 .story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"],
-.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] { opacity: 1; pointer-events: auto; transition: opacity 300ms ease 100ms; }
+.story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] { opacity: 1; pointer-events: auto; transition: opacity 0.5s ease 0.15s; }
 .story[data-armed]:is([data-phase="0"]) .story-phase[data-for="0"] .story-line,
 .story[data-armed]:is([data-phase="1"]) .story-phase[data-for="1"] .story-line,
 .story[data-armed]:is([data-phase="2"]) .story-phase[data-for="2"] .story-line,
 .story[data-armed]:is([data-phase="3"]) .story-phase[data-for="3"] .story-line { transform: none; }
-.story[data-armed] .story-stats { margin-top: auto; }
-.story[data-armed] :is(.story-line, .story-note):has(+ .story-stats) { margin-bottom: 20px; }
 .story[data-armed] .story-stats dd { font-size: clamp(44px, min(4.4vw, 8svh), 72px); }
 /* Dim to bright, word by word. */
-.story[data-armed] .story-word { opacity: calc(0.64 + 0.36 * clamp(0, (var(--p, 1) - var(--t)) * 40, 1)); }
+.story[data-armed] .story-word { opacity: calc(0.5 + 0.5 * clamp(0, (var(--p, 1) - var(--t)) * 40, 1)); }
 .story[data-armed] .story-track { position: absolute; inset: auto 0 0; display: block; height: 2px; background: var(--rush-on-dark-line); }
 .story[data-armed] .story-track > span { position: absolute; inset: 0; background: var(--rush-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
 
-/* One hero photograph per year, staying clear of the odometer (--keep-x) and crossfading cleanly by phase. */
-.story[data-armed] .story-prints {
-  --rx: calc(var(--keep-x, 0px) + 24px);
-  display: grid;
-  align-items: center;
-  padding-left: var(--rx);
-}
+/* Each photo rises in, then keeps drifting up at a rate set by its depth: far ones slow, near ones fast. */
 .story[data-armed] .story-print {
-  grid-area: 1 / 1;
-  width: 100%;
-  max-width: 680px;
-  justify-self: center;
-  opacity: 0;
-  transform: translateY(12px) scale(0.99);
-  transition: opacity 380ms ease, transform 580ms var(--rush-settle);
-  pointer-events: none;
+  --k: clamp(0, (var(--p, 1) - var(--t)) * 10, 1);
+  --drift: calc(clamp(0, var(--p, 1) - var(--t), 0.28) * (var(--z) + 1) * -12svh);
+  position: absolute; top: calc(var(--y) * 1%); left: calc(var(--x) * 1%); z-index: calc(2 + var(--z) * 3 + var(--i));
+  width: calc(var(--w) * 1%); max-width: 360px; opacity: clamp(0, var(--k) * 2, 1); rotate: none;
+  transform: translate(-50%, -50%) translateY(calc(var(--drift) + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
-.story[data-armed] .story-print-photo {
-  aspect-ratio: 4 / 3;
-  max-height: calc(100svh - var(--site-header-height) - 120px);
+.story[data-armed] .story-print[data-tall] { max-width: 240px; }
+/* Trek to Detroit and Formal share one top edge (Retreat's top sits halfway between Trek to Detroit's and Chicago Trek's) and drift together, so the gap holds at every scroll position. */
+.story[data-armed] .story-print[data-align="top"] {
+  transform-origin: 50% 0;
+  transform: translate(-50%, 0) translateY(calc(clamp(0, var(--p, 1) - 0.34, 0.28) * -36svh + (1 - var(--k)) * 40svh)) scale(calc((0.86 + var(--z) * 0.07) * (0.96 + var(--k) * 0.04)));
 }
-.story[data-armed] .story-print[data-tall] .story-print-photo {
-  aspect-ratio: 4 / 5;
-  width: min(100%, calc((100svh - var(--site-header-height) - 120px) * 0.8));
-  margin-inline: auto;
+.story[data-armed] .story-print[data-align="top"][data-anchor="formal"] { top: calc(var(--y) * 1% + (42cqh - 0.39 * min(98cqh, 900px) + 3.72svh - 0.43 * (min(17cqw, 240px) * 4 / 3 + 28px)) / 2 - 1cm); }
+/* Fall 2024 fills the gap to the right of the founders photo, below Trek to Detroit, so it touches neither. */
+.story[data-armed] .story-print[data-anchor="founders-right"] {
+  --fh: min(98cqh, 900px);
+  --fw: clamp(110px, calc(52cqw - var(--fh) * 0.3 - 1.5cqw), 240px);
+  width: var(--fw); max-width: none;
+  left: calc(50cqw + var(--fh) * 0.3 + 1.5cqw + var(--fw) / 2 + 3mm);
+  top: calc(15.5cqh + 0.75 * min(34cqw, 360px) + 46px + 10svh + (var(--fw) * 0.75 + 24px) / 2);
 }
-.story[data-armed] .story-print[data-tall] figcaption {
-  text-align: center;
+/* Sits on the founders photo's top-left corner, wherever that lands: the photo is centred and 98% of the stage tall, stepped back to 78%. */
+.story[data-armed] .story-prints { container-type: size; }
+.story[data-armed] .story-print[data-anchor="founders"] { --fh: min(98cqh, 900px); left: calc(50cqw - var(--fh) * 0.3 + 10cqw - 1.3in - 1cm + 2.5mm); top: calc(50cqh - var(--fh) * 0.39 + 7.5cqh - 3svh + 1in); }
+.story[data-armed] .story-print figcaption { opacity: clamp(0, (var(--k) - 0.8) * 5, 1); }
+/* The founders' photo opens from a slit, then steps back as the club fills the table around it. */
+.story[data-armed] .story-print-founders {
+  --o: clamp(0, 0.72 - var(--p, 1) * 5, 1); --s: clamp(0, (var(--p, 1) - 0.3) * 6, 1);
+  top: 50%; left: 50%; z-index: 4; width: auto; height: min(98%, 900px); aspect-ratio: 4 / 5.2; max-width: none; margin: 0; opacity: calc(1 - var(--s) * 0.35); filter: none;
+  clip-path: inset(calc(var(--o) * 46%) calc(var(--o) * 8%));
+  transform: translate(-50%, -50%) translateY(calc(var(--s) * -3svh)) scale(calc(1 - var(--s) * 0.22));
 }
-.story[data-armed]:is([data-phase="0"]) .story-print[data-for="0"],
-.story[data-armed]:is([data-phase="1"]) .story-print[data-for="1"],
-.story[data-armed]:is([data-phase="2"]) .story-print[data-for="2"],
-.story[data-armed]:is([data-phase="3"]) .story-print[data-for="3"] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
+.story[data-armed] .story-print-founders .story-print-photo { height: calc(100% - 28px); aspect-ratio: auto; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .story:not([data-armed]) .story-print { transition: scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .story:not([data-armed]) .story-print:hover { scale: 1.03; }
-}
-
-@media (max-width: 900px) {
-  .story-sticky, .semester .semester-sticky { max-width: 680px; margin-inline: auto; }
-  .story-print { width: 100%; }
-  .story-phase { display: grid; grid-template-columns: auto 1fr; gap: 0 20px; align-items: end; }
-  .story-year { grid-area: 1 / 1; font-size: clamp(80px, 25vw, 136px); }
-  .story-label { padding-bottom: 4px; line-height: 1.2; }
-  .story-line, .story-note, .story-stats { grid-column: 1 / -1; }
-  .story-line { max-width: 32ch; }
-  .story-print[data-tall] .story-print-photo { max-height: 64svh; margin-inline: auto; }
-  .story-print[data-tall] figcaption { text-align: center; }
 }
 
 /* ---------- 2. A semester: question → research → handoff ---------- */
@@ -143,9 +126,8 @@
 .semester-panel { position: relative; display: grid; }
 
 .semester-copy h3 { display: flex; align-items: baseline; gap: 12px; margin: 0; color: var(--rush-white); font-size: var(--text-base); font-weight: 700; }
-.semester-copy h3 > span { color: var(--rush-white); font-family: var(--rush-display); font-size: 32px; font-weight: 800; line-height: 1; }
-[data-marketing] [data-rush] .semester-line { line-height: 1.04; }
-.semester-line { margin: 12px 0 0; max-width: 20ch; font-size: clamp(32px, 4.2vw, 52px); text-wrap: balance; }
+.semester-copy h3 > span { color: var(--rush-light); font-family: var(--rush-display); font-size: 28px; font-weight: 800; line-height: 1; }
+.semester-line { margin: 12px 0 0; max-width: 20ch; font-size: clamp(32px, 4.2vw, 52px); line-height: 0.98; text-wrap: balance; }
 .semester-case { display: grid; gap: 4px; margin: 20px 0 0; }
 .semester-case b { font-size: var(--text-base); }
 .semester-case .rush-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--rush-white); }
@@ -172,14 +154,11 @@
 
 .semester-clients h4 { margin: 0; padding: 16px 20px 12px; color: var(--rush-muted); font-size: var(--text-sm); font-weight: 700; }
 .semester-clients ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; border-top: 1px solid color-mix(in srgb, var(--rush-ink) 12%, transparent); background: color-mix(in srgb, var(--rush-ink) 12%, var(--rush-white)); }
-.semester-clients li { display: grid; place-items: center; padding: 16px; background: var(--rush-white); }
-.semester-logo { position: relative; display: block; width: 100%; height: 40px; }
+.semester-clients li { display: grid; gap: 12px; align-content: start; padding: 16px 20px; background: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
+.semester-logo { position: relative; display: block; height: 44px; }
 
 @media (max-width: 520px) {
-  .semester-team { grid-template-columns: 1fr; gap: 8px; padding: 20px; }
-  .semester-card { margin: -28px 8px 0; }
-  .semester-briefs { padding-inline: 16px; }
-  .semester-clients li { padding: 12px; }
+  .semester-team { grid-template-columns: 1fr; }
 }
 
 /* Glass (December 7, owner: "add some glass effects"). The card turns to frosted light glass where it
@@ -210,20 +189,20 @@
 }
 
 /* Desktop, pinned: one step at a time, with the rail as the instrument. */
-.semester[data-armed] { height: 270svh; }
+.semester[data-armed] { height: 330svh; }
 .semester[data-armed] { --semester-side: clamp(420px, 36vw, 640px); }
 .semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: hidden; }
 .semester[data-armed] .semester-head { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 24px 48px; margin-top: clamp(0px, 2svh, 20px); }
 .semester[data-armed] .semester-head h2 { font-size: clamp(44px, min(5vw, 9svh), 80px); }
 .semester[data-armed] .semester-rail { position: relative; display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); flex: none; width: var(--semester-side); max-width: 100%; margin: 0; padding: 0 0 16px; list-style: none; }
-.semester[data-armed] .semester-rail li { display: grid; gap: 12px; color: color-mix(in srgb, var(--rush-white) 92%, transparent); font-size: var(--text-sm); font-weight: 700; transition: color 0.3s ease; }
+.semester[data-armed] .semester-rail li { display: grid; gap: 2px; color: color-mix(in srgb, var(--rush-white) 92%, transparent); font-size: var(--text-sm); font-weight: 700; transition: color 0.3s ease; }
 .semester[data-armed] .semester-rail li > span { font-family: var(--rush-display); font-size: 28px; font-weight: 800; line-height: 1; color: color-mix(in srgb, var(--rush-white) 66%, transparent); transition: color 0.3s ease; }
 .semester[data-armed]:is([data-phase="0"]) .semester-rail li[data-step="0"],
 .semester[data-armed]:is([data-phase="1"]) .semester-rail li:is([data-step="0"], [data-step="1"]),
 .semester[data-armed]:is([data-phase="2"]) .semester-rail li { color: var(--rush-white); }
 .semester[data-armed]:is([data-phase="0"]) .semester-rail li[data-step="0"] > span,
 .semester[data-armed]:is([data-phase="1"]) .semester-rail li[data-step="1"] > span,
-.semester[data-armed]:is([data-phase="2"]) .semester-rail li[data-step="2"] > span { color: var(--rush-white); text-decoration: underline var(--rush-orange) 3px; text-underline-offset: 4px; }
+.semester[data-armed]:is([data-phase="2"]) .semester-rail li[data-step="2"] > span { color: var(--rush-white); }
 .semester[data-armed] .semester-rail::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: color-mix(in srgb, var(--rush-white) 28%, transparent); }
 .semester[data-armed] .semester-rail-fill { position: absolute; inset: auto 0 0; z-index: 1; height: 2px; background: var(--rush-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .semester[data-armed] .semester-panels { display: grid; min-height: 0; }
@@ -239,27 +218,27 @@
   grid-area: 1 / 1; min-height: 0; pointer-events: none;
 }
 /* Photos stack in step order. Each wipes up over the one before and wipes back down on the way up. */
-.semester[data-armed] .semester-photo { clip-path: inset(100% 0 0 0 round var(--rush-radius-media)); transition: clip-path 640ms var(--rush-sweep); }
-.semester[data-armed] .semester-photo img { scale: 1.16; translate: 0 calc((0.5 - var(--lp)) * 5%); transition: scale 820ms var(--rush-settle); }
+.semester[data-armed] .semester-photo { clip-path: inset(100% 0 0 0 round var(--rush-radius-media)); transition: clip-path 0.95s cubic-bezier(0.76, 0, 0.24, 1); }
+.semester[data-armed] .semester-photo img { scale: 1.32; translate: 0 calc((0.5 - var(--lp)) * 7%); transition: scale 1.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .semester[data-armed] .semester-panel[data-for="0"] .semester-photo,
 .semester[data-armed]:is([data-phase="1"], [data-phase="2"]) .semester-panel[data-for="1"] .semester-photo,
 .semester[data-armed][data-phase="2"] .semester-panel[data-for="2"] .semester-photo { clip-path: inset(0 round var(--rush-radius-media)); }
 .semester[data-armed] .semester-panel[data-for="0"] .semester-photo img,
 .semester[data-armed]:is([data-phase="1"], [data-phase="2"]) .semester-panel[data-for="1"] .semester-photo img,
-.semester[data-armed][data-phase="2"] .semester-panel[data-for="2"] .semester-photo img { scale: 1.07; }
+.semester[data-armed][data-phase="2"] .semester-panel[data-for="2"] .semester-photo img { scale: 1.12; }
 
 /* Copy and card belong to the current step only. The card drifts against the photo for depth. */
-.semester[data-armed] :is(.semester-copy, .semester-card) { opacity: 0; translate: 0 20px; transition: opacity 180ms ease-out, translate 340ms var(--rush-settle); }
+.semester[data-armed] :is(.semester-copy, .semester-card) { opacity: 0; translate: 0 48px; transition: opacity 0.3s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .semester[data-armed] .semester-card { transform: translateY(calc((0.5 - var(--lp)) * 56px)); }
 .semester[data-armed]:is([data-phase="0"]) .semester-panel[data-for="0"],
 .semester[data-armed]:is([data-phase="1"]) .semester-panel[data-for="1"],
 .semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] { pointer-events: auto; }
 .semester[data-armed]:is([data-phase="0"]) .semester-panel[data-for="0"] :is(.semester-copy, .semester-card),
 .semester[data-armed]:is([data-phase="1"]) .semester-panel[data-for="1"] :is(.semester-copy, .semester-card),
-.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] :is(.semester-copy, .semester-card) { opacity: 1; translate: none; transition: opacity 320ms ease 120ms, translate 520ms var(--rush-settle) 120ms; }
+.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] :is(.semester-copy, .semester-card) { opacity: 1; translate: none; transition: opacity 0.5s ease 0.3s, translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s; }
 .semester[data-armed]:is([data-phase="0"]) .semester-panel[data-for="0"] .semester-card,
 .semester[data-armed]:is([data-phase="1"]) .semester-panel[data-for="1"] .semester-card,
-.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] .semester-card { transition-delay: 180ms; }
+.semester[data-armed]:is([data-phase="2"]) .semester-panel[data-for="2"] .semester-card { transition-delay: 0.45s; }
 /* Keyboard focus on a hidden step brings that step forward in place of the scroll's choice. */
 .semester[data-armed]:focus-within :is(.semester-copy, .semester-card) { opacity: 0; }
 .semester[data-armed] .semester-panel:focus-within { pointer-events: auto; }
@@ -267,7 +246,7 @@
 .semester[data-armed] .semester-panel:focus-within .semester-photo { clip-path: inset(0 round var(--rush-radius-media)); z-index: 1; }
 /* Client logos land one after another once the handoff card is up. */
 .semester[data-armed] .semester-clients li { opacity: 0; translate: 0 10px; transition: opacity 0.4s ease, translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.semester[data-armed]:is([data-phase="2"]) .semester-clients li { opacity: 1; translate: none; transition-delay: calc(320ms + var(--i) * 45ms); }
+.semester[data-armed]:is([data-phase="2"]) .semester-clients li { opacity: 1; translate: none; transition-delay: calc(0.75s + var(--i) * 70ms); }
 
 /* Short laptop windows: tighter cards so copy, card and photo all fit. */
 @media (max-height: 820px) {
@@ -275,6 +254,7 @@
   .semester[data-armed] .semester-brief { padding: 12px 0; }
   .semester[data-armed] .semester-brief blockquote { font-size: clamp(22px, 4svh, 30px); }
   .semester[data-armed] .semester-brief[data-back] blockquote { font-size: var(--text-lg); }
+  .semester[data-armed] .semester-brief:nth-child(3) { display: none; }
   .semester[data-armed] .semester-team { padding: 20px 24px; }
   .semester[data-armed] .semester-team-size { font-size: clamp(80px, 16svh, 128px); }
   .semester[data-armed] .semester-team li { padding: 8px 0; }
@@ -297,7 +277,12 @@
     linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 40%, transparent), transparent 60%);
 }
 .turn > :not(.turn-photo) { position: relative; z-index: 1; max-width: 1320px; margin-inline: auto; }
-.turn-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; }
+.turn-years { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 0; padding: 20px 0 0; list-style: none; border-top: 2px solid var(--rush-on-dark-line); }
+.turn-years li { position: relative; display: grid; gap: 4px; font-family: var(--rush-display); font-size: clamp(30px, 4vw, 52px); font-weight: 800; line-height: 1; color: var(--rush-on-dark-muted); }
+.turn-years li span { font-family: var(--rush-text); font-size: var(--text-sm); font-weight: 600; letter-spacing: normal; line-height: 1.3; }
+.turn-years li[aria-current] { color: var(--rush-white); }
+.turn-years li[aria-current] span { color: var(--rush-white); }
+.turn-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; margin-top: clamp(56px, 9vw, 120px); }
 .turn-body h2 { margin: 0; color: var(--rush-orange); font-size: clamp(84px, 13vw, 210px); line-height: 0.86; }
 .turn-season { display: block; text-transform: uppercase; margin-bottom: 0.14em; color: var(--rush-on-dark-muted); font-size: 0.34em; letter-spacing: var(--tracking-heading); line-height: 1; }
 .turn-side p { margin: 0; max-width: 30ch; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.45; }
@@ -308,19 +293,33 @@
 .turn-steps li > span { color: var(--rush-light); font-size: 40px; line-height: 1; }
 .turn-steps b { margin-top: 8px; font-size: var(--text-lg); }
 .turn-steps small { color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .turn-years { border-top-color: transparent; }
+    .turn-years::before { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; background: linear-gradient(90deg, var(--rush-light) 0 75%, var(--rush-orange) 75%); transform-origin: left; animation: turn-draw linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
+    .turn-years li { animation: turn-stop linear both; animation-timeline: view(); animation-range: entry 50% cover 40%; }
+    .turn-years li:nth-child(2) { animation-range: entry 60% cover 42%; }
+    .turn-years li:nth-child(3) { animation-range: entry 70% cover 44%; }
+    .turn-years li:nth-child(4) { animation-range: entry 80% cover 46%; }
+  }
+}
+@keyframes turn-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes turn-stop { from { opacity: 0.2; translate: 0 16px; } to { opacity: 1; translate: none; } }
 
 @media (max-width: 900px) {
+  .turn-years li span { font-size: var(--text-xs); }
   .turn-body { grid-template-columns: 1fr; }
   .turn-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
 }
 @media (min-width: 901px) {
-  .story:not([data-armed]) .story-sticky { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 48px 40px; max-width: 1320px; margin: 0 auto; }
-  .story:not([data-armed]) .story-phase { grid-column: 1; margin-top: 0; }
-  .story:not([data-armed]) .story-print { grid-column: 2; justify-self: end; }
+  .story:not([data-armed]) .story-sticky { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 24px 32px; max-width: 1320px; margin: 0 auto; }
+  .story:not([data-armed]) .story-phase { grid-column: 1 / span 2; }
+  .story:not([data-armed]) .story-print-founders { grid-column: 3 / span 2; grid-row: 1 / span 3; justify-self: center; margin-top: 0; }
+  .story:not([data-armed]) .story-print:not(.story-print-founders) { margin-top: 32px; }
 }
 
 @media (forced-colors: active) {
   .story-print-photo, .semester-card, .semester-photo, .semester-photo-tag, .semester-clients li { border: 1px solid CanvasText; }
   .story-year, .story-odometer { color: CanvasText; background: none; }
-  .story[data-armed] .story-track > span, .semester[data-armed] .semester-rail-fill { background: Highlight; forced-color-adjust: none; }
+  .story[data-armed] .story-track > span, .semester[data-armed] .semester-rail-fill, .turn-years li::before { background: Highlight; forced-color-adjust: none; }
 }
