@@ -18,7 +18,7 @@ export const BOARD: { name: string; role: string; portrait: string; linkedin: st
   { name: "Will Hernly", role: "VP Internal", portrait: "/board/will-hernly.webp", linkedin: "https://www.linkedin.com/in/william-hernly/" },
   { name: "Donny Cooney", role: "VP External", portrait: "/board/donny-cooney.webp", linkedin: "https://www.linkedin.com/in/donny-cooney/" },
   { name: "Rahil Bhavan", role: "VP Recruitment", portrait: "/board/rahil-bhavan.webp", linkedin: "https://www.linkedin.com/in/rahil-bhavan/" },
-  { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia.webp", linkedin: "https://www.linkedin.com/in/raina-vakharia/" },
+  { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia-2027.webp", linkedin: "https://www.linkedin.com/in/raina-vakharia/" },
   { name: "Ayaan Vaswani", role: "VP Consulting", portrait: "/board/ayaan-vaswani-2026.webp", linkedin: "https://www.linkedin.com/in/ayaanvaswani/" },
   { name: "Giada Garzelloni", role: "VP Consulting", portrait: "/board/giada-garzelloni.webp", linkedin: "https://www.linkedin.com/in/giada-garzelloni/" },
   { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli-2027.webp", linkedin: "https://www.linkedin.com/in/amuli/" },
