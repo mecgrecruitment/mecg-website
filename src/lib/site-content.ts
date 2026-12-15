@@ -21,9 +21,9 @@ export const BOARD: { name: string; role: string; portrait: string; linkedin: st
   { name: "Raina Vakharia", role: "VP Finance", portrait: "/board/raina-vakharia.webp", linkedin: "https://www.linkedin.com/in/raina-vakharia/" },
   { name: "Ayaan Vaswani", role: "VP Consulting", portrait: "/board/ayaan-vaswani-2026.webp", linkedin: "https://www.linkedin.com/in/ayaanvaswani/" },
   { name: "Giada Garzelloni", role: "VP Consulting", portrait: "/board/giada-garzelloni.webp", linkedin: "https://www.linkedin.com/in/giada-garzelloni/" },
-  { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli.webp", linkedin: "https://www.linkedin.com/in/amuli/" },
-  { name: "Owen Silverman", role: "VP Education", portrait: "/board/owen-silverman.webp", linkedin: "https://www.linkedin.com/in/owensilverman/" },
-  { name: "Zu Zu Pont Strong", role: "VP Marketing", portrait: "/board/zu-zu-pont-strong.webp", linkedin: "https://www.linkedin.com/in/zu-zu-pont-strong/" },
+  { name: "Aditya Muli", role: "VP Education", portrait: "/board/aditya-muli-2027.webp", linkedin: "https://www.linkedin.com/in/amuli/" },
+  { name: "Owen Silverman", role: "VP Education", portrait: "/board/owen-silverman-2027.webp", linkedin: "https://www.linkedin.com/in/owensilverman/" },
+  { name: "Zu Zu Pont Strong", role: "VP Marketing", portrait: "/board/zu-zu-pont-strong-2027.webp", linkedin: "https://www.linkedin.com/in/zu-zu-pont-strong/" },
 ];
 
 // Profiles from the 2026 public board, used to enrich historical admin directories.
