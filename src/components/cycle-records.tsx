@@ -45,7 +45,9 @@ export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview |
   // Each download is recorded as an export, which can unlock archiving; refresh
   // after it starts so the archive panel reflects it.
   const refreshSoon = () => window.setTimeout(() => router.refresh(), 2000);
-  const withheld = overview.tools.filter((tool) => !tool.full && tool.records > 0);
+  const visibleTools = overview.tools.filter((tool) => tool.kind !== "lab" || tool.records > 0);
+  const withheld = visibleTools.filter((tool) => !tool.full && tool.records > 0 && tool.kind !== "lab");
+  const hasWithheldLabRecords = visibleTools.some((tool) => tool.kind === "lab" && !tool.full);
   return <>
     <section aria-labelledby="export-heading" className="space-y-4 rounded-xl bg-white p-5 inset-ring inset-ring-line">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -60,7 +62,7 @@ export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview |
           <caption className="sr-only">What the export contains</caption>
           <thead className="text-xs text-muted"><tr><th scope="col" className="py-2 pr-4 font-normal">Records</th><th scope="col" className="py-2 pr-4 text-right font-normal">Count</th><th scope="col" className="py-2 font-normal">In the export</th></tr></thead>
           <tbody>
-            {overview.tools.map((tool) => <tr key={tool.kind} className="border-t border-line">
+            {visibleTools.map((tool) => <tr key={tool.kind} className="border-t border-line">
               <th scope="row" className="py-2 pr-4 font-semibold">{toolLabels[tool.kind]}</th>
               <td className="tabular py-2 pr-4 text-right">{tool.records.toLocaleString("en-US")}</td>
               <td className="py-2">{tool.full ? "Full content and review" : "Owner, dates, and status only"}</td>
@@ -74,8 +76,9 @@ export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview |
         </table>
       </div>
       {withheld.length > 0 && <p className="text-sm leading-6">
-        Being Owner doesn’t open members’ private records. To include the content of {withheld.map((tool) => toolLabels[tool.kind]).join(" or ")}, give yourself reviewer access with the Owner controls on that tool’s page first. That grant is logged too.
+        Full content for {withheld.map((tool) => toolLabels[tool.kind]).join(" or ")} requires a reviewer grant. Use the Owner controls on the tool’s page to manage access. Grants are logged in Activity.
       </p>}
+      {hasWithheldLabRecords && <p className="text-sm leading-6">Full content for retired AI Lab records is available only to Owners with an existing Lab reviewer grant.</p>}
       <div className="flex flex-wrap gap-3">
         <a href={href("json", "all")} onClick={refreshSoon} className="button-primary">Download everything (JSON)</a>
         <a href={href("csv", "records")} onClick={refreshSoon} className="button-secondary">Member-tool records (CSV)</a>

@@ -1,6 +1,7 @@
 import { isGroupCaseResults } from "@/lib/group-case-results";
 import { isGroupCaseRoster, isGroupCaseRatingResult } from "@/lib/group-case-roster";
 import { isSpeedDatingRoster } from "@/lib/speed-dating-roster";
+import { roomTallyFromRow } from "@/lib/hash-tally";
 
 type RpcError = { code?: string; message: string };
 type RpcResult<T> = Promise<{ data: T | null; error: RpcError | null }>;
@@ -134,16 +135,7 @@ const RPC_VALIDATORS: Record<string, RpcValidator> = {
     ["size", "number"],
     ["pageCount", "number"],
   ),
-  hash_tally: (value) => Array.isArray(value) && value.every((item) =>
-    isRecord(item)
-    && hasString(item, "application_id")
-    && hasNumber(item, "yes_count")
-    && hasNumber(item, "no_count")
-    && hasNumber(item, "unsure_count")
-    && hasNumber(item, "total_votes")
-    && hasNumber(item, "quorum")
-    && ["PENDING", "OFFER", "REJECT"].includes(String(item.outcome)),
-  ),
+  hash_tally: (value) => Array.isArray(value) && value.every((item) => roomTallyFromRow(item) !== null),
   reject_resume_upload: (value) => typeof value === "string",
   authorize_resume_access: (value) => typeof value === "string",
   authorize_screening_resume: (value) => typeof value === "string",

@@ -1,14 +1,7 @@
 import StatusPill from "@/components/status-pill";
-import { hashOutcome } from "@/lib/hash-tally";
+import { hashYesPercent, revealedHashOutcome, type HashRoomTally } from "@/lib/hash-tally";
 
-export type HashTallyRow = {
-  application_id: string;
-  yes_count: number;
-  no_count: number;
-  unsure_count: number;
-  total_votes: number;
-  quorum: number;
-};
+export type HashTallyRow = HashRoomTally;
 
 // The counts and the rule that reads them belong together, and every layout
 // (decision queue, stage panel) shows the same cell, so the rule is written
@@ -16,30 +9,40 @@ export type HashTallyRow = {
 // pill labels are a prop.
 export function MemberVote({ tally, labels = { pass: "Offer", fail: "No offer" } }: { tally: HashTallyRow | undefined; labels?: { pass: string; fail: string } }) {
   if (!tally) return <span className="text-xs text-muted">—</span>;
-  const outcome = hashOutcome(tally.quorum, tally.yes_count, tally.no_count, tally.total_votes);
+  const outcome = revealedHashOutcome(tally);
+  if (tally.outcome === "WAITING") return <p className="text-xs text-muted">Waiting for the facilitator to open voting</p>;
+  if (tally.outcome === "SEALED") {
+    return <p className="text-xs text-muted">Ballot sealed · <span className="tabular">{tally.total_votes}</span> {tally.total_votes === 1 ? "vote" : "votes"} · Awaiting reveal in the Hash room</p>;
+  }
+  if (outcome === "PENDING") {
+    return (
+      <p className="text-xs text-muted">
+        <span className="tabular">{tally.total_votes}/{tally.quorum}</span> votes for quorum · {tally.total_votes >= tally.quorum ? "Ready to seal in the Hash room" : "Blind voting open"}
+      </p>
+    );
+  }
   return (
     <div className="flex flex-col items-start gap-2">
-      <p className="text-xs text-muted">
-        <span className="tabular">{tally.yes_count}</span> yes · <span className="tabular">{tally.no_count}</span> no · <span className="tabular">{tally.unsure_count}</span> unsure
-      </p>
+      <p className="text-xs text-muted"><strong className="tabular text-mecg-navy">{hashYesPercent(tally.yes_count, tally.total_votes)}% Yes</strong> · 60% required</p>
       <VoteBar tally={tally} />
-      <span className="vote-outcome" data-outcome={outcome}><StatusPill tone={outcome === "OFFER" ? "navy" : "neutral"}>{outcome === "OFFER" ? labels.pass : outcome === "REJECT" ? labels.fail : "Not enough votes"}</StatusPill></span>
-      {outcome === "PENDING" && <p className="text-xs text-muted"><span className="tabular">{tally.total_votes}/{tally.quorum}</span> votes so far</p>}
+      <p className="text-xs text-muted">
+        <span className="tabular">{tally.yes_count}</span> Yes · <span className="tabular">{tally.unsure_count}</span> Unsure · <span className="tabular">{tally.no_count}</span> No
+      </p>
+      <span className="vote-outcome" data-outcome={outcome}><StatusPill tone={outcome === "OFFER" ? "navy" : "neutral"}>{outcome === "OFFER" ? labels.pass : labels.fail}</StatusPill></span>
     </div>
   );
 }
 
-// The same counts as a shape: one bar on a scale of the votes cast or the quorum, whichever is
-// larger, with a tick where the quorum falls. The sentence above it stays the readable record.
+// All three shares use the same denominator. Unsure counts toward turnout,
+// but only the Yes segment is compared with the 60% threshold.
 function VoteBar({ tally }: { tally: HashTallyRow }) {
-  const scale = Math.max(tally.total_votes, tally.quorum, 1);
-  const share = (count: number) => `${(count / scale) * 100}%`;
+  const share = (count: number) => `${(count / tally.total_votes) * 100}%`;
   return (
-    <span className="vote-bar" aria-hidden="true">
+    <span className="vote-bar max-w-full" aria-hidden="true">
       <span data-vote="YES" style={{ width: share(tally.yes_count) }} />
       <span data-vote="UNSURE" style={{ width: share(tally.unsure_count) }} />
       <span data-vote="NO" style={{ width: share(tally.no_count) }} />
-      <i style={{ left: share(tally.quorum) }} />
+      <i className="ring-1 ring-white" style={{ left: "60%" }} />
     </span>
   );
 }

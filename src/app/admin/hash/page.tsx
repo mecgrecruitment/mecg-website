@@ -10,7 +10,7 @@ import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { screeningRpc } from "@/lib/screening-rpc";
-import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, hashOutcome, type HashStage } from "@/lib/hash-tally";
+import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, type HashStage } from "@/lib/hash-tally";
 import { createAdminClient } from "@/lib/supabase/admin";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
@@ -20,6 +20,7 @@ import ApplyResultForm, { ApplyAllFinalButton } from "./apply-result-form";
 import { finalApplyPlan } from "./final-apply";
 import { MemberNotes, MemberVote, type HashTallyRow } from "./member-vote";
 import StageHashPanel from "./stage-hash-panel";
+import HashRoomLaunch from "./room-launch";
 import { applicantReadinessIssues, cycleReadinessIssues } from "./decision-readiness";
 import { applicationStatusLabel, cycleStatusLabel, decisionOutcomeLabel, decisionStatusLabel, roundStatusLabel } from "@/lib/labels";
 import { GROUP_CASE_SCORE_BANDS, starsFromScore } from "@/lib/rubrics";
@@ -56,7 +57,7 @@ function PendingDecisionPanel({
   canDecide: boolean;
 }) {
   if (!canDecide) return <p className="text-xs text-muted">Only decision-panel members can record outcomes.</p>;
-  const outcome = tally ? hashOutcome(tally.quorum, tally.yes_count, tally.no_count, tally.total_votes) : "PENDING";
+  const outcome = revealedHashOutcome(tally);
   return (
     <div className="flex flex-col gap-3">
       {outcome !== "PENDING" && (
@@ -154,11 +155,15 @@ export default async function HashBoard() {
     if (votersError) throw votersError;
     eligibleVoters = (voters ?? []).filter((voter) => HASH_STAGE_RULES[openStage].voterRoles.includes(voter.role)).length;
   }
-  const canonicalReadinessEntries = await Promise.all(applications.map(async (application) => {
-    const result = await screeningRpc<boolean>(admin, "is_decision_ready", { target_application_id: application.id });
-    return [application.id, result.error || typeof result.data !== "boolean" ? undefined : result.data] as const;
-  }));
-  const canonicalReadinessByApplication = new Map(canonicalReadinessEntries);
+  const readinessResult = canPanel && stage === "FINAL"
+    ? await admin.rpc("hash_decision_readiness", { target_cycle_id: cycleId })
+    : null;
+  const canonicalReadiness = readinessResult?.data;
+  const canonicalReadinessByApplication = new Map(
+    canonicalReadiness && typeof canonicalReadiness === "object" && !Array.isArray(canonicalReadiness)
+      ? Object.entries(canonicalReadiness).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
+      : [],
+  );
   // Managers can see that a recusal exists, but never who declared it or why.
   // PANEL-only reviewers keep the same blind boundary as the applicant query.
   const conflictCountsByApplication = new Map<string, number>();
@@ -186,7 +191,7 @@ export default async function HashBoard() {
     if (!decisionByApplication.has(decision.application_id)) decisionByApplication.set(decision.application_id, decision);
   }
   const tallyByApplication = new Map((tallyResult.data ?? []).map((row) => [row.application_id, row]));
-  const quorum = tallyResult.data?.[0]?.quorum ?? 0;
+  const quorum = cycle.hash_quorum;
   // Blind review and free text do not mix. A note saying "Sarah interviewed
   // really well" undoes the applicant code two lines above it, and the members
   // writing these notes saw the real name, so nothing stops them. A PANEL-only
@@ -194,7 +199,10 @@ export default async function HashBoard() {
   // the notes.
   const notesByApplication = new Map<string, string[]>();
   if (!panelOnly) {
-    for (const row of notesResult.data ?? []) notesByApplication.set(row.application_id, [...(notesByApplication.get(row.application_id) ?? []), row.note]);
+    for (const row of notesResult.data ?? []) {
+      if (revealedHashOutcome(tallyByApplication.get(row.application_id)) === "PENDING") continue;
+      notesByApplication.set(row.application_id, [...(notesByApplication.get(row.application_id) ?? []), row.note]);
+    }
   }
   const stageRows = openStage
     ? applications
@@ -266,11 +274,16 @@ export default async function HashBoard() {
   const exceptionRows = rankings.flatMap(({ application, readiness }) => {
     const decision = decisionByApplication.get(application.id);
     const tally = tallyByApplication.get(application.id);
-    const voteOutcome = tally ? hashOutcome(tally.quorum, tally.yes_count, tally.no_count, tally.total_votes) : "PENDING";
+    const voteOutcome = revealedHashOutcome(tally);
     const labels = readiness.issues.map((issue) => issue.label);
     const conflictCount = conflictCountsByApplication.get(application.id) ?? 0;
     if (conflictCount) labels.push(`${conflictCount} active recusal${conflictCount === 1 ? "" : "s"}; approver names remain private.`);
-    if (readiness.ready && voteOutcome === "PENDING" && !decision) labels.push("Member vote has not reached quorum.");
+    if (readiness.ready && voteOutcome === "PENDING" && !decision && !ownConflicts.has(application.id)) {
+      if (tally?.outcome === "WAITING") labels.push("Open voting in the Hash room when the facilitator is ready.");
+      else if (tally?.outcome === "SEALED") labels.push("Ballot sealed. Reveal the result in the Hash room.");
+      else if (tally && tally.total_votes >= tally.quorum) labels.push("Quorum reached. Seal the ballot in the Hash room to stop voting.");
+      else labels.push("Member vote has not reached quorum.");
+    }
     if (readiness.ready && voteOutcome !== "PENDING" && !decision) labels.push("Vote decided; apply the result.");
     if (decision && !["LOCKED", "RELEASED"].includes(decision.status)) labels.push(`${decision.decision_approvals.length}/2 approvals recorded.`);
     if (decision?.status === "LOCKED") labels.push("Outcome is locked; review release to check evidence, approvals, and your conflicts.");
@@ -283,9 +296,9 @@ export default async function HashBoard() {
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
         title="Decisions"
         description="Run stage votes that move applicants through the pipeline, then resolve evidence exceptions, apply the final vote, approve outcomes, and release them."
-        action={hashOpen || stage !== null ? <Link href={withWorkspaceCycle("/admin/hash/deliberate", cycleId)} className="button-secondary text-sm">Discussion mode</Link> : null}
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/hash" />
+      {stage && <HashRoomLaunch cycleId={cycleId} stage={stage} ballots={tallyResult.data ?? []} />}
       {stage !== "FINAL" && (
         <StageHashPanel
           cycleId={cycleId}
@@ -354,7 +367,7 @@ export default async function HashBoard() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 id="queue-heading" className="text-xl font-semibold text-mecg-navy">Ranked decision queue</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">The vote binds: {quorum ? `${quorum} votes` : "quorum"} and 60% Yes produces an offer. Apply every decided vote at once, or expand one applicant to inspect the evidence and act.</p>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">An offer requires quorum ({quorum}) and at least 60% Yes. Seal and reveal ballots in the Hash room, then apply the results here individually or together.</p>
               </div>
               <div className="flex flex-col items-end gap-2">
                 <p className="text-sm text-muted"><span className="tabular font-semibold text-mecg-navy">{decisions.length}</span> decisions · <span className="tabular font-semibold text-mecg-navy">{lockedDecisionCount}</span> ready to release</p>
@@ -367,7 +380,7 @@ export default async function HashBoard() {
                 const impressions = impressionsByApplication.get(application.id);
                 const tally = tallyByApplication.get(application.id);
                 const notes = notesByApplication.get(application.id) ?? [];
-                const voteOutcome = tally ? hashOutcome(tally.quorum, tally.yes_count, tally.no_count, tally.total_votes) : "PENDING";
+                const voteOutcome = revealedHashOutcome(tally);
                 const voteDecided = voteOutcome !== "PENDING";
                 return (
                   <article key={application.id} className="py-4">
@@ -386,7 +399,7 @@ export default async function HashBoard() {
                       <div>
                         {decision
                           ? <StatusPill tone={decision.status === "RELEASED" ? "navy" : "neutral"}>{decisionOutcomeLabel(decision.outcome)} · {decisionStatusLabel(decision.status)}</StatusPill>
-                          : <StatusPill tone={voteDecided && readiness.ready ? "navy" : "neutral"}>{voteDecided ? `Vote: ${voteOutcome === "OFFER" ? "offer" : "no offer"}` : "Vote pending"}</StatusPill>}
+                          : <StatusPill tone={voteDecided && readiness.ready ? "navy" : "neutral"}>{voteDecided ? `Vote: ${voteOutcome === "OFFER" ? "offer" : "no offer"}` : tally?.outcome === "SEALED" ? "Awaiting reveal" : "Vote pending"}</StatusPill>}
                       </div>
                     </div>
                     <details className="group mt-3">

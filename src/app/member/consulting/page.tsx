@@ -14,7 +14,7 @@ export default async function ConsultingPage() {
   return <main className="workspace-stack mx-auto flex max-w-6xl flex-col">
     <WorkspaceHeader eyebrow="MECG consulting" title="Consulting workbench" description="Build a traceable scope, inspect the evidence, and hand over work someone else can operate." />
     <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/consulting" />
-    <Link href={withWorkspaceCycle("/member/tools/lab", membership.cycleId)} className="text-sm font-semibold text-mecg-blue underline">Back to AI lab and project records</Link>
+    <Link href={withWorkspaceCycle("/member/tools/evidence", membership.cycleId)} className="text-sm font-semibold text-mecg-blue underline">Back to the evidence library</Link>
     <ConsultingWorkbench key={`${user.id}:${membership.cycleId}`} userId={user.id} cycleId={membership.cycleId} />
   </main>;
 }

@@ -1,0 +1,267 @@
+/* A 400 × 270 proscenium for the ballot. The origin of the top flap is the
+   crease. The slip lives between the back of the envelope and its pocket. */
+.ballot-envelope {
+  --envelope-ink: #112551;
+  --envelope-fold: #244990;
+  --envelope-light: #547fda;
+  --envelope-foil: #ffcd8e;
+  --envelope-glint: #fff3cb;
+  --envelope-copper: #ac4b14;
+  --envelope-shadow: rgb(1 6 22 / 58%);
+  --envelope-metal: linear-gradient(138deg, var(--envelope-glint), var(--envelope-foil) 29%, var(--color-mecg-orange) 57%, var(--envelope-copper) 94%);
+  --envelope-rest: rotateX(9deg) rotateY(-9deg) rotateZ(-5deg);
+  --envelope-curve: cubic-bezier(.2,.76,.16,1);
+  width: 100%;
+  aspect-ratio: 400 / 270;
+  position: relative;
+  perspective: 58rem;
+  container-type: inline-size;
+  pointer-events: none;
+  user-select: none;
+}
+.envelope-packet {
+  position: absolute;
+  inset: 10% 4% 6%;
+  background: linear-gradient(175deg, var(--envelope-ink), var(--color-mecg-navy));
+  border-radius: 1.6cqw;
+  box-shadow: 0 1px var(--color-on-dark-edge) inset, 0 1cqw 1cqw -1cqw var(--envelope-shadow), 0 5cqw 8cqw -2cqw var(--envelope-shadow);
+  transform: var(--envelope-rest);
+  perspective: 82rem;
+}
+.envelope-hinge {
+  position: absolute;
+  inset: 0 0 37%;
+  transform-origin: top;
+  transform-style: preserve-3d;
+  z-index: 3;
+}
+.envelope-lid, .envelope-lining {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0,100% 0,100% 6%,54% 96%,51.5% 99%,50% 99.5%,48.5% 99%,46% 96%,0 6%);
+  border-radius: 1.6cqw 1.6cqw 0 0;
+  backface-visibility: hidden;
+}
+.envelope-lid {
+  background: linear-gradient(156deg, var(--envelope-light), var(--color-mecg-blue) 36%, var(--envelope-fold) 78%);
+  box-shadow: 0 1px 1px inset var(--color-on-dark-edge);
+}
+.envelope-lid::before, .envelope-lid::after, .envelope-lining::before, .envelope-fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--envelope-metal);
+  clip-path: polygon(0 0, 50% 95%, 100% 0, 100% 1.2%, 50% 96.2%, 0 1.2%);
+}
+.envelope-lid::after { transform: translateY(-2.4%); opacity: .55; }
+.envelope-lining {
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, var(--envelope-ink), var(--envelope-fold) 22%, var(--envelope-light));
+}
+.envelope-slip {
+  position: absolute;
+  inset: 4% 5% 2%;
+  z-index: 1;
+  text-align: center;
+  border-radius: 1cqw;
+  color: var(--color-mecg-navy);
+  background: linear-gradient(to bottom, white, var(--color-paper) 74%, var(--color-public-edge));
+  box-shadow: 0 -.4cqw 1cqw var(--envelope-shadow);
+}
+.envelope-slip::before {
+  content: "";
+  position: absolute;
+  inset: 3.5% 2.4%;
+  border: 1px solid var(--color-tint-edge);
+}
+.envelope-pocket {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  clip-path: polygon(0 2%, 49% 56%, 51% 56%, 100% 2%, 100% 100%, 0 100%);
+  background: linear-gradient(100deg, var(--color-mecg-blue), var(--envelope-ink) 51%, var(--envelope-fold));
+}
+.envelope-fold {
+  position: absolute;
+  inset: 39% 0 0;
+  clip-path: polygon(0 94%, 48% 3%, 50% 2%, 52% 3%, 100% 94%, 100% 100%, 0 100%);
+  background: linear-gradient(156deg, var(--envelope-light), var(--envelope-fold) 50%, var(--envelope-ink) 110%);
+  box-shadow: inset 0 -1px var(--color-on-dark-line);
+}
+.envelope-fold::after { transform: scaleY(-1) translateY(3%); opacity: .4; }
+.envelope-pocket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(148deg, var(--envelope-shadow) 30%, transparent 42%) left / 51% 100% no-repeat,
+              linear-gradient(-148deg, var(--envelope-shadow) 30%, transparent 42%) right / 51% 100% no-repeat;
+}
+.envelope-seal {
+  position: absolute;
+  z-index: 4;
+  width: 24%;
+  aspect-ratio: 1;
+  top: 58%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: conic-gradient(from 22deg, var(--envelope-copper), var(--envelope-glint) 28%, var(--envelope-copper) 49%, var(--envelope-glint) 75%, var(--envelope-copper));
+  box-shadow: 0 .6cqw var(--envelope-copper), 0 1.8cqw 2.6cqw var(--envelope-shadow);
+}
+.envelope-seal::before, .envelope-seal::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+}
+.envelope-seal::before {
+  inset: 3%;
+  background: var(--envelope-metal);
+  box-shadow: inset .15cqw .15cqw .35cqw var(--envelope-glint);
+}
+.envelope-seal::after {
+  inset: 10%;
+  box-shadow: inset .25cqw .35cqw .45cqw var(--envelope-copper), 0 .2cqw .3cqw var(--envelope-glint);
+}
+.envelope-die {
+  position: absolute;
+  inset: 21%;
+  background: var(--envelope-copper);
+  mask: url(/logos/mecg-symbol.svg) center / contain no-repeat;
+}
+.envelope-die::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(.25cqw,.4cqw);
+  mask: inherit;
+  background: linear-gradient(140deg, var(--envelope-copper) 15%, var(--envelope-foil));
+}
+.ballot-envelope[data-phase="waiting"] {
+  --envelope-copper: var(--envelope-ink);
+  --envelope-glint: var(--color-paper);
+  --envelope-foil: var(--envelope-light);
+  --envelope-metal: linear-gradient(150deg, var(--envelope-light), var(--envelope-fold), var(--envelope-ink));
+}
+.ballot-envelope[data-phase="waiting"] .envelope-lid::before { background: var(--color-on-dark-edge); }
+/* Match the closing keyframe with geometry so the static count remains
+   rasterized at the screen's native resolution. */
+.ballot-envelope[data-phase="voting"] .envelope-packet { inset: 32.26% 12.74% -.3%; transform: none; }
+.ballot-envelope[data-phase="voting"] .envelope-hinge { transform: rotateX(173deg); z-index: 0; }
+.ballot-envelope[data-phase="voting"] .envelope-seal { opacity: 0; }
+.ballot-envelope[data-phase="voting"] .envelope-slip { transform: translateY(-47%); }
+.ballot-envelope[data-phase="voting"] .envelope-pocket::after { opacity: 0; }
+
+/* The seal scatters foil only on an advancement or offer. */
+.envelope-foil {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  z-index: 5;
+}
+.envelope-foil i {
+  position: absolute;
+  width: .8cqw;
+  height: 6cqw;
+  transform-origin: 0 0;
+  opacity: 0;
+  background: linear-gradient(180deg, var(--envelope-glint), var(--color-mecg-orange) 76%, transparent);
+  clip-path: polygon(50% 0, 100% 26%, 52% 100%, 0 24%);
+}
+.envelope-foil i:nth-child(3n) { height: 10cqw; width: .55cqw; }
+.envelope-foil i:nth-child(2n) { height: 4cqw; }
+.envelope-foil::after {
+  content: "";
+  position: absolute;
+  width: 22cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid var(--envelope-foil);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* All motion is explicitly cued. Returning to an applicant, a passive poll or
+   switching projection modes must never play the sequence a second time. */
+@media (prefers-reduced-motion: no-preference) {
+  .ballot-envelope[data-cue="open"] .envelope-packet { animation: packet-open .6s var(--envelope-curve); }
+  .ballot-envelope[data-cue="open"] .envelope-hinge { animation: hinge-open .38s ease-in-out both; }
+  .ballot-envelope[data-cue="open"] .envelope-slip { animation: lift-slip .32s .28s var(--envelope-curve) backwards; }
+  .ballot-envelope[data-cue="seal"] .envelope-packet { animation: packet-close .52s ease-in-out; }
+  .ballot-envelope[data-cue="seal"] .envelope-hinge { animation: hinge-open .32s .14s ease-in-out reverse backwards; }
+  .ballot-envelope[data-cue="seal"] .envelope-slip { animation: lift-slip .2s ease-in reverse; }
+  .ballot-envelope[data-cue="seal"] .envelope-seal { animation: press-seal .34s .38s var(--envelope-curve) backwards; }
+  .envelope-foil i { animation: scatter-foil .66s .22s cubic-bezier(.18,.62,.28,1) both; }
+  .envelope-foil i:nth-child(3n) { animation-delay: .27s; }
+  .envelope-foil i:nth-child(2n) { animation-delay: .32s; }
+  .envelope-foil::after { animation: trace-seal .54s .22s ease-out both; }
+  .ballot-envelope[data-cue="reveal"] .envelope-packet { animation: break-seal 1.36s ease-in-out both; }
+  .ballot-envelope[data-cue="reveal"] .envelope-seal { animation: release-seal .48s ease-in both; }
+  .ballot-envelope[data-cue="reveal"] .envelope-hinge { animation: hinge-open .48s .28s ease-in-out both; }
+  .ballot-envelope[data-cue="reveal"] .envelope-slip { animation: draw-slip .64s .57s ease-in-out both; }
+  .ballot-envelope[data-cue="decline"] .envelope-packet { animation: file-ballot .88s ease-in-out both; }
+  .ballot-envelope[data-cue="decline"] .envelope-seal { animation: tuck-seal .28s ease-in both; }
+  .ballot-envelope[data-cue="decline"] .envelope-hinge { animation: hinge-open .26s .24s ease-in-out 2 alternate both; }
+  .ballot-envelope[data-cue="decline"] .envelope-slip { animation: file-slip .4s .36s ease-in-out both; }
+}
+@keyframes file-ballot {
+  0% { transform: var(--envelope-rest); }
+  42% { transform: translateY(4%) rotateX(5deg); }
+  68% { opacity: 1; transform: translateY(22%) rotateX(-6deg) scale(.94); }
+  100% { opacity: 0; transform: translateY(48%) rotateX(22deg) scale(.81); }
+}
+@keyframes tuck-seal { to { transform: rotate(-12deg) scale(.65); opacity: 0; } }
+@keyframes file-slip {
+  0% { transform: none; }
+  55% { opacity: 1; transform: translateY(-54%); }
+  100% { opacity: 0; transform: translateY(-78%); }
+}
+@keyframes packet-open {
+  from { transform: translateY(-21%) var(--envelope-rest) scale(1.235); }
+  to { transform: none; }
+}
+@keyframes packet-close {
+  from { transform: translateY(17%) scale(.81); }
+  to { transform: var(--envelope-rest); }
+}
+@keyframes hinge-open {
+  0%, 49% { z-index: 3; }
+  50%, 100% { z-index: 0; }
+  from { transform: rotateX(0); }
+  to { transform: rotateX(173deg); }
+}
+@keyframes lift-slip { from { transform: none; } to { transform: translateY(-47%); } }
+@keyframes press-seal {
+  from { opacity: 0; transform: rotate(-32deg) scale(1.8); }
+  55% { opacity: 1; transform: scale(.94); }
+  to { transform: none; }
+}
+@keyframes release-seal {
+  0% { transform: none; }
+  26% { transform: rotate(-14deg) translateZ(12px); }
+  68% { transform: rotate(38deg) translateZ(88px) scale(1.22); opacity: 1; }
+  100% { transform: rotate(106deg) translate3d(28%,100%,130px) scale(1.3); opacity: 0; }
+}
+@keyframes break-seal {
+  0% { transform: var(--envelope-rest); }
+  25% { transform: translateZ(64px) rotateX(14deg) rotateY(8deg) rotateZ(3deg); }
+  54% { transform: translate3d(0,22%,12px) rotateX(-8deg) rotateZ(-2deg) scale(.91); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(74%) rotateX(40deg) scale(.78); }
+}
+@keyframes draw-slip {
+  0% { transform: none; }
+  40% { opacity: 1; transform: translateY(-48%) rotate(-3deg); }
+  62%, 100% { opacity: 0; transform: translateY(-70%) rotate(1deg); }
+}
+@keyframes scatter-foil {
+  0% { opacity: 0; transform: translateY(-9cqw) scaleY(.1); }
+  18% { opacity: 1; }
+  48% { opacity: .85; }
+  100% { transform: translateY(-47cqw) scaleY(.3); opacity: 0; }
+}
+@keyframes trace-seal {
+  0% { opacity: .85; transform: scale(.92); }
+  100% { opacity: 0; transform: scale(3.5); }
+}

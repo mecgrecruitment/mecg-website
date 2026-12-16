@@ -12,14 +12,14 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { canonicalMajor } from "@/lib/major";
 import { screeningRpc } from "@/lib/screening-rpc";
-import { currentHashStage, HASH_STAGE_RULES } from "@/lib/hash-tally";
+import { readRoomSnapshot, HASH_STAGE_RULES } from "@/lib/hash-tally";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
 import { CLASS_YEAR_LABELS, type ClassYear } from "@/lib/workflow";
 import type { GroupCaseResults } from "../../group-case-results";
 import type { SpeedDatingResults } from "../../speed-dating-results";
 import DeliberationDeck, { type DeckEntry } from "./deliberation-deck";
 
-export const metadata: Metadata = { title: "Discussion" };
+export const metadata: Metadata = { title: "Hash room" };
 
 export default async function DeliberationPage() {
   const user = await requireAdmin();
@@ -33,22 +33,23 @@ export default async function DeliberationPage() {
   // client-side props, since deliberation-deck.tsx is a "use client" component.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
-  const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult] = await Promise.all([
-    supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum,hash_presenting_application_id").eq("id", cycleId).single(),
+  const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
+    supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
   ]);
-  for (const result of [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult]) if (result.error) throw result.error;
-  const cycle = cycleResult.data;
-  if (!cycle) redirect("/member");
-  const stage = currentHashStage(cycle);
+  for (const result of [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult]) if (result.error) throw result.error;
+  const snapshot = readRoomSnapshot(snapshotResult.data);
+  if (!snapshot) throw new Error("Could not confirm the Hash stage and ballot");
+  const { stage } = snapshot;
   if (stage === null) {
     return (
       <main className="mx-auto flex max-w-3xl flex-col gap-4 p-6 sm:p-10">
-        <h1 className="text-3xl font-semibold tracking-display">Discussion</h1>
-        <p className="rounded-xl border-[1.5px] border-dashed border-line p-6 text-muted">Discussion mode opens when the board opens a stage vote or moves the cycle into voting and decisions.</p>
+        <h1 className="text-3xl font-semibold tracking-display">Hash room</h1>
+        <p className="rounded-xl border-[1.5px] border-dashed border-line p-6 text-muted">The Hash room opens when the board opens a stage vote or moves the cycle into voting and decisions.</p>
         <Link href={withWorkspaceCycle("/admin/hash", cycleId)} className="button-secondary self-start text-sm">Back to Hash</Link>
       </main>
     );
@@ -75,7 +76,9 @@ export default async function DeliberationPage() {
   // through the deck more than once, so anyone this stage voted on stays in it.
   // hash_votes is voter-only under RLS; the admin client reads application ids
   // alone, nothing that could attribute a ballot.
-  const voted = new Set<string>();
+  // Include every sealed result from this snapshot even in a large room
+  // with more individual votes than fit in one PostgREST response.
+  const voted = new Set(snapshot.tally.filter((row) => row.total > 0).map((row) => row.applicationId));
   if (stage !== "FINAL") {
     const { data, error } = await createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage);
     if (error) throw error;
@@ -145,5 +148,17 @@ export default async function DeliberationPage() {
     };
   }).sort((a, b) => (b.finalScore ?? b.groupCase?.mean ?? -1) - (a.finalScore ?? a.groupCase?.mean ?? -1) || a.name.localeCompare(b.name));
 
-  return <DeliberationDeck entries={entries} cycleId={cycleId} stage={stage} quorum={cycle.hash_quorum} canOperate={canManageCycle} initialPresentingId={cycle.hash_presenting_application_id} />;
+  return (
+    <DeliberationDeck
+      entries={entries}
+      cycleId={cycleId}
+      stage={stage}
+      canOperate={canManageCycle}
+      canDecide={hasPermission(user.memberships, cycleId, "DECIDE")}
+      canViewLiveSplit={privateAccess?.data === true && !privateAccess.error}
+      showIdentity={!panelOnly}
+      initialPresentingId={snapshot.presentingId}
+      initialTally={snapshot.tally}
+    />
+  );
 }

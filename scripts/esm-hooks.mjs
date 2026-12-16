@@ -29,6 +29,8 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 function sourceFile(base) {
+  // Keep explicit filenames such as @/lib/evaluation.js intact.
+  if (/\.(?:[cm]?js|tsx?)$/.test(base.pathname)) return base.href;
   const tsx = new URL(`${base.href}.tsx`);
   return existsSync(fileURLToPath(tsx)) ? tsx.href : `${base.href}.ts`;
 }

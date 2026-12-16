@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { createClient } from "@/lib/supabase/server";
+import { readRoomSnapshot } from "@/lib/hash-tally";
 
 // The deck polls this while the board presents. Counts stay board-side: the
 // member phone calls rush.member_hash_live, which never carries a tally.
@@ -19,29 +20,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const supabase = await createClient();
-  const [cycleResult, tallyResult] = await Promise.all([
-    supabase.from("rush_cycles").select("hash_presenting_application_id").eq("id", cycleId).single(),
-    supabase.rpc("hash_tally", { target_cycle_id: cycleId }),
-  ]);
-  const error = cycleResult.error ?? tallyResult.error;
+  // The stage, presenter and ballot must come from the same database snapshot.
+  const { data, error } = await supabase.rpc("admin_hash_live", { target_cycle_id: cycleId });
   if (error) {
-    console.error("admin hash live failed", error);
     const mapped = mapRpcError(error, "Could not load the live tally");
     return NextResponse.json(mapped.body, { status: mapped.status });
   }
-  return NextResponse.json(
-    {
-      presentingId: cycleResult.data?.hash_presenting_application_id ?? null,
-      tally: (tallyResult.data ?? []).map((row) => ({
-        applicationId: row.application_id,
-        yes: row.yes_count,
-        no: row.no_count,
-        unsure: row.unsure_count,
-        total: row.total_votes,
-        quorum: row.quorum,
-        outcome: row.outcome,
-      })),
-    },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  const headers = { "Cache-Control": "no-store" };
+  const snapshot = readRoomSnapshot(data);
+  if (!snapshot) return NextResponse.json({ error: "Could not confirm the live tally" }, { status: 502, headers });
+  return NextResponse.json(snapshot, { headers });
 }

@@ -54,7 +54,7 @@ export function ApplyAllFinalButton({ plan }: { plan: FinalApplyPlan }) {
   return (
     <div className="flex flex-col items-end gap-2">
       <button type="button" disabled={running || !plan.items.length} onClick={() => void applyAll()} className="button-primary text-sm">
-        {running ? `Applying ${done} of ${plan.items.length}…` : `Apply all decided (${plan.items.length})`}
+        {running ? `Applying ${done} of ${plan.items.length}…` : `Apply revealed (${plan.items.length})`}
       </button>
       {report && report.applied > 0 && <OperationNotice kind="success">{report.applied} vote result{report.applied === 1 ? "" : "s"} applied and locked.</OperationNotice>}
       {plan.conflictSkipped > 0 && <p className="text-xs text-muted">{plan.conflictSkipped} skipped: you declared a conflict.</p>}

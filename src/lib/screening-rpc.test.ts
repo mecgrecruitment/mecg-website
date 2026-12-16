@@ -56,6 +56,14 @@ test("screeningRpc rejects a malformed registered RPC response", async () => {
   assert.match(result.error?.message ?? "", /check_rate_limit/);
 });
 
+test("the board accepts a sealed ballot only when the split is still private", async () => {
+  const row = { application_id: "one", yes_count: 0, unsure_count: 0, no_count: 0, total_votes: 3, quorum: 2, outcome: "SEALED" };
+  const valid = await screeningRpc(client([row]), "hash_tally");
+  assert.deepEqual(valid.data, [row]);
+  const leaked = await screeningRpc(client([{ ...row, yes_count: 3 }]), "hash_tally");
+  assert.equal(leaked.error?.code, "RPC_SHAPE");
+});
+
 test("screeningRpc validates nested screening detail fields", async () => {
   const result = await screeningRpc(
     client({

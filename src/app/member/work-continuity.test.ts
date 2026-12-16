@@ -25,7 +25,7 @@ const groupAssignment = { id: "observation", status: "SUBMITTED", updated_at: "2
 const roster = { roundId: "group-case-round", roundName: "Group Case", roundStatus: "ACTIVE", canSeeSpeedDating: false, criteria: [], progress: { scored: 0, total: 0 }, groups: [] };
 
 type RoundFixture = { id: string; status: string; closes_at: string | null };
-function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; ballot?: { id: string; name: string }[]; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown } = {}) {
+function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; openBallots?: string[]; sealedBallots?: string[]; liveStage?: string; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown } = {}) {
   const seenStatuses: unknown[] = [];
   t.mock.module("next/image", { defaultExport: function ImageStub() { return null; } });
   t.mock.module("server-only", { namedExports: {} });
@@ -37,13 +37,16 @@ function setup(t: test.TestContext, options: { round?: RoundFixture | null; spee
     const data = table === "evaluation_assignments" ? options.assignments ?? [groupAssignment] : table === "rounds" ? suppliedRound : table === "profiles" ? {} : table === "hash_votes" ? options.votes ?? [] : [];
     const result = { data, error: null };
     const query = {
-      select() { return query; }, eq(key: string, value: string) { if (key === "kind") roundKind = value; return query; }, order() { return query; }, limit() { return query; },
+      select(fields: string) { if (table === "hash_votes") assert.equal(fields, "application_id"); return query; }, eq(key: string, value: string) { if (key === "kind") roundKind = value; return query; }, order() { return query; }, limit() { return query; },
       in(_key: string, statuses: unknown) { if (roundKind !== "SPEED_DATING") seenStatuses.push(statuses); return query; },
       maybeSingle() { return Promise.resolve(table === "rounds" && roundKind === "SPEED_DATING" ? { data: options.speedDating ? { ...options.speedDating, kind: "SPEED_DATING" } : null, error: null } : result); },
       then: Promise.resolve(result).then.bind(Promise.resolve(result)),
     };
     return query;
-  }, rpc: async (name: string) => ({ data: name === "hash_ballot" ? options.ballot ?? [] : [], error: null }) };
+  }, rpc: async (name: string) => ({ data: name === "member_hash_live" ? {
+    stage: options.liveStage ?? options.hashStage, openApplicationIds: options.openBallots ?? [], sealedApplicationIds: options.sealedBallots ?? [],
+    presenting: null, applicationId: null, notes: [],
+  } : [], error: null }) };
   t.mock.module("@/lib/auth", { namedExports: { requireMember: async () => options.committee ? { ...user, memberships: [{ ...user.memberships[0], role: "RECRUITMENT_COMMITTEE" }] } : { ...user, memberships: [{ ...user.memberships[0], cycle: { ...user.memberships[0].cycle, hash_stage: options.hashStage ?? null } }] } } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/workspace-context", { namedExports: { loadWorkspaceContext: async () => ({ data: { isScreeningReviewer: options.screening === true, hasSpeedDatingRound: false }, error: null }) } });
@@ -149,23 +152,35 @@ test("expired Speed Dating never appears as an open task", async (t) => {
   assert.doesNotMatch(await memberMarkup("expired-speed"), /Grade Speed Dating/);
 });
 
-test("Hash appears on My work only when this role is eligible for the open stage", async (t) => {
+test("a prepared stage lets members join Hash without announcing open voting", async (t) => {
   setup(t, { round: null, hashStage: "SPEED_DATING" });
-  assert.match(await memberMarkup("eligible-hash"), /Review your Hash ballot/);
+  const html = await memberMarkup("eligible-hash");
+  assert.match(html, /Join Hash/);
+  assert.match(html, /when the facilitator opens voting/);
+  assert.doesNotMatch(html, /Voting open|Open ballot|Review your Hash ballot/);
 });
 
-test("My work shows the member's own ballot progress in their own vote colours", async (t) => {
-  setup(t, { round: null, hashStage: "SPEED_DATING", ballot: [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }], votes: [{ application_id: "a", vote: "YES" }, { application_id: "c", vote: "NO" }] });
+test("My work shows open ballot progress without exposing vote directions or sealed ballots", async (t) => {
+  setup(t, { round: null, hashStage: "SPEED_DATING", openBallots: ["a", "b", "c", "d"], sealedBallots: ["d"], votes: [{ application_id: "a", vote: "YES" }, { application_id: "c", vote: "NO" }] });
   const html = await memberMarkup("hash-progress");
   assert.match(html, /Voted 2 of 3/);
-  assert.match(html, /data-state="YES"[^]*data-state="empty"[^]*data-state="NO"/);
+  assert.match(html, /data-state="done"[^]*data-state="empty"[^]*data-state="done"/);
+  assert.doesNotMatch(html, /data-state="(?:YES|NO|UNSURE)"/);
+});
+
+test("a stale stage never invites a member to vote on the next stage", async (t) => {
+  setup(t, { round: null, hashStage: "SPEED_DATING", liveStage: "GROUP_CASE", openBallots: ["a"] });
+  const html = await memberMarkup("hash-stage-changed");
+  assert.match(html, /Open Hash to check/);
+  assert.doesNotMatch(html, /Voting open|Open ballot|Voted 0 of 1/);
 });
 
 test("a finished ballot says so without hiding the way back in", async (t) => {
-  setup(t, { round: null, hashStage: "SPEED_DATING", ballot: [{ id: "a", name: "A" }], votes: [{ application_id: "a", vote: "UNSURE" }] });
+  setup(t, { round: null, hashStage: "SPEED_DATING", openBallots: ["a"], votes: [{ application_id: "a", vote: "UNSURE" }] });
   const html = await memberMarkup("hash-complete");
   assert.match(html, /Ballot complete/);
   assert.match(html, /Review your Hash ballot/);
+  assert.match(html, /until the facilitator seals it/);
 });
 
 test("the Speed Dating task counts the member's own ratings", async (t) => {
@@ -178,7 +193,7 @@ test("the Speed Dating task counts the member's own ratings", async (t) => {
 
 test("members do not receive the committee-only application Hash task", async (t) => {
   setup(t, { round: null, hashStage: "APPLICATION" });
-  assert.doesNotMatch(await memberMarkup("ineligible-hash"), /Review your Hash ballot/);
+  assert.doesNotMatch(await memberMarkup("ineligible-hash"), /Review your Hash ballot|Join Hash/);
 });
 
 

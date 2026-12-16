@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ballotList, shouldScrollToPresenting, unvotedIds } from "./ballot-list";
+import { openBallotIds } from "@/lib/hash-live";
+import { ballotList, pinnedBallotId, shouldScrollToPresenting, unvotedIds } from "./ballot-list";
 
 const applicants = [
   { id: "a", name: "Ada Lovelace" },
@@ -9,6 +10,24 @@ const applicants = [
 ];
 const none = new Set<string>();
 const ids = (list: { id: string }[]) => list.map((applicant) => applicant.id);
+
+test("only a confirmed opening in this stage can put an applicant on the phone", () => {
+  for (const live of [null, {}, { stage: "FINAL" }, { stage: null }, { stage: "GROUP_CASE", openApplicationIds: ["a"] }]) {
+    assert.equal(openBallotIds(live, "FINAL").size, 0);
+  }
+  const open = openBallotIds({ stage: "FINAL", openApplicationIds: ["a", "b"], sealedApplicationIds: ["b"] }, "FINAL");
+  assert.deepEqual([...open], ["a"]);
+  assert.equal(pinnedBallotId(open, "b"), "a", "a stale presenter cannot displace the only open ballot");
+  assert.equal(pinnedBallotId(open, null), "a", "voting works without presentation mode");
+  assert.equal(pinnedBallotId(none, "a"), null);
+});
+
+test("multiple open ballots follow only an eligible presenter", () => {
+  const open = new Set(["a", "b"]);
+  assert.equal(pinnedBallotId(open, "b"), "b");
+  assert.equal(pinnedBallotId(open, "c"), null);
+  assert.equal(pinnedBallotId(open, null), null);
+});
 
 test("shows everyone when nothing narrows the list", () => {
   assert.deepEqual(ids(ballotList(applicants, { query: "", pinnedId: null, unvotedSnapshot: null, unvotedNow: none })), ["a", "b", "c"]);

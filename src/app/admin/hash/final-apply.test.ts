@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { hashOutcome } from "@/lib/hash-tally";
 import { applyFinalPlan, finalApplyChangeMessage, finalApplyConfirmMessage, finalApplyPlan, type FinalApplyRow } from "./final-apply";
 
-const tally = (yes: number, no: number, unsure = 0, quorum = 5) => ({ quorum, yes_count: yes, no_count: no, total_votes: yes + no + unsure });
+const tally = (yes: number, no: number, unsure = 0, quorum = 5) => ({ outcome: hashOutcome(quorum, yes, no, yes + no + unsure) });
 const row = (id: string, overrides: Partial<FinalApplyRow> = {}): FinalApplyRow => ({ id, displayName: id.toUpperCase(), tally: tally(3, 2), ready: true, hasDecision: false, declaredConflict: false, ...overrides });
 
-test("the plan holds only ready, undecided applicants whose vote reached quorum", () => {
+test("the plan holds only ready, undecided applicants whose vote was revealed", () => {
   const plan = finalApplyPlan([
     row("offer"),
     row("reject", { tally: tally(2, 3) }),
     row("unsure-heavy", { tally: tally(2, 0, 3) }),
+    row("unrevealed", { tally: { outcome: "BLIND" } }),
+    row("sealed", { tally: { outcome: "SEALED" } }),
+    row("waiting", { tally: { outcome: "WAITING" } }),
     row("below-quorum", { tally: tally(3, 0) }),
     row("no-votes", { tally: undefined }),
     row("blocked", { ready: false }),

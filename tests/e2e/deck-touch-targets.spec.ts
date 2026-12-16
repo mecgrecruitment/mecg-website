@@ -4,7 +4,7 @@ for (const width of [320, 390]) {
   test(`discussion controls retain 44px targets without overflow at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { tally: [] } }));
+    await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { stage: "GROUP_CASE", presentingId: null, tally: [] } }));
     await page.route("**/api/admin/rush", (route) => route.fulfill({ json: { id: "synthetic-deck-0" } }));
     await page.goto("/apply/test-harness/deck");
     await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
@@ -34,7 +34,7 @@ for (const viewport of [{ width: 320, height: 900 }, { width: 390, height: 844 }
     await page.emulateMedia({ reducedMotion: "reduce" });
     let applied = 0;
     await page.route("**/headshot", (route) => route.abort());
-    await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { tally: [0, 1].map((index) => ({ applicationId: `synthetic-deck-${index}`, yes: 2, no: 0, unsure: 0, total: 2, quorum: 2, outcome: "ADVANCED" })) } }));
+    await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { stage: "GROUP_CASE", presentingId: null, tally: [0, 1].map((index) => ({ applicationId: `synthetic-deck-${index}`, yes: 0, no: 0, unsure: 0, total: 2, quorum: 2, outcome: "BLIND" })) } }));
     await page.route("**/api/admin/rush", (route) => {
       if (route.request().postDataJSON().action === "APPLY_STAGE_HASH") applied += 1;
       return route.fulfill({ json: { id: "IN_PROCESS" } });
@@ -43,13 +43,14 @@ for (const viewport of [{ width: 320, height: 900 }, { width: 390, height: 844 }
     await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
     await expect(page.getByText("ZE", { exact: true })).toBeVisible();
     const heading = page.getByRole("heading", { name: "Zoe Example", exact: true });
-    const reveal = page.getByRole("button", { name: "Reveal and apply result", exact: true });
-    await expect(reveal).toBeEnabled();
+    const seal = page.getByRole("button", { name: "Seal ballot", exact: true });
+    await expect(seal).toBeEnabled();
+    expect((await seal.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     if (viewport.width < 640) {
       await expect(heading).toBeInViewport();
-      await expect(reveal).toBeInViewport({ ratio: 1 });
+      await expect(seal).toBeInViewport({ ratio: 1 });
     } else {
-      expect((await page.getByText("ZE", { exact: true }).boundingBox())?.width).toBe(224);
+      expect((await page.getByText("ZE", { exact: true }).boundingBox())?.width).toBeCloseTo(80, 2);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     expect(applied).toBe(0);

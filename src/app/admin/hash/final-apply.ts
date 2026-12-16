@@ -1,10 +1,10 @@
-import { hashOutcome } from "@/lib/hash-tally";
+import { revealedHashOutcome, type HashRoomTally } from "@/lib/hash-tally";
 import { decisionOutcomeLabel } from "@/lib/labels";
 
 export type FinalApplyRow = {
   id: string;
   displayName: string;
-  tally: { quorum: number; yes_count: number; no_count: number; total_votes: number } | undefined;
+  tally: Pick<HashRoomTally, "outcome"> | undefined;
   ready: boolean;
   hasDecision: boolean;
   declaredConflict: boolean;
@@ -16,14 +16,14 @@ export type FinalApplyFailure = { id: string; displayName: string; error: string
 export type FinalApplyChange = { id: string; displayName: string; planned: FinalApplyItem["outcome"]; applied: string };
 export type FinalApplyReport = { applied: number; failures: FinalApplyFailure[]; changes: FinalApplyChange[] };
 
-// Only an evidence-ready applicant with no decision yet and a vote at quorum is
-// applied in bulk. apply_hash_result re-checks all of it and recomputes the
-// tally under a row lock, so this list only decides what to ask for. It also
+// Only evidence-ready applicants with a revealed vote and no decision qualify.
+// apply_hash_result re-checks eligibility and reads the frozen result under
+// a row lock, so this list only decides what to ask for. It also
 // refuses anyone the caller declared a conflict on, so those are counted, not sent.
 export function finalApplyPlan(rows: FinalApplyRow[]): FinalApplyPlan {
   const decided = rows.flatMap((row) => {
     if (!row.ready || row.hasDecision || !row.tally) return [];
-    const outcome = hashOutcome(row.tally.quorum, row.tally.yes_count, row.tally.no_count, row.tally.total_votes);
+    const outcome = revealedHashOutcome(row.tally);
     return outcome === "PENDING" ? [] : [{ row, item: { id: row.id, displayName: row.displayName, outcome } }];
   });
   return {

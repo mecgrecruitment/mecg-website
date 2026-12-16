@@ -17,7 +17,7 @@ try {
     await setTimeout(500);
   }
   if (!ready) throw new Error('Postgres did not become ready');
-  for (const file of ['scripts/member-tools/bootstrap.sql','supabase/migrations/20261112120000_member_operations_tools.sql','scripts/member-tools/assertions.sql']) {
+  for (const file of ['scripts/member-tools/bootstrap.sql','supabase/migrations/20261112120000_member_operations_tools.sql','supabase/migrations/20261215150000_retire_ai_lab.sql','scripts/member-tools/assertions.sql']) {
     const output = docker(['exec','-i',name,'psql','-U','postgres','-v','ON_ERROR_STOP=1'],readFileSync(new URL(`../${file}`,import.meta.url),'utf8'));
     if (file.endsWith('assertions.sql')) console.log(output.slice(-1000));
   }

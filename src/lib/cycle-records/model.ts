@@ -5,7 +5,7 @@
 
 export const toolKinds = ["pipeline", "evidence", "lab"] as const;
 export type ToolKind = typeof toolKinds[number];
-export const toolLabels: Record<ToolKind, string> = { pipeline: "Pipeline", evidence: "Evidence library", lab: "AI lab" };
+export const toolLabels: Record<ToolKind, string> = { pipeline: "Pipeline", evidence: "Evidence library", lab: "AI Lab (retired)" };
 
 export const retentionCategories = ["member_tool_records", "audit_events"] as const;
 export type RetentionCategory = typeof retentionCategories[number];

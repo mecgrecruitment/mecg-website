@@ -51,10 +51,11 @@ type ResumeFilter = "ALL" | "ON_FILE" | "MISSING";
 type StatusFilter = "ALL" | PipelineStatus;
 type RosterSort = "NAME" | "MAJOR" | "NEWEST" | "OLDEST";
 
-function rosterLocation(params: Pick<URLSearchParams, "get">): { view: ApplicantView; query: string; statusFilter: StatusFilter; resumeFilter: ResumeFilter; sort: RosterSort; showDecided: boolean } {
+function rosterLocation(params: Pick<URLSearchParams, "get">): { view: ApplicantView; query: string; statusFilter: StatusFilter; resumeFilter: ResumeFilter; sort: RosterSort; showDecided: boolean; page: number } {
   const filter = params.get("filter");
   const resume = params.get("resume");
   const order = params.get("sort");
+  const page = Number(params.get("page"));
   return {
     view: params.get("view") === "PIPELINE" ? "PIPELINE" : "ALL",
     query: params.get("query") ?? "",
@@ -62,10 +63,12 @@ function rosterLocation(params: Pick<URLSearchParams, "get">): { view: Applicant
     resumeFilter: resume === "ON_FILE" || resume === "MISSING" ? resume : filter === "MISSING_RESUME" ? "MISSING" : "ALL",
     sort: order === "MAJOR" || order === "NEWEST" || order === "OLDEST" ? order : "NAME",
     showDecided: params.get("decided") === "1",
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
 
 const ACTIVE_STATUSES = PIPELINE_STATUSES.filter((status) => !DECIDED_PIPELINE_STATUSES.has(status));
+const ROSTER_PAGE_SIZE = 30;
 // Columns bigger than this get their own search box.
 const COLUMN_SEARCH_THRESHOLD = 8;
 
@@ -169,6 +172,10 @@ function ApplicantCard({
 function ApplicantRoster({
   applications,
   total,
+  matchCount,
+  page,
+  pageCount,
+  onPageChange,
   canAdvance,
   cycleId,
   statusFilter,
@@ -184,6 +191,10 @@ function ApplicantRoster({
 }: {
   applications: PipelineApplication[];
   total: number;
+  matchCount: number;
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
   canAdvance: boolean;
   cycleId: string;
   statusFilter: StatusFilter;
@@ -249,7 +260,19 @@ function ApplicantRoster({
             </select>
           </label>
         </div>
-        <p className="text-sm text-muted" aria-live="polite">Showing {applications.length} of {total}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-sm text-muted" aria-live="polite">
+            {pageCount > 1
+              ? `${(page - 1) * ROSTER_PAGE_SIZE + 1}–${(page - 1) * ROSTER_PAGE_SIZE + applications.length} of ${matchCount} matches`
+              : `Showing ${matchCount} of ${total}`}
+          </p>
+          {pageCount > 1 && (
+            <nav aria-label="Applicant roster pages" className="flex gap-2">
+              <button type="button" className="button-secondary text-sm aria-disabled:opacity-50" aria-disabled={page === 1} onClick={() => { if (page > 1) onPageChange(page - 1); }}>Previous</button>
+              <button type="button" className="button-secondary text-sm aria-disabled:opacity-50" aria-disabled={page === pageCount} onClick={() => { if (page < pageCount) onPageChange(page + 1); }}>Next</button>
+            </nav>
+          )}
+        </div>
       </div>
 
       {applications.length ? (
@@ -326,6 +349,7 @@ function PipelineBoardInner({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(location.statusFilter);
   const [resumeFilter, setResumeFilter] = useState<ResumeFilter>(location.resumeFilter);
   const [sort, setSort] = useState<RosterSort>(location.sort);
+  const [requestedPage, setRequestedPage] = useState(location.page);
   const [showDecided, setShowDecided] = useState(location.showDecided);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [advanceReview, setAdvanceReview] = useState<ReturnType<typeof snapshotAdvancement> | null>(null);
@@ -366,6 +390,7 @@ function PipelineBoardInner({
       setStatusFilter(next.statusFilter);
       setResumeFilter(next.resumeFilter);
       setSort(next.sort);
+      setRequestedPage(next.page);
       setShowDecided(next.showDecided);
       setShowSelected(false);
       setAdvanceReview(null);
@@ -384,6 +409,7 @@ function PipelineBoardInner({
     setStatusFilter(location.statusFilter);
     setResumeFilter(location.resumeFilter);
     setSort(location.sort);
+    setRequestedPage(location.page);
     setShowDecided(location.showDecided);
     setShowSelected(false);
     setAdvanceReview(null);
@@ -543,14 +569,24 @@ function PipelineBoardInner({
     return rows.sort((a, b) => a.name.localeCompare(b.name));
   }, [boardApplications, filteredApplications, selectedIds, showSelected, sort]);
 
-  const visibleIds = new Set((view === "ALL" ? rosterApplications : searchResults.filter((application) => {
+  const pageCount = Math.max(1, Math.ceil(rosterApplications.length / ROSTER_PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  const rosterPage = rosterApplications.slice((page - 1) * ROSTER_PAGE_SIZE, page * ROSTER_PAGE_SIZE);
+  const visibleIds = new Set((view === "ALL" ? rosterPage : searchResults.filter((application) => {
     if (DECIDED_PIPELINE_STATUSES.has(application.status)) return showDecided;
     const term = (columnQueries[application.status] ?? "").trim().toLowerCase();
     return !term || matchesApplicant(application, term);
   })).map((application) => application.id));
   const selectedApplications = boardApplications.filter((application) => selectedIds.has(application.id));
   const hiddenSelectedCount = selectedApplications.filter((application) => !visibleIds.has(application.id)).length;
-  const eligibleShown = boardApplications.filter((application) => visibleIds.has(application.id) && canSelectForAdvancement(application.status));
+  const eligibleMatches = (view === "ALL" ? rosterApplications : boardApplications.filter((application) => visibleIds.has(application.id)))
+    .filter((application) => canSelectForAdvancement(application.status));
+  const selectEligibleLabel = view === "ALL" && pageCount > 1 ? "Select all eligible matches" : "Select eligible shown";
+
+  function selectEligibleMatches() {
+    setSelectedIds((current) => new Set([...current, ...eligibleMatches.map((application) => application.id)]));
+    setAdvanceReview(null);
+  }
 
   function reviewAdvancement(ids: ReadonlySet<string>) {
     setAdvanceReview(snapshotAdvancement(boardApplications, ids, visibleIds));
@@ -572,9 +608,10 @@ function PipelineBoardInner({
     if (resumeFilter !== "ALL") params.set("resume", resumeFilter);
     if (sort !== "NAME") params.set("sort", sort);
     if (showDecided) params.set("decided", "1");
+    if (view === "ALL" && !showSelected && page > 1) params.set("page", String(page));
     const serialized = params.toString();
     return withWorkspaceCycle(serialized ? `/admin?${serialized}` : "/admin", cycleId);
-  }, [cycleId, query, resumeFilter, showDecided, sort, statusFilter, view]);
+  }, [cycleId, page, query, resumeFilter, showDecided, showSelected, sort, statusFilter, view]);
 
   return (
     <section id="applicants">
@@ -587,7 +624,7 @@ function PipelineBoardInner({
             <input
               type="search"
               value={query}
-              onChange={(event) => { setQuery(event.target.value); setShowSelected(false); }}
+              onChange={(event) => { setQuery(event.target.value); setShowSelected(false); setRequestedPage(1); }}
               placeholder="Search name or contact…"
               className="field-control min-h-11 w-full rounded-xl bg-white text-sm sm:w-64"
             />
@@ -612,7 +649,7 @@ function PipelineBoardInner({
             Referrals · {referralCount}
           </Link>
         )}
-        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleShown.length} className="ml-auto inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-muted hover:text-mecg-navy" onClick={() => { setSelectedIds(new Set(eligibleShown.map(application => application.id))); setAdvanceReview(null); }}>Select eligible shown</button>}
+        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleMatches.length} className="ml-auto inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-muted hover:text-mecg-navy" onClick={selectEligibleMatches}>{selectEligibleLabel}</button>}
       </div>
 
       {canAdvance && (selectedApplications.length > 0 || advanceNotice?.kind === "error") && (
@@ -620,11 +657,8 @@ function PipelineBoardInner({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm" aria-live="polite"><span className="font-semibold">{selectedApplications.length} selected</span> · {hiddenSelectedCount} hidden</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={advancePending || !eligibleShown.length} className="button-ghost-light text-sm" onClick={() => {
-                setSelectedIds((current) => new Set([...current, ...eligibleShown.map((application) => application.id)]));
-                setAdvanceReview(null);
-              }}>Select eligible shown</button>
-              <button type="button" disabled={advancePending || !selectedApplications.length} aria-pressed={showSelected && view === "ALL"} className="button-ghost-light text-sm" onClick={() => { setView("ALL"); setShowSelected((current) => view !== "ALL" || !current); }}>{showSelected && view === "ALL" ? "Show filtered applicants" : "Show selected"}</button>
+              <button type="button" disabled={advancePending || !eligibleMatches.length} className="button-ghost-light text-sm" onClick={selectEligibleMatches}>{selectEligibleLabel}</button>
+              <button type="button" disabled={advancePending || !selectedApplications.length} aria-pressed={showSelected && view === "ALL"} className="button-ghost-light text-sm" onClick={() => { setView("ALL"); setShowSelected((current) => view !== "ALL" || !current); setRequestedPage(1); }}>{showSelected && view === "ALL" ? "Show filtered applicants" : "Show selected"}</button>
               <button type="button" disabled={advancePending || !selectedIds.size} className="button-ghost-light text-sm" onClick={() => { setSelectedIds(new Set()); setAdvanceReview(null); setShowSelected(false); }}>Clear selection</button>
               <button ref={advanceTriggerRef} type="button" disabled={advancePending || !selectedApplications.length} className="button-light text-sm" onClick={() => reviewAdvancement(selectedIds)}>Review advancement</button>
             </div>
@@ -655,16 +689,20 @@ function PipelineBoardInner({
       {view === "ALL" ? (
         <div key="all-applicants" className="panel-seat">
           <ApplicantRoster
-            applications={rosterApplications}
+            applications={rosterPage}
             total={boardApplications.length}
+            matchCount={rosterApplications.length}
+            page={page}
+            pageCount={pageCount}
+            onPageChange={setRequestedPage}
             canAdvance={canAdvance}
             cycleId={cycleId}
             statusFilter={statusFilter}
             resumeFilter={resumeFilter}
             sort={sort}
-            onStatusFilterChange={(value) => { setStatusFilter(value); setShowSelected(false); }}
-            onResumeFilterChange={(value) => { setResumeFilter(value); setShowSelected(false); }}
-            onSortChange={setSort}
+            onStatusFilterChange={(value) => { setStatusFilter(value); setShowSelected(false); setRequestedPage(1); }}
+            onResumeFilterChange={(value) => { setResumeFilter(value); setShowSelected(false); setRequestedPage(1); }}
+            onSortChange={(value) => { setSort(value); setRequestedPage(1); }}
             selectedIds={selectedIds}
             onToggleSelected={toggleSelected}
             selectionPending={advancePending}

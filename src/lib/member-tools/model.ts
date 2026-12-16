@@ -1,4 +1,4 @@
-export const toolKinds = ["pipeline", "evidence", "lab"] as const;
+export const toolKinds = ["pipeline", "evidence"] as const;
 export type ToolKind = typeof toolKinds[number];
 type Field = { key: string; label: string; required?: boolean; type?: "url" | "date" | "textarea"; options?: readonly string[]; hint?: string };
 export const tools = {
@@ -31,21 +31,6 @@ export const tools = {
       { key: "feedback", label: "Client feedback source", type: "url" },
       { key: "permission", label: "Permission source", type: "url", hint: "Optional. Submission does not authorize sharing." },
       { key: "allowedUse", label: "Requested or documented sharing scope", type: "textarea", hint: "Specify audience, channels, names, logos, quotes, and restrictions." },
-    ] satisfies readonly Field[],
-  },
-  lab: {
-    title: "AI consulting lab", action: "Save sprint submission",
-    description: "Build a useful demo, compare it with a manual baseline, and explain where it fails. Start with the synthetic case below.",
-    fields: [
-      { key: "title", label: "Demo title", required: true },
-      { key: "problem", label: "User, decision, and scope", type: "textarea", required: true },
-      { key: "source", label: "Demo or recorded fallback link", type: "url", required: true },
-      { key: "setup", label: "Reproduction steps and tool/model version", type: "textarea", required: true },
-      { key: "evaluation", label: "Evaluation report link", type: "url", required: true, hint: "Question-by-question baseline, AI output, citation, expected result, and observed error." },
-      { key: "baseline", label: "Manual baseline and observed comparison", type: "textarea", required: true },
-      { key: "effort", label: "Setup, verification effort, and cost assumptions", type: "textarea", required: true },
-      { key: "limits", label: "Failures, risks, and maintenance handoff", type: "textarea", required: true },
-      { key: "recommendation", label: "Recommendation", options: ["Adopt", "Revise", "Do not adopt"], required: true },
     ] satisfies readonly Field[],
   },
 } satisfies Record<ToolKind, { title: string; action: string; description: string; fields: readonly Field[] }>;
