@@ -10,7 +10,9 @@ const entries: DeckEntry[] = ["Zoe Example", "Ada Example"].map((name, index) =>
   impressions: null, decision: null,
 }));
 
-export default function DeckTestHarnessPage() {
+export default async function DeckTestHarnessPage({ searchParams }: { searchParams: Promise<{ observer?: string; final?: string }> }) {
   if (process.env.PLAYWRIGHT_APPLICATION_HARNESS !== "1" || process.env.E2E_LOCAL_HTTP !== "1") notFound();
-  return <><DeliberationDeck entries={entries} cycleId="synthetic-deck-cycle" stage="GROUP_CASE" quorum={2} canOperate initialPresentingId={null} /><HarnessReady /></>;
+  const { observer, final } = await searchParams;
+  return <><DeliberationDeck entries={entries} cycleId="synthetic-deck-cycle" stage={final === "1" ? "FINAL" : "GROUP_CASE"}
+    canOperate canDecide showIdentity canViewLiveSplit={observer === "1"} initialPresentingId={null} /><HarnessReady /></>;
 }

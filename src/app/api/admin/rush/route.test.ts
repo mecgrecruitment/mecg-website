@@ -32,6 +32,104 @@ function client(data: unknown = true) {
   return { calls, value: { rpc: async (name: string, args: Record<string, unknown>) => { calls.push({ name, args }); return { data, error: null }; } } };
 }
 
+const sealed = { applicationId: "one", total: 5, quorum: 4, outcome: "SEALED", yes: 0, no: 0, unsure: 0 };
+const revealed = { ...sealed, outcome: "OFFER", yes: 3, no: 1, unsure: 1 };
+const hashScope = { applicationId: "one", cycleId: "cycle-1", stage: "GROUP_CASE" };
+
+test("the board opens, seals and reveals one applicant in independent scoped calls", async (t) => {
+  const steps = [
+    { action: "OPEN_HASH_BALLOT", rpc: "open_hash_ballot", data: true, response: { id: true } },
+    { action: "SEAL_HASH_BALLOT", rpc: "seal_hash_ballot", data: { ...sealed, extra: "private data" }, response: { tally: sealed } },
+    { action: "REVEAL_HASH_BALLOT", rpc: "reveal_hash_ballot", data: { ...revealed, voter: "private data" }, response: { tally: revealed } },
+  ];
+  let fake = client();
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("ballot-flow");
+  for (const step of steps) {
+    fake = client(step.data);
+    const response = await POST(request({ ...hashScope, action: step.action }));
+    assert.equal(response.status, step.data === true ? 201 : 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), step.response);
+    assert.deepEqual(fake.calls, [{ name: step.rpc, args: { target_application_id: "one", target_cycle_id: "cycle-1", expected_stage: "GROUP_CASE" } }]);
+  }
+});
+
+test("a stale, malformed or prematurely revealed ballot is never a successful response", async (t) => {
+  let fake = client();
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => OWNER } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("ballot-invalid");
+  for (const [action, data] of [
+    ["OPEN_HASH_BALLOT", revealed],
+    ["SEAL_HASH_BALLOT", revealed],
+    ["SEAL_HASH_BALLOT", { ...sealed, no: 1 }],
+    ["REVEAL_HASH_BALLOT", sealed],
+    ["REVEAL_HASH_BALLOT", { ...revealed, applicationId: "another" }],
+    ["REVEAL_HASH_BALLOT", { ...revealed, total: 99 }],
+  ]) {
+    fake = client(data);
+    const response = await POST(request({ ...hashScope, action }));
+    assert.equal(response.status, 502);
+    assert.doesNotMatch(await response.text(), /OFFER|yes|another/);
+  }
+});
+
+test("panel controls are final-only and committee members cannot open, seal or reveal", async (t) => {
+  let actor = PANEL;
+  let fake = client();
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => actor } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("ballot-roles");
+  for (const action of ["OPEN_HASH_BALLOT", "SEAL_HASH_BALLOT", "REVEAL_HASH_BALLOT"]) {
+    actor = PANEL;
+    fake = client(action === "OPEN_HASH_BALLOT" ? true : action === "SEAL_HASH_BALLOT" ? sealed : revealed);
+    assert.equal((await POST(request({ ...hashScope, action }))).status, 403);
+    assert.equal((await POST(request({ ...hashScope, action, stage: "FINAL", cycleId: "other" }))).status, 403);
+    assert.equal((await POST(request({ ...hashScope, action, stage: "FINAL" }))).ok, true);
+    actor = COMMITTEE;
+    assert.equal((await POST(request({ ...hashScope, action, stage: "FINAL" }))).status, 403);
+    actor = BOARD;
+    assert.equal((await POST(request({ ...hashScope, action, stage: "NOT_A_STAGE" }))).status, 400);
+    assert.equal((await POST(request({ ...hashScope, action, applicationId: " " }))).status, 400);
+    assert.equal(fake.calls.length, 1);
+    assert.equal(fake.calls[0].args.expected_stage, "FINAL");
+  }
+});
+
+test("a malformed stage action can neither close voting nor turn a single result into a bulk write", async (t) => {
+  const fake = client("IN_PROCESS");
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("ballot-exact-scope");
+  const action = "APPLY_STAGE_HASH";
+  for (const body of [
+    { action: "SET_HASH_STAGE", cycleId: "cycle-1" },
+    { action: "SET_HASH_STAGE", cycleId: "cycle-1", stage: "" },
+    { ...hashScope, action, applicationId: undefined },
+    { ...hashScope, action, applicationId: " " },
+    { ...hashScope, action, applicationId: 5 },
+    { ...hashScope, action, stage: undefined },
+    { ...hashScope, action, stage: "FINAL" },
+    { ...hashScope, action, applyAll: true },
+    { ...hashScope, action, applyAll: true, applicationId: null },
+  ]) assert.equal((await POST(request(body))).status, 400);
+  assert.equal(fake.calls.length, 0);
+  assert.equal((await POST(request({ ...hashScope, action }))).status, 201);
+  assert.equal((await POST(request({ action, cycleId: "cycle-1", stage: "GROUP_CASE", applyAll: true }))).status, 201);
+  assert.equal((await POST(request({ action: "SET_HASH_STAGE", cycleId: "cycle-1", stage: null }))).status, 201);
+  assert.deepEqual(fake.calls, [
+    { name: "apply_stage_hash_result", args: { target_application_id: "one", expected_cycle_id: "cycle-1", expected_stage: "GROUP_CASE" } },
+    { name: "apply_stage_hash_results", args: { target_cycle_id: "cycle-1", expected_stage: "GROUP_CASE" } },
+    { name: "close_hash_stage", args: { target_cycle_id: "cycle-1" } },
+  ]);
+});
+
 test("admin account creation enforces Clerk's 8-character password boundary", async (t) => {
   const fake = client("membership-id");
   const createdPasswords: string[] = [];

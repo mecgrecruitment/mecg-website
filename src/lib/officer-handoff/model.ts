@@ -172,7 +172,7 @@ export function progress(items: readonly { done: boolean }[]): { done: number; t
 }
 
 const roleLabels: Record<string, string> = { BOARD: "Board", OWNER: "Owner", PANEL: "Panel", RECRUITMENT_COMMITTEE: "Recruitment committee" };
-const toolLabels: Record<string, string> = { pipeline: "Pipeline", evidence: "Evidence", lab: "AI lab" };
+const toolLabels: Record<string, string> = { pipeline: "Pipeline", evidence: "Evidence", lab: "Retired AI Lab" };
 
 // One line per role or reviewer grant, e.g. "Owner · Fall 2026".
 export function describeAccess(access: PersonAccess): string[] {

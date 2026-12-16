@@ -22,6 +22,7 @@ import { loadCalibrationStates } from "./calibration/load";
 import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "./group-case/workspace-state";
 import { evaluationTaskHref, selectedEvaluationAssignment } from "./assignment-navigation";
 import { canVoteInStage, currentHashStage } from "@/lib/hash-tally";
+import { openBallotIds, pollHashLive } from "@/lib/hash-live";
 import { parseScreeningProgress, screeningDeadlineLabel } from "./screening/screening-draft";
 import type { SpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { TallySegments, type TallyItem } from "@/components/tally-strip";
@@ -92,21 +93,18 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   const speedDatingOpen = speedDating && roundWorkOpen(speedDating);
   const activeRoundFilter = roundFilter === "SPEED_DATING" ? roundFilter : null;
   const [ballot, ownVotes, speedRoster] = await Promise.all([
-    canVote ? supabase.rpc("hash_ballot", { target_cycle_id: cycleMembership.cycleId }) : null,
-    canVote ? supabase.from("hash_votes").select("application_id,vote").eq("cycle_id", cycleMembership.cycleId).eq("voter_id", user.id).eq("stage", hashStage) : null,
+    canVote ? pollHashLive(supabase, cycleMembership.cycleId) : null,
+    canVote ? supabase.from("hash_votes").select("application_id").eq("cycle_id", cycleMembership.cycleId).eq("voter_id", user.id).eq("stage", hashStage) : null,
     speedDatingOpen && canGradeRoundWork ? screeningRpc<SpeedDatingRoster>(supabase, "my_speed_dating_roster", { target_round_id: speedDating.id }) : null,
   ]);
-  if (ballot?.error) throw ballot.error;
   if (ownVotes?.error) throw ownVotes.error;
-  // Same order as the ballot page, so the strip reads like the list it summarises.
-  const voteByApplicant = new Map((ownVotes?.data ?? []).map((row) => [row.application_id, row.vote]));
-  const ballotProgress: TallyItem[] = [...(ballot?.data ?? [])]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(({ id }) => {
-      const vote = voteByApplicant.get(id);
-      return { id, state: vote === "YES" || vote === "UNSURE" || vote === "NO" ? vote : "empty" };
-    });
-  const ballotVoted = ballotProgress.filter((item) => item.state !== "empty").length;
+  // My work only needs completion for open ballots. Never fetch a vote's
+  // direction or turn a sealed applicant into a task the member cannot finish.
+  const liveBallot = ballot?.live?.stage === hashStage ? ballot.live : null;
+  const voted = new Set(ownVotes?.data?.map((row) => row.application_id));
+  const ballotProgress: TallyItem[] = [...openBallotIds(liveBallot, hashStage)]
+    .map((id) => ({ id, state: voted.has(id) ? "done" : "empty" }));
+  const ballotVoted = ballotProgress.filter((item) => item.state === "done").length;
   // The roster only feeds the progress strip; if it fails, the task shows without counts.
   const speedApplicants = speedRoster?.error ? [] : speedRoster?.data?.applicants ?? [];
   const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null ? "empty" : "done" }));
@@ -208,14 +206,14 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   const availableWork: MemberWorkTask[] = canVote
     ? [{
         href: "/member/hash",
-        label: "Review your Hash ballot",
+        label: ballotProgress.length ? "Review your Hash ballot" : "Join Hash",
         detail: !ballotProgress.length
-          ? "Voting is open. Your choices are private; each vote saves separately."
+          ? liveBallot ? "Your ballot will appear when the facilitator opens voting." : "Open Hash to check the current ballot."
           : ballotVoted === ballotProgress.length
-            ? `Ballot complete · ${ballotVoted} of ${ballotVoted} voted. You can change a vote until the board applies the result.`
-            : `Voted ${ballotVoted} of ${ballotProgress.length}. Your choices are private; each vote saves separately.`,
+            ? `Ballot complete · ${ballotVoted} of ${ballotVoted} voted. You can change each vote until the facilitator seals it.`
+            : `Voted ${ballotVoted} of ${ballotProgress.length}. Each vote saves privately.`,
         dueAt: Number.POSITIVE_INFINITY,
-        action: "Open ballot",
+        action: ballotProgress.length ? "Open ballot" : undefined,
         progress: ballotProgress.length ? ballotProgress : undefined,
       }]
     : [];
@@ -253,7 +251,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
               {!tasks.length && <p className="py-6 text-sm leading-6 text-muted">No assigned reviews are waiting. Available voting and preparation appear below when they open.</p>}
             </div>
           </section>
-          {availableWork.length > 0 && <section className="mt-6 border-t border-line pt-5" aria-labelledby="member-available"><h2 id="member-available" className="member-work-title">Voting open</h2><div className="member-task-list">{availableWork.map((task) => <Link key={task.href} href={withWorkspaceCycle(task.href, cycleId)} className="member-task" data-kind="ballot">
+          {availableWork.length > 0 && <section className="mt-6 border-t border-line pt-5" aria-labelledby="member-available"><h2 id="member-available" className="member-work-title">{ballotProgress.length ? "Voting open" : "Hash room"}</h2><div className="member-task-list">{availableWork.map((task) => <Link key={task.href} href={withWorkspaceCycle(task.href, cycleId)} className="member-task" data-kind="ballot">
                 <span className="member-task-index" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9h12v8H4zM7 9V4h6v5M8.5 6.5l1.2 1.2L12 5.4" /></svg></span>
                 <div className="member-task-copy"><strong>{task.label}</strong><p>{task.detail}</p>{task.progress && <TallySegments items={task.progress} />}</div>
                 <span className="member-task-action">{task.action ?? "Open"}<span aria-hidden="true">→</span></span>

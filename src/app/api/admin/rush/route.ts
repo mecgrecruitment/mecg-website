@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { mapRpcError, mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { PIPELINE_STATUSES } from "@/lib/workflow";
-import { HASH_STAGES, type HashStage } from "@/lib/hash-tally";
+import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createClerkClient } from "@clerk/backend";
 import { CLERK_PASSWORD_MAX_LENGTH, CLERK_PASSWORD_MIN_LENGTH, hasValidClerkPasswordLength } from "@/lib/clerk-password";
 import { withClerkTimeout } from "@/lib/clerk-retry";
@@ -47,6 +47,9 @@ const ACTION_PERMISSIONS: Record<string, Permission> = {
   SET_ROUND_STATUS: "MANAGE_CYCLE",
   SET_CYCLE_STATUS: "MANAGE_CYCLE",
   SET_HASH_STAGE: "MANAGE_CYCLE",
+  OPEN_HASH_BALLOT: "MANAGE_CYCLE",
+  SEAL_HASH_BALLOT: "MANAGE_CYCLE",
+  REVEAL_HASH_BALLOT: "MANAGE_CYCLE",
   APPLY_STAGE_HASH: "MANAGE_CYCLE",
   SET_HASH_PRESENTING: "MANAGE_CYCLE",
   SET_CYCLE_WINDOW: "MANAGE_CYCLE",
@@ -74,7 +77,9 @@ export async function POST(req: NextRequest) {
   const status = typeof body.status === "string" ? body.status : "";
   const permission = ACTION_PERMISSIONS[action];
   if (!permission) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
-  if (!cycleId || !hasPermission(user.memberships, cycleId, permission)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const managesBallot = action === "OPEN_HASH_BALLOT" || action === "SEAL_HASH_BALLOT" || action === "REVEAL_HASH_BALLOT";
+  const canManageFinal = managesBallot && body.stage === "FINAL" && hasPermission(user.memberships, cycleId, "DECIDE");
+  if (!cycleId || (!canManageFinal && !hasPermission(user.memberships, cycleId, permission))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (action === "SET_CYCLE_STATUS" && !CYCLE_STATUSES.has(status as CycleStatus)) return NextResponse.json({ error: "Invalid cycle status" }, { status: 400 });
   if (action === "SET_ROUND_STATUS" && !ROUND_STATUSES.has(status as RoundStatus)) return NextResponse.json({ error: "Invalid round status" }, { status: 400 });
   if (action === "SET_APPLICATION_STATUS" && !APPLICATION_STATUSES.has(status as ApplicationStatus)) return NextResponse.json({ error: "Invalid application status" }, { status: 400 });
@@ -203,23 +208,50 @@ export async function POST(req: NextRequest) {
   } else if (action === "SET_CYCLE_STATUS") {
     ({ data, error } = await supabase.rpc("set_cycle_status", { target_cycle_id: cycleId, next_status: status as CycleStatus }));
   } else if (action === "SET_HASH_STAGE") {
-    // An empty stage closes the vote; the RPC owns the status gate and the
-    // refusal to open a second stage while one is running.
-    if (body.stage != null && typeof body.stage !== "string") return NextResponse.json({ error: "Invalid hash stage" }, { status: 400 });
-    const stage = body.stage || null;
+    // Only an explicit null closes the stage. A malformed start request
+    // must never remove the room's current openings.
+    const stage = body.stage;
     if (stage === null) {
       ({ data, error } = await supabase.rpc("close_hash_stage", { target_cycle_id: cycleId }));
     } else {
       const quorum = Number(body.quorum);
-      if (!HASH_STAGES.includes(stage as HashStage)) return NextResponse.json({ error: "Invalid hash stage" }, { status: 400 });
+      if (typeof stage !== "string" || !HASH_STAGES.includes(stage as HashStage)) return NextResponse.json({ error: "Invalid hash stage" }, { status: 400 });
       if (!Number.isInteger(quorum) || quorum < 1 || quorum > 500) return NextResponse.json({ error: "Quorum must be between 1 and 500" }, { status: 400 });
       ({ data, error } = await supabase.rpc("open_hash_stage", { target_cycle_id: cycleId, stage, quorum }));
     }
-  } else if (action === "APPLY_STAGE_HASH") {
+  } else if (managesBallot) {
     const applicationId = typeof body.applicationId === "string" ? body.applicationId : "";
-    ({ data, error } = applicationId
-      ? await supabase.rpc("apply_stage_hash_result", { target_application_id: applicationId })
-      : await supabase.rpc("apply_stage_hash_results", { target_cycle_id: cycleId }));
+    const stage = typeof body.stage === "string" ? body.stage : "";
+    if (!applicationId.trim() || (stage !== "FINAL" && !HASH_STAGES.includes(stage as HashStage))) {
+      return NextResponse.json({ error: "An applicant and a valid Hash stage are required" }, { status: 400 });
+    }
+    const rpc = action === "OPEN_HASH_BALLOT" ? "open_hash_ballot"
+      : action === "SEAL_HASH_BALLOT" ? "seal_hash_ballot" : "reveal_hash_ballot";
+    ({ data, error } = await supabase.rpc(rpc, { target_cycle_id: cycleId, target_application_id: applicationId, expected_stage: stage }));
+    if (!error) {
+      const headers = { "Cache-Control": "no-store" };
+      if (action === "OPEN_HASH_BALLOT" && data === true) return NextResponse.json({ id: true }, { status: 201, headers });
+      const tally = readRoomTally(data);
+      if (tally?.applicationId === applicationId && (
+        (action === "SEAL_HASH_BALLOT" && tally.outcome === "SEALED")
+        || (action === "REVEAL_HASH_BALLOT" && (tally.outcome === "OFFER" || tally.outcome === "REJECT"))
+      )) return NextResponse.json({ tally }, { headers });
+      // The write may have committed. A 5xx asks the deck to reload before retrying.
+      return NextResponse.json({ error: "Reload the Hash room to check the ballot." }, { status: 502, headers });
+    }
+  } else if (action === "APPLY_STAGE_HASH") {
+    const applicationId = body.applicationId;
+    const stage = body.stage;
+    if (typeof stage !== "string" || !HASH_STAGES.includes(stage as HashStage)) {
+      return NextResponse.json({ error: "Invalid Hash stage" }, { status: 400 });
+    }
+    if (body.applyAll === true && applicationId === undefined) {
+      ({ data, error } = await supabase.rpc("apply_stage_hash_results", { target_cycle_id: cycleId, expected_stage: stage }));
+    } else if (body.applyAll === undefined && typeof applicationId === "string" && applicationId.trim()) {
+      ({ data, error } = await supabase.rpc("apply_stage_hash_result", { target_application_id: applicationId, expected_cycle_id: cycleId, expected_stage: stage }));
+    } else {
+      return NextResponse.json({ error: "Select one applicant or explicitly apply all revealed results." }, { status: 400 });
+    }
   } else if (action === "SET_HASH_PRESENTING") {
     // null clears the cursor; the RPC checks the applicant belongs to the cycle.
     ({ data, error } = await supabase.rpc("set_hash_presenting", { target_cycle_id: cycleId, target_application_id: body.applicationId === null ? null : String(body.applicationId ?? "") }));
@@ -295,7 +327,9 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     operationalLog("error", { event: "admin.action_failed", code: action });
-    const { body: errorBody, status } = mapRpcError(error);
+    const { body: errorBody, status } = managesBallot || action === "APPLY_STAGE_HASH"
+      ? mapRpcErrorVerbose(error, "Could not update the Hash ballot")
+      : mapRpcError(error);
     return NextResponse.json(errorBody, { status });
   }
   if (action === "SET_RUBRIC_CRITERIA") {

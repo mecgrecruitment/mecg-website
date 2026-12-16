@@ -36,11 +36,13 @@ select rush.review_member_tool('test','evidence','10000000-0000-4000-8000-000000
 select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select rush.save_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',2,'{"title":"Changed claim","problem":"Test","approach":"Test","source":"https://example.com","result":"Delivered report","measurement":"Impact unknown"}');
 do $$begin if rush.member_tool_workspace('test','evidence')->'records'->0->'review'->>'sharing'<>'Restricted' then raise exception 'Content edit retained clearance';end if;end$$;
-select rush.save_member_tool('test','lab','10000000-0000-4000-8000-000000000004',0,'{"title":"Demo","problem":"Test","source":"https://example.com/demo","setup":"Static search v1","evaluation":"https://example.com/evaluation","baseline":"Manual","effort":"10 minutes","limits":"Synthetic only","recommendation":"Revise"}');
+select pg_temp.expect_error($q$select rush.save_member_tool('test','lab','10000000-0000-4000-8000-000000000004',0,'{}')$q$,'42501');
 select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-do $$begin if rush.member_tool_workspace('test','lab')->'records'<>'[]'::jsonb then raise exception 'Evidence grant leaked lab submissions';end if;end$$;
+select pg_temp.expect_error($q$select rush.member_tool_workspace('test','lab')$q$,'42501');
+select pg_temp.expect_error($q$select rush.review_member_tool('test','lab','10000000-0000-4000-8000-000000000004',1,'{}')$q$,'42501');
 select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 select rush.set_member_tool_reviewer('test','pipeline','00000000-0000-4000-8000-000000000002',false);
+select pg_temp.expect_error($q$select rush.set_member_tool_reviewer('test','lab','00000000-0000-4000-8000-000000000002',true)$q$,'22023');
 select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 do $$begin if rush.member_tool_workspace('test','pipeline')->'records'<>'[]'::jsonb then raise exception 'Revoked reviewer retained access';end if;end$$;
 reset role;

@@ -1,15 +1,9 @@
--- A GROUP_CASE stage hash from open to close: the ballot is empty until the
--- board opens the stage, only OWNER/BOARD can open it, the ballot lists exactly
--- the GROUP_CASE applicants minus the voter's conflicts, votes upsert per
--- (application, voter, stage), the tally and notes are board-only and carry no
--- voter identity, a YES majority moves the applicant to IN_PROCESS while a NO
--- majority or a tie rejects, applying takes the applicant off the ballot, the
--- bulk apply picks up whatever else reached quorum, and closing empties the
--- ballot without deleting the votes.
+-- A Group Case ballot stays blind until the owner reveals its sealed result. Use
+-- the same fixture to verify immutable revealed tallies and stage application.
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(31);
+select extensions.plan(89);
 
 insert into auth.users(id, email, raw_user_meta_data) values
   ('40000000-0000-4000-8000-000000000001', 'sh-owner@example.invalid', '{"display_name":"Stage hash owner"}'::jsonb),
@@ -84,6 +78,93 @@ set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.is(
   (select count(*) from rush.hash_ballot('40000000-0000-4000-8000-000000000011')),
+  0::bigint, 'opening the stage alone does not disclose the roster'
+);
+select extensions.ok(
+  not has_table_privilege('authenticated', 'rush.hash_ballot_seals', 'SELECT')
+  and not has_table_privilege('authenticated', 'rush.hash_ballot_openings', 'SELECT')
+  and not has_function_privilege('authenticated', 'rush.control_hash_ballot(text,text,text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'rush.reveal_hash_ballot(text,text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'rush.admin_hash_live(text)', 'EXECUTE'),
+  'the snapshot and control internals cannot be read or called directly'
+);
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000004';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000004","role":"authenticated"}';
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'YES', '')$$,
+  '42501', 'conflict declared for this applicant', 'a declared conflict blocks voting'
+);
+
+-- 4. Opening the stage does not authorize an applicant's ballot.
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000032', 'YES', '')$$,
+  '55000', 'the facilitator has not opened voting for this applicant', 'direct voting is blocked before the facilitator opens it'
+);
+select extensions.throws_ok(
+  $$select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032', 'GROUP_CASE')$$,
+  '42501', 'forbidden', 'an ordinary member cannot open a ballot'
+);
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select extensions.is(
+  (select outcome from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000032'),
+  'WAITING', 'the facilitator sees that an unopened ballot is waiting'
+);
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select extensions.is(
+  rush.member_hash_live('40000000-0000-4000-8000-000000000011', '') -> 'openApplicationIds',
+  '["40000000-0000-4000-8000-000000000031"]'::jsonb, 'members receive only explicitly opened applicant ballots'
+);
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000032', 'NO', '')$$,
+  '55000', 'the facilitator has not opened voting for this applicant', 'opening one applicant does not open the next one'
+);
+select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'UNSURE', 'saved before restart');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
+-- Roster visibility and write permission both reset on a same-stage reopening.
+select rush.set_hash_presenting('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032');
+select rush.close_hash_stage('40000000-0000-4000-8000-000000000011');
+select extensions.throws_ok(
+  $$select rush.set_hash_presenting('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032')$$,
+  '55000', 'no Hash stage is open', 'a closed stage cannot accept a new presenter'
+);
+select rush.open_hash_stage('40000000-0000-4000-8000-000000000011', 'GROUP_CASE', 2);
+select extensions.is(
+  rush.admin_hash_live('40000000-0000-4000-8000-000000000011') ->> 'presentingId', null,
+  'a resumed room clears its private preview cursor'
+);
+select extensions.is(
+  (select (total_votes, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(0,WAITING)', 'a saved vote is not disclosed while a resumed ballot waits for opening'
+);
+select extensions.is(
+  (select count(*) from rush.hash_ballot('40000000-0000-4000-8000-000000000011')), 0::bigint,
+  'a reopened stage never silently resumes an unsealed ballot'
+);
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'YES', '')$$,
+  '55000', 'the facilitator has not opened voting for this applicant', 'a stale phone cannot submit after a stage restart'
+);
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE');
+select extensions.is(
+  (select (total_votes, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(1,BLIND)', 'explicitly resuming a ballot preserves turnout and casts no additional votes'
+);
+set local role postgres;
+select extensions.is(
+  (select (vote, note)::text from rush.hash_votes where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(UNSURE,"saved before restart")', 'resuming a ballot preserves the original choice and note'
+);
+set local role authenticated;
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032', 'GROUP_CASE');
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000033', 'GROUP_CASE');
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000034', 'GROUP_CASE');
+
+-- Once the facilitator opens those applicants, each voter sees their eligible roster.
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select extensions.is(
+  (select count(*) from rush.hash_ballot('40000000-0000-4000-8000-000000000011')),
   4::bigint, 'member one sees the four Group Case applicants'
 );
 select extensions.is(
@@ -98,12 +179,8 @@ select extensions.is(
   array['40000000-0000-4000-8000-000000000032', '40000000-0000-4000-8000-000000000033', '40000000-0000-4000-8000-000000000034'],
   'a declared conflict hides Alpha from member three'
 );
-select extensions.throws_ok(
-  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'YES', '')$$,
-  '42501', 'conflict declared for this applicant', 'a declared conflict blocks voting'
-);
 
--- 4. Votes
+-- 5. Votes
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'YES', 'first note');
@@ -150,6 +227,155 @@ select extensions.throws_ok(
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select extensions.is(
+  (select (yes_count, no_count, unsure_count, total_votes, quorum, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(0,0,0,2,2,BLIND)', 'quorum exposes turnout while choices are still blind'
+);
+select extensions.is((select count(*) from rush.hash_notes('40000000-0000-4000-8000-000000000011')), 0::bigint, 'vote notes are sealed as well');
+select extensions.is(rush.apply_stage_hash_results('40000000-0000-4000-8000-000000000011'), 0, 'bulk apply skips every ballot still blind');
+select extensions.throws_ok(
+  $$select rush.apply_stage_hash_result('40000000-0000-4000-8000-000000000031')$$,
+  '55000', 'reveal the sealed ballot before applying the result', 'individual apply requires a reveal'
+);
+select extensions.throws_ok(
+  $$select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE')$$,
+  '55000', 'seal the ballot before revealing the result', 'even quorum cannot reveal an unsealed ballot'
+);
+select extensions.throws_ok(
+  $$select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'SPEED_DATING')$$,
+  '55000', 'the Hash stage changed. Reload the room', 'a stale deck cannot seal another stage'
+);
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select extensions.throws_ok(
+  $$select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE')$$,
+  '42501', 'forbidden', 'an ordinary member cannot seal ballots'
+);
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', 'NO', '', '40000000-0000-4000-8000-000000000011', 'SPEED_DATING')$$,
+  '55000', 'the Hash stage changed. Reload before voting', 'a stale member ballot cannot write into another stage'
+);
+select extensions.ok(rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', null, ''), 'a member can withdraw their vote before sealing');
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select extensions.throws_ok(
+  $$select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000034', 'GROUP_CASE')$$,
+  '55000', 'not enough votes yet', 'withdrawing before seal can put the ballot back below quorum'
+);
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', 'YES', '');
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE');
+select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032', 'GROUP_CASE');
+select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000033', 'GROUP_CASE');
+select rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000034', 'GROUP_CASE');
+select extensions.is(
+  rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE'),
+  '{"applicationId":"40000000-0000-4000-8000-000000000031","total":2,"quorum":2,"outcome":"SEALED","yes":0,"no":0,"unsure":0}'::jsonb,
+  'seal and its retries return turnout only'
+);
+select extensions.is(
+  (select (yes_count, no_count, unsure_count, total_votes, quorum, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(0,0,0,2,2,SEALED)', 'the room sees only turnout until the explicit reveal'
+);
+select extensions.ok(
+  rush.admin_hash_live('40000000-0000-4000-8000-000000000011') @>
+    '{"stage":"GROUP_CASE","presentingId":null,"tally":[{"application_id":"40000000-0000-4000-8000-000000000031","outcome":"SEALED","total_votes":2,"yes_count":0,"no_count":0,"unsure_count":0}]}'::jsonb,
+  'the projector snapshot carries the same stage and masked aggregate'
+);
+select extensions.is((select count(*) from rush.hash_notes('40000000-0000-4000-8000-000000000011')), 0::bigint, 'sealed vote notes remain hidden before reveal');
+select extensions.is(rush.apply_stage_hash_results('40000000-0000-4000-8000-000000000011'), 0, 'bulk apply skips sealed and unrevealed ballots');
+select extensions.throws_ok(
+  $$select rush.apply_stage_hash_result('40000000-0000-4000-8000-000000000031')$$,
+  '55000', 'reveal the sealed ballot before applying the result', 'a sealed ballot still cannot be recorded'
+);
+select extensions.throws_ok(
+  $$select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE')$$,
+  '55000', 'the ballot is already sealed', 'the facilitator cannot reopen a sealed ballot'
+);
+select extensions.throws_ok(
+  $$select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'FINAL')$$,
+  '55000', 'the Hash stage changed. Reload the room', 'a stale room cannot reveal a different stage'
+);
+select rush.set_hash_presenting('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031');
+select rush.close_hash_stage('40000000-0000-4000-8000-000000000011');
+select rush.open_hash_stage('40000000-0000-4000-8000-000000000011', 'GROUP_CASE', 5);
+select extensions.is(
+  rush.admin_hash_live('40000000-0000-4000-8000-000000000011') ->> 'presentingId', null,
+  'a resumed room does not republish the previous presenter cursor'
+);
+select extensions.is(
+  (select (total_votes, quorum, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(2,2,SEALED)', 'a closed room retains the seal and its original quorum without revealing it'
+);
+set local role postgres;
+insert into rush.conflict_declarations (application_id, declarer_id, reason)
+values ('40000000-0000-4000-8000-000000000031', '40000000-0000-4000-8000-000000000001', 'roommate');
+set local role authenticated;
+select extensions.throws_ok(
+  $$select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE')$$,
+  '42501', 'conflict declared for this applicant', 'an owner with a conflict cannot reveal the sealed ballot'
+);
+set local role postgres;
+delete from rush.conflict_declarations
+where application_id = '40000000-0000-4000-8000-000000000031' and declarer_id = '40000000-0000-4000-8000-000000000001';
+select extensions.is(
+  (select count(*) from rush.audit_events where action = 'HASH_BALLOT_SEALED' and resource_id = '40000000-0000-4000-8000-000000000031'),
+  1::bigint, 'retrying seal writes one audit event'
+);
+select extensions.is(
+  (select status::text from rush.applications where id = '40000000-0000-4000-8000-000000000031'),
+  'GROUP_CASE', 'sealing the ballot does not apply the result'
+);
+set local role authenticated;
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000002';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'NO', '')$$,
+  '55000', 'the ballot is sealed for discussion', 'a sealed ballot refuses changes'
+);
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', null, '')$$,
+  '55000', 'the ballot is sealed for discussion', 'a sealed ballot refuses withdrawals'
+);
+select extensions.throws_ok(
+  $$select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE')$$,
+  '42501', 'forbidden', 'a member cannot reveal even a sealed result'
+);
+set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select extensions.is(
+  rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE'),
+  '{"applicationId":"40000000-0000-4000-8000-000000000031","total":2,"quorum":2,"outcome":"OFFER","yes":2,"no":0,"unsure":0}'::jsonb,
+  'the explicit reveal returns the anonymous snapshot'
+);
+select extensions.is(
+  (select count(*) from rush.hash_tally('40000000-0000-4000-8000-000000000011') where outcome = 'SEALED'),
+  3::bigint, 'revealing one applicant does not reveal the others'
+);
+select extensions.is(
+  rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'GROUP_CASE') ->> 'outcome',
+  'OFFER', 'a reveal retry returns the same aggregate'
+);
+set local role postgres;
+select extensions.is(
+  (select count(*) from rush.audit_events where action = 'HASH_BALLOT_REVEALED' and resource_id = '40000000-0000-4000-8000-000000000031'),
+  1::bigint, 'a reveal retry does not double-log the action'
+);
+select extensions.is(
+  (select status::text from rush.applications where id = '40000000-0000-4000-8000-000000000031'),
+  'GROUP_CASE', 'revealing a ballot does not apply the result'
+);
+set local role authenticated;
+select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000032', 'GROUP_CASE');
+select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000033', 'GROUP_CASE');
+select rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000034', 'GROUP_CASE');
+select extensions.throws_ok(
+  $$select rush.apply_stage_hash_result('40000000-0000-4000-8000-000000000031', '40000000-0000-4000-8000-000000000011', 'SPEED_DATING')$$,
+  '55000', 'the Hash stage changed. Reload before recording a result', 'a stale deck cannot apply another stage'
+);
+select extensions.is(
   (select (yes_count, no_count, total_votes, quorum, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
   '(2,0,2,2,OFFER)', 'Alpha tallies two yes at quorum'
 );
@@ -186,7 +412,11 @@ select extensions.is(
 );
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';
-select extensions.is(rush.apply_stage_hash_results('40000000-0000-4000-8000-000000000011'), 1, 'the bulk apply moves the one remaining applicant at quorum');
+select extensions.throws_ok(
+  $$select rush.apply_stage_hash_results('40000000-0000-4000-8000-000000000011', 'SPEED_DATING')$$,
+  '55000', 'the Hash stage changed. Reload before recording a result', 'a stale bulk action cannot record the current stage'
+);
+select extensions.is(rush.apply_stage_hash_results('40000000-0000-4000-8000-000000000011', 'GROUP_CASE'), 1, 'the bulk apply moves the one remaining revealed applicant');
 set local role postgres;
 select extensions.is(
   (select status::text from rush.applications where id = '40000000-0000-4000-8000-000000000034'),
@@ -207,6 +437,71 @@ set local role postgres;
 select extensions.is(
   (select count(*) from rush.hash_votes where cycle_id = '40000000-0000-4000-8000-000000000011' and stage = 'GROUP_CASE'),
   8::bigint, 'closing keeps every vote'
+);
+
+-- 8. A final reveal uses only final votes and stays separate from release.
+update rush.rush_cycles set status = 'DECISION_LOCK' where id = '40000000-0000-4000-8000-000000000011';
+update rush.rush_cycles set hash_quorum = 2 where id = '40000000-0000-4000-8000-000000000011';
+update rush.rounds set status = 'FROZEN' where id = '40000000-0000-4000-8000-000000000051';
+update rush.memberships set role = 'PANEL'
+where user_id = '40000000-0000-4000-8000-000000000005' and cycle_id = '40000000-0000-4000-8000-000000000011';
+insert into rush.rubrics(id, round_id, version, minimum_observed_criteria)
+values ('hash-final-rubric', '40000000-0000-4000-8000-000000000051', 1, 1);
+insert into rush.rubric_criteria(id, rubric_id, key, name, weight, required, position)
+values ('hash-final-criterion', 'hash-final-rubric', 'evidence', 'Evidence', 100, true, 0);
+insert into rush.evaluation_assignments(id, round_id, application_id, evaluator_id, status) values
+  ('hash-final-one', '40000000-0000-4000-8000-000000000051', '40000000-0000-4000-8000-000000000031', '40000000-0000-4000-8000-000000000002', 'LOCKED'),
+  ('hash-final-two', '40000000-0000-4000-8000-000000000051', '40000000-0000-4000-8000-000000000031', '40000000-0000-4000-8000-000000000003', 'LOCKED');
+insert into rush.evaluations(id, assignment_id, evaluator_id, rubric_id, submitted_at)
+select id, id, evaluator_id, 'hash-final-rubric', now()
+from rush.evaluation_assignments where id in ('hash-final-one', 'hash-final-two');
+insert into rush.criterion_ratings(evaluation_id, criterion_id, score) values
+  ('hash-final-one', 'hash-final-criterion', 4), ('hash-final-two', 'hash-final-criterion', 4);
+update rush.evaluations set status = 'LOCKED' where id in ('hash-final-one', 'hash-final-two');
+
+set local role authenticated;
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000005","role":"authenticated"}';
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'FINAL');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'NO', '');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'NO', '');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000005","role":"authenticated"}';
+select extensions.is(
+  (select (yes_count, no_count, total_votes, outcome)::text from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(0,0,2,BLIND)', 'the final panel sees turnout only before sealing');
+select extensions.throws_ok($$select rush.apply_hash_result('40000000-0000-4000-8000-000000000031')$$,
+  '55000', 'reveal the sealed ballot before applying the result', 'a ready final decision still requires its own seal');
+select extensions.is(
+  rush.seal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'FINAL') ->> 'outcome',
+  'SEALED', 'a final seal still hides vote direction');
+select extensions.throws_ok($$select rush.apply_hash_result('40000000-0000-4000-8000-000000000031')$$,
+  '55000', 'reveal the sealed ballot before applying the result', 'a panelist cannot apply a sealed, unrevealed final ballot');
+select extensions.is(
+  rush.reveal_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000031', 'FINAL') ->> 'outcome',
+  'REJECT', 'a panelist can reveal the final votes without counting earlier votes');
+select extensions.is((select count(*) from rush.decisions where application_id = '40000000-0000-4000-8000-000000000031'),
+  0::bigint, 'reveal alone does not create a decision');
+select extensions.lives_ok($$select rush.apply_hash_result('40000000-0000-4000-8000-000000000031')$$,
+  'the panelist can record the sealed final result');
+select extensions.is(
+  (select (outcome, status, hash_derived, released_at is null)::text from rush.decisions where application_id = '40000000-0000-4000-8000-000000000031'),
+  '(REJECT,LOCKED,t,t)', 'the final result is locked and awaits explicit release');
+
+-- A status transition can close the room independently of close_hash_stage.
+select rush.open_hash_ballot('40000000-0000-4000-8000-000000000011', '40000000-0000-4000-8000-000000000034', 'FINAL');
+set local role postgres;
+update rush.rush_cycles set status = 'CLOSED', hash_stage = 'SPEED_DATING' where id = '40000000-0000-4000-8000-000000000011';
+select extensions.is(rush.current_hash_stage('40000000-0000-4000-8000-000000000011'), null, 'a stale hash_stage cannot open a closed cycle');
+update rush.rush_cycles set status = 'DECISION_LOCK' where id = '40000000-0000-4000-8000-000000000011';
+set local role authenticated;
+select extensions.is(
+  (select outcome from rush.hash_tally('40000000-0000-4000-8000-000000000011') where application_id = '40000000-0000-4000-8000-000000000034'),
+  'WAITING', 'resuming a final room requires an explicit opening for unsealed ballots'
+);
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', 'YES', '')$$,
+  '55000', 'the facilitator has not opened voting for this applicant', 'a previous final opening cannot authorize a new vote'
 );
 
 select * from extensions.finish();

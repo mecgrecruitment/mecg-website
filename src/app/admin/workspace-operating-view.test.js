@@ -8,6 +8,7 @@ import ts from "typescript";
 
 registerHooks({ load(url, context, next) {
   const path = url.split("?")[0];
+  if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
   const source = readFileSync(fileURLToPath(path), "utf8");
   if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return {
@@ -19,18 +20,19 @@ registerHooks({ load(url, context, next) {
   }).outputText };
 } });
 
-function setup(t, failure) {
+function setup(t, failure, { hashStage = null, committeeOnly = false } = {}) {
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers({ host: "localhost:3000" }) } });
   t.mock.module("next/navigation", { namedExports: { redirect: (path) => { throw new Error(`REDIRECT:${path}`); }, notFound: () => { throw new Error("NOT_FOUND"); } } });
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => ({ name: "Synthetic operator", memberships: [] }) } });
-  t.mock.module("@/lib/authorization", { namedExports: { hasPermission: () => true } });
+  t.mock.module("@/lib/authorization", { namedExports: { hasPermission: (_memberships, _cycleId, permission) =>
+    !committeeOnly || permission === "RECRUITMENT_OPERATIONS" } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceCycle: async () => "cycle" } });
   const future = new Date(Date.now() + 86_400_000).toISOString();
   const past = new Date(Date.now() - 86_400_000).toISOString();
   const event = { id: "event", name: "Synthetic event", cycle_id: "cycle", status: "PUBLISHED", starts_at: future, checkin_opens_at: future, checkin_closes_at: future, checkins: [{ count: 1 }], member_grading: true };
   const rows = {
-    rush_cycles: { id: "cycle", name: "Synthetic cycle", status: "IN_PROCESS" },
+    rush_cycles: { id: "cycle", name: "Synthetic cycle", status: "IN_PROCESS", hash_stage: hashStage },
     rounds: [],
     applications: [{ id: "app", pnm_id: "pnm", status: "FINAL_REVIEW", submitted_at: past, resume_storage_path: "resume", pnms: { name: "Synthetic applicant", contact: "synthetic@example.test", major: "Engineering" } }],
     events: [{ ...event, id: "past", name: "Past synthetic event", starts_at: past }, event],
@@ -39,7 +41,11 @@ function setup(t, failure) {
     event_impressions: [], member_checkins: [],
     messages: [{ id: "message", kind: "EMAIL", recipient: "synthetic@example.test", subject: "Synthetic subject", delivered: true, created_at: past }],
   };
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ from(table) {
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc(name, args) {
+    assert.equal(name, "recruitment_dashboard_summary");
+    assert.equal(args.target_cycle_id, "cycle");
+    return { single: async () => ({ data: { rounds: [], next_event_id: "event", next_event_capacity: 12, next_event_rsvps: 2, referral_count: 1 }, error: null }) };
+  }, from(table) {
     const result = { data: rows[table] ?? [], count: 1, error: table === failure ? new Error("Synthetic lookup failure") : null };
     const query = {
       select() {return query;}, eq() {return query;}, neq() {return query;}, not() {return query;}, order() {return query;}, limit() {return query;},
@@ -54,12 +60,30 @@ test("overview final-review status is not evidence readiness and the next event 
   setup(t);
   const { default: Page } = await import("./page.tsx?operating=overview");
   const html = renderToStaticMarkup(await Page());
+  assert.doesNotMatch(html, /Review in Hash room/);
   assert.match(html, /in final review/);
   assert.doesNotMatch(html, /ready for final review|release-ready/i);
   assert.match(html, /filter=FINAL_REVIEW&amp;cycleId=cycle#applicants/);
+  assert.match(html, /2\/12 RSVPs/);
   assert.ok(html.indexOf("Synthetic event</a>") < html.indexOf("Past events"));
   assert.ok(html.indexOf('aria-label="Cycle priorities"') < html.indexOf('class="recruitment-main'));
 });
+
+for (const committeeOnly of [false, true]) {
+  test(`active Hash room shortcut follows room permissions for ${committeeOnly ? "committee" : "facilitators"}`, async (t) => {
+    setup(t, undefined, { hashStage: "GROUP_CASE", committeeOnly });
+    const { default: Page } = await import(`./page.tsx?operating=hash-${committeeOnly}`);
+    const html = renderToStaticMarkup(await Page());
+    assert.match(html, /Schedule event/);
+    if (committeeOnly) {
+      assert.doesNotMatch(html, /Review in Hash room|\/admin\/hash\/deliberate/);
+    } else {
+      assert.match(html, /Group Case Hash is in session/);
+      assert.match(html, /\/admin\/hash\/deliberate\?cycleId=cycle/);
+      assert.match(html, /Review in Hash room/);
+    }
+  });
+}
 
 test("event operating sections precede settings and unavailable observations never become zero", async (t) => {
   setup(t, "event_impressions");

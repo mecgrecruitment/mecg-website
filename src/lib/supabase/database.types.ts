@@ -1149,6 +1149,100 @@ export type Database = {
           },
         ]
       }
+      hash_live_observers: {
+        Row: { seat: number; email_sha256: string; observer_id: string | null }
+        Insert: { seat: number; email_sha256: string; observer_id?: string | null }
+        Update: { seat?: number; email_sha256?: string; observer_id?: string | null }
+        Relationships: [
+          {
+            foreignKeyName: "hash_live_observers_observer_id_fkey"
+            columns: ["observer_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hash_ballot_openings: {
+        Row: { application_id: string; stage: string }
+        Insert: { application_id: string; stage: string }
+        Update: { application_id?: string; stage?: string }
+        Relationships: [
+          {
+            foreignKeyName: "hash_ballot_openings_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hash_ballot_seals: {
+        Row: {
+          application_id: string
+          no_count: number
+          quorum: number
+          revealed_at: string | null
+          stage: string
+          unsure_count: number
+          yes_count: number
+        }
+        Insert: {
+          application_id: string
+          no_count: number
+          quorum: number
+          revealed_at?: string | null
+          stage: string
+          unsure_count: number
+          yes_count: number
+        }
+        Update: {
+          application_id?: string
+          no_count?: number
+          quorum?: number
+          revealed_at?: string | null
+          stage?: string
+          unsure_count?: number
+          yes_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hash_ballot_seals_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hash_ballot_seals_application_id_stage_fkey"
+            columns: ["application_id", "stage"]
+            isOneToOne: true
+            referencedRelation: "hash_ballot_openings"
+            referencedColumns: ["application_id", "stage"]
+          },
+        ]
+      }
+      hash_pending_presenters: {
+        Row: { application_id: string; cycle_id: string }
+        Insert: { application_id: string; cycle_id: string }
+        Update: { application_id?: string; cycle_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: "hash_pending_presenters_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hash_pending_presenters_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: true
+            referencedRelation: "rush_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hash_votes: {
         Row: {
           application_id: string
@@ -2665,14 +2759,12 @@ export type Database = {
         Args: { target_application_id: string }
         Returns: string
       }
-      apply_stage_hash_result: {
-        Args: { target_application_id: string }
-        Returns: string
-      }
-      apply_stage_hash_results: {
-        Args: { target_cycle_id: string }
-        Returns: number
-      }
+      apply_stage_hash_result:
+        | { Args: { target_application_id: string }; Returns: string }
+        | { Args: { expected_cycle_id: string; expected_stage: string; target_application_id: string }; Returns: string }
+      apply_stage_hash_results:
+        | { Args: { target_cycle_id: string }; Returns: number }
+        | { Args: { expected_stage: string; target_cycle_id: string }; Returns: number }
       approve_decision: {
         Args: { target_decision_id: string }
         Returns: {
@@ -2719,10 +2811,9 @@ export type Database = {
         Args: { cancellation_reason: string; target_event_id: string }
         Returns: undefined
       }
-      cast_hash_vote: {
-        Args: { target_application_id: string; vote_note: string; vote_value: string }
-        Returns: boolean
-      }
+      cast_hash_vote:
+        | { Args: { target_application_id: string; vote_note: string; vote_value: string | null }; Returns: boolean }
+        | { Args: { expected_cycle_id: string; expected_stage: string; target_application_id: string; vote_note: string; vote_value: string | null }; Returns: boolean }
       check_in: { Args: { raw_token: string }; Returns: boolean }
       staff_assisted_check_in: {
         Args: {
@@ -2946,6 +3037,39 @@ export type Database = {
         Returns: boolean
       }
       intake_schema: { Args: never; Returns: Json }
+      open_hash_ballot: {
+        Args: { expected_stage: string; target_application_id: string; target_cycle_id: string }
+        Returns: boolean
+      }
+      seal_hash_ballot: {
+        Args: { expected_stage: string; target_application_id: string; target_cycle_id: string }
+        Returns: Json
+      }
+      reveal_hash_ballot: {
+        Args: { expected_stage: string; target_application_id: string; target_cycle_id: string }
+        Returns: Json
+      }
+      admin_hash_live: {
+        Args: { target_cycle_id: string }
+        Returns: Json
+      }
+      can_view_hash_live_split: {
+        Args: { target_cycle_id: string }
+        Returns: boolean
+      }
+      hash_live_split: {
+        Args: { expected_stage: string; target_application_id: string; target_cycle_id: string }
+        Returns: Json
+      }
+      pin_hash_live_observers: { Args: never; Returns: undefined }
+      current_hash_stage: {
+        Args: { target_cycle_id: string }
+        Returns: string | null
+      }
+      hash_decision_readiness: {
+        Args: { target_cycle_id: string }
+        Returns: Json
+      }
       hash_tally: {
         Args: { target_cycle_id: string }
         Returns: {
@@ -3158,6 +3282,16 @@ export type Database = {
       release_ready_decisions: {
         Args: { target_cycle_id: string }
         Returns: Json
+      }
+      recruitment_dashboard_summary: {
+        Args: { target_cycle_id: string; upcoming_at: string }
+        Returns: {
+          rounds: Json
+          next_event_id: string | null
+          next_event_capacity: number
+          next_event_rsvps: number
+          referral_count: number
+        }[]
       }
       release_reminder: {
         Args: {

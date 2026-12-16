@@ -30,7 +30,6 @@ export function workspaceMemberTools({
     ["/member/benefits", "Benefits"],
     ["/member/tools/pipeline", "Pipeline"],
     ["/member/tools/evidence", "Evidence library"],
-    ["/member/tools/lab", "AI lab"],
     ["/member/staffing", "Staffing availability"],
     ["/member/budget", "Budget requests"],
     ["/member/alumni", "Alumni"],

@@ -16,6 +16,14 @@ test("non-member cycle cannot be selected to access records", async (t) => {
   const { POST } = await route("wrongcycle");
   assert.equal((await POST(request({ ...input, cycleId: "other" }))).status, 403);
 });
+test("retired AI Lab requests are rejected before persistence", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("Persistence must not be reached"); } } });
+  const { POST } = await route("retired");
+  for (const action of ["save", "review", "access"]) {
+    assert.equal((await POST(request({ ...input, action, kind: "lab" }))).status, 400);
+  }
+});
 test("valid saves carry actor-independent content and stable ID to RPC", async (t) => {
   const calls: unknown[] = [];
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user } });

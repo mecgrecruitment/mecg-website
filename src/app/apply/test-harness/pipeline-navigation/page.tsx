@@ -1,21 +1,41 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import PipelineBoard from "@/app/admin/pipeline-board";
+import RushEvaluationQueue from "@/app/admin/rush-evaluation-queue";
 import HarnessReady from "../harness-ready";
 
 export const dynamic = "force-dynamic";
-export default function PipelineNavigationHarness() {
+export default async function PipelineNavigationHarness({ searchParams }: { searchParams: Promise<{ large?: string }> }) {
   if (process.env.PLAYWRIGHT_APPLICATION_HARNESS !== "1" || process.env.E2E_LOCAL_HTTP !== "1") notFound();
+  const large = (await searchParams).large === "1";
+  const extraApplicants = large ? Array.from({ length: 151 }, (_, index) => ({
+    id: `synthetic-${index}`,
+    name: `Synthetic ${String(index + 1).padStart(3, "0")}`,
+    contact: `person-${index}@example.invalid`,
+    major: "Engineering",
+    status: "ELIGIBLE" as const,
+    submittedAt: "2026-10-16T12:00:00Z",
+    submittedLabel: "Oct 16",
+    hasResume: true,
+    hasHeadshot: false,
+  })) : [];
   return <main className="workspace-private workspace-stack"><h1>Synthetic attention queues</h1>
     <nav aria-label="Attention queues" className="flex flex-wrap gap-4">
       <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=SUBMITTED#applicants">New submissions</Link>
       <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=FINAL_REVIEW#applicants">In final review</Link>
       <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=MISSING_RESUME#applicants">Missing resumes</Link>
     </nav>
+    {large && <RushEvaluationQueue cycleId="synthetic-cycle" canOperate rounds={[
+      { id: "done", name: "Completed interviews", kind: "INTERVIEW", status: "ACTIVE", total: 12, submitted: 12, open: 0 },
+      { id: "live", name: "Group Case", kind: "GROUP_CASE", status: "ACTIVE", total: 32, submitted: 21, open: 8 },
+      { id: "screening", name: "Application review", kind: "APPLICATION_SCREEN", status: "PUBLISHED", total: 0, submitted: 0, open: 0 },
+      { id: "archived", name: "Frozen round", kind: "INTERVIEW", status: "FROZEN", total: 2, submitted: 0, open: 2 },
+    ]} />}
     <PipelineBoard cycleId="synthetic-cycle" canAdvance canOperate={false} referralCount={0} applications={[
       { id: "eligible", name: "Eligible Example", contact: "eligible@example.invalid", major: "Engineering", status: "ELIGIBLE", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: true, hasHeadshot: false },
       { id: "submitted", name: "Submitted Example", contact: "submitted@example.invalid", major: "Engineering", status: "SUBMITTED", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: false, hasHeadshot: false },
       { id: "final", name: "Final Example", contact: "final@example.invalid", major: "Engineering", status: "FINAL_REVIEW", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: true, hasHeadshot: false },
+      ...extraApplicants,
     ]} /><HarnessReady />
   </main>;
 }

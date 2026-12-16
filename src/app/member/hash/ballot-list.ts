@@ -1,5 +1,10 @@
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
 
+export function pinnedBallotId(open: ReadonlySet<string>, presentingId: string | null) {
+  if (presentingId && open.has(presentingId)) return presentingId;
+  return open.size === 1 ? open.values().next().value ?? null : null;
+}
+
 // The rows the main list shows.
 // `pinnedId` is the applicant already rendered in the Now presenting card.
 // `keepId` is a pinned applicant whose list row the member was inside when the

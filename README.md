@@ -19,6 +19,7 @@ Open `http://localhost:3000/login` and sign in with a Clerk account. Clerk handl
 - Applicants submit through `/apply` while a cycle is open and receive a private status link. Final outcomes appear only after a locked decision is explicitly released.
 - Members can open Speed Dating, Group Case, and Hash workspaces. They can submit only assigned evaluations and cannot see peer scores or aggregate rankings.
 - Board operations roles can manage assignments and round status. A separate Hash panel role can see locked aggregates and make decisions after every evaluated round is frozen.
+- Two pinned accounts can open **Private tally** on eligible member ballots. Authorized facilitators with a pin can also open it in the Hash room. It shows aggregate counts only and stays out of projector view. See [observer setup and verification](docs/reviews/hash-design-loop/outcomes/README.md).
 - Owners can create Member, Board operations, and Hash panel roles. Users cannot grant roles to themselves.
 
 Every privileged action uses a named session and server-side cycle permission check. Submitted evaluations are immutable. Final decisions need two distinct, conflict-free Board or Owner approvals before locking.
@@ -140,4 +141,4 @@ command after source changes to refresh the copied pages.
 
 ## Member project tools
 
-See [member tools](docs/features/member-tools/README.md) for private pipeline, evidence and AI lab workflows, access boundaries and validation.
+See [member tools](docs/features/member-tools/README.md) for the private pipeline and evidence library, access boundaries and validation.

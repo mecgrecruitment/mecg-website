@@ -147,7 +147,9 @@ function rpc(name) {
     case 'is_applicant': return false;
     case 'my_headshot': return false;
     case 'speed_dating_results': return [];
-    case 'hash_tally': return applications.map(a => ({ application_id: a.id, yes_count: 2, no_count: 0, unsure_count: 1, total_votes: 3, quorum: 2, outcome: 'PENDING' }));
+    case 'hash_tally': return applications.filter(a => a.status === 'GROUP_CASE').map((a, i) => ({ application_id: a.id, yes_count: 0, no_count: 0, unsure_count: 0, total_votes: 3, quorum: 2, outcome: i === 0 ? 'BLIND' : 'SEALED' }));
+    case 'admin_hash_live': return { stage: cycle.hash_stage, presentingId: cycle.hash_presenting_application_id, tally: rpc('hash_tally') };
+    case 'member_hash_live': return { stage: cycle.hash_stage, presenting: null, applicationId: null, notes: [], openApplicationIds: ['preview-app-4'], sealedApplicationIds: ['preview-app-5'] };
     case 'hash_ballot': return applications.filter(a => a.status === 'GROUP_CASE').map(a => ({ id: a.id, application_id: a.id, name: a.pnms.name, major: a.pnms.major, class_year: 'JUNIOR', status: a.status }));
     // PREVIEW_APPLICANT_OUTCOME=OFFER|ACCEPTED|WAITLIST|REJECT previews the decision states.
     case 'applicant_dashboard': {

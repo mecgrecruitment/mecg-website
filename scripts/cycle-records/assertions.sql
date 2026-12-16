@@ -4,8 +4,10 @@ insert into rush.rush_cycles(id,name,status) values('test','Fall 2026','IN_PROCE
 insert into rush.profiles(id,display_name,active) values('00000000-0000-4000-8000-000000000001','Member',true),('00000000-0000-4000-8000-000000000002','Board',true),
  ('00000000-0000-4000-8000-000000000003','Owner',true),('00000000-0000-4000-8000-000000000004','Other owner',true),('00000000-0000-4000-8000-000000000005','Gone',false);
 insert into rush.memberships(cycle_id,user_id,role,active) values('test','00000000-0000-4000-8000-000000000001','MEMBER',true),('test','00000000-0000-4000-8000-000000000002','BOARD',true),
+ ('old','00000000-0000-4000-8000-000000000003','OWNER',true),('old','00000000-0000-4000-8000-000000000004','OWNER',true),
  ('test','00000000-0000-4000-8000-000000000003','OWNER',true),('other','00000000-0000-4000-8000-000000000004','OWNER',true),('test','00000000-0000-4000-8000-000000000005','OWNER',true);
-insert into rush.member_tool_reviewers(cycle_id,kind,user_id) values('test','evidence','00000000-0000-4000-8000-000000000003'),('test','pipeline','00000000-0000-4000-8000-000000000002');
+insert into rush.member_tool_reviewers(cycle_id,kind,user_id) values('test','evidence','00000000-0000-4000-8000-000000000003'),('test','pipeline','00000000-0000-4000-8000-000000000002'),
+ ('old','lab','00000000-0000-4000-8000-000000000003');
 insert into rush.member_tool_records(id,cycle_id,kind,owner_id,content) values
  ('00000000-0000-4000-8000-0000000000a1','test','pipeline','00000000-0000-4000-8000-000000000001','{"title":"Secret prospect"}'),
  ('00000000-0000-4000-8000-0000000000a2','test','evidence','00000000-0000-4000-8000-000000000001','{"title":"Client win"}'),
@@ -69,6 +71,22 @@ do $$declare e jsonb := rush.export_cycle_records('test','all'); r jsonb; a json
  select metadata into a from rush.audit_events where action='CYCLE_RECORDS_EXPORTED' and cycle_id='test' and actor_id='00000000-0000-4000-8000-000000000003';
  if a<>'{"memberToolRecords":2,"projects":1,"fullContentTools":["evidence"],"section":"all"}'::jsonb then raise exception 'audit wrong %',a;end if;
  set role authenticated;
+end$$;
+
+-- A retired Lab grant still governs historical export, including after revocation.
+select pg_temp.expect_error($q$select rush.member_tool_workspace('old','lab')$q$,'42501');
+do $$declare e jsonb:=rush.export_cycle_records('old','records'); begin
+ if e->'memberToolRecords'->0->'content'->>'title' is distinct from 'Old demo' then raise exception 'Legacy grant did not preserve archive access'; end if;
+end$$;
+select set_config('test.actor','00000000-0000-4000-8000-000000000004',false);
+select pg_temp.expect_error($q$select rush.set_member_tool_reviewer('old','lab','00000000-0000-4000-8000-000000000004',true)$q$,'22023');
+do $$declare e jsonb:=rush.export_cycle_records('old','records'); begin
+ if e->'memberToolRecords'->0->'contentWithheld' is distinct from 'true'::jsonb or e->'memberToolRecords'->0->'content' is distinct from 'null'::jsonb then raise exception 'Owner leaked archived content'; end if;
+end$$;
+select rush.set_member_tool_reviewer('old','lab','00000000-0000-4000-8000-000000000003',false);
+select set_config('test.actor','00000000-0000-4000-8000-000000000003',false);
+do $$declare e jsonb:=rush.export_cycle_records('old','records'); begin
+ if e->'memberToolRecords'->0->'contentWithheld' is distinct from 'true'::jsonb or e->'memberToolRecords'->0->'content' is distinct from 'null'::jsonb then raise exception 'Revoked grant leaked archived content'; end if;
 end$$;
 
 -- An export made before the cycle closed does not unlock archiving; one made after does.

@@ -6,8 +6,7 @@ import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/
 import { canVoteInStage, currentHashStage, HASH_STAGE_RULES } from "@/lib/hash-tally";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
-import { canonicalMajor } from "@/lib/major";
-import { CLASS_YEAR_LABELS, type ClassYear } from "@/lib/workflow";
+import { initialBallotVotes, pollHashLive } from "@/lib/hash-live";
 import HashBallot from "./hash-ballot";
 
 export const metadata: Metadata = { title: "Hash" };
@@ -18,11 +17,9 @@ export default async function MemberHashPage() {
   if (!cycleMembership) return null;
   const { cycleId, cycle } = cycleMembership;
   const supabase = await createClient();
-  // The quorum comes from the cycle row, not from rush.hash_tally. The tally is
-  // board-only on purpose: a member who could see an applicant sitting at
-  // 3 yes / 9 no would know how to vote, which is the whole thing a secret
-  // ballot is meant to prevent. The cycle row carries the threshold and no counts.
-  const { data: cycleRow, error: cycleError } = await supabase.from("rush_cycles").select("hash_stage,hash_quorum,status,hash_presenting_application_id").eq("id", cycleId).single();
+  // The ballot payload never includes counts. Approved observers can request
+  // them separately for an open ballot, with a fresh check on each request.
+  const { data: cycleRow, error: cycleError } = await supabase.from("rush_cycles").select("hash_stage,hash_quorum,status").eq("id", cycleId).single();
   if (cycleError) throw cycleError;
   const stage = currentHashStage(cycleRow);
   const stageName = stage ? `${hashStageLabel(stage)} hash` : "Hash";
@@ -32,7 +29,7 @@ export default async function MemberHashPage() {
       <WorkspaceHeader
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
         title={stageName}
-        description="Hash is the members' vote on each applicant. Every eligible member gets one vote, and the result decides where the applicant goes next."
+        description="Your choices stay private. The facilitator opens each ballot."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/member/hash" />
     </>
@@ -46,41 +43,40 @@ export default async function MemberHashPage() {
           <p className="rounded-xl border-[1.5px] border-dashed border-line p-6 text-sm text-muted">
             {stage
               ? `The ${hashStageLabel(stage)} hash is a board and recruitment committee vote.`
-              : "Voting is not open yet. It opens when the board opens a stage vote or moves the cycle into voting and decisions."}
+              : "The board has not started this Hash stage yet."}
           </p>
         </section>
       </main>
     );
   }
 
-  const [{ data: applicants, error: applicantsError }, { data: votes, error: votesError }] = await Promise.all([
-    supabase.rpc("hash_ballot", { target_cycle_id: cycleId }),
+  const [{ live }, { data: votes, error: votesError }, observer] = await Promise.all([
+    pollHashLive(supabase, cycleId),
     supabase.from("hash_votes").select("application_id,vote,note").eq("cycle_id", cycleId).eq("voter_id", user.id).eq("stage", stage),
+    supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }),
   ]);
-  if (applicantsError) throw applicantsError;
+  if (!live) throw new Error("Could not load this Hash ballot.");
   if (votesError) throw votesError;
   const quorum = cycleRow.hash_quorum ?? 0;
   const outcomeCopy = stage === "FINAL"
-    ? "60% Yes means an offer; anything else does not"
-    : `YES sends them to ${applicationStatusLabel(HASH_STAGE_RULES[stage].pass)}; anything else ends their application`;
-  const applicantList = (applicants ?? []).map(({ id, name, major, class_year }) => ({
-    id,
-    name,
-    meta: [major ? canonicalMajor(major) : "", class_year ? CLASS_YEAR_LABELS[class_year as ClassYear] ?? class_year : ""].filter(Boolean).join(" · "),
-  })).sort((a, b) => a.name.localeCompare(b.name));
+    ? "At least 60% Yes means an offer. A lower share means no offer."
+    : `At least 60% Yes sends the applicant to ${applicationStatusLabel(HASH_STAGE_RULES[stage].pass)}. A lower share ends their application.`;
+  // Never put a sealed choice, a closed roster or the presenter's cursor in
+  // the client payload. The phone confirms openings again before rendering.
+  const initial = initialBallotVotes(live, stage, votes ?? []);
 
   return (
     <main className="workspace-stack mx-auto flex max-w-4xl flex-col">
       {header}
-      <section>
-        <p className="max-w-2xl text-sm leading-6 text-muted">
-          {quorum
-            ? `An applicant's vote counts once at least ${quorum} members have voted on them: ${outcomeCopy}, and Unsure counts toward ${quorum} but not as a Yes.`
-            : `An applicant's vote counts once enough members have voted on them: ${outcomeCopy}, and Unsure counts toward that number but not as a Yes.`}
-          {" "}Every tap saves on its own, you can change it until the board applies the result, and nobody can see how anyone else voted or where the count stands.
-        </p>
-      </section>
-      <HashBallot cycleId={cycleId} applicants={applicantList} votes={votes ?? []} presentingId={cycleRow.hash_presenting_application_id} />
+      <HashBallot
+        key={`${cycleId}:${stage}`}
+        cycleId={cycleId}
+        stage={stage}
+        votes={initial.votes}
+        privateQuorum={!observer.error && observer.data === true ? quorum : undefined}
+        restoreVoterId={initial.checkEarlierVotes ? user.id : undefined}
+        rules={`${quorum ? `Quorum is ${quorum} vote${quorum === 1 ? "" : "s"} per applicant.` : "The ballot needs quorum."} ${outcomeCopy} Unsure counts toward quorum but does not count as Yes.`}
+      />
     </main>
   );
 }

@@ -31,15 +31,17 @@ try {
   if (!ready) throw new Error(`Preview not ready: ${errors}`);
   browser = await chromium.launch({headless:true});
   const page = await browser.newPage({viewport:{width:1440,height:1000}});
-  for (const tool of ['pipeline','evidence','lab']) {
+  for (const tool of ['pipeline','evidence']) {
     await page.goto(`${base}/member/tools/${tool}`);
-    await page.getByRole('heading',{name:tool==='pipeline'?'Client & sponsor pipeline':tool==='evidence'?'Project evidence library':'AI consulting lab',exact:true}).waitFor();
+    await page.getByRole('heading',{name:tool==='pipeline'?'Client & sponsor pipeline':'Project evidence library',exact:true}).waitFor();
     await page.getByText('No records yet.',{exact:false}).waitFor();
+    if (await page.getByRole('link',{name:'AI lab',exact:true}).count()) throw new Error('Retired Lab still appears in navigation');
     await page.setViewportSize({width:390,height:844});
     if (await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)) throw new Error(`Mobile overflow: ${tool}`);
-    if(tool==='lab') { await page.getByText('Open the case pack and submission guide').click(); await page.getByText('EX-01 · Travel guide',{exact:false}).waitFor(); }
     await page.setViewportSize({width:1440,height:1000});
   }
+  const retired = await page.goto(`${base}/member/tools/lab`);
+  if (retired?.status() !== 404) throw new Error('Retired Lab URL must return 404');
   await page.goto(`${base}/member/tools/pipeline`);
   await page.getByLabel('Company or organization',{exact:true}).fill('Synthetic UI opportunity');
   await page.getByLabel('Opportunity type · Required',{exact:true}).selectOption('Client');
@@ -55,7 +57,7 @@ try {
   await page.route('**/api/member/tools',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true})}));
   await page.getByRole('button',{name:'Add opportunity',exact:true}).click();
   await page.getByText('Saved privately.',{exact:false}).waitFor();
-  console.log('PASS: three rendered routes, desktop/mobile layout, synthetic case, form entry, conflict feedback, retained values and confirmed-save state. API receipts simulated; database persistence tested separately.');
+  console.log('PASS: pipeline and evidence routes, desktop/mobile layout, Lab retirement, form entry, conflict feedback, retained values and confirmed-save state. API receipts simulated; database persistence tested separately.');
 } finally {
   await browser?.close();
   if(child && child.exitCode === null && child.signalCode === null) { const exited=new Promise(resolve=>child.once('exit',resolve));child.kill('SIGTERM');await exited; }

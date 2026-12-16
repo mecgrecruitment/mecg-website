@@ -1,5 +1,39 @@
 import { expect, test } from "@playwright/test";
 
+test("a rush-sized roster bounds rendered rows while search and bulk review cover the full filter", async ({ page }) => {
+  await page.goto("/apply/test-harness/pipeline-navigation?large=1");
+  const roster = page.getByRole("list", { name: "All applicants" });
+  await expect(roster.getByRole("listitem")).toHaveCount(30);
+  await expect(page.getByText("1–30 of 154 matches")).toBeVisible();
+
+  const pagination = page.getByRole("navigation", { name: "Applicant roster pages" });
+  await pagination.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("31–60 of 154 matches")).toBeVisible();
+  const dossier = roster.getByRole("link", { name: "Open file for Synthetic 028" });
+  const href = await dossier.getAttribute("href");
+  const returnTo = new URL(href!, "https://test.invalid").searchParams.get("returnTo");
+  expect(new URL(returnTo!, "https://test.invalid").searchParams.get("page")).toBe("2");
+
+  await page.getByRole("searchbox", { name: "Search applicants by name or contact" }).fill("Synthetic 15");
+  await expect(roster.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Open file for Synthetic 151" })).toBeVisible();
+  await page.getByRole("searchbox").clear();
+  await expect(page.getByText("1–30 of 154 matches")).toBeVisible();
+  await page.getByRole("button", { name: "Select all eligible matches" }).click();
+  await expect(page.getByText("152 selected")).toBeVisible();
+  await expect(page.getByText(/124 hidden/)).toBeVisible();
+});
+
+test("evaluation follow-up prioritizes open interviews and links to the selected cycle", async ({ page }) => {
+  await page.goto("/apply/test-harness/pipeline-navigation?large=1");
+  const followUp = page.getByRole("region", { name: "Evaluation follow-up" });
+  await expect(followUp).toContainText("33 of 46 assigned evaluations submitted");
+  await expect(followUp.getByRole("link").first()).toHaveAttribute("href", "/admin/rounds/live?cycleId=synthetic-cycle");
+  await expect(followUp.getByRole("link").first()).toContainText("8 evaluations open");
+  await expect(followUp.getByRole("link", { name: /Review screening assignments/ })).toHaveAttribute("href", "/admin/screening?cycleId=synthetic-cycle");
+  await expect(followUp.getByText("Frozen round")).toHaveCount(0);
+});
+
 test("successive attention links replace conflicting roster filters and preserve explicit hidden selection", async ({ page }) => {
   await page.goto("/apply/test-harness/pipeline-navigation?cycleId=synthetic-cycle");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
