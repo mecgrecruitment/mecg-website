@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency: mecg-member-workspace-supabase-rollout
 jobs:
-  staging:
+  production:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -22,7 +22,12 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      - name: Compare ledgers and apply approved staging migrations
+      - name: Confirm the reviewed application head and base
+        run: |
+          test "$(git rev-parse refs/remotes/origin/main)" = 88c644d0865f8a0d0fdafabdbb57462a51e46461
+          test "$(git rev-parse refs/remotes/origin/release/member-workspace-dec17)" = 93130f3e0e5d71f5e8d45f4db853bfffef8e16ba
+      - name: Verify staging and apply approved production migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: node scripts/member-workspace-rollout.mjs staging
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: node scripts/member-workspace-rollout.mjs production
