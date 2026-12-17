@@ -28,7 +28,7 @@ test("evaluation follow-up prioritizes open interviews and links to the selected
   await page.goto("/apply/test-harness/pipeline-navigation?large=1");
   const followUp = page.getByRole("region", { name: "Evaluation follow-up" });
   await expect(followUp).toContainText("33 of 46 assigned evaluations submitted");
-  await expect(followUp.getByRole("link").first()).toHaveAttribute("href", "/admin/rounds/live?cycleId=synthetic-cycle");
+  await expect(followUp.getByRole("link").first()).toHaveAttribute("href", "/admin/rounds/live?cycleId=synthetic-cycle#round-assignments");
   await expect(followUp.getByRole("link").first()).toContainText("8 evaluations open");
   await expect(followUp.getByRole("link", { name: /Review screening assignments/ })).toHaveAttribute("href", "/admin/screening?cycleId=synthetic-cycle");
   await expect(followUp.getByText("Frozen round")).toHaveCount(0);
@@ -37,6 +37,11 @@ test("evaluation follow-up prioritizes open interviews and links to the selected
 test("successive attention links replace conflicting roster filters and preserve explicit hidden selection", async ({ page }) => {
   await page.goto("/apply/test-harness/pipeline-navigation?cycleId=synthetic-cycle");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
+  const queueRequests: string[] = [];
+  const pathname = new URL(page.url()).pathname;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === pathname) queueRequests.push(request.url());
+  });
   await page.getByRole("checkbox", { name: "Select Eligible Example" }).check();
   await page.getByRole("searchbox", { name: "Search applicants" }).fill("Eligible");
   await page.getByRole("link", { name: "New submissions", exact: true }).click();
@@ -45,6 +50,7 @@ test("successive attention links replace conflicting roster filters and preserve
   await expect(page.getByText("Submitted Example", { exact: true })).toBeVisible();
   await expect(page.getByText("Final Example", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "By stage", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Applicants by stage" })).toBeVisible();
   await page.getByRole("searchbox", { name: "Search applicants" }).fill("No match");
   await page.getByRole("link", { name: "In final review", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("FINAL_REVIEW");
@@ -62,4 +68,12 @@ test("successive attention links replace conflicting roster filters and preserve
   await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("ALL");
   await expect(page.getByText("Submitted Example", { exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get("cycleId")).toBe("synthetic-cycle");
+  await expect(page.locator("#applicants")).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("FINAL_REVIEW");
+  await page.goForward();
+  await expect(page.getByRole("combobox", { name: "Resume", exact: true })).toHaveValue("MISSING");
+  await page.waitForLoadState("networkidle");
+  expect(queueRequests).toEqual([]);
+
 });

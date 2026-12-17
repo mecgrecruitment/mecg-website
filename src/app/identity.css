@@ -42,11 +42,6 @@ body {
 :is(.workspace-page-header h1,.workspace-title) { font-size: 36px; line-height: 1.15; }
 .workspace-page-context { font-size: var(--text-sm); margin-bottom: 12px; }
 .workspace-page-description { font-size: var(--text-base); max-width: 62ch; }
-.recruitment-stages { padding-block: 8px; background: white; border-radius: 4px; border: 1px solid var(--color-public-rule); }
-.recruitment-stage { min-height: 80px; }
-.recruitment-stage strong { font-size: 32px; }
-.recruitment-stage:first-child { padding-left: 16px; }
-.recruitment-stage span { font-size: var(--text-xs); }
 .workspace-panel { box-shadow: none; }
 .applicant-shell { background: var(--color-paper); }
 .applicant-topbar { background: white; }
@@ -83,11 +78,6 @@ body {
 /* Confirmation batch: readable word shapes, visible availability, task-first phones. */
 .application-editor > .surface-card { border-top: 3px solid var(--color-mecg-blue); }
 @media(max-width:767px) {
-  nav.recruitment-stages { display: flex; overflow-x: auto; width: 100%; max-width: 100%; padding-block: 4px; border-radius: 4px; }
-  .recruitment-stages .recruitment-stage { flex: 0 0 136px; flex-direction: row; align-items: center; min-height: 64px; padding: 8px 12px; gap: 12px; border-top: 0; border-left: 1px solid var(--color-public-rule); }
-  .recruitment-stages .recruitment-stage:first-child { border-left: 0; }
-  .recruitment-stages .recruitment-stage strong { font-size: 24px; }
-  .recruitment-stages .recruitment-stage span { font-size: var(--text-xs); }
   .applicant-topbar { flex-direction: column; align-items: stretch; gap: 8px; }
   .applicant-topbar .workspace-wordmark { align-self: flex-start; }
   .applicant-topbar nav { justify-content: flex-start; gap: 4px 20px; }
