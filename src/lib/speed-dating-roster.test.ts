@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareResults, isSpeedDatingRoster, matchesApplicantName, matchesNote, type SpeedDatingRoster } from "./speed-dating-roster";
+import { compareResults, formatStars, isSpeedDatingRoster, matchesApplicantName, matchesNote, type SpeedDatingRoster } from "./speed-dating-roster";
 
 const roster: SpeedDatingRoster = {
   roundId: "round-1",
@@ -54,4 +54,10 @@ test("compareResults keeps ungraded rows last and nulls after values in either d
   assert.deepEqual(names("adjusted", "desc"), ["High", "Low", "Pending", "Ungraded"]);
   assert.deepEqual(names("adjusted", "asc"), ["Low", "High", "Pending", "Ungraded"]);
   assert.deepEqual(names("count", "asc"), ["Pending", "Low", "High", "Ungraded"]);
+});
+
+test("formatStars displays scores and handles missing grades", () => {
+  assert.equal(formatStars(4), "4.0 ★");
+  assert.equal(formatStars(3.76), "3.8 ★");
+  assert.equal(formatStars(null), "—");
 });

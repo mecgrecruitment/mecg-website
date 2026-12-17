@@ -6,7 +6,7 @@ import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
 import TallyStrip from "@/components/tally-strip";
-import { formatStars } from "@/app/admin/speed-dating-results";
+import { formatStars } from "@/lib/speed-dating-roster";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { createRetryBackoff } from "@/lib/retry-backoff";
 import type { GroupCaseApplicant, GroupCaseRoster, GroupCaseScores } from "@/lib/group-case-roster";
