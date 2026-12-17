@@ -1,5 +1,7 @@
 # Staffing planner
 
+> Retired December 17, 2026. This page documents the original implementation.
+
 Built November 18, 2026. Routes: `/member/staffing` (members enter availability) and `/admin/staffing` (board reads the plan). API: `POST /api/member/staffing`. Migration: `supabase/migrations/20261118090000_staffing_planner.sql`.
 
 ## What works

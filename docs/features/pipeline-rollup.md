@@ -1,5 +1,7 @@
 # Opportunity rollup (board pipeline rollup)
 
+> Retired December 17, 2026. This page documents the original implementation.
+
 Built November 18, 2026. Route: `/admin/opportunities` (board). Migration: `supabase/migrations/20261118110000_pipeline_rollup.sql`. Named "Opportunities" because `/admin` already has a recruitment "pipeline".
 
 ## What works

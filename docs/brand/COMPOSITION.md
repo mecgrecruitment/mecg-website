@@ -2,7 +2,7 @@
 
 Extends LANGUAGE.md; the mark, palette, Archivo/Source Sans and title ceiling64px remain authoritative. Supplied Granola article pp32–35 informs the relationship among metaphor, content and destination. Article-only implementation observations are not primary verified Granola facts. Local page renders are included in council evidence.
 
-Home opens with the explicit student-led pro bono offer and real PwC photograph. A short existing-fact proof line and a visibly titled stats/client band precede the project explorer. The hero has no object card or competing jump action. The candid Chicago community image remains beside the people section. Evidence carries credibility; objects explain work.
+Home opens with the student-led consulting offer and real PwC photograph. A short existing-fact proof line and a visibly titled stats/client band precede the project explorer. The hero has no object card or competing jump action. The candid Chicago community image remains beside the people section. Evidence carries credibility; objects explain work.
 
 The service explorer has two independent siblings: a naturally sized selector list and one whole-link question composition. Desktop rows minimum96px, phone minimum80px; both grow to contain wrapped text; their heights never depend on the object. On phones all five selectors precede the selected example. Question, approach, object and Contact URL change together. The link is named by its visible action plus selected question, and described by its approach. A filled blue action reinforces the whole-link affordance.
 

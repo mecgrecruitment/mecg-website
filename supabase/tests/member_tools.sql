@@ -1,71 +1,34 @@
 begin;
 set local search_path=extensions,public;
 select extensions.plan(1);
-update rush.rush_cycles set status='CLOSED' where status in ('DRAFT','OPEN','IN_PROCESS','DECISION_LOCK');
-insert into rush.rush_cycles(id,name,status) values('test','Synthetic tools cycle','OPEN'),('other','Synthetic closed cycle','CLOSED');
-insert into auth.users(id) values('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003');
-insert into rush.memberships(cycle_id,user_id,role) values('test','00000000-0000-4000-8000-000000000001','MEMBER'),('test','00000000-0000-4000-8000-000000000002','BOARD'),('test','00000000-0000-4000-8000-000000000003','OWNER');
-create function pg_temp.expect_error(command text,expected text) returns void language plpgsql as $$begin execute command; raise exception 'Expected error %',expected; exception when others then if sqlstate<>expected then raise;end if;end$$;
-set role authenticated;
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000001',0,'{"title":"Synthetic","track":"Client","stage":"Research","problem":"Test","source":"https://example.com","nextAction":"Check fit"}');
--- Retry is one persistent record, not a duplicate.
-select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000001',0,'{"title":"Synthetic","track":"Client","stage":"Research","problem":"Test","source":"https://example.com","nextAction":"Check fit"}');
-do $$begin if jsonb_array_length(rush.member_tool_workspace('test','pipeline')->'records')<>1 then raise exception 'retry duplicated record';end if;end$$;
-select pg_temp.expect_error($q$select rush.member_tool_workspace('other','pipeline')$q$,'42501');
-select pg_temp.expect_error($q$select * from rush.member_tool_records$q$,'42501');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-do $$begin if rush.member_tool_workspace('test','pipeline')->'records'<>'[]'::jsonb then raise exception 'Board leaked private records';end if;end$$;
-select pg_temp.expect_error($q$select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000001',1,'{"title":"Stolen","track":"Client","stage":"Research","problem":"Test","source":"https://example.com","nextAction":"Check"}')$q$,'42501');
-select pg_temp.expect_error($q$select rush.set_member_tool_reviewer('test','pipeline','00000000-0000-4000-8000-000000000002',true)$q$,'42501');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select rush.set_member_tool_reviewer('test','pipeline','00000000-0000-4000-8000-000000000002',true);
-select rush.set_member_tool_reviewer('test','evidence','00000000-0000-4000-8000-000000000002',true);
-select rush.set_member_tool_reviewer('test','evidence','00000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-do $$begin if jsonb_array_length(rush.member_tool_workspace('test','pipeline')->'records')<>1 then raise exception 'Reviewer cannot read';end if;end$$;
-select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000001',1,'{"title":"Updated","track":"Client","stage":"Qualified","problem":"Test","source":"https://example.com","qualification":"Verified source fit","nextAction":"Check"}');
-select pg_temp.expect_error($q$select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000001',1,'{"title":"Stale","track":"Client","stage":"Research","problem":"Test","source":"https://example.com","nextAction":"Check"}')$q$,'55000');
-select pg_temp.expect_error($q$select rush.save_member_tool('test','pipeline','10000000-0000-4000-8000-000000000002',0,'{"title":"Bad","track":"Client","stage":"Agreed","problem":"Test","source":"https://example.com","nextAction":"Check"}')$q$,'22023');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select rush.save_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',0,'{"title":"Project","problem":"Test","approach":"Test","source":"https://example.com","result":"Delivered report","measurement":"Impact unknown"}');
-select pg_temp.expect_error($q$select rush.review_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',1,'{"verification":"Verified","sharing":"Restricted","note":"Self approval","source":"","scope":""}')$q$,'42501');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select pg_temp.expect_error($q$select rush.review_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',1,'{"verification":"Verified","sharing":"Cleared for specified use","note":"Checked","source":"","scope":""}')$q$,'22023');
-select rush.review_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',1,'{"verification":"Verified","sharing":"Cleared for specified use","note":"Checked","source":"https://example.com/permission","scope":"Internal anonymous only"}');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select rush.save_member_tool('test','evidence','10000000-0000-4000-8000-000000000003',2,'{"title":"Changed claim","problem":"Test","approach":"Test","source":"https://example.com","result":"Delivered report","measurement":"Impact unknown"}');
-do $$begin if rush.member_tool_workspace('test','evidence')->'records'->0->'review'->>'sharing'<>'Restricted' then raise exception 'Content edit retained clearance';end if;end$$;
-select pg_temp.expect_error($q$select rush.save_member_tool('test','lab','10000000-0000-4000-8000-000000000004',0,'{}')$q$,'42501');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select pg_temp.expect_error($q$select rush.member_tool_workspace('test','lab')$q$,'42501');
-select pg_temp.expect_error($q$select rush.review_member_tool('test','lab','10000000-0000-4000-8000-000000000004',1,'{}')$q$,'42501');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select rush.set_member_tool_reviewer('test','pipeline','00000000-0000-4000-8000-000000000002',false);
-select pg_temp.expect_error($q$select rush.set_member_tool_reviewer('test','lab','00000000-0000-4000-8000-000000000002',true)$q$,'22023');
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-do $$begin if rush.member_tool_workspace('test','pipeline')->'records'<>'[]'::jsonb then raise exception 'Revoked reviewer retained access';end if;end$$;
-reset role;
-update rush.memberships set active=false where user_id='00000000-0000-4000-8000-000000000002';
-set role authenticated;
-select pg_temp.expect_error($q$select rush.member_tool_workspace('test','evidence')$q$,'42501');
-reset role;
-update rush.profiles set active=false where id='00000000-0000-4000-8000-000000000001';
-set role authenticated;
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select pg_temp.expect_error($q$select rush.member_tool_workspace('test','evidence')$q$,'42501');
-reset role;
-insert into auth.users(id) values('00000000-0000-4000-8000-000000000004');
-insert into rush.memberships(cycle_id,user_id,role) values('other','00000000-0000-4000-8000-000000000004','RECRUITMENT_COMMITTEE');
-update rush.rush_cycles set status='CLOSED' where id='other';
-set role authenticated;
-select set_config('request.jwt.claims','{"iss":"http://127.0.0.1:54321/auth/v1","sub":"00000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
-select pg_temp.expect_error($q$select rush.member_tool_workspace('other','pipeline')$q$,'42501');
-reset role;
-set role anon;
-select pg_temp.expect_error($q$select rush.member_tool_workspace('test','pipeline')$q$,'42501');
-reset role;
 
-select extensions.pass('Member tools persistence, actor identity, authorization, grants and review contracts hold against full migrated schema');
+-- Retired app features cannot be reached directly with API credentials.
+do $$
+declare
+  signature text;
+begin
+  foreach signature in array array[
+    'rush.member_tool_workspace(text,text)',
+    'rush.save_member_tool(text,text,uuid,integer,jsonb)',
+    'rush.review_member_tool(text,text,uuid,integer,jsonb)',
+    'rush.set_member_tool_reviewer(text,text,uuid,boolean)',
+    'rush.pipeline_rollup(text)',
+    'rush.my_staffing_availability(text)',
+    'rush.save_my_staffing_availability(text,integer,integer,jsonb,jsonb,text)',
+    'rush.staffing_plan(text)'
+  ] loop
+    if has_function_privilege('authenticated', signature, 'EXECUTE')
+      or has_function_privilege('anon', signature, 'EXECUTE') then
+      raise exception 'Retired RPC still accessible: %', signature;
+    end if;
+  end loop;
+
+  if not has_function_privilege('anon', 'rush.submit_client_feedback(text,jsonb)', 'EXECUTE') then
+    raise exception 'Signed-out clients lost access to submit feedback';
+  end if;
+end;
+$$;
+
+select extensions.pass('Retired RPC grants and public feedback submission');
 select * from extensions.finish();
 rollback;

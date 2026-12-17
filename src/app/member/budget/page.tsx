@@ -1,3 +1,4 @@
+// design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
@@ -7,7 +8,7 @@ import { MyBudgetRequests } from "@/components/budget-requests";
 import { canRequestBudget } from "@/lib/budget/access";
 import { loadMyBudgetRequests } from "@/lib/budget/server";
 
-export const metadata: Metadata = { title: "Budget requests", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Club expenses", robots: { index: false, follow: false } };
 
 export default async function BudgetRequestsPage() {
   // Requests are org-wide; the cycle only keeps the workspace navigation in
@@ -21,13 +22,13 @@ export default async function BudgetRequestsPage() {
     <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
       <WorkspaceHeader
         eyebrow="Club money"
-        title="Budget requests"
-        description="Ask to be paid back for club spending, or to have a purchase approved first, and follow each request."
+        title="Club expenses"
+        description="Get paid back for club purchases or request approval before you buy."
       />
       <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/budget" />
       {eligible ? <MyBudgetRequests list={list} /> : (
         <p className="rounded-xl bg-white p-4 text-sm text-muted inset-ring inset-ring-line">
-          Budget requests are for club members. Panel-only access doesn&apos;t include club spending.
+          Club expenses are for club members. Panel-only access doesn&apos;t include club spending.
         </p>
       )}
     </main>

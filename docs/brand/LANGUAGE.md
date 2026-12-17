@@ -56,7 +56,7 @@ Three editable HTML originals and exported PNGs live in `output/mecg-design-lang
 
 - Membership: 1080 × 1080, “Bring your perspective.” with existing eligibility facts. This is evergreen, not an announcement that recruitment is open.
 - Example project question: 1080 × 1350, “Where should we grow next?” with the existing Strategy explanation and an explicit “not a past client result” disclosure.
-- Engagement offer: 1200 × 630, “Pro bono consulting. One academic semester.” uses the existing consulting offer and semester fact. It does not promise a process diagram or claim that an engagement occurred.
+- Engagement offer: 1200 × 630, “Student-led consulting. One academic semester.” uses the existing consulting offer and semester fact. It does not promise a process diagram or claim that an engagement occurred.
 
 Marketing uses the same ink, blue/orange, gear, font families and grouping logic. At 1080px use a 72px safe margin, 76px headline, 40px body and 32px secondary supporting text. Essential qualifications such as the example disclosure stay at body size. The 1200px landscape composition uses 64px title and 44px body for feed readability. It has a shorter message rather than shrinking website copy. CTA/site references remain live editable text in the HTML original; exported PNG text is raster.
 

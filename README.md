@@ -141,4 +141,4 @@ command after source changes to refresh the copied pages.
 
 ## Member project tools
 
-See [member tools](docs/features/member-tools/README.md) for the private pipeline and evidence library, access boundaries and validation.
+Pipeline, Evidence library, and Staffing availability are retired. See [member-tool records](docs/features/member-tools/README.md) for export access.

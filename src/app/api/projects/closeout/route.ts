@@ -7,8 +7,8 @@ import { feedbackLink, parseLinkResponse } from "@/lib/engagement/closeout";
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
 
 // Board-only feedback link management. The database checks board access in
-// the chosen cycle, that the project is Closed and that its lead can own the
-// draft evidence. Nothing here sends the link anywhere: it is returned once
+// the chosen cycle, that the project is closed, and that its lead is eligible.
+// Nothing here sends the link anywhere: it is returned once
 // to the board member, who passes it to the client.
 export async function POST(request: Request) {
   const user = await currentUser();

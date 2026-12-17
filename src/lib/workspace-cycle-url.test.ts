@@ -34,10 +34,3 @@ test("clone navigation requires an actual returned cohort id", () => {
 test("member standing switches only between cycles the viewer manages", () => {
   assert.deepEqual(workspacePermissionsForPath("/admin/standing?cycleId=fall"), ["MANAGE_CYCLE"]);
 });
-test("the staffing plan offers only cycles the viewer manages; member availability any workspace cycle", () => {
-  assert.deepEqual(workspacePermissionsForPath("/admin/staffing?skill=sql"), ["MANAGE_CYCLE"]);
-  assert.deepEqual(workspacePermissionsForPath("/member/staffing"), ["WORKSPACE_ACCESS"]);
-});
-test("opportunities switches only between cycles the viewer manages", () => {
-  assert.deepEqual(workspacePermissionsForPath("/admin/opportunities?cycleId=fall"), ["MANAGE_CYCLE"]);
-});
