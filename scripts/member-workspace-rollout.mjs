@@ -4,6 +4,13 @@ import { readdirSync } from "node:fs";
 const production = "chrxtsohxazngabdcpzb";
 const staging = "pvyrzwxivtngguvopuiz";
 const approved = ["20261217140000", "20261217200000"];
+const stagingCatchup = [
+  "20261206120000", // Site insights
+  "20261215143000", // Hash ballot reveal
+  "20261215150000", // AI Lab retirement
+  "20261215180000", // Recruitment dashboard summary
+  "20261216020000", // Private Hash tally
+];
 const source = "93130f3e0e5d71f5e8d45f4db853bfffef8e16ba";
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const mode = process.argv[2];
@@ -51,8 +58,9 @@ if (stageDetails.name !== "mecg-website-staging" ||
 }
 const initialStage = await inspect("staging", staging);
 const initialProd = await inspect("production", production);
-for (const state of [initialStage, initialProd]) {
-  if (state.extra.length || state.missing.some((version) => !approved.includes(version))) {
+const stagingAllowed = [...approved, ...stagingCatchup.filter((version) => initialProd.remote.includes(version))];
+for (const [state, allowed] of [[initialStage, stagingAllowed], [initialProd, approved]]) {
+  if (state.extra.length || state.missing.some((version) => !allowed.includes(version))) {
     throw new Error("The ledger contains drift outside the approved migration pair.");
   }
   if (state.missing.some((version) => version < state.remote.at(-1))) {
