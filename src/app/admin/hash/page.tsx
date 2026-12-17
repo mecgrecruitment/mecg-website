@@ -24,7 +24,8 @@ import HashRoomLaunch from "./room-launch";
 import { applicantReadinessIssues, cycleReadinessIssues } from "./decision-readiness";
 import { applicationStatusLabel, cycleStatusLabel, decisionOutcomeLabel, decisionStatusLabel, roundStatusLabel } from "@/lib/labels";
 import { GROUP_CASE_SCORE_BANDS, starsFromScore } from "@/lib/rubrics";
-import { formatStars, type SpeedDatingResults } from "../speed-dating-results";
+import { formatStars } from "@/lib/speed-dating-roster";
+import type { SpeedDatingResults } from "../speed-dating-results";
 import type { GroupCaseResults } from "../group-case-results";
 
 type SpeedDatingSummary = { adjusted: number | null; count: number };

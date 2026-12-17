@@ -5,7 +5,7 @@ import Link from "@/components/workspace-link";
 import { useRouter } from "next/navigation";
 import StatusPill from "@/components/status-pill";
 import { initials } from "@/lib/initials";
-import { compareResults, matchesApplicantName, matchesNote, type ResultsSortKey } from "@/lib/speed-dating-roster";
+import { compareResults, formatStars, matchesApplicantName, matchesNote, type ResultsSortKey } from "@/lib/speed-dating-roster";
 
 // Shape of the speed_dating_results RPC. Applicants arrive sorted adjusted
 // desc (nulls last). "adjusted" is the grader-normalized score on the same
@@ -48,10 +48,6 @@ const REFRESH_MS = 30_000;
 const STARS = [1, 2, 3, 4, 5];
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" });
-
-export function formatStars(mean: number | null) {
-  return mean == null ? "—" : `${mean.toFixed(1)} ★`;
-}
 
 export function fixed(value: number | null) {
   return value == null ? "—" : value.toFixed(1);
