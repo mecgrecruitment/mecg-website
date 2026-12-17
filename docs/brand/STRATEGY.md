@@ -10,7 +10,7 @@ A qualified inquiry identifies a business question, a potential sponsor and deci
 
 ## Brand foundation
 
-Positioning: Michigan Engineering Consulting Group brings students from different disciplines together to investigate business questions and develop evidence-backed recommendations through pro bono, semester-long projects.
+Positioning: Michigan Engineering Consulting Group brings students from different disciplines together to investigate business questions and develop evidence-backed recommendations through semester-long projects.
 
 Brand idea: Different minds. Clearer decisions.
 
@@ -20,7 +20,7 @@ Use the brand idea as a proposed unifying line, not a claim that every project p
 
 Personality: curious, capable, direct and welcoming. Engineering describes an approach to problems: identify assumptions, investigate, compare and explain tradeoffs. Membership remains open to all majors. Different disciplines are a contribution to the work, not a decorative diversity claim.
 
-Client promise: a focused question, a dedicated student team and a practical handoff. The published offering is pro bono, typically one academic semester, with 6-8 students and NDA support. Specific start dates, availability, cadence and deliverables are agreed during scoping.
+Client promise: a focused question, a dedicated student team and a practical handoff. Projects typically take one academic semester, with 6-8 students and NDA support. Specific start dates, availability, cadence and deliverables are agreed during scoping.
 
 Recruitment expression: learn to do useful client work with people who bring different ways of thinking. Show collaboration, education and belonging through actual experiences.
 
@@ -34,7 +34,7 @@ A prospect should learn these in order:
 4. Who MECG is and how the engagement works.
 5. How to discuss a project.
 
-Suggested short description: Student-led consulting at the University of Michigan. We bring different disciplines together to research business questions and develop practical recommendations. Pro bono. Semester-long.
+Suggested short description: Student-led consulting at the University of Michigan. We bring different disciplines together to research business questions and develop practical recommendations. Projects run for a semester.
 
 Suggested client action: Discuss a project.
 
@@ -65,7 +65,7 @@ Use four series:
 - The question behind the project. Explain an approved client question, why it mattered, the approach and what the team handed off. Use an approved outcome only when supported. Action: discuss a related project.
 - How we approached it. Teach one actual method, research choice or tradeoff through a specific example. A practice example is labeled. Action: read the explanation or ask a relevant question.
 - Inside the team. Show members contributing different perspectives to an actual task. Explain the contribution, rather than only listing major and job title. Action varies with the audience.
-- Working with MECG. Explain fit, scope, pro bono terms, client responsibilities and handoff. Action: discuss a project.
+- Working with MECG. Explain fit, scope, engagement terms, client responsibilities and handoff. Action: discuss a project.
 
 Pilot balance: each week produce one work/method story and one people/process story. Keep at least one explicitly client-facing post each week. Recruitment announcements increase around confirmed recruitment periods, using the same identity.
 

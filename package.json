@@ -35,7 +35,6 @@
     "preview:workspaces": "node scripts/preview-workspaces.mjs",
     "verify:release-config": "node scripts/verify-release-config.mjs",
     "verify:member-tools": "node scripts/verify-member-tools.mjs",
-    "verify:member-tools:ui": "node scripts/verify-member-tools-ui.mjs",
     "verify:engagement-tracker": "node scripts/verify-engagement-tracker.mjs",
     "verify:client-closeout": "node scripts/verify-client-closeout.mjs",
     "verify:member-standing": "node scripts/verify-member-standing.mjs",
@@ -46,6 +45,8 @@
     "verify:cycle-records": "node scripts/verify-cycle-records.mjs",
     "verify:budget-log": "node scripts/verify-budget-log.mjs",
     "verify:alumni-directory": "node scripts/verify-alumni-directory.mjs",
+    "placement-map:generate": "node --no-warnings scripts/placement-map/generate.mjs",
+    "verify:placement-map": "node scripts/verify-placement-map.mjs",
     "prebuild": "node --test scripts/server-client-boundary.test.mjs"
   },
   "dependencies": {
@@ -72,11 +73,15 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "d3-geo": "^3.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.8",
     "marked": "^18.2.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "topojson-client": "^3.1.0",
+    "typescript": "^5",
+    "us-atlas": "^3.0.1",
+    "world-atlas": "^2.0.2"
   },
   "engines": {
     "node": "24.x"

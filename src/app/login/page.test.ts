@@ -3,8 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as nodeModule from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import type AccountLayout from "@/components/account-layout";
 import ts from "typescript";
 
 type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
@@ -54,13 +55,22 @@ test("configured login renders the Clerk flow with visible provider identity", a
   });
   t.mock.module("@/lib/auth", { namedExports: { currentDestination: async () => null } });
   t.mock.module("@/lib/env", { namedExports: { hasClerkRuntimeConfiguration: () => true } });
+  let localization: ComponentProps<typeof AccountLayout>["localization"];
+  t.mock.module("@/components/account-layout", {
+    defaultExport: (props: ComponentProps<typeof AccountLayout>) => {
+      localization = props.localization;
+      return props.children;
+    },
+  });
 
   const specifier = "./[[...login]]/page.tsx?case=configured-clerk";
   const { default: LoginPage } = await import(specifier) as {
     default: (props: { searchParams: Promise<{ redirect_url?: string | string[] }> }) => Promise<ReactElement>;
   };
+  const { default: LoginLayout } = await import("./layout.tsx");
   const { validatedRedirect } = await import("./[[...login]]/redirect.ts");
-  const markup = renderToStaticMarkup(await LoginPage({ searchParams: Promise.resolve({ redirect_url: "/checkin/token-1?from=qr" }) }));
+  const page = await LoginPage({ searchParams: Promise.resolve({ redirect_url: "/checkin/token-1?from=qr" }) });
+  const markup = renderToStaticMarkup(LoginLayout({ children: page }));
 
   assert.match(markup, /data-clerk-sign-in="true"/);
   assert.match(markup, /data-path="\/login"/);
@@ -70,14 +80,18 @@ test("configured login renders the Clerk flow with visible provider identity", a
   assert.match(markup, /Loading sign-in/);
   assert.match(markup, /role="status"/);
   assert.match(markup, /Powered by Clerk/);
+  assert.match(markup, /MECG final presentations/);
+  assert.equal(localization?.signIn?.start?.actionLink, "Apply to MECG");
+  assert.match(localization?.signIn?.emailCode?.subtitle ?? "", /spam folder/);
 
-  // The shell already draws the heading and the page draws the Clerk attribution, so the widget ships chromeless.
+  // Clerk supplies the heading for each step inside a single, borderless form column.
   const elements = seen.appearance?.elements ?? {};
-  assert.equal(elements.header?.display, "none");
+  assert.equal(elements.header?.textAlign, "left");
   assert.equal(elements.footerItem?.display, "none", "Clerk's own 'Secured by Clerk' tag must stay hidden");
   assert.equal(elements.card?.boxShadow, "none");
   assert.equal(elements.cardBox?.boxShadow, "none");
-  assert.equal(seen.appearance?.variables?.colorPrimary, "#fe904d");
+  assert.equal(seen.appearance?.variables?.colorPrimary, "#3f63af");
+  assert.equal(elements.formButtonPrimary?.background, "var(--color-mecg-orange)");
   assert.equal(seen.appearance?.variables?.borderRadius, "10px");
 
   // `appearance` is typed `any`, so a renamed or dropped Clerk element key would fail silently.

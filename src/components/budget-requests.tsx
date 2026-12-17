@@ -99,11 +99,14 @@ function RequestForm({ request, onSaved }: { request: BudgetRequest | null; onSa
   return <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); send(event.currentTarget); }}>
     {receiptOnly ? receipt : <>
       <fieldset>
-        <legend className="text-sm font-semibold">What you need</legend>
-        <div className="mt-2 flex flex-wrap gap-x-6">
-          {requestKinds.map((value) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="size-5" />
-            {kindLabels[value]}
+        <legend className="sr-only">Choose your request type</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {requestKinds.map((value) => <label key={value} className={`flex cursor-pointer items-start gap-3 rounded-lg p-4 text-sm inset-ring ${kind === value ? "bg-mecg-blue/5 inset-ring-mecg-blue" : "bg-wash inset-ring-line hover:bg-mecg-blue/[0.03]"}`}>
+            <input type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="mt-0.5 size-5 shrink-0" />
+            <div>
+              <span className="font-semibold text-mecg-navy">{kindLabels[value]}</span>
+              <span className="mt-1 block text-xs text-muted">{value === "REIMBURSEMENT" ? "You already paid. The club pays you back." : "Get approval before you spend."}</span>
+            </div>
           </label>)}
         </div>
       </fieldset>
@@ -252,8 +255,8 @@ export function MyBudgetRequests({ list }: { list: BudgetRequestList | null }) {
   return <>
     <section aria-labelledby="new-request-heading" className="space-y-4 rounded-xl bg-white p-5 inset-ring inset-ring-line">
       <div>
-        <h2 id="new-request-heading" className="text-xl font-semibold text-mecg-navy">Ask for money</h2>
-        <p className="mt-1 text-sm leading-6 text-muted">Ask to be paid back for something you bought for the club, or to have a purchase approved before you buy. The board sees your request and decides. Payment happens outside this site.</p>
+        <h2 id="new-request-heading" className="text-xl font-semibold text-mecg-navy">New expense request</h2>
+        <p className="mt-1 text-sm leading-6 text-muted">The board reviews and decides. Payment happens outside this site.</p>
       </div>
       <RequestForm key={formKey} request={null} onSaved={() => { setFormKey((key) => key + 1); saved.announce("Request sent. It is in your list below."); }} />
     </section>
@@ -297,7 +300,7 @@ export function BudgetRequestLog({ list }: { list: BudgetRequestList | null }) {
     <section aria-labelledby="requests-heading" className="space-y-4">
       <h2 id="requests-heading" className="text-xl font-semibold text-mecg-navy">Requests</h2>
       {list.requests.length === 0
-        ? <p className="rounded-xl bg-wash p-5 text-sm text-muted">No requests yet. Members send them from Budget requests in their workspace.</p>
+        ? <p className="rounded-xl bg-wash p-5 text-sm text-muted">No requests yet. Members send them from Club expenses in their workspace.</p>
         : <>
           <div className="space-y-2">
             <label htmlFor={`${id}-status`} className="block text-sm font-semibold sm:max-w-xs">Show

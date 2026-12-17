@@ -71,15 +71,15 @@ export default function ClientCloseout({ projectId, cycleId, closeout, hasLead }
         {received.permissionScope && <div className="sm:col-span-2"><dt className="text-xs text-muted">Allowed use, in the client’s words</dt><dd className="whitespace-pre-wrap break-words">{received.permissionScope}</dd></div>}
       </dl>
       <p className="text-xs leading-5 text-muted">
-        Received {received.submittedAt ? formatEasternDateTime(received.submittedAt) : ""}. {received.evidenceCreated ? `A draft evidence entry is waiting for ${received.leadName ?? "the project lead"} in Project evidence. It stays Pending and Restricted until the lead completes it and an evidence reviewer checks it.` : "The draft evidence entry was removed."} Nothing is published.
+        Received {received.submittedAt ? formatEasternDateTime(received.submittedAt) : ""}.
       </p>
     </> : <>
       <p className="text-sm leading-6 text-muted">
         {closeout?.state === "ACTIVE" && closeout.expiresAt
           ? `Link created ${formatEasternDateTime(closeout.requestedAt)}, open until ${formatEasternDateTime(closeout.expiresAt)}. No answer yet.`
-          : "Create a one-time link and send it to the client yourself. Nothing is emailed. Their answers become a draft evidence entry for the project lead."}
+          : "Create a one-time link and send it to the client yourself. Responses appear here when the client submits the form."}
       </p>
-      {!hasLead && <p className="text-sm text-warning">Assign a lead before asking for feedback. The draft evidence goes to them.</p>}
+      {!hasLead && <p className="text-sm text-warning">Assign a lead before asking for feedback.</p>}
       {link && <div className="space-y-2 rounded-xl bg-wash p-3">
         <label className="block text-xs font-semibold">Feedback link · shown once, copy it now
           <input readOnly value={link.url} onFocus={(event) => event.currentTarget.select()} className="field-control mt-2 min-h-11 font-mono text-xs" />

@@ -222,7 +222,7 @@ function HandoffCard({ handoff, people, onSaved }: { handoff: Handoff; people: r
     <section aria-label={`Current access for ${handoff.roleTitle}`} className="grid gap-4 rounded-xl bg-white p-4 inset-ring inset-ring-line sm:grid-cols-2">
       <AccessList title="Outgoing officer still holds" access={handoff.access.outgoing} empty="No elevated roles or reviewer grants." />
       <AccessList title="Incoming officer holds" access={handoff.access.incoming} empty={handoff.incomingId ? "No elevated roles or reviewer grants yet." : "Choose the incoming officer to see their access."} />
-      <p className="text-xs leading-5 text-muted sm:col-span-2">Live from Settings and the member tools. Change roles in Settings and reviewer grants with the Owner controls in each member tool; this page does not change access.</p>
+      <p className="text-xs leading-5 text-muted sm:col-span-2">Manage current roles in Settings. Existing reviewer grants govern access to archived member-tool records.</p>
     </section>
     {open
       ? form

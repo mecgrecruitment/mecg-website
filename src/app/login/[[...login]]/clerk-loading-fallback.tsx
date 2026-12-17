@@ -13,12 +13,17 @@ export default function ClerkLoadingFallback() {
   }, []);
 
   if (!timedOut) {
-    return <p role="status" className="py-8 text-center text-sm text-muted">Loading sign-in…</p>;
+    return (
+      <>
+        <h1 className="portal-split-title">Sign in</h1>
+        <p role="status" className="mt-4 text-sm text-muted">Loading sign-in…</p>
+      </>
+    );
   }
 
   return (
     <div role="alert" className="rounded-xl bg-mecg-blue/10 p-5 text-center text-mecg-navy inset-ring inset-ring-mecg-blue/15">
-      <h2 className="text-lg font-semibold">Sign-in didn’t load</h2>
+      <h1 className="portal-split-title">Sign-in didn’t load</h1>
       <p className="mt-2 text-sm leading-6 text-muted">Check your connection and try again.</p>
       <div className="mt-4">
         <button type="button" onClick={() => window.location.reload()} className="button-primary">Try again</button>

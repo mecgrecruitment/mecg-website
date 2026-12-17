@@ -46,25 +46,6 @@ const memberStanding = { cycleId: cycle.id, thresholds: { minAttendancePct: 50, 
   standingMember('preview-member-5', 'Riley Analyst', ['MEMBER'], 3, 1, 5, 5),
   standingMember('preview-member-6', 'Alexandra Montgomery-Vasquez', ['MEMBER', 'RECRUITMENT_COMMITTEE'], 1, 1, 5, 5),
 ] };
-const staffingProjects = [{ id: 'preview-project-1', title: 'Fleet electrification study', semester: 'Fall 2026', staffCount: 2 }, { id: 'preview-project-2', title: 'Plant layout review', semester: 'Fall 2026', staffCount: 1 }, { id: 'preview-project-3', title: 'Battery supplier scan', semester: 'Winter 2027', staffCount: 0 }];
-const availability = (submitted, weeklyHours, skills, preferredProjectIds, notes = '') => ({ submitted, weeklyHours, skills, preferredProjectIds, notes, revision: submitted ? 1 : 0, updatedAt: submitted ? '2026-11-18T09:00:00Z' : null });
-const staffingPlan = { cycleId: cycle.id, projects: staffingProjects, members: [
-  { userId: 'preview-user', name: 'Morgan Member', roles: ['MEMBER'], staffedProjectIds: ['preview-project-1'], ...availability(true, 6, ['Excel modeling', 'Market sizing'], ['preview-project-3', 'preview-project-2'], 'Exams in week 12.') },
-  { userId: 'preview-member-1', name: 'Bailey Board', roles: ['BOARD', 'MEMBER'], staffedProjectIds: ['preview-project-1', 'preview-project-2'], ...availability(true, 0, ['Client communication'], []) },
-  { userId: 'preview-member-3', name: 'Olivia Owner', roles: ['OWNER'], staffedProjectIds: [], ...availability(false, null, [], []) },
-  { userId: 'preview-member-4', name: 'Alexandra Montgomery-Vasquez', roles: ['MEMBER', 'RECRUITMENT_COMMITTEE'], staffedProjectIds: [], ...availability(true, 10, ['SQL', 'Python', 'Supply chain analytics', 'Financial modeling', 'CAD'], ['preview-project-3', 'preview-project-1', 'preview-project-2'], 'Can lead a workstream; free most afternoons.') },
-] };
-const rollupCounts = { Research: [3, 1], Qualified: [2, 1], Conversation: [2, 0], Proposal: [1, 1], Agreed: [1, 0], Dormant: [1, 0], Closed: [0, 2] };
-const rollupOverdue = { 'Research|Client': 1, 'Proposal|Sponsor': 1, 'Qualified|Client': 1 };
-const rollupCells = Object.entries(rollupCounts).flatMap(([stage, [client, sponsor]]) => [['Client', client], ['Sponsor', sponsor]].map(([track, count]) => ({ stage, track, count, overdue: rollupOverdue[`${stage}|${track}`] ?? 0 })));
-// PREVIEW_PIPELINE_REVIEWER=1 previews the view of a board member who is also a pipeline reviewer.
-const pipelineReviewer = process.env.PREVIEW_PIPELINE_REVIEWER === '1';
-const pipelineRollup = { cycleId: cycle.id, asOf: '2026-11-18', total: rollupCells.reduce((sum, cell) => sum + cell.count, 0), overdue: 3, unclassified: 0, canReview: pipelineReviewer, cells: rollupCells,
-  overdueRecords: pipelineReviewer ? [
-    { id: 'preview-opp-1', title: 'Great Lakes Robotics Cooperative of Southeast Michigan', stage: 'Research', track: 'Client', nextDate: '2026-11-04', ownerName: 'Riley Analyst' },
-    { id: 'preview-opp-2', title: 'Huron Valley Manufacturing', stage: 'Qualified', track: 'Client', nextDate: '2026-11-12', ownerName: 'Morgan Member' },
-    { id: 'preview-opp-3', title: 'Arbor Instruments', stage: 'Proposal', track: 'Sponsor', nextDate: '2026-11-17', ownerName: 'Alexandra Montgomery-Vasquez' },
-  ] : null };
 const decision = (id, decidedOn, title, category, outcome, extra) => ({ id, decidedOn, title, category, outcome, summary: '', votes: null, minutesUrl: '', revision: 1, createdAt: `${decidedOn}T23:00:00Z`, updatedAt: `${decidedOn}T23:00:00Z`, createdByName: 'Morgan Member', updatedByName: 'Morgan Member', ...extra });
 const decisionLog = { decisions: [
   decision('preview-decision-1', '2026-11-12', 'Adopt the spring dues schedule', 'FINANCE', 'APPROVED', { summary: 'Dues stay at $40 for spring. Hardship waivers go to the treasurer and are not discussed at board.', votes: { for: 7, against: 1, abstain: 1 }, minutesUrl: 'https://docs.example.invalid/minutes/2026-11-12-board-meeting-with-a-long-shared-drive-path', revision: 2, updatedAt: '2026-11-13T15:00:00Z', updatedByName: 'Bailey Board' }),
@@ -102,6 +83,37 @@ const budgetRequests = [
   budgetRequest('preview-budget-4', 'Coffee for interviewers', { category: 'RECRUITMENT', amountCents: 2500, status: 'PAID', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', paidOn: '2026-11-14', paymentNote: 'Club Venmo', paidRecordedByName: 'Olivia Owner', revision: 3 }),
   budgetRequest('preview-budget-5', 'Team hoodies', { category: 'OTHER', amountCents: 64000, status: 'DENIED', decidedAt: '2026-11-12T20:00:00Z', decidedByName: 'Bailey Board', decisionNote: 'Not in this term’s budget. Bring it to the spring budget meeting.', revision: 2 }),
 ];
+const placementRows = [
+  ['Morgan Member', 'INTERNSHIP', 2026, 'Ford Motor Company', 'Strategy intern', 'dearborn-mi', true],
+  ['Riley Chen', 'INTERNSHIP', 2026, 'Deloitte', 'Business analyst intern', 'chicago-il'],
+  ['Avery Brooks', 'INTERNSHIP', 2026, 'Deloitte', '', 'chicago-il'],
+  ['Kai Nguyen', 'INTERNSHIP', 2026, 'BCG', 'Associate intern', 'chicago-il'],
+  ['Jordan Smith', 'INTERNSHIP', 2026, 'Goldman Sachs', 'Summer analyst', 'new-york-ny'],
+  ['Priya Raman', 'INTERNSHIP', 2026, 'Capital One', 'Product intern', 'mclean-va'],
+  ['Elena Park', 'INTERNSHIP', 2026, 'General Motors', 'Supply chain intern', 'detroit-mi'],
+  ['Noah Kim', 'INTERNSHIP', 2026, 'General Motors', '', 'warren-mi'],
+  ['Maya Lopez', 'INTERNSHIP', 2026, 'Tesla', 'Operations intern', 'austin-tx'],
+  ['Leo Martin', 'INTERNSHIP', 2026, 'Microsoft', 'PM intern', 'redmond-wa'],
+  ['Hana Ito', 'INTERNSHIP', 2026, 'Stellantis', '', 'auburn-hills-mi'],
+  ['Sofia Rossi', 'INTERNSHIP', 2026, 'PwC', 'Advisory intern', 'new-york-ny'],
+  ['Omar Haddad', 'INTERNSHIP', 2026, 'Palantir', '', 'san-francisco-ca'],
+  ['Morgan Member', 'INTERNSHIP', 2025, 'Dana Corp', 'Finance intern', 'toledo-oh', true],
+  ['Riley Chen', 'INTERNSHIP', 2025, 'Cummins', '', 'columbus-in'],
+  ['Kai Nguyen', 'INTERNSHIP', 2025, 'KLA', '', 'ann-arbor-mi'],
+  ['Elena Park', 'INTERNSHIP', 2025, 'Huntington Bank', '', 'columbus-oh'],
+  ['Jordan Smith', 'INTERNSHIP', 2025, 'Ally', '', 'detroit-mi'],
+  ['Leo Martin', 'INTERNSHIP', 2025, 'Lockheed Martin', '', 'bethesda-md'],
+  ['Jamie Past', 'FULL_TIME', 2024, 'McKinsey & Company', 'Business analyst', 'chicago-il', false, true],
+  ['Taylor Reed', 'FULL_TIME', 2025, 'BCG', 'Associate', 'boston-ma', false, true],
+  ['Chris Wu', 'FULL_TIME', 2023, 'Bain & Company', 'Consultant', 'london', false, true],
+  ['Dana Ortiz', 'FULL_TIME', 2024, 'Apple', 'Operations', 'san-jose-ca', false, true],
+];
+const placementEntries = placementRows.map(([name, kind, year, employer, role, cityKey, isMine = false, isBoardEntry = false], i) => ({ id: `00000000-0000-4000-8000-${String(900 + i).padStart(12, '0')}`, isMine, isBoardEntry, name, kind, year, employer, role, cityKey, revision: 1, updatedAt: '2026-12-01T12:00:00Z' }));
+const placementAlumni = [
+  { id: 'preview-alum-1', name: 'Alex Alum', employer: 'Deloitte', role: 'Consultant', location: 'Chicago, IL', gradTerm: 'Winter 2025' },
+  { id: 'preview-alum-5', name: 'Sam Lee', employer: 'Accenture', role: '', location: 'Atlanta, Georgia', gradTerm: 'Fall 2023' },
+  { id: 'preview-alum-6', name: 'Robin Fox', employer: 'Ford Motor Company', role: '', location: 'Remote', gradTerm: '' },
+];
 const alumniListing = (id, name, extra) => ({ id, isMine: false, name, gradTerm: '', major: '', employer: '', jobTitle: '', location: '', linkedinUrl: '', contactEmail: '', note: '', revision: 1, updatedAt: '2026-11-18T20:00:00Z', ...extra });
 const alumniEntries = [
   alumniListing('preview-alum-1', 'Alex Alum', { gradTerm: 'Winter 2025', major: 'Mechanical Engineering', employer: 'Deloitte', jobTitle: 'Consultant', location: 'Chicago, IL', linkedinUrl: 'https://www.linkedin.com/in/alex-alum-example', note: 'Recruiting for strategy consulting, case prep, and moving to Chicago after graduation.' }),
@@ -112,6 +124,7 @@ const alumniEntries = [
 function rpc(name) {
   switch (name) {
     case 'workspace_context': return context;
+    case 'placements_map': return process.env.PREVIEW_PLACEMENTS_EMPTY ? { canManageAll: false, entries: [], alumni: [] } : { canManageAll: true, entries: placementEntries, alumni: placementAlumni };
     case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
     case 'budget_request_log': return { requests: budgetRequests };
     case 'my_budget_requests': return { requests: budgetRequests.map(request => ({ ...request, isMine: true, requesterName: 'Morgan Member' })) };
@@ -119,12 +132,8 @@ function rpc(name) {
     case 'retention_report': return retentionReport;
     case 'officer_handoffs': return handoffs;
     case 'board_decision_log': return decisionLog;
-    case 'pipeline_rollup': return pipelineRollup;
     case 'member_standing': return memberStanding;
     case 'member_standing_thresholds': return memberStanding.thresholds;
-    case 'staffing_plan': return staffingPlan;
-    case 'my_staffing_availability': return { cycleId: cycle.id, ...staffingPlan.members[0] };
-    case 'member_tool_workspace': return { canReview: false, canManageAccess: false, records: [] };
     case 'engagement_tracker': return engagementTracker;
     case 'engagement_leads_any': return true;
     case 'client_closeout_overview': return closeoutOverview;

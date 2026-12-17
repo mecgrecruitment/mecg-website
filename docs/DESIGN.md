@@ -7,6 +7,11 @@ Rahil’s latest November 12 instruction supersedes replacement of the logo: kee
 The earlier two-frame identity and frozen review receipts below are historical snapshots; their scores do not transfer to this revised source.
 
 
+## Sign-in
+
+The sign-in route uses a white, 400px form column with an uncropped chapter presentation photo on navy at desktop widths. Phones show the form first and omit the photo. Clerk supplies the heading for each sign-in and recovery step. The applicant link uses MECG blue and names its destination, “Apply to MECG.”
+
+
 ## November 12 local revitalization
 
 Rahil authorized complete visual redesign in the MECG operations conversation. The current local candidate uses the modern identity and the “A working chapter” direction: real documentary photography, concrete public offers, readable heading spacing and quiet task-first private surfaces. `src/app/identity.css` owns these shared roles; `home/home.css` owns the home composition. Four-pixel controls and eight-pixel working panels supersede the earlier blanket four-pixel panel treatment for this local candidate.
@@ -163,6 +168,7 @@ Motion is implemented with CSS only; no animation or 3D runtime is installed. Do
 ## 8. Recovery and responsive refinement (October 2026)
 
 - On narrow homepages, the signature engagement bench opens from an explicitly labeled process disclosure. Keep all four interactive steps available and preserve the full desktop bench. The later engagement section explains complementary working expectations rather than repeating the same steps. Partnership figures and culture photos remain distinct from approved project evidence.
+- Placements map (December 17, 2026; the owner asked for a map and animation of where members work). `/member/placements` is a scoped exception to principle 7: arcs draw out from Ann Arbor and pins land, with a stagger, once when the page opens, when the filter or area changes, or when Replay is pressed. Nothing loops, counts render directly, and Reduce Motion shows the finished map. The map sits on the `public-deep` ground with `public-rule` dots; orange marks only the selected city and home. Its CSS is `src/app/member/placements/placements.css`; see `docs/features/placements-map.md`. Don't copy this motion to other workspace pages.
 - On shared presentation screens, offer a visible presentation motion control. A tab-local preference may reduce motion further; it must never override the operating system's reduced-motion setting. Turning motion off removes decorative delays as well as animation. Display real counts directly.
 - When application copies disagree, pause saving, emphasize changed fields and let the applicant choose each exact version. Keep whole-copy choices available. Offer a private download of both copies before discard; identify personal information and clarify that attachment bytes are excluded. Combining answers is an explicit user action and still uses the current server revision and a fresh submission consent.
 

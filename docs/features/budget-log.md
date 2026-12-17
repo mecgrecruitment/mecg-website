@@ -42,7 +42,7 @@ Members ask the board for money, and the board records what it decided and when 
 
 ## Owner decisions (defaults chosen)
 
-- Who can send requests: every active member except panel-only accounts (same rule as staffing availability). Should it be narrower, for example board and project leads only?
+- Who can send requests: every active member except panel-only accounts. Should it be narrower, for example board and project leads only?
 - No self-approval and no self-recorded payment. With a single active board member, that person's own requests cannot move. Is that the right rule, or should owners be exempt?
 - The same board member may both approve a request and record it paid. Only the requester is excluded. Should approver and payer be different people?
 - A receipt link is optional at every step: a reimbursement can be approved and recorded paid without one, and once paid the request is closed, so a receipt can't be added afterwards. Should recording payment on a reimbursement require a receipt?

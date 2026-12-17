@@ -215,15 +215,28 @@ body {
 .applicant-shell .applicant-page-content .button-primary:is(a, button):not(.is-success) { background: var(--color-mecg-orange); color: var(--color-mecg-navy); }
 .applicant-shell .applicant-page-content :is(select, textarea) { border-radius: 12px; }
 
-/* Sign-in split: form column and a full-height club photo carrying the slogan. */
+/* Sign-in pairs a compact form with the uncropped chapter photo. */
 .portal-split { display: grid; }
 @media (min-width: 1024px) { .portal-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .portal-split-form { display: flex; flex-direction: column; min-height: 100dvh; padding: 16px 24px 40px; }
 @media (min-width: 640px) { .portal-split-form { padding-inline: 48px; } }
-.portal-split-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
-.portal-split-body { width: 100%; max-width: 440px; margin: 24px auto 0; padding-block: 24px; }
-@media (min-width: 1024px) { .portal-split-body { margin: auto; padding-block: 40px; } }
-.portal-split-body h1 { line-height: 0.95; }
-.portal-split-photo { position: relative; display: none; overflow: hidden; background: var(--color-public-deep); }
-@media (min-width: 1024px) { .portal-split-photo { display: block; position: sticky; top: 0; height: 100dvh; } }
-.portal-split-photo img { object-fit: cover; object-position: 45% 50%; }
+.portal-split-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 56px; }
+.portal-split-body { width: 100%; max-width: 25rem; margin: 1.75rem auto 0; }
+@media (min-width: 1024px) { .portal-split-body { margin: auto; padding-block: 2.5rem; } }
+.portal-split-body .portal-split-title { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; }
+.identity-portal .portal-split-form { background: white; }
+.portal-split-photo { display: none; background: var(--color-public-deep); }
+@media (min-width: 1024px) {
+  .portal-split-photo {
+    display: grid;
+    place-items: center;
+    position: sticky;
+    top: 0;
+    min-height: 100dvh;
+    align-self: start;
+    padding: clamp(1.5rem, 4vw, 4rem);
+  }
+}
+.portal-split-print { width: min(100%, 46rem, 92svh); }
+.portal-split-print img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.portal-split-print figcaption { margin-top: 0.75rem; color: var(--color-public-rule); font-size: var(--text-sm); }

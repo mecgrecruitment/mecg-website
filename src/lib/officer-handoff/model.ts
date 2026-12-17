@@ -189,7 +189,6 @@ export const starterItems: readonly Omit<ItemInput, "id" | "done">[] = [
   { kind: "ACCOUNT", label: "Club email, mailing lists, and calendars", detail: "" },
   { kind: "ACCOUNT", label: "Social and vendor accounts (move logins to the club password manager)", detail: "" },
   { kind: "ACCESS", label: "Cycle roles in Settings (Owner, Board, Recruitment committee)", detail: "" },
-  { kind: "ACCESS", label: "Member-tool reviewer grants", detail: "" },
   { kind: "OPEN_ITEM", label: "Open client projects and contacts", detail: "" },
   { kind: "OPEN_ITEM", label: "Pending reimbursements and payments", detail: "" },
 ];

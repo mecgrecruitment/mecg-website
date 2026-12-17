@@ -56,8 +56,8 @@ test("with no handoffs, the start form offers the starter checklist", async (t) 
   const { html } = await render(t, { handoffs: [], people });
   assert.equal((html.match(/<form/g) ?? []).length, 1);
   assert.match(html, /No handoffs in progress/);
-  assert.match(html, /Member-tool reviewer grants/);
-  assert.match(html, /0 of 7 done/);
+  assert.doesNotMatch(html, /Member-tool reviewer grants/);
+  assert.match(html, /0 of 6 done/);
   assert.match(html, /Never write passwords/);
   assert.doesNotMatch(html, /Finished/);
 });

@@ -75,7 +75,6 @@ export default async function ProjectsPage() {
         description="How each engagement is going, who works on it, and which are safe to show publicly."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/projects" />
-      {/* Close-out drafts land in the selected cycle's evidence library. */}
       <EngagementTracker tracker={tracker} now={now.toISOString()} today={detroitToday(now)} closeout={{ cycleId, byProject: closeouts }} />
       <h2 className="text-xl font-semibold text-mecg-navy">Project details and staffing</h2>
       <ProjectEditor projects={projects} staff={staff} />

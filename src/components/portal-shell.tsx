@@ -14,16 +14,14 @@ export default function PortalShell({
   heroPhoto,
 }: {
   eyebrow?: string;
-  title: string;
   description?: string;
   children: React.ReactNode;
   centered?: boolean;
-  compact?: boolean;
   workspace?: boolean;
   headerAction?: React.ReactNode;
   heroExtra?: React.ReactNode;
   heroPhoto?: { src: string; alt: string };
-}) {
+} & ({ compact: true; workspace?: false; title?: string } | { compact?: false; title: string })) {
   if (workspace) {
     return (
       <main className="applicant-shell">
@@ -55,14 +53,23 @@ export default function PortalShell({
           </header>
           <div className="portal-split-body">
             {eyebrow && <p className="mb-3 text-sm font-semibold text-mecg-orange-ink">{eyebrow}</p>}
-            <h1 className="text-balance text-5xl">{title}</h1>
+            {title && <h1 className="portal-split-title mb-5 text-balance">{title}</h1>}
             {description && <p className="mt-3 max-w-md text-pretty text-lg leading-7 text-muted">{description}</p>}
-            <div className="mt-8 text-left">{children}</div>
+            {children}
           </div>
         </section>
-        <aside className="portal-split-photo" aria-hidden="true">
-          <Image src="/mecg/chapter-presentation-2026.jpeg" alt="" fill sizes="50vw" />
-        </aside>
+        <div className="portal-split-photo">
+          <figure className="portal-split-print">
+            <Image
+              src="/mecg/chapter-presentation-2026.jpeg"
+              alt="MECG members standing together in front of their presentation slides"
+              width={2048}
+              height={1536}
+              sizes="(min-width: 1600px) 736px, (min-width: 1024px) 45vw, 1px"
+            />
+            <figcaption>MECG final presentations</figcaption>
+          </figure>
+        </div>
       </main>
     );
   }
