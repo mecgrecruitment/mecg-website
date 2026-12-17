@@ -141,6 +141,24 @@ function rpc(name) {
     case 'screening_assignment_detail': return { assignmentId: 'preview-reading-0', candidateCode: 'MECG-101', status: 'ASSIGNED', content: packets[0].content, hasResume: false, criteria, scores: [], draft: null };
     case 'screening_admin_overview': return { batchId: 'preview-screening', status: 'PUBLISHED', releasedAt: null, reviewsPerApplication: 3, assigned: 18, submitted: 7, reviewers: members.slice(0, 2).map(m => ({ id: m.user_id, name: m.profiles.display_name, capacity: 12, assigned: 9, submitted: 3 })), packets, results: [] };
     case 'group_case_results': return { roundId: 'preview-group', roundName: 'Group Case', roundStatus: 'ACTIVE', criteria, summary: { applicants: 6, graded: 0, graders: 0, evaluations: 0, saved: 0, savedEvaluations: 0 }, applicants: applications.map(a => ({ applicationId: a.id, name: a.pnms.name, status: a.status, groupName: 'Team A', count: 0, savedCount: 0, completionStatus: 'PENDING', mean: null, criterionMeans: {}, evaluations: [] })), graders: [] };
+    case 'recruitment_dashboard_summary': {
+      const nextEvent = Date.parse(event.starts_at) >= Date.now() ? event : null;
+      return {
+        rounds: rounds.map(({ id, name, kind, status }) => {
+          const roundAssignments = assignments.filter(assignment => assignment.round_id === id);
+          return {
+            id, name, kind, status,
+            total: roundAssignments.length,
+            submitted: roundAssignments.filter(assignment => ['SUBMITTED', 'LOCKED'].includes(assignment.status)).length,
+            open: roundAssignments.filter(assignment => ['ASSIGNED', 'IN_PROGRESS'].includes(assignment.status)).length,
+          };
+        }),
+        next_event_id: nextEvent?.id ?? null,
+        next_event_capacity: nextEvent?.event_slots.reduce((sum, slot) => sum + slot.capacity, 0) ?? 0,
+        next_event_rsvps: nextEvent?.event_slots.reduce((sum, slot) => sum + slot.slot_rsvps.length, 0) ?? 0,
+        referral_count: tableData.referrals.length,
+      };
+    }
     case 'recruitment_analytics': return { available: false, minimumCohort: 5 };
     case 'applicant_prior_cycles': return [];
     case 'intake_schema': return { open: true, cycleId: cycle.id, cycleName: cycle.name, questions: [{ key: 'motivation', prompt: 'Why MECG?', inputType: 'long_text', required: true, options: [], maxWords: 250 }, { key: 'problem', prompt: 'Tell us about a problem you worked through with a team.', inputType: 'long_text', required: true, options: [], maxWords: 250 }], draft: null };

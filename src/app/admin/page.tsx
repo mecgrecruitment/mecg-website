@@ -18,7 +18,6 @@ import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/
 import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import { loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
-import "./recruitment-room.css";
 
 export const metadata: Metadata = { title: "Recruitment" };
 
@@ -105,44 +104,68 @@ export default async function AdminDashboard() {
   ].filter((item): item is { count: number; label: string; detail: string; filter: string } => Boolean(item));
 
   return (
-    <main className="workspace-stack mx-auto flex max-w-7xl flex-col">
+    <main className="workspace-stack recruitment-dashboard mx-auto flex max-w-7xl flex-col">
       <WorkspaceHeader
-        eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)} · ${activeRounds.length} active ${activeRounds.length === 1 ? "round" : "rounds"}`}
+        eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
         title="Recruitment"
-        description={hashStage
-          ? `${hashStageLabel(hashStage)} Hash is in session. The facilitator opens each ballot after review.`
-          : "Review applications, follow up on missing resumes and track evaluations."}
-        action={hashStage ? (
-          <div className="recruitment-room">
-            <div className="recruitment-room-art" aria-hidden="true"><BallotEnvelope phase="waiting" /></div>
-            <div className="recruitment-room-links">
-              <Link href={withWorkspaceCycle("/admin/hash/deliberate", cycleId)}>
-                Review in Hash room <span aria-hidden="true">→</span>
-              </Link>
-              {canOperate && <Link href={withWorkspaceCycle("/admin/events/new", cycleId)}>Schedule event</Link>}
-            </div>
-          </div>
-        ) : canOperate ? <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link> : undefined}
+        action={canOperate ? <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link> : undefined}
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
-      <nav className="recruitment-stages" aria-label={`${applications.length} applicants by stage`}>
-        {stages.map((stage) => <Link data-roster-queue key={stage.key} href={withWorkspaceCycle(stage.href, cycleId)} className="recruitment-stage" data-attention={stage.key === "FINAL_REVIEW" && stage.count > 0 ? "" : undefined} data-empty={stage.count === 0 ? "" : undefined}><strong>{stage.count}</strong><span>{stage.label}</span></Link>)}
-      </nav>
+      {hashStage && (
+        <section className="recruitment-room" aria-label="Active Hash session">
+          <div className="recruitment-room-art" aria-hidden="true"><BallotEnvelope phase="waiting" /></div>
+          <div className="recruitment-room-copy">
+            <h2>{hashStageLabel(hashStage)} Hash is in session</h2>
+            <p>The facilitator opens each ballot after review.</p>
+          </div>
+          <Link href={withWorkspaceCycle("/admin/hash/deliberate", cycleId)} className="recruitment-room-link">
+            Review in Hash room <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      )}
+      <section className="recruitment-overview" aria-labelledby="recruitment-overview-title">
+        <div className="recruitment-overview-heading">
+          <h2 id="recruitment-overview-title">Applicants by stage</h2>
+          <p>{activeRounds.length} active {activeRounds.length === 1 ? "round" : "rounds"}</p>
+        </div>
+        <nav className="recruitment-stages" aria-label={`${applications.length} applicants by stage`}>
+          {stages.map((stage) => (
+            <a
+              data-roster-queue
+              key={stage.key}
+              href={withWorkspaceCycle(stage.href, cycleId)}
+              className="recruitment-stage"
+              data-attention={stage.key === "FINAL_REVIEW" && stage.count > 0 ? "" : undefined}
+              data-empty={stage.count === 0 ? "" : undefined}
+            >
+              <strong>{stage.count}</strong>
+              <span>{stage.label}</span>
+            </a>
+          ))}
+        </nav>
+      </section>
       <div className="recruitment-layout">
-        <aside className="recruitment-rail lg:col-start-2 lg:row-start-1" aria-label="Cycle priorities">
+        <aside className="recruitment-rail recruitment-priorities" aria-label="Cycle priorities">
           <section>
-            <h2>Needs your attention</h2>
-            {attentionItems.length ? attentionItems.map(item => <Link data-roster-queue key={item.label} href={withWorkspaceCycle(`/admin?filter=${item.filter}#applicants`, cycleId)} className="recruitment-queue"><span>{item.count}</span><div><strong>{item.label}</strong><p>{item.detail}</p></div><span aria-hidden="true">→</span></Link>) : <p className="text-sm text-muted">No missing resumes, new submissions, or applicants in final review. Evidence and release checks remain in each applicant file.</p>}
+            <div className="recruitment-priorities-heading">
+              <h2>Needs your attention</h2>
+              <a href="#applicants" className="recruitment-jump">Go to applicant roster <span aria-hidden="true">↓</span></a>
+            </div>
+            {attentionItems.length ? attentionItems.map((item) => (
+              <a
+                data-roster-queue
+                key={item.filter}
+                href={withWorkspaceCycle(`/admin?filter=${item.filter}#applicants`, cycleId)}
+                className="recruitment-queue"
+              >
+                <span>{item.count}</span>
+                <div><strong>{item.label}</strong><p>{item.detail}</p></div>
+                <span aria-hidden="true">→</span>
+              </a>
+            )) : <p className="text-sm text-muted">No applicants need follow-up in these queues.</p>}
           </section>
-          <section>
-            <h2>Next on the calendar</h2>
-            {upcomingEvents.length ? upcomingEvents.slice(0, 1).map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)}</p><p>{event.checkins[0]?.count ?? 0} checked in{event.id === nextEventId && nextEventCapacity > 0 && <> · {nextEventRsvps}/{nextEventCapacity} RSVPs</>}</p></article>) : <p className="text-sm text-muted">No upcoming events scheduled.</p>}
-            {upcomingEvents.length > 1 && <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Later events · {upcomingEvents.length - 1}</summary>{upcomingEvents.slice(1).map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)}</p></article>)}</details>}
-            {pastEvents.length > 0 && <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Past events · {pastEvents.length}</summary>{pastEvents.slice().reverse().map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)} · {event.checkins[0]?.count ?? 0} checked in</p></article>)}</details>}
-          </section>
-          <RushEvaluationQueue rounds={roundProgress} cycleId={cycleId} canOperate={canOperate} />
         </aside>
-        <div className="recruitment-main lg:col-start-1 lg:row-start-1">
+        <div className="recruitment-main">
           <PipelineBoard
             applications={applications.map((application) => ({
               ...application,
@@ -155,7 +178,15 @@ export default async function AdminDashboard() {
           />
           {canOperate && <details className="recruitment-manual"><summary>Add an applicant manually</summary><p className="mb-4 text-sm text-muted">Use this when someone cannot submit the standard application.</p><AddApplicantForm cycleId={cycle.id} /></details>}
         </div>
-
+        <aside className="recruitment-rail recruitment-follow-up" aria-label="Events and evaluations">
+          <section>
+            <h2>Upcoming events</h2>
+            {upcomingEvents.length ? upcomingEvents.slice(0, 1).map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)}</p><p>{event.checkins[0]?.count ?? 0} checked in{event.id === nextEventId && nextEventCapacity > 0 && <> · {nextEventRsvps}/{nextEventCapacity} RSVPs</>}</p></article>) : <p className="text-sm text-muted">No upcoming events scheduled.</p>}
+            {upcomingEvents.length > 1 && <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Later events · {upcomingEvents.length - 1}</summary>{upcomingEvents.slice(1).map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)}</p></article>)}</details>}
+            {pastEvents.length > 0 && <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Past events · {pastEvents.length}</summary>{pastEvents.slice().reverse().map(event => <article key={event.id} className="recruitment-event"><Link href={withWorkspaceCycle(`/admin/events/${event.id}`, cycleId)}>{event.name}</Link><p>{eventDate(event.starts_at)} · {event.checkins[0]?.count ?? 0} checked in</p></article>)}</details>}
+          </section>
+          <RushEvaluationQueue rounds={roundProgress} cycleId={cycleId} canOperate={canOperate} />
+        </aside>
       </div>
     </main>
   );

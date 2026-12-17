@@ -1,20 +1,17 @@
 "use client";
 
+import "./recruitment-room.css";
+
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/workspace-link";
+import NextLink from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  DragDropContext,
-  Draggable,
-  Droppable,
-  type DragStart,
-  type DraggableProvidedDragHandleProps,
-  type DropResult,
-} from "@hello-pangea/dnd";
+import dynamic from "next/dynamic";
+import type { DragStart, DropResult } from "@hello-pangea/dnd";
 import { advancementReceipt, canSelectForAdvancement, snapshotAdvancement } from "./pipeline-selection";
 import PipelineStatusForm from "./pipeline-status-form";
+import { matchesApplicant } from "./recruitment-roster-search";
 import {
-  KANBAN_TRACK_CLASS_NAME,
   canMoveApplication,
   kanbanDropStatuses,
   moveApplicationInBoard,
@@ -34,7 +31,11 @@ import {
 } from "@/lib/workflow";
 import { authorizedFetch, fetchJsonWithTimeout, RequestTimeoutError } from "@/lib/client-fetch";
 
-type PipelineApplication = {
+const PipelineStageColumns = dynamic(() => import("./pipeline-stage-columns"), {
+  loading: () => <p role="status" className="p-4 text-sm text-muted">Loading stages…</p>,
+});
+
+export type PipelineApplication = {
   id: string;
   status: PipelineStatus;
   name: string;
@@ -67,107 +68,9 @@ function rosterLocation(params: Pick<URLSearchParams, "get">): { view: Applicant
   };
 }
 
-const ACTIVE_STATUSES = PIPELINE_STATUSES.filter((status) => !DECIDED_PIPELINE_STATUSES.has(status));
 const ROSTER_PAGE_SIZE = 30;
-// Columns bigger than this get their own search box.
-const COLUMN_SEARCH_THRESHOLD = 8;
-
-function matchesApplicant(application: { name: string; contact: string }, term: string) {
-  return application.name.toLowerCase().includes(term) || application.contact.toLowerCase().includes(term);
-}
+const majorCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 const DECIDED_STATUSES = PIPELINE_STATUSES.filter((status) => DECIDED_PIPELINE_STATUSES.has(status));
-
-function ApplicantCard({
-  application,
-  canOperate,
-  canAdvance,
-  cycleId,
-  controlId,
-  returnTo,
-  dragHandleProps,
-  dragHandleRef,
-  isDragging = false,
-  isMoving = false,
-}: {
-  application: PipelineApplication;
-  canOperate: boolean;
-  canAdvance: boolean;
-  cycleId: string;
-  controlId: string;
-  returnTo: string;
-  dragHandleProps?: DraggableProvidedDragHandleProps | null;
-  dragHandleRef?: (element: HTMLButtonElement | null) => void;
-  isDragging?: boolean;
-  isMoving?: boolean;
-}) {
-  // Plain <img>: same-origin route, no images.remotePatterns configured, and the
-  // initials stay as the fallback for a missing or unreadable photo.
-  const [photoFailed, setPhotoFailed] = useState(false);
-  return (
-    <div className={`flex flex-col gap-2 rounded-xl bg-white p-3 transition-[box-shadow,opacity] ${isDragging ? "shadow-pop" : "shadow-xs"} ${isMoving ? "opacity-60" : ""}`}>
-      <div className="flex items-center gap-2">
-        {dragHandleProps && (
-          <button
-            type="button"
-            ref={dragHandleRef}
-            {...dragHandleProps}
-            data-drag-handle-id={application.id}
-            aria-label={`Move ${application.name}`}
-            className="hidden h-10 w-10 shrink-0 touch-none items-center justify-center rounded-lg text-muted transition-[background-color,transform] hover:bg-mecg-blue/10 hover:text-mecg-navy active:scale-[0.96] sm:inline-flex"
-          >
-            <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="4" r="1.25" />
-              <circle cx="11" cy="4" r="1.25" />
-              <circle cx="5" cy="9" r="1.25" />
-              <circle cx="11" cy="9" r="1.25" />
-              <circle cx="5" cy="14" r="1.25" />
-              <circle cx="11" cy="14" r="1.25" />
-            </svg>
-          </button>
-        )}
-        {application.hasHeadshot && !photoFailed ? (
-          // eslint-disable-next-line @next/next/no-img-element -- authorized same-origin route, no images.remotePatterns
-          <img
-            src={`/api/admin/applications/${application.id}/headshot`}
-            alt=""
-            onError={() => setPhotoFailed(true)}
-            className="h-[26px] w-[26px] shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span className="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-mecg-navy text-xs font-semibold text-white">
-            {initials(application.name)}
-          </span>
-        )}
-        <Link href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} className="inline-flex min-h-10 items-center text-sm font-semibold text-mecg-navy hover:underline">
-          {application.name}
-        </Link>
-      </div>
-      <p className="flex items-center gap-1 text-xs text-muted">
-        {application.hasResume ? (
-          <>
-            <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 text-muted" aria-hidden="true">
-              <path d="M4 10.5l4 4 8-9" />
-            </svg>
-            <span className="text-muted">Resume on file</span>
-          </>
-        ) : (
-          "No resume"
-        )}
-      </p>
-      {canOperate && (
-        <PipelineStatusForm
-          applicationId={application.id}
-          cycleId={cycleId}
-          status={application.status}
-          controlId={controlId}
-          compact
-          disabled={isMoving}
-          canAdvance={canAdvance}
-        />
-      )}
-    </div>
-  );
-}
 
 function ApplicantRoster({
   applications,
@@ -184,6 +87,8 @@ function ApplicantRoster({
   onStatusFilterChange,
   onResumeFilterChange,
   onSortChange,
+  onClearFilters,
+  hasFilters,
   selectedIds,
   onToggleSelected,
   selectionPending,
@@ -203,15 +108,17 @@ function ApplicantRoster({
   onStatusFilterChange: (filter: StatusFilter) => void;
   onResumeFilterChange: (filter: ResumeFilter) => void;
   onSortChange: (sort: RosterSort) => void;
+  onClearFilters: () => void;
+  hasFilters: boolean;
   selectedIds: Set<string>;
   onToggleSelected: (applicationId: string) => void;
   selectionPending: boolean;
   returnTo: string;
 }) {
   return (
-    <div className="mt-4">
-      <div className="applicant-roster-toolbar flex flex-wrap items-end justify-between gap-3 rounded-xl bg-wash p-4 inset-ring inset-ring-line">
-        <div className="flex flex-wrap gap-3">
+    <div>
+      <div className="applicant-roster-toolbar">
+        <div className="applicant-roster-filters">
           <label className="text-xs font-medium text-muted">
             <span className="mb-1 block">Status</span>
             <select
@@ -220,7 +127,7 @@ function ApplicantRoster({
                 const value = event.target.value;
                 onStatusFilterChange(isPipelineStatus(value) ? value : "ALL");
               }}
-              className="select-control w-48 text-sm"
+              className="select-control text-sm"
             >
               <option value="ALL">All statuses</option>
               {PIPELINE_STATUSES.map((status) => (
@@ -236,7 +143,7 @@ function ApplicantRoster({
                 const value = event.target.value;
                 onResumeFilterChange(value === "ON_FILE" || value === "MISSING" ? value : "ALL");
               }}
-              className="select-control w-48 text-sm"
+              className="select-control text-sm"
             >
               <option value="ALL">All resumes</option>
               <option value="ON_FILE">Resume on file</option>
@@ -251,7 +158,7 @@ function ApplicantRoster({
                 const value = event.target.value;
                 onSortChange(value === "MAJOR" || value === "NEWEST" || value === "OLDEST" ? value : "NAME");
               }}
-              className="select-control w-48 text-sm"
+              className="select-control text-sm"
             >
               <option value="NAME">Name (A-Z)</option>
               <option value="MAJOR">Major (A-Z)</option>
@@ -260,12 +167,15 @@ function ApplicantRoster({
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <p className="text-sm text-muted" aria-live="polite">
-            {pageCount > 1
-              ? `${(page - 1) * ROSTER_PAGE_SIZE + 1}–${(page - 1) * ROSTER_PAGE_SIZE + applications.length} of ${matchCount} matches`
-              : `Showing ${matchCount} of ${total}`}
-          </p>
+        <div className="applicant-roster-pagination">
+          <div className="applicant-roster-results">
+            <p className="text-sm text-muted" aria-live="polite">
+              {pageCount > 1
+                ? `${(page - 1) * ROSTER_PAGE_SIZE + 1}–${(page - 1) * ROSTER_PAGE_SIZE + applications.length} of ${matchCount} matches`
+                : `Showing ${matchCount} of ${total}`}
+            </p>
+            {hasFilters && matchCount > 0 && <button type="button" className="applicant-text-action" onClick={onClearFilters}>Clear filters</button>}
+          </div>
           {pageCount > 1 && (
             <nav aria-label="Applicant roster pages" className="flex gap-2">
               <button type="button" className="button-secondary text-sm aria-disabled:opacity-50" aria-disabled={page === 1} onClick={() => { if (page > 1) onPageChange(page - 1); }}>Previous</button>
@@ -276,49 +186,59 @@ function ApplicantRoster({
       </div>
 
       {applications.length ? (
-        <ul className="applicant-roster mt-3 flex flex-col gap-2" aria-label="All applicants">
-          {applications.map((application) => (
-            <li key={application.id} className={`applicant-roster-row grid gap-3 rounded-xl bg-white p-4 inset-ring inset-ring-line md:items-center ${canAdvance ? "md:grid-cols-[auto_minmax(0,1.5fr)_minmax(140px,0.75fr)_minmax(130px,0.65fr)_auto]" : "md:grid-cols-[minmax(0,1.5fr)_minmax(140px,0.75fr)_minmax(130px,0.65fr)_auto]"}`}>
-              {canAdvance && (canSelectForAdvancement(application.status) ? (
-                  <label className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-muted">
-                    <input
-                      type="checkbox"
-                      disabled={selectionPending}
-                      checked={selectedIds.has(application.id)}
-                      onChange={() => onToggleSelected(application.id)}
-                      className="h-5 w-5 accent-mecg-navy"
-                    />
-                    <span className="sr-only">Select {application.name}</span>
-                  </label>
-                ) : <span aria-hidden="true" />)}
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-mecg-navy text-xs font-semibold text-white">
-                  {initials(application.name)}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold text-mecg-navy">{application.name}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{[application.contact, canonicalMajor(application.major)].filter(Boolean).join(" · ")}</p>
+        <>
+          <div className="applicant-roster-row applicant-roster-columns" data-selectable={canAdvance ? "" : undefined} aria-hidden="true">
+            <span className="applicant-identity">Applicant</span>
+            <span className="applicant-stage">Stage and submission date</span>
+            <span className="applicant-resume">Resume</span>
+          </div>
+          <ul className="applicant-roster" aria-label="All applicants" data-selectable={canAdvance ? "" : undefined}>
+            {applications.map((application) => (
+              <li key={application.id} className="applicant-roster-row" data-selected={selectedIds.has(application.id) ? "" : undefined}>
+                {canAdvance && (canSelectForAdvancement(application.status) ? (
+                    <label className="applicant-select">
+                      <input
+                        type="checkbox"
+                        disabled={selectionPending}
+                        checked={selectedIds.has(application.id)}
+                        onChange={() => onToggleSelected(application.id)}
+                        className="h-5 w-5 accent-mecg-navy"
+                      />
+                      <span className="sr-only">Select {application.name}</span>
+                    </label>
+                  ) : null)}
+                <div className="applicant-identity">
+                  <span className="applicant-initials" aria-hidden="true">
+                    {initials(application.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-mecg-navy">{application.name}</p>
+                    <p className="applicant-contact mt-0.5 text-xs text-muted">{[application.contact, canonicalMajor(application.major)].filter(Boolean).join(" · ")}</p>
+                  </div>
                 </div>
-              </div>
-              <div>
-                <StatusPill tone="orange">{applicationStatusLabel(application.status)}</StatusPill>
-                <p className="mt-1 text-xs text-muted">
-                  Submitted <time dateTime={application.submittedAt}>{application.submittedLabel}</time>
+                <div className="applicant-stage">
+                  <StatusPill tone={application.status === "FINAL_REVIEW" ? "orange" : "neutral"}>{applicationStatusLabel(application.status)}</StatusPill>
+                  <p className="mt-1 text-xs text-muted">
+                    Submitted <time dateTime={application.submittedAt}>{application.submittedLabel}</time>
+                  </p>
+                </div>
+                <p className={`applicant-resume text-xs font-medium ${application.hasResume ? "text-muted" : "text-mecg-orange-ink"}`}>
+                  {application.hasResume ? "Resume on file" : "Missing resume"}
                 </p>
-              </div>
-              <p className={`text-xs font-medium ${application.hasResume ? "text-muted" : "text-mecg-orange-ink"}`}>
-                {application.hasResume ? "Resume on file" : "Missing resume"}
-              </p>
-              <Link href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} aria-label={`Open file for ${application.name}`} className="inline-flex min-h-11 items-center justify-end gap-2 text-xs font-semibold text-mecg-navy hover:underline">
-                Open file <span aria-hidden="true">→</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                <NextLink href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} prefetch={false} aria-label={`Open file for ${application.name}`} className="applicant-open">
+                  Open file <span aria-hidden="true">→</span>
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <p className="mt-3 rounded-xl border-[1.5px] border-dashed border-line p-8 text-center text-sm text-muted">
-          {total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters. Change the search, status, or resume filter to see more."}
-        </p>
+        <div className="px-4 py-8 text-center">
+          <p className="text-sm font-semibold text-mecg-navy">
+            {total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters."}
+          </p>
+          {total > 0 && <button type="button" className="applicant-text-action" onClick={onClearFilters}>Clear filters</button>}
+        </div>
       )}
     </div>
   );
@@ -354,6 +274,8 @@ function PipelineBoardInner({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [advanceReview, setAdvanceReview] = useState<ReturnType<typeof snapshotAdvancement> | null>(null);
   const [showSelected, setShowSelected] = useState(false);
+  const rosterRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const advanceReviewRef = useRef<HTMLDivElement>(null);
   const advanceTriggerRef = useRef<HTMLButtonElement>(null);
   const advanceResultRef = useRef<HTMLParagraphElement>(null);
@@ -379,11 +301,15 @@ function PipelineBoardInner({
     // already current. Scope this to the same page/cohort and leave selection
     // and in-flight mutation state intact.
     const openQueue = (event: MouseEvent) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !(event.target instanceof Element)) return;
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !(event.target instanceof Element)) return;
       const link = event.target.closest("a[data-roster-queue]");
-      if (!(link instanceof HTMLAnchorElement)) return;
+      if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
       const url = new URL(link.href);
       if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || url.searchParams.get("cycleId") !== cycleId) return;
+      event.preventDefault();
+      if (url.href !== window.location.href) {
+        window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      }
       const next = rosterLocation(url.searchParams);
       setView(next.view);
       setQuery(next.query);
@@ -394,6 +320,8 @@ function PipelineBoardInner({
       setShowDecided(next.showDecided);
       setShowSelected(false);
       setAdvanceReview(null);
+      rosterRef.current?.focus({ preventScroll: true });
+      rosterRef.current?.scrollIntoView({ block: "start" });
     };
     document.addEventListener("click", openQueue);
     return () => document.removeEventListener("click", openQueue);
@@ -541,33 +469,37 @@ function PipelineBoardInner({
 
   const searchResults = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return boardApplications;
+    if (view !== "PIPELINE" || !term) return boardApplications;
     return boardApplications.filter((application) => matchesApplicant(application, term));
-  }, [boardApplications, query]);
+  }, [boardApplications, query, view]);
   // Per-column filter for the stage board. "Application in" holds most of the
   // cycle at the start, and the page-level search sits a long scroll away.
   const [columnQueries, setColumnQueries] = useState<Partial<Record<PipelineStatus, string>>>({});
 
-  const filteredApplications = useMemo(() => searchResults.filter((application) => {
-    if (statusFilter !== "ALL" && application.status !== statusFilter) return false;
-    if (resumeFilter === "ON_FILE" && !application.hasResume) return false;
-    if (resumeFilter === "MISSING" && application.hasResume) return false;
-    return true;
-  }), [resumeFilter, searchResults, statusFilter]);
-
-  const rosterApplications = useMemo(() => {
-    const rows = showSelected ? boardApplications.filter((application) => selectedIds.has(application.id)) : [...filteredApplications];
+  const sortedApplications = useMemo(() => {
+    const rows = [...boardApplications];
     if (sort === "MAJOR") {
-      // Blank majors sort last so the roster does not open on a wall of empties.
+      const majors = new Map(rows.map((application) => [application.id, canonicalMajor(application.major)]));
       return rows.sort((a, b) =>
         (a.major ? 0 : 1) - (b.major ? 0 : 1) ||
-        canonicalMajor(a.major).localeCompare(canonicalMajor(b.major), undefined, { sensitivity: "base" }) ||
+        majorCollator.compare(majors.get(a.id) ?? "", majors.get(b.id) ?? "") ||
         a.name.localeCompare(b.name));
     }
     if (sort === "NEWEST") return rows.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
     if (sort === "OLDEST") return rows.sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
     return rows.sort((a, b) => a.name.localeCompare(b.name));
-  }, [boardApplications, filteredApplications, selectedIds, showSelected, sort]);
+  }, [boardApplications, sort]);
+
+  const rosterApplications = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return sortedApplications.filter((application) => {
+      if (showSelected) return selectedIds.has(application.id);
+      if (statusFilter !== "ALL" && application.status !== statusFilter) return false;
+      if (resumeFilter === "ON_FILE" && !application.hasResume) return false;
+      if (resumeFilter === "MISSING" && application.hasResume) return false;
+      return !term || matchesApplicant(application, term);
+    });
+  }, [query, resumeFilter, selectedIds, showSelected, sortedApplications, statusFilter]);
 
   const pageCount = Math.max(1, Math.ceil(rosterApplications.length / ROSTER_PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
@@ -614,26 +546,31 @@ function PipelineBoardInner({
   }, [cycleId, page, query, resumeFilter, showDecided, showSelected, sort, statusFilter, view]);
 
   return (
-    <section id="applicants">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-heading">Applicants</h2>
-        <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-start">
+    <section ref={rosterRef} id="applicants" className="applicant-workbench" aria-labelledby="applicants-title" tabIndex={-1}>
+      <div className="applicant-workbench-heading">
+        <div>
+          <h2 id="applicants-title">Applicants</h2>
           <p className="text-sm text-muted">{boardApplications.length} submitted</p>
-          <label>
-            <span className="sr-only">Search applicants by name or contact</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => { setQuery(event.target.value); setShowSelected(false); setRequestedPage(1); }}
-              placeholder="Search name or contact…"
-              className="field-control min-h-11 w-full rounded-xl bg-white text-sm sm:w-64"
-            />
-          </label>
         </div>
+        <label className="applicant-search">
+          <span className="sr-only">Search applicants by name or contact</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="5.75" />
+            <path d="m15 15 4 4" strokeLinecap="round" />
+          </svg>
+          <input
+            type="search"
+            ref={searchRef}
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setShowSelected(false); setRequestedPage(1); }}
+            placeholder="Search name or contact…"
+            className="field-control min-h-11 w-full text-sm"
+          />
+        </label>
       </div>
 
-      <div className="applicant-list-actions mt-4 flex flex-wrap items-center gap-4">
-        <div className="applicant-view-switch w-full max-w-xs">
+      <div className="applicant-list-actions">
+        <div className="applicant-view-switch">
           <SegmentedControl
             name="Applicant view"
             value={view}
@@ -645,11 +582,11 @@ function PipelineBoardInner({
           />
         </div>
         {canOperate && (
-          <Link href={withWorkspaceCycle("/admin/referrals", cycleId)} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-mecg-blue inset-ring inset-ring-line-strong hover:bg-mecg-blue/10">
+          <Link href={withWorkspaceCycle("/admin/referrals", cycleId)} className="applicant-text-action">
             Referrals · {referralCount}
           </Link>
         )}
-        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleMatches.length} className="ml-auto inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-medium text-muted hover:text-mecg-navy" onClick={selectEligibleMatches}>{selectEligibleLabel}</button>}
+        {canAdvance && selectedApplications.length === 0 && <button type="button" disabled={advancePending || !eligibleMatches.length} className="applicant-text-action applicant-select-matches" onClick={selectEligibleMatches}>{selectEligibleLabel}</button>}
       </div>
 
       {canAdvance && (selectedApplications.length > 0 || advanceNotice?.kind === "error") && (
@@ -703,6 +640,15 @@ function PipelineBoardInner({
             onStatusFilterChange={(value) => { setStatusFilter(value); setShowSelected(false); setRequestedPage(1); }}
             onResumeFilterChange={(value) => { setResumeFilter(value); setShowSelected(false); setRequestedPage(1); }}
             onSortChange={(value) => { setSort(value); setRequestedPage(1); }}
+            hasFilters={!showSelected && Boolean(query.trim() || statusFilter !== "ALL" || resumeFilter !== "ALL")}
+            onClearFilters={() => {
+              setQuery("");
+              setStatusFilter("ALL");
+              setResumeFilter("ALL");
+              setShowSelected(false);
+              setRequestedPage(1);
+              searchRef.current?.focus();
+            }}
             selectedIds={selectedIds}
             onToggleSelected={toggleSelected}
             selectionPending={advancePending}
@@ -720,104 +666,24 @@ function PipelineBoardInner({
               {moveNotice.message}
             </p>
           )}
-          <DragDropContext onDragStart={startDragging} onDragEnd={finishDragging}>
-            <div className={KANBAN_TRACK_CLASS_NAME} tabIndex={0} role="region" aria-label="Applicants by stage">
-              {ACTIVE_STATUSES.map((status) => {
-                const stageApplications = searchResults.filter((application) => application.status === status);
-                const columnTerm = (columnQueries[status] ?? "").trim().toLowerCase();
-                const column = columnTerm ? stageApplications.filter((application) => matchesApplicant(application, columnTerm)) : stageApplications;
-                const acceptsDraggedCard = legalDropStatuses?.has(status) ?? true;
-                return (
-                  <article
-                    key={status}
-                    className={`flex min-h-40 flex-col rounded-xl bg-wash p-3 inset-ring inset-ring-line transition-opacity ${draggingApplication && !acceptsDraggedCard ? "opacity-45" : ""}`}
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-                      <p className="text-sm font-semibold text-muted">{applicationStatusLabel(status)}</p>
-                      <span className="inline-flex min-w-[22px] items-center justify-center rounded-full bg-mecg-orange/[0.18] px-2 py-0.5 tabular text-xs font-bold text-mecg-orange-ink">
-                        {columnTerm ? `${column.length}/${stageApplications.length}` : stageApplications.length}
-                      </span>
-                    </div>
-                    {status === "ELIGIBLE" && canAdvance && column.length > 0 && (
-                      <div className="mb-2 flex flex-wrap items-center gap-2 px-0.5">
-                        <button type="button" disabled={advancePending} className="button-secondary text-xs" onClick={() => reviewAdvancement(new Set(column.map((application) => application.id)))}>
-                          {columnTerm ? `Review ${column.length} shown` : `Review all ${column.length} for Speed Dating`}
-                        </button>
-                      </div>
-                    )}
-                    {(stageApplications.length > COLUMN_SEARCH_THRESHOLD || columnTerm) && (
-                      <label className="mb-2 block">
-                        <span className="sr-only">Search {applicationStatusLabel(status)}</span>
-                        <input
-                          type="search"
-                          value={columnQueries[status] ?? ""}
-                          onChange={(event) => setColumnQueries((current) => ({ ...current, [status]: event.target.value }))}
-                          placeholder="Search this stage…"
-                          className="field-control min-h-9 w-full rounded-lg bg-white text-sm"
-                        />
-                      </label>
-                    )}
-                    <Droppable
-                      droppableId={status}
-                      isDropDisabled={Boolean(draggingApplication && !acceptsDraggedCard)}
-                    >
-                      {(provided, snapshot) => (
-                        <div
-                          ref={provided.innerRef}
-                          {...provided.droppableProps}
-                          className={`flex min-h-28 max-h-[68vh] flex-1 flex-col gap-2 overflow-y-auto rounded-xl transition-[background-color,box-shadow] ${snapshot.isDraggingOver ? "bg-mecg-blue/10 inset-ring-2 inset-ring-mecg-blue/30" : ""}`}
-                        >
-                          {column.length === 0 && (
-                            <div className={`flex min-h-28 flex-1 items-center justify-center rounded-xl border-[1.5px] border-dashed p-3 text-center ${snapshot.isDraggingOver ? "border-mecg-blue/45" : "border-line"}`}>
-                              <p className="text-xs text-muted">
-                                {snapshot.isDraggingOver ? "Drop here" : draggingApplication && !acceptsDraggedCard ? "Not a legal next stage" : query || columnTerm ? "No matches" : "No applicants yet"}
-                              </p>
-                            </div>
-                          )}
-                          {column.map((application, index) => {
-                            const isMoving = movingIds.has(application.id);
-                            const hasDestination = kanbanDropStatuses(application.status, canAdvance).some(
-                              (candidate) => candidate !== application.status,
-                            );
-                            return (
-                              <Draggable
-                                key={application.id}
-                                draggableId={application.id}
-                                index={index}
-                                isDragDisabled={!canOperate || isMoving || !hasDestination}
-                              >
-                                {(draggableProvided, draggableSnapshot) => (
-                                  <div
-                                    ref={draggableProvided.innerRef}
-                                    {...draggableProvided.draggableProps}
-                                    style={draggableProvided.draggableProps.style}
-                                  >
-                                    <ApplicantCard
-                                      application={application}
-                                      canOperate={canOperate}
-                                      canAdvance={canAdvance}
-                                      cycleId={cycleId}
-                                      controlId={application.id}
-                                      returnTo={returnTo}
-                                      dragHandleProps={draggableProvided.dragHandleProps}
-                                      dragHandleRef={(element) => rememberDragHandle(application.id, element)}
-                                      isDragging={draggableSnapshot.isDragging}
-                                      isMoving={isMoving}
-                                    />
-                                  </div>
-                                )}
-                              </Draggable>
-                            );
-                          })}
-                          {provided.placeholder}
-                        </div>
-                      )}
-                    </Droppable>
-                  </article>
-                );
-              })}
-            </div>
-          </DragDropContext>
+          <PipelineStageColumns
+            searchResults={searchResults}
+            query={query}
+            columnQueries={columnQueries}
+            onColumnQuery={(status, value) => setColumnQueries((current) => ({ ...current, [status]: value }))}
+            dragging={Boolean(draggingApplication)}
+            legalDropStatuses={legalDropStatuses}
+            canAdvance={canAdvance}
+            canOperate={canOperate}
+            advancePending={advancePending}
+            reviewAdvancement={reviewAdvancement}
+            movingIds={movingIds}
+            cycleId={cycleId}
+            returnTo={returnTo}
+            rememberDragHandle={rememberDragHandle}
+            onDragStart={startDragging}
+            onDragEnd={finishDragging}
+          />
           <div className="mt-4 rounded-xl bg-wash p-4">
             <button type="button" onClick={() => setShowDecided((value) => !value)} aria-expanded={showDecided} aria-controls="decided-pipeline" className="flex min-h-11 w-full items-center justify-between gap-4 text-left">
               <span className="text-sm font-semibold text-muted">Decided · {decidedCount}</span>

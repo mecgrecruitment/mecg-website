@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import PipelineBoard from "@/app/admin/pipeline-board";
 import RushEvaluationQueue from "@/app/admin/rush-evaluation-queue";
 import HarnessReady from "../harness-ready";
@@ -21,9 +20,9 @@ export default async function PipelineNavigationHarness({ searchParams }: { sear
   })) : [];
   return <main className="workspace-private workspace-stack"><h1>Synthetic attention queues</h1>
     <nav aria-label="Attention queues" className="flex flex-wrap gap-4">
-      <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=SUBMITTED#applicants">New submissions</Link>
-      <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=FINAL_REVIEW#applicants">In final review</Link>
-      <Link data-roster-queue href="?cycleId=synthetic-cycle&filter=MISSING_RESUME#applicants">Missing resumes</Link>
+      <a data-roster-queue href="?cycleId=synthetic-cycle&filter=SUBMITTED#applicants">New submissions</a>
+      <a data-roster-queue href="?cycleId=synthetic-cycle&filter=FINAL_REVIEW#applicants">In final review</a>
+      <a data-roster-queue href="?cycleId=synthetic-cycle&filter=MISSING_RESUME#applicants">Missing resumes</a>
     </nav>
     {large && <RushEvaluationQueue cycleId="synthetic-cycle" canOperate rounds={[
       { id: "done", name: "Completed interviews", kind: "INTERVIEW", status: "ACTIVE", total: 12, submitted: 12, open: 0 },
