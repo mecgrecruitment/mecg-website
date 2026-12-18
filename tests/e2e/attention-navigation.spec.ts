@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("a rush-sized roster bounds rendered rows while search and bulk review cover the full filter", async ({ page }) => {
   await page.goto("/apply/test-harness/pipeline-navigation?large=1");
-  const roster = page.getByRole("list", { name: "All applicants" });
-  await expect(roster.getByRole("listitem")).toHaveCount(30);
+  const roster = page.getByRole("table", { name: "All applicants" });
+  const rosterRows = roster.locator("tbody").getByRole("row");
+  await expect(rosterRows).toHaveCount(30);
   await expect(page.getByText("1–30 of 154 matches")).toBeVisible();
 
   const pagination = page.getByRole("navigation", { name: "Applicant roster pages" });
@@ -15,7 +16,7 @@ test("a rush-sized roster bounds rendered rows while search and bulk review cove
   expect(new URL(returnTo!, "https://test.invalid").searchParams.get("page")).toBe("2");
 
   await page.getByRole("searchbox", { name: "Search applicants by name or contact" }).fill("Synthetic 15");
-  await expect(roster.getByRole("listitem")).toHaveCount(2);
+  await expect(rosterRows).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Open file for Synthetic 151" })).toBeVisible();
   await page.getByRole("searchbox").clear();
   await expect(page.getByText("1–30 of 154 matches")).toBeVisible();

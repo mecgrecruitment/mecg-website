@@ -33,7 +33,9 @@ function ApplicantCard({
   dragHandleRef,
   isDragging = false,
   isMoving = false,
+  blind = false,
 }: {
+  blind?: boolean;
   application: PipelineApplication;
   canOperate: boolean;
   canAdvance: boolean;
@@ -89,7 +91,7 @@ function ApplicantCard({
           {application.name}
         </Link>
       </div>
-      <p className="flex items-center gap-1 text-xs text-muted">
+      {!blind && <p className="flex items-center gap-1 text-xs text-muted">
         {application.hasResume ? (
           <>
             <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" className="shrink-0 text-muted" aria-hidden="true">
@@ -100,7 +102,7 @@ function ApplicantCard({
         ) : (
           "No resume"
         )}
-      </p>
+      </p>}
       {canOperate && (
         <PipelineStatusForm
           applicationId={application.id}
@@ -130,6 +132,7 @@ type StageColumnsProps = {
   movingIds: ReadonlySet<string>;
   cycleId: string;
   returnTo: string;
+  blind?: boolean;
   rememberDragHandle: (id: string, element: HTMLButtonElement | null) => void;
   onDragStart: (start: DragStart) => void;
   onDragEnd: (result: DropResult) => void;
@@ -138,7 +141,7 @@ type StageColumnsProps = {
 export default function PipelineStageColumns({
   searchResults, query, columnQueries, onColumnQuery, dragging, legalDropStatuses,
   canAdvance, canOperate, advancePending, reviewAdvancement, movingIds,
-  cycleId, returnTo, rememberDragHandle, onDragStart, onDragEnd,
+  cycleId, returnTo, blind = false, rememberDragHandle, onDragStart, onDragEnd,
 }: StageColumnsProps) {
   const byStage = useMemo(() => {
     const groups = new Map<PipelineStatus, PipelineApplication[]>();
@@ -165,7 +168,7 @@ export default function PipelineStageColumns({
             >
               <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
                 <p className="text-sm font-semibold text-muted">{applicationStatusLabel(status)}</p>
-                <span className="inline-flex min-w-[22px] items-center justify-center rounded-full bg-mecg-orange/[0.18] px-2 py-0.5 tabular text-xs font-bold text-mecg-orange-ink">
+                <span className="inline-flex min-w-[22px] items-center justify-center rounded-full bg-mecg-navy/10 px-2 py-0.5 tabular text-xs font-bold text-muted">
                   {columnTerm ? `${column.length}/${stageApplications.length}` : stageApplications.length}
                 </span>
               </div>
@@ -234,6 +237,7 @@ export default function PipelineStageColumns({
                                 dragHandleRef={(element) => rememberDragHandle(application.id, element)}
                                 isDragging={draggableSnapshot.isDragging}
                                 isMoving={isMoving}
+                                blind={blind}
                               />
                             </div>
                           )}

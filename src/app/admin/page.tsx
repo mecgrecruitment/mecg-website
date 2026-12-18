@@ -19,7 +19,10 @@ import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/labels";
 import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
-import { loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
+import { loadEvaluationCounts, loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
+import { applicantCode } from "@/lib/applicant-code";
+import CommandMenu from "@/components/workspace/command-menu";
+import { loadCommandDestinations } from "@/components/workspace/command-access";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -50,6 +53,10 @@ export default async function AdminDashboard() {
     );
   }
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
+  const canPanel = hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS");
+  const canManageCycle = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
+  // Same definition as the dossier: a Hash-panel-only viewer reviews blind.
+  const panelOnly = canPanel && !canManageCycle && !canOperate;
   const now = new Date();
   const eventsQuery = supabase.from("events").select("id,name,starts_at,checkins(count)").eq("cycle_id", cycleId).order("starts_at").order("id").then(({ data, error }) => {
     if (error) throw error;
@@ -57,7 +64,7 @@ export default async function AdminDashboard() {
   });
   const membership = user.memberships.find((candidate) => candidate.active && candidate.cycleId === cycleId);
   const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
-  const [cycleResult, applications, events, summary, memberWork] = await Promise.all([
+  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts, commandDestinations] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
     loadRecruitmentRoster(supabase, cycleId, canOperate),
     eventsQuery,
@@ -65,16 +72,25 @@ export default async function AdminDashboard() {
       (await eventsQuery).find((event) => Date.parse(event.starts_at) >= now.getTime())?.id ?? null),
     // The same task list /member shows. A failure there must not take the Board's home down.
     membership ? loadMemberWork({ supabase, user, membership, full: false }).catch((error) => { console.error("member work unavailable", error); return null; }) : null,
+    // Scores are Hash-panel material, so counts are only read for viewers the dossier lets see them.
+    canPanel ? loadEvaluationCounts(supabase, cycleId) : null,
+    loadCommandDestinations(user, cycleId),
   ]);
   const boardNeeds = await loadBoardNeeds({
     supabase, cycleId, isBoard, canOperate,
     canManageMemberships: hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS"),
     rounds: summary.roundProgress,
   });
+  // Blind review: the roster carries applicant codes instead of names and no contact,
+  // resume or access details, exactly as the dossier withholds them from panel-only viewers.
+  const applications = rosterRows.map((application) => panelOnly
+    // hasResume stays true on purpose: it must not raise "missing resume" queues for a viewer who cannot see resumes.
+    ? { ...application, name: applicantCode(application.id), contact: "", hasResume: true, hasHeadshot: false, hasAccessibilityRequest: false }
+    : application);
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
-  const canManage = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
+  const canManage = canManageCycle;
   const hashStage = canManage || hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS")
     ? currentHashStage(cycle) : null;
   const { roundProgress, nextEventId, nextEventCapacity, nextEventRsvps, referralCount } = summary;
@@ -119,7 +135,23 @@ export default async function AdminDashboard() {
       <WorkspaceHeader
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
         title="Home"
-        action={canOperate ? <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link> : undefined}
+        action={(
+          <>
+            {/* Moves into the shell header when the shell rewrite mounts one CommandMenu for every page. */}
+            <CommandMenu
+              destinations={commandDestinations}
+              applicants={applications.map((application) => ({
+                id: application.id,
+                label: application.name,
+                contact: application.contact,
+                hint: applicationStatusLabel(application.status),
+              }))}
+              applicantHref={`/admin/applications/{id}?${new URLSearchParams({ returnTo: withWorkspaceCycle("/admin", cycleId), cycleId })}`}
+              blind={panelOnly}
+            />
+            {canOperate && <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link>}
+          </>
+        )}
       />
       <NeedsYou cycleId={cycleId} tasks={[...(memberWork?.tasks ?? []), ...(memberWork?.availableWork ?? [])]} board={boardNeeds} />
       {hashStage && (
@@ -181,7 +213,10 @@ export default async function AdminDashboard() {
             applications={applications.map((application) => ({
               ...application,
               submittedLabel: submittedDate.format(new Date(application.submittedAt)),
+              evaluations: evaluationCounts?.get(application.id) ?? (evaluationCounts ? { submitted: 0, total: 0 } : null),
             }))}
+            blind={panelOnly}
+            showEvaluations={canPanel && evaluationCounts !== null}
             canOperate={canOperate}
             canAdvance={canManage}
             cycleId={cycle.id}

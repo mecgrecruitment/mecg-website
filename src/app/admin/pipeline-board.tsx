@@ -19,6 +19,14 @@ import {
 } from "./pipeline-kanban";
 import StatusPill from "@/components/status-pill";
 import SegmentedControl from "@/components/segmented-control";
+import DataTable, { focusDataTableRow, type DataTableColumn, type DataTableRow } from "@/components/workspace/data-table";
+import BulkActionBar from "@/components/workspace/bulk-action-bar";
+import EmptyState from "@/components/workspace/empty-state";
+import StatusChip from "@/components/workspace/status-chip";
+import { togglePage, type TableSort } from "@/components/workspace/table-logic";
+import ApplicantInspector from "./applicant-inspector";
+import { formatRosterSort, parseRosterSort, sortRoster, toRosterSort, type RosterSort } from "./roster-sort";
+import type { EvaluationCounts } from "./roster-facts";
 import { initials } from "@/lib/initials";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { applicationStatusLabel } from "@/lib/labels";
@@ -45,32 +53,44 @@ export type PipelineApplication = {
   submittedLabel: string;
   hasResume: boolean;
   hasHeadshot: boolean;
+  /** Submitted/total evaluations. Only loaded for viewers who may see scores. */
+  evaluations?: EvaluationCounts | null;
+  /** True when the applicant declared an access need. The text stays in the dossier. */
+  hasAccessibilityRequest?: boolean;
 };
 
 type ApplicantView = "ALL" | "PIPELINE";
 type ResumeFilter = "ALL" | "ON_FILE" | "MISSING";
 type StatusFilter = "ALL" | PipelineStatus;
-type RosterSort = "NAME" | "MAJOR" | "NEWEST" | "OLDEST";
-
 function rosterLocation(params: Pick<URLSearchParams, "get">): { view: ApplicantView; query: string; statusFilter: StatusFilter; resumeFilter: ResumeFilter; sort: RosterSort; showDecided: boolean; page: number } {
   const filter = params.get("filter");
   const resume = params.get("resume");
-  const order = params.get("sort");
   const page = Number(params.get("page"));
   return {
     view: params.get("view") === "PIPELINE" ? "PIPELINE" : "ALL",
     query: params.get("query") ?? "",
     statusFilter: filter && isPipelineStatus(filter) ? filter : "ALL",
     resumeFilter: resume === "ON_FILE" || resume === "MISSING" ? resume : filter === "MISSING_RESUME" ? "MISSING" : "ALL",
-    sort: order === "MAJOR" || order === "NEWEST" || order === "OLDEST" ? order : "NAME",
+    sort: parseRosterSort(params.get("sort")),
     showDecided: params.get("decided") === "1",
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
 
 const ROSTER_PAGE_SIZE = 30;
-const majorCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 const DECIDED_STATUSES = PIPELINE_STATUSES.filter((status) => DECIDED_PIPELINE_STATUSES.has(status));
+
+const SORT_OPTIONS: { value: string; label: string; sort: RosterSort; needsEvaluations?: boolean }[] = [
+  { value: "NAME", label: "Name (A-Z)", sort: { key: "name", dir: "asc" } },
+  { value: "-name", label: "Name (Z-A)", sort: { key: "name", dir: "desc" } },
+  { value: "MAJOR", label: "Major (A-Z)", sort: { key: "major", dir: "asc" } },
+  { value: "stage", label: "Stage (earliest first)", sort: { key: "stage", dir: "asc" } },
+  { value: "-stage", label: "Stage (latest first)", sort: { key: "stage", dir: "desc" } },
+  { value: "NEWEST", label: "Date applied (newest)", sort: { key: "submitted", dir: "desc" } },
+  { value: "OLDEST", label: "Date applied (oldest)", sort: { key: "submitted", dir: "asc" } },
+  { value: "-evals", label: "Evaluations (most)", sort: { key: "evals", dir: "desc" }, needsEvaluations: true },
+  { value: "evals", label: "Evaluations (fewest)", sort: { key: "evals", dir: "asc" }, needsEvaluations: true },
+];
 
 function ApplicantRoster({
   applications,
@@ -91,8 +111,13 @@ function ApplicantRoster({
   hasFilters,
   selectedIds,
   onToggleSelected,
+  onTogglePage,
   selectionPending,
   returnTo,
+  blind,
+  showEvaluations,
+  inspectedId,
+  onInspect,
 }: {
   applications: PipelineApplication[];
   total: number;
@@ -112,9 +137,58 @@ function ApplicantRoster({
   hasFilters: boolean;
   selectedIds: Set<string>;
   onToggleSelected: (applicationId: string) => void;
+  onTogglePage: (ids: string[]) => void;
   selectionPending: boolean;
   returnTo: string;
+  blind: boolean;
+  showEvaluations: boolean;
+  inspectedId: string | null;
+  onInspect: (applicationId: string) => void;
 }) {
+  const columns: DataTableColumn[] = [
+    { key: "name", header: "Applicant", sortable: true, primary: true },
+    { key: "stage", header: "Stage", sortable: true, secondary: true },
+    { key: "submitted", header: "Submitted", sortable: true, firstSort: "desc", secondary: true },
+    ...(showEvaluations ? [{ key: "evals", header: "Evaluations", sortable: true, firstSort: "desc" as const, tertiary: true }] : []),
+    ...(blind ? [] : [{ key: "resume", header: "Resume", tertiary: true }]),
+    { key: "open", header: "Open file", hideHeader: true, align: "end" as const },
+  ];
+  const rows: DataTableRow[] = applications.map((application) => {
+    const dossierHref = withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId);
+    const contactLine = [blind ? "" : application.contact, canonicalMajor(application.major)].filter(Boolean).join(" · ");
+    const evaluations = application.evaluations;
+    return {
+      id: application.id,
+      label: application.name,
+      selectable: canAdvance && canSelectForAdvancement(application.status),
+      cells: {
+        name: (
+          <div className="applicant-identity">
+            <span className="applicant-initials" aria-hidden="true">{initials(application.name)}</span>
+            <div className="min-w-0">
+              <p className="font-semibold text-mecg-navy">{application.name}</p>
+              {contactLine && <p className="applicant-contact mt-0.5 text-xs text-muted">{contactLine}</p>}
+              <div className="ws-narrow-only mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <StatusChip value={application.status} />
+                <span className="text-xs text-muted">Submitted <time dateTime={application.submittedAt}>{application.submittedLabel}</time></span>
+              </div>
+              {!blind && !application.hasResume && <div className="ws-below-wide mt-1"><StatusChip kind="resume" value="MISSING" /></div>}
+            </div>
+          </div>
+        ),
+        stage: <StatusChip value={application.status} />,
+        submitted: <time dateTime={application.submittedAt} className="tabular text-xs text-muted">{application.submittedLabel}</time>,
+        evals: <span className="tabular text-xs text-muted">{evaluations ? `${evaluations.submitted}/${evaluations.total}` : "—"}</span>,
+        resume: <StatusChip kind="resume" value={application.hasResume ? "ON_FILE" : "MISSING"} />,
+        open: (
+          <NextLink href={dossierHref} prefetch={false} aria-label={`Open file for ${application.name}`} className="applicant-open">
+            Open file <span aria-hidden="true">→</span>
+          </NextLink>
+        ),
+      },
+    };
+  });
+
   return (
     <div>
       <div className="applicant-roster-toolbar">
@@ -135,35 +209,36 @@ function ApplicantRoster({
               ))}
             </select>
           </label>
-          <label className="text-xs font-medium text-muted">
-            <span className="mb-1 block">Resume</span>
-            <select
-              value={resumeFilter}
-              onChange={(event) => {
-                const value = event.target.value;
-                onResumeFilterChange(value === "ON_FILE" || value === "MISSING" ? value : "ALL");
-              }}
-              className="select-control text-sm"
-            >
-              <option value="ALL">All resumes</option>
-              <option value="ON_FILE">Resume on file</option>
-              <option value="MISSING">Missing resume</option>
-            </select>
-          </label>
+          {!blind && (
+            <label className="text-xs font-medium text-muted">
+              <span className="mb-1 block">Resume</span>
+              <select
+                value={resumeFilter}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  onResumeFilterChange(value === "ON_FILE" || value === "MISSING" ? value : "ALL");
+                }}
+                className="select-control text-sm"
+              >
+                <option value="ALL">All resumes</option>
+                <option value="ON_FILE">Resume on file</option>
+                <option value="MISSING">Missing resume</option>
+              </select>
+            </label>
+          )}
           <label className="text-xs font-medium text-muted">
             <span className="mb-1 block">Sort</span>
             <select
-              value={sort}
+              value={SORT_OPTIONS.find((option) => option.sort.key === sort.key && option.sort.dir === sort.dir)?.value ?? "NAME"}
               onChange={(event) => {
-                const value = event.target.value;
-                onSortChange(value === "MAJOR" || value === "NEWEST" || value === "OLDEST" ? value : "NAME");
+                const option = SORT_OPTIONS.find((candidate) => candidate.value === event.target.value);
+                if (option) onSortChange(option.sort);
               }}
               className="select-control text-sm"
             >
-              <option value="NAME">Name (A-Z)</option>
-              <option value="MAJOR">Major (A-Z)</option>
-              <option value="NEWEST">Date applied (newest)</option>
-              <option value="OLDEST">Date applied (oldest)</option>
+              {SORT_OPTIONS.filter((option) => showEvaluations || !option.needsEvaluations).map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
           </label>
         </div>
@@ -185,61 +260,25 @@ function ApplicantRoster({
         </div>
       </div>
 
-      {applications.length ? (
-        <>
-          <div className="applicant-roster-row applicant-roster-columns" data-selectable={canAdvance ? "" : undefined} aria-hidden="true">
-            <span className="applicant-identity">Applicant</span>
-            <span className="applicant-stage">Stage and submission date</span>
-            <span className="applicant-resume">Resume</span>
-          </div>
-          <ul className="applicant-roster" aria-label="All applicants" data-selectable={canAdvance ? "" : undefined}>
-            {applications.map((application) => (
-              <li key={application.id} className="applicant-roster-row" data-selected={selectedIds.has(application.id) ? "" : undefined}>
-                {canAdvance && (canSelectForAdvancement(application.status) ? (
-                    <label className="applicant-select">
-                      <input
-                        type="checkbox"
-                        disabled={selectionPending}
-                        checked={selectedIds.has(application.id)}
-                        onChange={() => onToggleSelected(application.id)}
-                        className="h-5 w-5 accent-mecg-navy"
-                      />
-                      <span className="sr-only">Select {application.name}</span>
-                    </label>
-                  ) : null)}
-                <div className="applicant-identity">
-                  <span className="applicant-initials" aria-hidden="true">
-                    {initials(application.name)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-mecg-navy">{application.name}</p>
-                    <p className="applicant-contact mt-0.5 text-xs text-muted">{[application.contact, canonicalMajor(application.major)].filter(Boolean).join(" · ")}</p>
-                  </div>
-                </div>
-                <div className="applicant-stage">
-                  <StatusPill tone={application.status === "FINAL_REVIEW" ? "orange" : "neutral"}>{applicationStatusLabel(application.status)}</StatusPill>
-                  <p className="mt-1 text-xs text-muted">
-                    Submitted <time dateTime={application.submittedAt}>{application.submittedLabel}</time>
-                  </p>
-                </div>
-                <p className={`applicant-resume text-xs font-medium ${application.hasResume ? "text-muted" : "text-mecg-orange-ink"}`}>
-                  {application.hasResume ? "Resume on file" : "Missing resume"}
-                </p>
-                <NextLink href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} prefetch={false} aria-label={`Open file for ${application.name}`} className="applicant-open">
-                  Open file <span aria-hidden="true">→</span>
-                </NextLink>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <div className="px-4 py-8 text-center">
-          <p className="text-sm font-semibold text-mecg-navy">
-            {total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters."}
-          </p>
-          {total > 0 && <button type="button" className="applicant-text-action" onClick={onClearFilters}>Clear filters</button>}
-        </div>
-      )}
+      <DataTable
+        caption="All applicants"
+        columns={columns}
+        rows={rows}
+        sort={sort}
+        onSortChange={(next: TableSort) => onSortChange(toRosterSort(next))}
+        selection={canAdvance ? { selected: selectedIds, onToggle: onToggleSelected, onTogglePage, disabled: selectionPending } : undefined}
+        activeId={inspectedId}
+        onOpen={onInspect}
+        followFocus={inspectedId !== null}
+        empty={
+          <EmptyState
+            title={total === 0 ? "No submitted applicants in this cycle yet." : "No applicants match these filters."}
+            action={total > 0 ? <button type="button" className="applicant-text-action" onClick={onClearFilters}>Clear filters</button> : undefined}
+          >
+            {total === 0 ? "Applications appear here as soon as they are submitted." : "Widen the search or clear a filter to see the rest of the cohort."}
+          </EmptyState>
+        }
+      />
     </div>
   );
 }
@@ -250,18 +289,32 @@ function PipelineBoardInner({
   canAdvance,
   cycleId,
   referralCount,
+  blind = false,
+  showEvaluations = false,
 }: {
   applications: PipelineApplication[];
   canOperate: boolean;
   canAdvance: boolean;
   cycleId: string;
   referralCount: number;
+  /** Panel-only viewers: names are already codes; hide contact, resume and access details. */
+  blind?: boolean;
+  /** Viewer may read scores (Hash panel). Gates evaluation counts everywhere in the roster. */
+  showEvaluations?: boolean;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const location = rosterLocation(searchParams);
-  const locationKey = JSON.stringify(location);
+  // Sort and inspect are written to the URL by this component itself, so they are
+  // tracked apart from the filter location: changing them must not clear the
+  // selection review or "show selected" the way a new queue does.
+  const locationKey = JSON.stringify({ ...location, sort: null });
+  const urlSort = searchParams.get("sort");
+  const urlInspect = searchParams.get("inspect");
   const [lastLocationKey, setLastLocationKey] = useState(locationKey);
+  const [lastUrlSort, setLastUrlSort] = useState(urlSort);
+  const [lastUrlInspect, setLastUrlInspect] = useState(urlInspect);
+  const [inspectedId, setInspectedId] = useState<string | null>(urlInspect);
   const [boardApplications, setBoardApplications] = useState(applications);
   const [applicationSource, setApplicationSource] = useState(applications);
   const [view, setView] = useState<ApplicantView>(location.view);
@@ -336,11 +389,18 @@ function PipelineBoardInner({
     setQuery(location.query);
     setStatusFilter(location.statusFilter);
     setResumeFilter(location.resumeFilter);
-    setSort(location.sort);
     setRequestedPage(location.page);
     setShowDecided(location.showDecided);
     setShowSelected(false);
     setAdvanceReview(null);
+  }
+  if (lastUrlSort !== urlSort) {
+    setLastUrlSort(urlSort);
+    setSort(parseRosterSort(urlSort));
+  }
+  if (lastUrlInspect !== urlInspect) {
+    setLastUrlInspect(urlInspect);
+    setInspectedId(urlInspect);
   }
 
   if (applicationSource !== applications) {
@@ -476,19 +536,7 @@ function PipelineBoardInner({
   // cycle at the start, and the page-level search sits a long scroll away.
   const [columnQueries, setColumnQueries] = useState<Partial<Record<PipelineStatus, string>>>({});
 
-  const sortedApplications = useMemo(() => {
-    const rows = [...boardApplications];
-    if (sort === "MAJOR") {
-      const majors = new Map(rows.map((application) => [application.id, canonicalMajor(application.major)]));
-      return rows.sort((a, b) =>
-        (a.major ? 0 : 1) - (b.major ? 0 : 1) ||
-        majorCollator.compare(majors.get(a.id) ?? "", majors.get(b.id) ?? "") ||
-        a.name.localeCompare(b.name));
-    }
-    if (sort === "NEWEST") return rows.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    if (sort === "OLDEST") return rows.sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
-    return rows.sort((a, b) => a.name.localeCompare(b.name));
-  }, [boardApplications, sort]);
+  const sortedApplications = useMemo(() => sortRoster(boardApplications, sort), [boardApplications, sort]);
 
   const rosterApplications = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -525,6 +573,59 @@ function PipelineBoardInner({
     setAdvanceNotice(null);
   }
 
+  function toggleVisiblePage(ids: string[]) {
+    if (advancePending) return;
+    setSelectedIds((current) => togglePage(current, ids));
+    setAdvanceReview(null);
+    setAdvanceNotice(null);
+  }
+
+  function writeUrl(patch: Record<string, string | null>) {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === null) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }
+
+  function changeSort(next: RosterSort) {
+    setSort(next);
+    setRequestedPage(1);
+    writeUrl({ sort: formatRosterSort(next) });
+  }
+
+  // The inspector follows the roster's own filtered, sorted order, across pages.
+  const inspectedIndex = inspectedId ? rosterApplications.findIndex((application) => application.id === inspectedId) : -1;
+  const inspected = inspectedId ? boardApplications.find((application) => application.id === inspectedId) ?? null : null;
+
+  // Coming back from the dossier reopens the panel on the same applicant.
+  function dossierHrefWithInspect(applicationId: string) {
+    const back = new URL(returnTo, "https://workspace.invalid");
+    back.searchParams.set("inspect", applicationId);
+    return withWorkspaceCycle(`/admin/applications/${applicationId}?${new URLSearchParams({ returnTo: `${back.pathname}${back.search}` })}`, cycleId);
+  }
+
+  function openInspector(applicationId: string) {
+    setInspectedId(applicationId);
+    writeUrl({ inspect: applicationId });
+    const index = rosterApplications.findIndex((application) => application.id === applicationId);
+    if (index >= 0) setRequestedPage(Math.floor(index / ROSTER_PAGE_SIZE) + 1);
+  }
+
+  function closeInspector() {
+    const closing = inspectedId;
+    setInspectedId(null);
+    writeUrl({ inspect: null });
+    // Hand focus back to the row the panel was showing, once the panel has unmounted.
+    if (closing) window.requestAnimationFrame(() => { focusDataTableRow(closing); });
+  }
+
+  function stepInspector(delta: 1 | -1) {
+    const target = rosterApplications[inspectedIndex + delta];
+    if (target) openInspector(target.id);
+  }
+
   const decidedCount = boardApplications.filter((application) => DECIDED_PIPELINE_STATUSES.has(application.status)).length;
   const draggingApplication = draggingApplicationId
     ? boardApplications.find((application) => application.id === draggingApplicationId) ?? null
@@ -532,18 +633,19 @@ function PipelineBoardInner({
   const legalDropStatuses = draggingApplication
     ? new Set(kanbanDropStatuses(draggingApplication.status, canAdvance))
     : null;
-  const returnTo = useMemo(() => {
+  const sortParam = formatRosterSort(sort);
+  const returnTo = (() => {
     const params = new URLSearchParams();
     if (query.trim()) params.set("query", query.trim());
     if (view !== "ALL") params.set("view", view);
     if (statusFilter !== "ALL") params.set("filter", statusFilter);
     if (resumeFilter !== "ALL") params.set("resume", resumeFilter);
-    if (sort !== "NAME") params.set("sort", sort);
+    if (sortParam) params.set("sort", sortParam);
     if (showDecided) params.set("decided", "1");
     if (view === "ALL" && !showSelected && page > 1) params.set("page", String(page));
     const serialized = params.toString();
     return withWorkspaceCycle(serialized ? `/admin?${serialized}` : "/admin", cycleId);
-  }, [cycleId, page, query, resumeFilter, showDecided, showSelected, sort, statusFilter, view]);
+  })();
 
   return (
     <section ref={rosterRef} id="applicants" className="applicant-workbench" aria-labelledby="applicants-title" tabIndex={-1}>
@@ -590,16 +692,18 @@ function PipelineBoardInner({
       </div>
 
       {canAdvance && (selectedApplications.length > 0 || advanceNotice?.kind === "error") && (
-        <div className="applicant-bulk-actions mt-3 rounded-xl bg-mecg-navy p-4 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm" aria-live="polite"><span className="font-semibold">{selectedApplications.length} selected</span> · {hiddenSelectedCount} hidden</p>
-            <div className="flex flex-wrap gap-2">
+        <BulkActionBar
+          count={selectedApplications.length}
+          hiddenCount={hiddenSelectedCount}
+          actions={
+            <>
               <button type="button" disabled={advancePending || !eligibleMatches.length} className="button-ghost-light text-sm" onClick={selectEligibleMatches}>{selectEligibleLabel}</button>
               <button type="button" disabled={advancePending || !selectedApplications.length} aria-pressed={showSelected && view === "ALL"} className="button-ghost-light text-sm" onClick={() => { setView("ALL"); setShowSelected((current) => view !== "ALL" || !current); setRequestedPage(1); }}>{showSelected && view === "ALL" ? "Show filtered applicants" : "Show selected"}</button>
               <button type="button" disabled={advancePending || !selectedIds.size} className="button-ghost-light text-sm" onClick={() => { setSelectedIds(new Set()); setAdvanceReview(null); setShowSelected(false); }}>Clear selection</button>
               <button ref={advanceTriggerRef} type="button" disabled={advancePending || !selectedApplications.length} className="button-light text-sm" onClick={() => reviewAdvancement(selectedIds)}>Review advancement</button>
-            </div>
-          </div>
+            </>
+          }
+        >
           {showSelected && view === "ALL" && <p className="mt-2 text-sm text-white/70">Showing the selected cohort across all search, status, and resume filters.</p>}
           {advanceReview && (
             <div ref={advanceReviewRef} tabIndex={-1} className="mt-4 border-t border-white/15 pt-4" role="region" aria-label="Review advancement to Speed Dating">
@@ -615,7 +719,7 @@ function PipelineBoardInner({
               </div>
             </div>
           )}
-        </div>
+        </BulkActionBar>
       )}
       {advanceNotice && (
         <p ref={advanceResultRef} tabIndex={-1} role={advanceNotice.kind === "error" ? "alert" : "status"} className={`mt-3 rounded-xl px-4 py-3 text-sm ${advanceNotice.kind === "error" ? "bg-danger-wash text-danger" : "bg-success-wash text-success"}`}>
@@ -639,7 +743,7 @@ function PipelineBoardInner({
             sort={sort}
             onStatusFilterChange={(value) => { setStatusFilter(value); setShowSelected(false); setRequestedPage(1); }}
             onResumeFilterChange={(value) => { setResumeFilter(value); setShowSelected(false); setRequestedPage(1); }}
-            onSortChange={(value) => { setSort(value); setRequestedPage(1); }}
+            onSortChange={changeSort}
             hasFilters={!showSelected && Boolean(query.trim() || statusFilter !== "ALL" || resumeFilter !== "ALL")}
             onClearFilters={() => {
               setQuery("");
@@ -651,8 +755,13 @@ function PipelineBoardInner({
             }}
             selectedIds={selectedIds}
             onToggleSelected={toggleSelected}
+            onTogglePage={toggleVisiblePage}
             selectionPending={advancePending}
             returnTo={returnTo}
+            blind={blind}
+            showEvaluations={showEvaluations}
+            inspectedId={inspectedId}
+            onInspect={openInspector}
           />
         </div>
       ) : (
@@ -680,6 +789,7 @@ function PipelineBoardInner({
             movingIds={movingIds}
             cycleId={cycleId}
             returnTo={returnTo}
+            blind={blind}
             rememberDragHandle={rememberDragHandle}
             onDragStart={startDragging}
             onDragEnd={finishDragging}
@@ -738,11 +848,22 @@ function PipelineBoardInner({
           </div>
         </div>
       )}
+      <ApplicantInspector
+        application={view === "ALL" ? inspected : null}
+        open={view === "ALL" && inspected !== null}
+        blind={blind}
+        showEvaluations={showEvaluations}
+        dossierHref={inspected ? dossierHrefWithInspect(inspected.id) : ""}
+        position={inspectedIndex >= 0 ? `${inspectedIndex + 1} of ${rosterApplications.length}` : undefined}
+        onClose={closeInspector}
+        onPrev={inspectedIndex > 0 ? () => stepInspector(-1) : null}
+        onNext={inspectedIndex >= 0 && inspectedIndex < rosterApplications.length - 1 ? () => stepInspector(1) : null}
+      />
     </section>
   );
 }
 
-export default function PipelineBoard(props: { applications: PipelineApplication[]; canOperate: boolean; canAdvance: boolean; cycleId: string; referralCount: number }) {
+export default function PipelineBoard(props: { applications: PipelineApplication[]; canOperate: boolean; canAdvance: boolean; cycleId: string; referralCount: number; blind?: boolean; showEvaluations?: boolean }) {
   return (
     <Suspense fallback={null}>
       <PipelineBoardInner {...props} />
