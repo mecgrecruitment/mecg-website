@@ -3117,6 +3117,106 @@ export type Database = {
         Args: { p_command_id: string; p_org_role_id: string; p_term_end?: string }
         Returns: Json
       }
+      cmd_membership_grant: {
+        Args: { p_command_id: string; p_cycle_id: string; p_user_id: string; p_role: string }
+        Returns: Json
+      }
+      cmd_membership_set_role: {
+        Args: { p_command_id: string; p_cycle_id: string; p_user_id: string; p_role: string }
+        Returns: Json
+      }
+      cmd_membership_deactivate: {
+        Args: { p_command_id: string; p_cycle_id: string; p_user_id: string; p_reason: string }
+        Returns: Json
+      }
+      cmd_membership_restore: {
+        Args: { p_command_id: string; p_cycle_id: string; p_user_id: string }
+        Returns: Json
+      }
+      cmd_applicant_add: {
+        Args: { p_command_id: string; p_cycle_id: string; p_name: string; p_contact: string }
+        Returns: Json
+      }
+      cmd_application_set_status: {
+        Args: { p_command_id: string; p_cycle_id: string; p_application_id: string; p_status: string }
+        Returns: Json
+      }
+      cmd_application_advance_speed_dating: {
+        Args: { p_command_id: string; p_cycle_id: string; p_application_ids: string[] }
+        Returns: Json
+      }
+      cmd_assignment_assign: {
+        Args: { p_command_id: string; p_cycle_id: string; p_round_id: string; p_application_id: string; p_evaluator_id: string }
+        Returns: Json
+      }
+      cmd_assignment_unassign: {
+        Args: { p_command_id: string; p_cycle_id: string; p_assignment_id: string }
+        Returns: Json
+      }
+      cmd_assignment_reassign: {
+        Args: { p_command_id: string; p_cycle_id: string; p_assignment_id: string; p_evaluator_id: string }
+        Returns: Json
+      }
+      cmd_slot_create: {
+        Args: { p_command_id: string; p_cycle_id: string; p_event_id: string; p_starts_at: string; p_ends_at: string; p_capacity: number }
+        Returns: Json
+      }
+      cmd_event_set_grading: {
+        Args: { p_command_id: string; p_cycle_id: string; p_event_id: string; p_enabled: boolean }
+        Returns: Json
+      }
+      cmd_group_create: {
+        Args: { p_command_id: string; p_cycle_id: string; p_name: string; p_prompt: string }
+        Returns: Json
+      }
+      cmd_group_form: {
+        Args: { p_command_id: string; p_cycle_id: string; p_group_size: number }
+        Returns: Json
+      }
+      cmd_group_assign: {
+        Args: { p_command_id: string; p_cycle_id: string; p_group_id: string; p_application_id: string }
+        Returns: Json
+      }
+      cmd_group_unassign: {
+        Args: { p_command_id: string; p_cycle_id: string; p_group_id: string; p_application_id: string }
+        Returns: Json
+      }
+      cmd_group_delete: {
+        Args: { p_command_id: string; p_cycle_id: string; p_group_id: string }
+        Returns: Json
+      }
+      cmd_hash_set_stage: {
+        Args: { p_command_id: string; p_cycle_id: string; p_stage: string | null; p_quorum: number | null }
+        Returns: Json
+      }
+      cmd_hash_ballot: {
+        Args: { p_command_id: string; p_operation: string; p_cycle_id: string; p_application_id: string; p_stage: string }
+        Returns: Json
+      }
+      cmd_hash_apply_stage: {
+        Args: { p_command_id: string; p_cycle_id: string; p_stage: string; p_application_id: string | null }
+        Returns: Json
+      }
+      cmd_hash_set_presenting: {
+        Args: { p_command_id: string; p_cycle_id: string; p_application_id: string | null }
+        Returns: Json
+      }
+      cmd_cycle_set_window: {
+        Args: { p_command_id: string; p_cycle_id: string; p_opens_at: string; p_closes_at: string }
+        Returns: Json
+      }
+      cmd_cycle_set_questions: {
+        Args: { p_command_id: string; p_cycle_id: string; p_questions: Json }
+        Returns: Json
+      }
+      cmd_rubric_set_criteria: {
+        Args: { p_command_id: string; p_cycle_id: string; p_round_id: string; p_criteria: Json }
+        Returns: Json
+      }
+      cmd_cycle_clone: {
+        Args: { p_command_id: string; p_cycle_id: string; p_name: string }
+        Returns: Json
+      }
       org_role_has: { Args: { p_roles: string[] }; Returns: boolean }
       request_coffee_chat: {
         Args: {

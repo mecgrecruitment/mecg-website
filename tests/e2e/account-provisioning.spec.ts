@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { commandOk } from "./command-mock";
+
+const COMMANDS = { ADD_USER: "membership.provision", ADD_EXISTING_USER: "membership.add_existing" } as const;
 
 for (const action of ["ADD_USER", "ADD_EXISTING_USER"] as const) {
   for (const outcome of ["lost", "malformed", "stalled"] as const) {
@@ -7,11 +10,12 @@ for (const action of ["ADD_USER", "ADD_EXISTING_USER"] as const) {
       let finish = () => {};
       const gate = new Promise<void>((resolve) => { finish = resolve; });
       let writes = 0;
-      await page.route("**/api/admin/rush", async (route) => {
-        expect(route.request().postDataJSON()).toMatchObject({ action, cycleId: "synthetic-owner-cycle" });
+      await page.route(`**/api/cmd/${COMMANDS[action]}`, async (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({ cycleId: "synthetic-owner-cycle" });
+        expect(route.request().headers()["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/);
         writes += 1; // The fixture represents commit before acknowledgement loss.
         if (outcome === "stalled") await gate;
-        if (outcome === "malformed") await route.fulfill({ status: 201, json: {} });
+        if (outcome === "malformed") await route.fulfill(commandOk({}));
         else await route.abort("connectionreset").catch(() => {});
       });
       await page.goto("/apply/test-harness/people");
@@ -68,7 +72,7 @@ test("People tabs use associated panels and keyboard navigation without discardi
 });
 
 test("only a verified account receipt resets the form and announces access confirmation", async ({ page }) => {
-  await page.route("**/api/admin/rush", (route) => route.fulfill({ status: 201, json: { id: "synthetic-membership" } }));
+  await page.route("**/api/cmd/membership.add_existing", (route) => route.fulfill(commandOk({ id: "synthetic-membership" })));
   await page.goto("/apply/test-harness/people");
   await page.getByRole("tab", { name: "Access", exact: true }).click();
   await page.getByRole("button", { name: "Add person", exact: true }).click();

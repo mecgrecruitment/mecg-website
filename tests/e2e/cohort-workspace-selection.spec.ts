@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { commandBody, commandOk } from "./command-mock";
 
 test("explicit synthetic draft survives navigation targets without losing filters or anchors", async ({ page }, testInfo) => {
   await page.goto("/apply/test-harness/cohort?cycleId=draft-cycle");
@@ -25,17 +26,17 @@ test("cohort switch preserves the actual workspace URL query and hash", async ({
 
 test("successful clone navigates to its returned cohort settings", async ({ page }) => {
   const requests: unknown[] = [];
-  await page.route("**/api/admin/rush", async (route) => { requests.push(route.request().postDataJSON()); await route.fulfill({ status: 201, json: { id: "draft-cycle" } }); });
+  await page.route("**/api/cmd/cycle.clone", async (route) => { requests.push(commandBody(route.request())); await route.fulfill(commandOk({ id: "draft-cycle" })); });
   await page.route("**/admin/settings?**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><h1>Synthetic cloned settings</h1>" }));
   await page.goto("/apply/test-harness/cohort?cycleId=old-cycle");
   await page.getByRole("textbox", { name: "New cycle name" }).fill("Synthetic next cohort");
   await page.getByRole("button", { name: "Clone this cycle", exact: true }).click();
   await expect.poll(() => new URL(page.url()).pathname + new URL(page.url()).search).toBe("/admin/settings?cycleId=draft-cycle");
-  expect(requests).toEqual([{ cycleId: "old-cycle", action: "CLONE_CYCLE", name: "Synthetic next cohort" }]);
+  expect(requests).toEqual([{ command: "cycle.clone", cycleId: "old-cycle", name: "Synthetic next cohort" }]);
 });
 
 test("an unconfirmed clone destination cannot navigate as though creation were acknowledged", async ({ page }) => {
-  await page.route("**/api/admin/rush", (route) => route.fulfill({ status: 201, json: { ok: true } }));
+  await page.route("**/api/cmd/cycle.clone", (route) => route.fulfill(commandOk({})));
   await page.goto("/apply/test-harness/cohort?cycleId=old-cycle");
   await page.getByRole("textbox", { name: "New cycle name" }).fill("Unconfirmed next cohort");
   await page.getByRole("button", { name: "Clone this cycle", exact: true }).click();

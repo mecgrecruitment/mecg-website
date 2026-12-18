@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { commandOk } from "./command-mock";
 
 test("a 500-outcome review filters the view, preserves the full cohort and restores keyboard focus", async ({ page }) => {
   const outcomes = ["OFFER", "WAITLIST", "REJECT", "PROCEDURAL_REVIEW"];
@@ -51,7 +52,7 @@ test("a 500-outcome review filters the view, preserves the full cohort and resto
 
 test("advancement cancellation returns keyboard focus and confirmation focuses its receipt", async ({ page }) => {
   let writes = 0;
-  await page.route("**/api/admin/rush", (route) => { writes += 1; return route.fulfill({ status: 201, json: { id: { roundId: "synthetic-speed", selectedApplications: 1, newAssignments: 2, notificationsEnqueued: 1 } } }); });
+  await page.route("**/api/cmd/application.advance_speed_dating", (route) => { writes += 1; return route.fulfill(commandOk({ id: { roundId: "synthetic-speed", selectedApplications: 1, newAssignments: 2, notificationsEnqueued: 1 } })); });
   await page.goto("/apply/test-harness/pipeline");
   await page.getByRole("button", { name: "Select eligible shown", exact: true }).click();
   const trigger = page.getByRole("button", { name: "Review advancement", exact: true });
@@ -76,10 +77,10 @@ for (const outcome of ["malformed", "lost", "stalled"] as const) {
     let finish = () => {};
     const gate = new Promise<void>((resolve) => { finish = resolve; });
     let writes = 0;
-    await page.route("**/api/admin/rush", async (route) => {
+    await page.route("**/api/cmd/application.advance_speed_dating", async (route) => {
       writes += 1;
       if (outcome === "stalled") await gate;
-      if (outcome === "malformed") await route.fulfill({ status: 201, json: {} });
+      if (outcome === "malformed") await route.fulfill(commandOk({}));
       else await route.abort("connectionreset").catch(() => {});
     });
     await page.goto("/apply/test-harness/pipeline");

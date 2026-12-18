@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 type Option = { id: string; label: string };
 
@@ -28,19 +28,13 @@ export default function RoundAssignmentForm({
     const form = event.currentTarget;
     const data = new FormData(form);
     try {
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "ASSIGN",
-          cycleId,
-          roundId,
-          applicationId: data.get("applicationId"),
-          evaluatorId: data.get("evaluatorId"),
-        }),
+      const { response, body } = await postCommand("assignment.assign", {
+        cycleId,
+        roundId,
+        applicationId: data.get("applicationId"),
+        evaluatorId: data.get("evaluatorId"),
       });
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
         setError(body?.error ?? "Could not create assignment");
         return;
       }

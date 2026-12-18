@@ -1,5 +1,6 @@
 import { budgetCommands } from "@/lib/budget/commands";
 import { decisionCommands } from "@/lib/decision-commands/commands";
+import { routerCommands } from "@/lib/kernel/router-commands";
 import { createCommandRegistry, defineCommand, type Validation, type Validator } from "@/lib/kernel/command";
 import { CYCLE_STATUSES, ROUND_STATUSES } from "@/lib/transitions";
 
@@ -69,4 +70,4 @@ export const roundTransition = defineCommand<TransitionInput>({
   rateLimit: { bucket: "cmd-transition" },
 });
 
-export const commands = createCommandRegistry([...budgetCommands, ...decisionCommands, cycleTransition, roundTransition, jobRetry]);
+export const commands = createCommandRegistry([...budgetCommands, ...decisionCommands, ...routerCommands, cycleTransition, roundTransition, jobRetry]);

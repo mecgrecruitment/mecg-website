@@ -6,7 +6,7 @@ import { isPipelineStatus, legalManualApplicationStatuses } from "@/lib/workflow
 import { moveApplicationRequest } from "./pipeline-kanban";
 import OperationNotice from "@/components/operation-notice";
 import { applicationStatusLabel } from "@/lib/labels";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 export default function PipelineStatusForm({
   applicationId,
@@ -49,12 +49,8 @@ export default function PipelineStatusForm({
       }
       // A move into Speed Dating enrolls and staffs the applicant; a plain
       // status flip would leave them invisible to evaluators.
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(moveApplicationRequest(cycleId, applicationId, next)),
-      });
-      const body = await response.json().catch(() => null);
+      const move = moveApplicationRequest(cycleId, applicationId, next);
+      const { response, body } = await postCommand(move.command, move.payload);
       if (!response.ok) {
         setError(body?.error ?? "Could not update status");
         return;

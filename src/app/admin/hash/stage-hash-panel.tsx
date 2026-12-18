@@ -30,14 +30,14 @@ export default function StageHashPanel({
   rows: StageHashRow[];
   canManageCycle: boolean;
 }) {
-  const { pending, error, success, run } = useAction("/api/admin/rush", "Could not update the stage vote. Check your connection and try again.");
+  const { pending, error, success, run } = useAction("/api/cmd/hash.set_stage", "Could not update the stage vote. Check your connection and try again.");
 
   if (!stage) {
     if (!canManageCycle) return null;
     const open = async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      await run({ action: "SET_HASH_STAGE", cycleId, stage: data.get("stage"), quorum: Number(data.get("quorum")) }, { successMessage: "Stage ready. Open each ballot in the Hash room.", fallbackError: "Could not start the stage" });
+      await run({ cycleId, stage: data.get("stage"), quorum: Number(data.get("quorum")) }, { successMessage: "Stage ready. Open each ballot in the Hash room.", fallbackError: "Could not start the stage" });
     };
     return (
       <section aria-labelledby="stage-hash-heading">
@@ -67,11 +67,11 @@ export default function StageHashPanel({
   async function apply(applicationId?: string) {
     const all = applicationId === undefined;
     if (pending || !window.confirm(all ? `Apply all revealed results (${decided.length})? Statuses change now.` : "Apply the vote for this applicant? Their status changes now.")) return;
-    await run({ action: "APPLY_STAGE_HASH", cycleId, stage, ...(all ? { applyAll: true } : { applicationId }) }, { successMessage: "Vote result applied.", fallbackError: "Could not apply the result" });
+    await run({ cycleId, stage, ...(all ? { applyAll: true } : { applicationId }) }, { successMessage: "Vote result applied.", fallbackError: "Could not apply the result", url: "/api/cmd/hash.apply_stage" });
   }
   async function close() {
     if (pending || !window.confirm("Close this stage vote? Votes stay recorded, but nobody can vote or apply results until a stage is opened again.")) return;
-    await run({ action: "SET_HASH_STAGE", cycleId, stage: null }, { successMessage: "Stage vote closed.", fallbackError: "Could not close the vote" });
+    await run({ cycleId, stage: null }, { successMessage: "Stage vote closed.", fallbackError: "Could not close the vote" });
   }
 
   return (

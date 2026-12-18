@@ -24,12 +24,12 @@ function ChevronSelect({ id, name, label, children }: { id: string; name: string
 }
 
 function AssignForm({ cycleId, group, applications, memberIds }: { cycleId: string; group: { id: string; name: string }; applications: { id: string; name: string }[]; memberIds: string[] }) {
-  const { pending, error, run } = useAction("/api/admin/rush", "Could not assign applicant");
+  const { pending, error, run } = useAction("/api/cmd/group.assign", "Could not assign applicant");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    await run({ cycleId, action: "ASSIGN_GROUP", groupId: group.id, applicationId: data.get("applicationId") });
+    await run({ cycleId, groupId: group.id, applicationId: data.get("applicationId") });
   }
 
   return (
@@ -49,20 +49,22 @@ function AssignForm({ cycleId, group, applications, memberIds }: { cycleId: stri
 
 function GroupActionButton({
   cycleId,
+  command,
   payload,
   children,
   danger = false,
 }: {
   cycleId: string;
+  command: "group.delete" | "group.unassign";
   payload: Record<string, unknown>;
   children: ReactNode;
   danger?: boolean;
 }) {
-  const { pending, error, run } = useAction("/api/admin/rush", "Could not update the team");
+  const { pending, error, run } = useAction("/api/cmd/group.delete", "Could not update the team");
 
   async function handleClick() {
     if (danger && !window.confirm("Delete this empty team?")) return;
-    await run({ cycleId, ...payload });
+    await run({ cycleId, ...payload }, { url: `/api/cmd/${command}` });
   }
 
   return (
@@ -93,8 +95,8 @@ export default function GroupForms({
   members: { group_id: string; application_id: string }[];
   gradersByGroup?: Record<string, number>;
 }) {
-  const { pending, error, run } = useAction("/api/admin/rush", "Could not create team");
-  const forming = useAction("/api/admin/rush", "Could not form teams");
+  const { pending, error, run } = useAction("/api/cmd/group.create", "Could not create team");
+  const forming = useAction("/api/cmd/group.form", "Could not form teams");
   const [groupSize, setGroupSize] = useState(3);
   const unassigned = Math.max(0, applications.length - new Set(members.map((member) => member.application_id)).size);
 
@@ -102,14 +104,14 @@ export default function GroupForms({
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const result = await run({ cycleId, action: "CREATE_GROUP", name: data.get("name"), prompt: data.get("prompt") });
+    const result = await run({ cycleId, name: data.get("name"), prompt: data.get("prompt") });
     if (result.ok) form.reset();
   }
 
   async function formTeams(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    await forming.run({ cycleId, action: "FORM_GROUPS", groupSize: Number(data.get("groupSize")) });
+    await forming.run({ cycleId, groupSize: Number(data.get("groupSize")) });
   }
 
   return (
@@ -194,7 +196,7 @@ export default function GroupForms({
                     </span>
                   )}
                   {groupMembers.length === 0 && (
-                    <GroupActionButton cycleId={cycleId} payload={{ action: "DELETE_GROUP", groupId: group.id }} danger>Delete</GroupActionButton>
+                    <GroupActionButton cycleId={cycleId} command="group.delete" payload={{ groupId: group.id }} danger>Delete</GroupActionButton>
                   )}
                 </div>
               </div>
@@ -213,7 +215,7 @@ export default function GroupForms({
                           </span>
                           <span className="text-sm font-medium text-mecg-navy">{applicant?.name ?? member.application_id}</span>
                         </div>
-                        <GroupActionButton cycleId={cycleId} payload={{ action: "UNASSIGN_GROUP", groupId: group.id, applicationId: member.application_id }}>Remove</GroupActionButton>
+                        <GroupActionButton cycleId={cycleId} command="group.unassign" payload={{ groupId: group.id, applicationId: member.application_id }}>Remove</GroupActionButton>
                       </div>
                     );
                   })
