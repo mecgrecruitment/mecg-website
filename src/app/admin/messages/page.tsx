@@ -7,7 +7,6 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { cycleStatusLabel, statusLabel } from "@/lib/labels";
 import ComposeForm from "./compose-form";
 import { formatEasternDateTime } from "@/lib/date-time";
@@ -96,7 +95,6 @@ export default async function MessagesPage({
         title="Communications"
         description="Write to applicants, review sent messages, and review provider-send failures."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/messages" />
       <nav aria-label="Communication sections" className="scroll-cue overflow-x-auto border-b border-line">
         <div className="flex min-w-max gap-1">
           {tabs.map(([href, label, tab]) => (

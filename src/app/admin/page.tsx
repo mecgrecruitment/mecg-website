@@ -9,8 +9,10 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import SetupForm from "./setup-form";
 import { AddApplicantForm } from "./rush-controls";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import PipelineBoard from "./pipeline-board";
+import NeedsYou from "./needs-you";
+import { loadMemberWork } from "@/lib/member-work";
+import { loadBoardNeeds } from "@/lib/admin-needs-server";
 import RushEvaluationQueue from "./rush-evaluation-queue";
 import { DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES } from "@/lib/workflow";
 import { formatEasternDateTime } from "@/lib/date-time";
@@ -19,7 +21,7 @@ import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import { loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
 
-export const metadata: Metadata = { title: "Recruitment" };
+export const metadata: Metadata = { title: "Home" };
 
 function eventDate(startsAt: string) {
   return formatEasternDateTime(startsAt);
@@ -53,13 +55,22 @@ export default async function AdminDashboard() {
     if (error) throw error;
     return data;
   });
-  const [cycleResult, applications, events, summary] = await Promise.all([
+  const membership = user.memberships.find((candidate) => candidate.active && candidate.cycleId === cycleId);
+  const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
+  const [cycleResult, applications, events, summary, memberWork] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
     loadRecruitmentRoster(supabase, cycleId, canOperate),
     eventsQuery,
     loadRecruitmentSummary(supabase, cycleId, now, async () =>
       (await eventsQuery).find((event) => Date.parse(event.starts_at) >= now.getTime())?.id ?? null),
+    // The same task list /member shows. A failure there must not take the Board's home down.
+    membership ? loadMemberWork({ supabase, user, membership, full: false }).catch((error) => { console.error("member work unavailable", error); return null; }) : null,
   ]);
+  const boardNeeds = await loadBoardNeeds({
+    supabase, cycleId, isBoard, canOperate,
+    canManageMemberships: hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS"),
+    rounds: summary.roundProgress,
+  });
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
@@ -107,10 +118,10 @@ export default async function AdminDashboard() {
     <main className="workspace-stack recruitment-dashboard mx-auto flex max-w-7xl flex-col">
       <WorkspaceHeader
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
-        title="Recruitment"
+        title="Home"
         action={canOperate ? <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link> : undefined}
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
+      <NeedsYou cycleId={cycleId} tasks={[...(memberWork?.tasks ?? []), ...(memberWork?.availableWork ?? [])]} board={boardNeeds} />
       {hashStage && (
         <section className="recruitment-room" aria-label="Active Hash session">
           <div className="recruitment-room-art" aria-hidden="true"><BallotEnvelope phase="waiting" /></div>

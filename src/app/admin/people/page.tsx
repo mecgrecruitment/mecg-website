@@ -7,7 +7,6 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { PeopleControls } from "../rush-controls";
 import { duplicateAccountIdsFor, memberAccountsFor } from "../member-accounts";
 import { cycleStatusLabel } from "@/lib/labels";
@@ -105,7 +104,6 @@ export default async function PeoplePage() {
         title="People"
         description="Who is on the team this cycle."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/people" />
 
       {canManage && <Link href={withWorkspaceCycle(`/admin/provisioning?cycleId=${encodeURIComponent(cycleId)}`, cycleId)} className="text-sm font-semibold text-mecg-navy underline underline-offset-4">Review account setup incidents</Link>}
 

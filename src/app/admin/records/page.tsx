@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { CycleExportPanel, RetentionPanel } from "@/components/cycle-records";
 import { loadCycleRecordsOverview, loadRetentionReport } from "@/lib/cycle-records/server";
 
@@ -26,7 +25,6 @@ export default async function CycleRecordsPage() {
         title="Cycle records"
         description="Export a cycle’s records, archive it once it has closed, and see what a retention period would cover before anyone agrees to one."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/records" />
       <CycleExportPanel overview={overview} ownsCycle={ownsCycle} />
       <RetentionPanel report={retention} />
     </main>

@@ -9,7 +9,6 @@ import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { createClient } from "@/lib/supabase/server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { BarList, DailyChart, Heatmap, Stat } from "./charts";
 import { formatVital, RANGES, rangeStart, readInsights, vitalRating } from "./model";
 
@@ -46,7 +45,6 @@ export default async function SiteInsightsPage({ searchParams }: { searchParams:
         title="Site insights"
         description="Everything visitors do on the site: where they come from, what they read, how long they stay, what they click and how fast each page loads. Visitors are anonymous."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/insights" />
 
       <nav aria-label="Date range" className="flex flex-wrap items-center gap-2">
         {RANGES.map((option) => (

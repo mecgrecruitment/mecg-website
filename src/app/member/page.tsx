@@ -11,40 +11,16 @@ import ConflictForm from "./conflict-form";
 import ProfileForm from "./profile-form";
 import BuddySlotForm from "./buddy-slot-form";
 import PillNav from "@/components/pill-nav";
+import { loadMemberWork, formatDeadline, isReady, isSubmitted } from "@/lib/member-work";
+import { TallySegments } from "@/components/tally-strip";
+import { evaluationTaskHref } from "./assignment-navigation";
+import { roundWorkOpen } from "./work-tasks";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import SectionLabel from "@/components/section-label";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
-import { screeningRpc, type ScreeningQueueItem } from "@/lib/screening-rpc";
-import { loadWorkspaceContext } from "@/lib/workspace-context";
-import { formatEasternDateTime } from "@/lib/date-time";
-import { loadCalibrationStates } from "./calibration/load";
-import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "./group-case/workspace-state";
-import { evaluationTaskHref, selectedEvaluationAssignment } from "./assignment-navigation";
-import { canVoteInStage, currentHashStage } from "@/lib/hash-tally";
-import { openBallotIds, pollHashLive } from "@/lib/hash-live";
-import { parseScreeningProgress, screeningDeadlineLabel } from "./screening/screening-draft";
-import type { SpeedDatingRoster } from "@/lib/speed-dating-roster";
-import { TallySegments, type TallyItem } from "@/components/tally-strip";
-import { orderedWorkTasks, roundWorkOpen, taskDeadline, type MemberWorkTask } from "./work-tasks";
 import { gradTermBaseYear } from "@/lib/grad-term";
 
 export const metadata: Metadata = { title: "My work" };
-
-function formatDeadline(closesAt: string) {
-  return formatEasternDateTime(closesAt);
-}
-
-function isSubmitted(assignment: { status: string; evaluations: Array<{ status: string }> }) {
-  return ["SUBMITTED", "LOCKED"].includes(assignment.status)
-    || assignment.evaluations.some((evaluation) => ["SUBMITTED", "LOCKED"].includes(evaluation.status));
-}
-
-function isReady(assignment: { status: string; evaluations: Array<{ status: string }>; rounds: { status: string; closes_at: string | null } }) {
-  return !isSubmitted(assignment)
-    && ["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)
-    && roundWorkOpen(assignment.rounds);
-}
 
 export default async function MemberPage({ searchParams }: { searchParams: Promise<{ round?: string; assignment?: string }> }) {
   const [user, { round: roundFilter, assignment: requestedAssignmentId }] = await Promise.all([requireMember(), searchParams]);
@@ -55,177 +31,11 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   if (!cycleMembership) return null;
 
   const supabase = await createClient();
-  const [{ data: assignments, error }, workspaceContext, { data: gradingEvents }, calibrationStates, { data: buddySlots, error: buddySlotsError }, { data: profile }, { data: groupCaseRound, error: groupCaseRoundError }, { data: cycleEvents, error: cycleEventsError }, { data: speedDatingRound, error: speedDatingRoundError }] = await Promise.all([
-    supabase.from("evaluation_assignments").select("id, status, updated_at, applications!inner(id, pnms!inner(name)), rounds!inner(id, kind, name, status, closes_at, rubrics!rubrics_round_id_fkey(id, version, minimum_observed_criteria, rubric_criteria(id, name, description, weight, required, position))), evaluations(status)").eq("evaluator_id", user.id).eq("rounds.cycle_id", cycleMembership.cycleId),
-    loadWorkspaceContext(cycleMembership.cycleId),
-    supabase.rpc("my_grading_events"),
-    loadCalibrationStates(supabase, cycleMembership.cycleId),
-    supabase.from("buddy_slots").select("id, starts_at, ends_at").eq("cycle_id", cycleMembership.cycleId).eq("member_id", user.id).order("starts_at"),
-    supabase.from("profiles").select("display_name,grad_term,major,position_title,bio").eq("id", user.id).maybeSingle(),
-    supabase.from("rounds").select("id, status, closes_at").eq("cycle_id", cycleMembership.cycleId).eq("kind", "GROUP_CASE").in("status", [...GROUP_CASE_VISIBLE_STATUSES]).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("events").select("id").eq("cycle_id", cycleMembership.cycleId),
-    supabase.from("rounds").select("id, kind, status, closes_at").eq("cycle_id", cycleMembership.cycleId).eq("kind", "SPEED_DATING").in("status", ["PUBLISHED", "ACTIVE"]).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-  ]);
-  if (error) throw error;
-  if (groupCaseRoundError) throw groupCaseRoundError;
-  if (speedDatingRoundError) throw speedDatingRoundError;
-  if (cycleEventsError) throw cycleEventsError;
-  if (buddySlotsError) throw buddySlotsError;
-  if (workspaceContext.error) throw new Error(workspaceContext.error.message);
-  const isScreeningReviewer = workspaceContext.data?.isScreeningReviewer ?? false;
-  const canGradeRoundWork = !isScreeningReviewer && user.memberships.some((membership) => membership.active && membership.cycleId === cycleId && ["MEMBER", "BOARD", "PANEL", "OWNER"].includes(membership.role));
-  const { data: applications, error: applicantsError } = isScreeningReviewer
-    ? { data: [], error: null }
-    : await supabase.rpc("member_applicants", { target_cycle_id: cycleMembership.cycleId });
-  const screeningQueue = isScreeningReviewer
-    ? await screeningRpc<ScreeningQueueItem[]>(supabase, "my_screening_queue", { target_cycle_id: cycleMembership.cycleId })
-    : { data: [], error: null };
-  if (applicantsError) throw applicantsError;
-  if (screeningQueue.error) throw new Error(screeningQueue.error.message);
-  const screeningContext = isScreeningReviewer
-    ? await screeningRpc<unknown>(supabase, "screening_reviewer_context", { target_cycle_id: cycleMembership.cycleId })
-    : { data: null, error: null };
-  if (screeningContext.error) throw new Error(screeningContext.error.message);
-  const screeningProgress = parseScreeningProgress(screeningContext.data);
-  const hashStage = currentHashStage(cycleMembership.cycle);
-  const canVote = hashStage !== null && user.memberships.some((membership) => membership.active && membership.cycleId === cycleId && canVoteInStage(membership.role, hashStage));
-  const speedDating = speedDatingRound?.kind === "SPEED_DATING" ? speedDatingRound : null;
-  const speedDatingOpen = speedDating && roundWorkOpen(speedDating);
-  const activeRoundFilter = roundFilter === "SPEED_DATING" ? roundFilter : null;
-  const [ballot, ownVotes, speedRoster] = await Promise.all([
-    canVote ? pollHashLive(supabase, cycleMembership.cycleId) : null,
-    canVote ? supabase.from("hash_votes").select("application_id").eq("cycle_id", cycleMembership.cycleId).eq("voter_id", user.id).eq("stage", hashStage) : null,
-    speedDatingOpen && canGradeRoundWork ? screeningRpc<SpeedDatingRoster>(supabase, "my_speed_dating_roster", { target_round_id: speedDating.id }) : null,
-  ]);
-  if (ownVotes?.error) throw ownVotes.error;
-  // My work only needs completion for open ballots. Never fetch a vote's
-  // direction or turn a sealed applicant into a task the member cannot finish.
-  const liveBallot = ballot?.live?.stage === hashStage ? ballot.live : null;
-  const voted = new Set(ownVotes?.data?.map((row) => row.application_id));
-  const ballotProgress: TallyItem[] = [...openBallotIds(liveBallot, hashStage)]
-    .map((id) => ({ id, state: voted.has(id) ? "done" : "empty" }));
-  const ballotVoted = ballotProgress.filter((item) => item.state === "done").length;
-  // The roster only feeds the progress strip; if it fails, the task shows without counts.
-  const speedApplicants = speedRoster?.error ? [] : speedRoster?.data?.applicants ?? [];
-  const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null ? "empty" : "done" }));
-  const speedRated = speedProgress.filter((item) => item.state === "done").length;
-  // Speed Dating assignments are created in groups and must only be submitted
-  // through the atomic group workspace. Never expose a member to this legacy
-  // one-applicant evaluation form.
-  // Inline Group Case observations use SUBMITTED as a persistence state, not
-  // immutable completion. Their own workspace owns quality and editability.
-  const assignmentRows = (assignments ?? []).filter((assignment) => !["SPEED_DATING", "GROUP_CASE"].includes(assignment.rounds.kind));
-  const groupCaseState = groupCaseRound ? groupCaseWorkspaceState(groupCaseRound) : null;
-  const openAssignments = assignmentRows.filter(isReady);
-  const acknowledgedRubrics = new Set(calibrationStates.filter((state) => state.acknowledgedAt).map((state) => state.rubricId));
-  const visible = assignmentRows
-    .filter((assignment) => !activeRoundFilter || assignment.rounds.kind === activeRoundFilter)
-    .sort((a, b) => {
-      const rank = (assignment: typeof a) => isReady(assignment) ? 0 : isSubmitted(assignment) ? 2 : ["RECUSED", "MISSED"].includes(assignment.status) ? 3 : 1;
-      const stateOrder = rank(a) - rank(b);
-      if (stateOrder) return stateOrder;
-      const deadlineA = a.rounds.closes_at ? new Date(a.rounds.closes_at).getTime() : Number.POSITIVE_INFINITY;
-      const deadlineB = b.rounds.closes_at ? new Date(b.rounds.closes_at).getTime() : Number.POSITIVE_INFINITY;
-      return deadlineA - deadlineB || a.applications.pnms.name.localeCompare(b.applications.pnms.name);
-    });
-  const eligibleAssignmentIds = visible.flatMap((assignment) => {
-    if (!isReady(assignment)) return [];
-    const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
-    return rubric && acknowledgedRubrics.has(rubric.id) ? [assignment.id] : [];
-  });
-  const selectedAssignmentId = selectedEvaluationAssignment(eligibleAssignmentIds, requestedAssignmentId);
-  const cycleEventIds = new Set((cycleEvents ?? []).map((event) => event.id));
-  const selectedCycleGradingEvents = (gradingEvents ?? []).filter((event) => cycleEventIds.has(event.event_id));
-  const gradingEvent = selectedCycleGradingEvents.find((row) => row.grading_open) ?? selectedCycleGradingEvents[0];
-  const currentWorkspace = withWorkspaceCycle(activeRoundFilter ? `/member?round=${activeRoundFilter}` : "/member", cycleId);
-  const calibrationTasks = Array.from(new Map(openAssignments.flatMap((assignment) => {
-    const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
-    return rubric && !acknowledgedRubrics.has(rubric.id)
-      ? [[assignment.rounds.id, {
-        href: `/member/calibration/${assignment.rounds.id}?return=${encodeURIComponent(currentWorkspace)}`,
-        label: `Calibrate for ${assignment.rounds.name}`,
-        detail: `Review rubric version ${rubric.version} before evaluating applicants`,
-        dueAt: assignment.rounds.closes_at ? taskDeadline(assignment.rounds.closes_at) - 1 : Number.POSITIVE_INFINITY,
-      }] as const]
-      : [];
-  })).values());
-  // One list of what this member actually owes, ordered by deadline. Before
-  // this, learning whether you were behind meant visiting /member,
-  // /member/screening and /member/event and comparing three separate views.
-  const tasks = orderedWorkTasks([
-    ...calibrationTasks,
-    ...openAssignments.filter((assignment) => assignment.rounds.kind !== "GROUP_CASE").flatMap((assignment) => {
-      const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
-      if (!rubric || !acknowledgedRubrics.has(rubric.id)) return [];
-      return [{
-        href: evaluationTaskHref(assignment.id),
-        label: `Evaluate ${assignment.applications.pnms.name}`,
-        detail: assignment.rounds.closes_at ? `${assignment.rounds.name} · closes ${formatDeadline(assignment.rounds.closes_at)}` : assignment.rounds.name,
-        dueAt: assignment.rounds.closes_at ? new Date(assignment.rounds.closes_at).getTime() : Number.POSITIVE_INFINITY,
-      }];
-    }),
-    ...(screeningQueue.data ?? [])
-      .filter((item) => item.assignment_status === "ASSIGNED")
-      .map((item) => ({
-        href: `/member/screening/${item.assignment_id}`,
-        label: `Screen candidate ${item.candidate_code}`,
-        detail: screeningProgress ? screeningDeadlineLabel(screeningProgress.deadline) : "First read",
-        dueAt: taskDeadline(screeningProgress?.deadline),
-      })),
-    ...(gradingEvent?.grading_open
-      ? [{
-        href: `/member/event?event=${encodeURIComponent(gradingEvent.event_id)}`,
-        label: `Add observations from ${gradingEvent.event_name}`,
-        detail: "Qualitative observations are open now",
-        dueAt: Number.POSITIVE_INFINITY,
-      }]
-      : []),
-    ...(speedDatingOpen && canGradeRoundWork
-      ? [{
-          href: "/member/speed-dating",
-          label: "Grade Speed Dating",
-          detail: [
-            speedProgress.length ? `${speedRated} of ${speedProgress.length} rated` : null,
-            speedDating.closes_at ? `Closes ${formatDeadline(speedDating.closes_at)} · each rating saves separately` : "Search the applicants in front of you. Each rating saves separately.",
-          ].filter(Boolean).join(" · "),
-          dueAt: taskDeadline(speedDating.closes_at),
-          progress: speedProgress.length ? speedProgress : undefined,
-        }]
-      : []),
-    ...(groupCaseState?.kind === "active" && canGradeRoundWork
-      ? [{
-          href: withWorkspaceCycle("/member/group-case", cycleId),
-          label: "Continue Group Case observations",
-          detail: groupCaseState.detail,
-          dueAt: taskDeadline(groupCaseRound?.closes_at),
-        }]
-      : []),
-  ]);
-  // Eligibility does not reveal whether the member has finished their ballot.
-  // Keep voting discoverable without counting it as an unfinished assignment.
-  const availableWork: MemberWorkTask[] = canVote
-    ? [{
-        href: "/member/hash",
-        label: ballotProgress.length ? "Review your Hash ballot" : "Join Hash",
-        detail: !ballotProgress.length
-          ? liveBallot ? "Your ballot will appear when the facilitator opens voting." : "Open Hash to check the current ballot."
-          : ballotVoted === ballotProgress.length
-            ? `Ballot complete · ${ballotVoted} of ${ballotVoted} voted. You can change each vote until the facilitator seals it.`
-            : `Voted ${ballotVoted} of ${ballotProgress.length}. Each vote saves privately.`,
-        dueAt: Number.POSITIVE_INFINITY,
-        action: ballotProgress.length ? "Open ballot" : undefined,
-        progress: ballotProgress.length ? ballotProgress : undefined,
-      }]
-    : [];
-  const preparation: MemberWorkTask[] = speedDating?.status === "PUBLISHED" && canGradeRoundWork
-    ? [{ href: "/member/speed-dating", label: "Prepare for Speed Dating", detail: "The round is published. Ratings open when the Board starts it.", dueAt: Number.POSITIVE_INFINITY }]
-    : [];
-  const recentCompletions = assignmentRows
-    .filter(isSubmitted)
-    .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
-    .slice(0, 6);
-  const assignmentHeading = "Assigned evaluations";
-  const unfinishedAssignments = visible.filter((assignment) => !isSubmitted(assignment));
+  const {
+    tasks, availableWork, preparation, groupCaseState, canGradeRoundWork, isScreeningReviewer,
+    visible, unfinishedAssignments, recentCompletions, selectedAssignmentId, acknowledgedRubrics,
+    activeRoundFilter, currentWorkspace, applications, buddySlots, profile, assignmentHeading, ballotProgress,
+  } = await loadMemberWork({ supabase, user, membership: cycleMembership, roundFilter: roundFilter ?? null, requestedAssignmentId });
   return (
     <main className="workspace-private workspace-stack mx-auto flex max-w-7xl flex-col">
       <WorkspaceHeader
@@ -233,7 +43,6 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
         title="My work"
         description="Your assigned reviews and the next thing to finish."
       />
-      <WorkspaceNav user={user} cycleId={cycleMembership.cycleId} current={currentWorkspace} />
 
       <div className="member-work-layout">
         <div className="member-work-primary">

@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { HUB_UNAVAILABLE_MESSAGE, loadConsultingHub } from "@/lib/consulting-hub/load";
 import { hubEntries, searchHub } from "@/lib/consulting-hub/catalog";
 import { HUB_ROOT, hubDocHref } from "@/lib/consulting-hub/paths";
@@ -28,7 +27,6 @@ export default async function ConsultingHubPage({ searchParams }: { searchParams
         title="Consulting hub"
         description="Every consulting plan, packet, prospect list, and campaign the board has drafted for Winter 2027. Nothing here has been sent or approved."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current={HUB_ROOT} />
     </>
   );
   if (hub.status !== "ready") {

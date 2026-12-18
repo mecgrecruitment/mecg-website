@@ -9,7 +9,6 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import StatusPill from "@/components/status-pill";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { cycleStatusLabel, roundStatusLabel, statusLabel } from "@/lib/labels";
@@ -101,7 +100,6 @@ export default async function RoundsPage() {
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)} · ${activeApplications.length} active applicants`}
         title="Interviews"
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/rounds" />
 
       <section aria-labelledby="interview-rounds">
         <h2 id="interview-rounds" className="text-xl font-semibold tracking-heading text-mecg-navy">Interview rounds</h2>

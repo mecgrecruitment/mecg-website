@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import ReadinessPanel from "./readiness-panel";
 
 export const metadata: Metadata = { title: "Operations readiness" };
@@ -26,7 +25,6 @@ export default async function OperationsPage() {
         description="Check required configuration and the live database without exposing secret values."
         action={<Link href={withWorkspaceCycle("/admin", cycleId)} className="button-secondary">Recruitment</Link>}
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/operations" />
       <ReadinessPanel />
     </main>
   );

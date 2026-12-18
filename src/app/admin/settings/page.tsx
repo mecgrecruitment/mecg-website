@@ -5,7 +5,6 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import OperationNotice from "@/components/operation-notice";
 import { CloneCycleForm, CycleControls } from "../rush-controls";
 import QuestionEditor, { type IntakeQuestion } from "./question-editor";
@@ -91,7 +90,6 @@ export default async function SettingsPage() {
         title="Cycle settings"
         description="The workflow state that governs what everyone else in the workspace can do."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/settings" />
       <CycleControls cycleId={cycleId} cycleStatus={cycle.status} />
       {questions ? (
         <QuestionEditor cycleId={cycleId} initial={questions} locked={Boolean(submittedResult.count)} />

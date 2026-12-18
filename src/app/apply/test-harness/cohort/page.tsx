@@ -18,7 +18,7 @@ export default async function CohortWorkspaceHarness({ searchParams }: { searchP
   if (selection.kind === "invalid") notFound();
   const cycleId = selectAuthorizedCycleId(workspaceCycleFixture.memberships, "MANAGE_CYCLE", selection.kind === "selected" ? selection.cycleId : null);
   if (!cycleId) notFound();
-  const cycles = workspaceCycleFixture.memberships.map(({ cycle }) => ({ id: cycle.id, name: cycle.name, status: cycleStatusLabel(cycle.status) }));
+  const cycles = workspaceCycleFixture.memberships.map(({ cycle }) => ({ id: cycle.id, name: cycle.name, status: cycleStatusLabel(cycle.status), facts: { canRecruitmentOperations: true, canHashPanel: true, canManageCycle: true, isBoard: true, isOwner: true, votingOpen: false } }));
   return <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
     <h1 className="text-2xl font-semibold">Synthetic cohort workspace verification</h1>
     <p>This fixture models authorized routing; it does not change the one-unfinished-cycle database rule.</p>

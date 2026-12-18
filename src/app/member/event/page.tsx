@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import Link from "@/components/workspace-link";
 import { requireMember } from "@/lib/auth";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { createClient } from "@/lib/supabase/server";
 import PillNav from "@/components/pill-nav";
 import SectionLabel from "@/components/section-label";
@@ -51,7 +50,6 @@ export default async function EventGradingPage({ searchParams }: { searchParams:
     [withWorkspaceCycle("/member", cycleId), "All work"],
     ...eventRows.map((row) => [withWorkspaceCycle(`/member/event?event=${row.event_id}`, cycleId), row.event_name] as const),
   ];
-  const workspaceCycleId = cycleId;
   const currentWorkspace = withWorkspaceCycle(selected ? `/member/event?event=${selected.event_id}` : "/member/event", cycleId);
 
   return (
@@ -61,7 +59,6 @@ export default async function EventGradingPage({ searchParams }: { searchParams:
         title={selected ? selected.event_name : "No event selected"}
         description={`Signed in as ${user.name}`}
       />
-      {workspaceCycleId && <WorkspaceNav user={user} cycleId={workspaceCycleId} current="/member/event" />}
       <PillNav ariaLabel="Observation events" current={currentWorkspace} links={navLinks} />
 
       {!selected ? (

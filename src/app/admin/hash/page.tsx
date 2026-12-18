@@ -14,7 +14,6 @@ import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, t
 import { createAdminClient } from "@/lib/supabase/admin";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import DecisionForm, { ApprovalButton, PreviewForm, ReleaseAllButton, ReleaseButton } from "../decision-form";
 import ApplyResultForm, { ApplyAllFinalButton } from "./apply-result-form";
 import { finalApplyPlan } from "./final-apply";
@@ -298,7 +297,6 @@ export default async function HashBoard() {
         title="Decisions"
         description="Run stage votes that move applicants through the pipeline, then resolve evidence exceptions, apply the final vote, approve outcomes, and release them."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/hash" />
       {stage && <HashRoomLaunch cycleId={cycleId} stage={stage} ballots={tallyResult.data ?? []} />}
       {stage !== "FINAL" && (
         <StageHashPanel

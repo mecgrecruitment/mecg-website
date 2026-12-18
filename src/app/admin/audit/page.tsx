@@ -7,7 +7,6 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { statusLabel } from "@/lib/labels";
 
@@ -71,7 +70,6 @@ export default async function AuditPage({
         title="Activity"
         description="Every recorded action in this cycle, newest first. Entries cannot be edited or deleted."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/audit" />
 
       <nav aria-label="Filter by resource" className="flex flex-wrap gap-2">
         <Link

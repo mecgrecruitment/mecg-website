@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { PlacementsExplorer, type ViewKey, type ViewFrame } from "@/components/placements-map";
 import { canUseAlumniDirectory } from "@/lib/alumni/access";
 import { loadPlacementsMap } from "@/lib/placement-map/server";
@@ -46,7 +45,6 @@ export default async function PlacementsPage() {
         title="Where we work"
         description="Where members spent their summers and where alumni work now, from what members added and what alumni share in the directory."
       />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/placements" />
       {eligible ? (
         <PlacementsExplorer
           data={data}

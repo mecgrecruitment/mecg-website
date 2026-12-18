@@ -6,7 +6,6 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/seo";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import LinkMaker from "./link-maker";
 import { summarizeLinks } from "./summary";
 import { summarizeFunnel, NO_LINK } from "./funnel";
@@ -58,7 +57,6 @@ export default async function RushLinksPage() {
         title="Rush links"
         description="Give every flyer, post, and announcement its own link, then see which ones bring people to the site and onto the interest list."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/links" />
 
       <section aria-labelledby="funnel-title" className="rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-6">
         <h2 id="funnel-title" className="text-xl font-semibold text-mecg-navy">Rush funnel this cycle</h2>

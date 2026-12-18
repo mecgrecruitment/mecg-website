@@ -10,7 +10,6 @@ import { CLASS_YEAR_LABELS, PIPELINE_STATUSES, countWords, type ClassYear } from
 import { applicantCode } from "@/lib/applicant-code";
 import LogoutButton from "@/components/logout-button";
 import StatusPill from "@/components/status-pill";
-import WorkspaceNav from "@/components/workspace-nav";
 import DecisionForm, { ApprovalButton, OfferDeadlineForm, PreviewForm, ReleaseButton } from "../../decision-form";
 import DossierTabs from "./tabs";
 import { formatEasternDateTime } from "@/lib/date-time";
@@ -251,7 +250,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
           </div>
           <LogoutButton />
         </header>
-        <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
         <ApplicantNavigation previousId={previousId} nextId={nextId} returnTo={returnTo} />
         <section className="flex flex-col gap-4 rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
 
@@ -371,7 +369,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         </div>
         <LogoutButton />
       </header>
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
       <ApplicantNavigation previousId={previousId} nextId={nextId} returnTo={returnTo} />
 
       <div className="flex min-w-0 flex-col gap-4">
