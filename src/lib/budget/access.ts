@@ -6,7 +6,8 @@ export function canRequestBudget(memberships: readonly MembershipLike[]): boolea
   return memberships.some((membership) => membership.active && membership.role !== "PANEL");
 }
 
-// Mirrors rush.budget_is_board.
+// Mirrors rush.budget_is_board, for hiding controls only. It is not an authorization check: the
+// write commands (rush.cmd_budget_*) decide who may act, via rush.org_role_has.
 export function canReviewBudget(memberships: readonly MembershipLike[]): boolean {
   return memberships.some((membership) => membership.active && (membership.role === "BOARD" || membership.role === "OWNER"));
 }

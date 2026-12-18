@@ -83,3 +83,12 @@ test("the board sees totals, the queue first and no steps on its own request", a
   assert.match(html, /5 requests/);
   assert.equal((html.match(/<summary class="flex min-h-11/g) ?? []).length, 2, "disclosures meet the 44px target");
 });
+
+test("every write goes through the budget commands with a per-action key, not the retired routes", () => {
+  const source = readFileSync(fileURLToPath(new URL("./budget-requests.tsx", import.meta.url)), "utf8");
+  assert.doesNotMatch(source, /\/api\/member\/budget/);
+  assert.match(source, /submit\.run\("budget\.submit"/);
+  assert.equal((source.match(/submit\.run\("budget\.act"/g) ?? []).length, 3, "withdraw, decide and mark paid");
+  assert.match(source, /createAttempt\(\)/);
+  assert.doesNotMatch(source, /canReviewBudget/, "no role gate in the write path");
+});

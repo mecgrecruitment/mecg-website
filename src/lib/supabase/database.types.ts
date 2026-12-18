@@ -1759,6 +1759,54 @@ export type Database = {
           },
         ]
       }
+      org_roles: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          id: string
+          person_id: string
+          role: string
+          source: string
+          term_end: string | null
+          term_start: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          person_id: string
+          role: string
+          source?: string
+          term_end?: string | null
+          term_start?: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          person_id?: string
+          role?: string
+          source?: string
+          term_end?: string | null
+          term_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_roles_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_roles_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pnms: {
         Row: {
           accessibility_notes: string | null
@@ -2901,6 +2949,23 @@ export type Database = {
       }
       member_tool_workspace: { Args: { c: string; k: string }; Returns: Json }
       my_capabilities: { Args: { p_cycle: string }; Returns: string[] }
+      cmd_budget_submit: {
+        Args: { p_command_id: string; p_expected_revision: number; p_request_id: string | null; p_payload: Json }
+        Returns: Json
+      }
+      cmd_budget_act: {
+        Args: { p_command_id: string; p_expected_revision: number; p_request_id: string; p_action: string; p_payload: Json }
+        Returns: Json
+      }
+      cmd_org_role_grant: {
+        Args: { p_command_id: string; p_person_id: string; p_role: string; p_term_start?: string; p_term_end?: string }
+        Returns: Json
+      }
+      cmd_org_role_end: {
+        Args: { p_command_id: string; p_org_role_id: string; p_term_end?: string }
+        Returns: Json
+      }
+      org_role_has: { Args: { p_roles: string[] }; Returns: boolean }
       request_coffee_chat: {
         Args: {
           availability?: string
