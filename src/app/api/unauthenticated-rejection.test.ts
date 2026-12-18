@@ -59,6 +59,8 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./apply/route.ts", methods: ["POST"], expect: 401 },
   { path: "./apply/status/route.ts", methods: ["GET"], expect: 401 },
   { path: "./checkin/[token]/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./cmd/[name]/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./jobs/drain/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/notifications/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/prune-resumes/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/reminders/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },

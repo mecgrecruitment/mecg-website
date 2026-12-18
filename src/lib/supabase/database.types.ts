@@ -378,6 +378,24 @@ export type Database = {
           },
         ]
       }
+      authz_capability: {
+        Row: {
+          blocked_when_cycle_closed: boolean
+          capability: string
+          role: Database["rush"]["Enums"]["member_role"]
+        }
+        Insert: {
+          blocked_when_cycle_closed?: boolean
+          capability: string
+          role: Database["rush"]["Enums"]["member_role"]
+        }
+        Update: {
+          blocked_when_cycle_closed?: boolean
+          capability?: string
+          role?: Database["rush"]["Enums"]["member_role"]
+        }
+        Relationships: []
+      }
       clerk_webhook_events: {
         Row: {
           event_id: string
@@ -679,6 +697,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      command_receipts: {
+        Row: {
+          actor_id: string
+          command: string
+          command_id: string
+          created_at: string
+          result: Json
+        }
+        Insert: {
+          actor_id: string
+          command: string
+          command_id: string
+          created_at?: string
+          result?: Json
+        }
+        Update: {
+          actor_id?: string
+          command?: string
+          command_id?: string
+          created_at?: string
+          result?: Json
+        }
+        Relationships: []
       }
       conflict_declarations: {
         Row: {
@@ -1055,6 +1097,48 @@ export type Database = {
           },
         ]
       }
+      event_log: {
+        Row: {
+          actor_id: string | null
+          aggregate_id: string
+          aggregate_type: string
+          command: string | null
+          command_id: string | null
+          cycle_id: string | null
+          data: Json
+          event_type: string
+          id: number
+          occurred_at: string
+          request_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          aggregate_id: string
+          aggregate_type: string
+          command?: string | null
+          command_id?: string | null
+          cycle_id?: string | null
+          data?: Json
+          event_type: string
+          id?: never
+          occurred_at?: string
+          request_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          aggregate_id?: string
+          aggregate_type?: string
+          command?: string | null
+          command_id?: string | null
+          cycle_id?: string | null
+          data?: Json
+          event_type?: string
+          id?: never
+          occurred_at?: string
+          request_id?: string | null
+        }
+        Relationships: []
+      }
       event_slots: {
         Row: {
           capacity: number
@@ -1338,6 +1422,68 @@ export type Database = {
             columns: ["cycle_id"]
             isOneToOne: false
             referencedRelation: "rush_cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job: {
+        Row: {
+          attempts: number
+          created_at: string
+          finished_at: string | null
+          id: string
+          idempotency_key: string | null
+          kind: string
+          last_error: string | null
+          lease_token: string | null
+          lease_until: string | null
+          max_attempts: number
+          payload: Json
+          run_at: string
+          source_event_id: number | null
+          status: Database["rush"]["Enums"]["job_status"]
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          kind: string
+          last_error?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          source_event_id?: number | null
+          status?: Database["rush"]["Enums"]["job_status"]
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string | null
+          kind?: string
+          last_error?: string | null
+          lease_token?: string | null
+          lease_until?: string | null
+          max_attempts?: number
+          payload?: Json
+          run_at?: string
+          source_event_id?: number | null
+          status?: Database["rush"]["Enums"]["job_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_source_event_id_fkey"
+            columns: ["source_event_id"]
+            isOneToOne: false
+            referencedRelation: "event_log"
             referencedColumns: ["id"]
           },
         ]
@@ -2655,7 +2801,106 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      authz_require: {
+        Args: {
+          p_capability: string
+          p_resource_id: string
+          p_resource_kind: string
+        }
+        Returns: string
+      }
+      authz_has_any: { Args: { p_capability: string }; Returns: boolean }
+      authz_has: {
+        Args: { p_capability: string; p_cycle: string }
+        Returns: boolean
+      }
+      job_health: {
+        Args: { p_grace?: string }
+        Returns: {
+          dead: number
+          oldest_overdue_age: string
+          overdue: number
+          queued: number
+          running: number
+        }[]
+      }
+      job_fail: {
+        Args: {
+          p_error: string
+          p_job_id: string
+          p_lease_token?: string
+          p_retry_after?: string
+        }
+        Returns: Database["rush"]["Enums"]["job_status"]
+      }
+      job_complete: {
+        Args: { p_job_id: string; p_lease_token?: string }
+        Returns: boolean
+      }
+      job_claim: {
+        Args: {
+          p_kind_filter?: string[]
+          p_lease_seconds?: number
+          p_limit?: number
+        }
+        Returns: {
+          attempts: number
+          created_at: string
+          finished_at: string | null
+          id: string
+          idempotency_key: string | null
+          kind: string
+          last_error: string | null
+          lease_token: string | null
+          lease_until: string | null
+          max_attempts: number
+          payload: Json
+          run_at: string
+          source_event_id: number | null
+          status: Database["rush"]["Enums"]["job_status"]
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "job"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      job_enqueue: {
+        Args: {
+          p_idempotency_key?: string
+          p_kind: string
+          p_max_attempts?: number
+          p_payload?: Json
+          p_run_at?: string
+          p_source_event_id?: number
+        }
+        Returns: string
+      }
+      kernel_emit: {
+        Args: {
+          p_aggregate_id: string
+          p_aggregate_type: string
+          p_command: string
+          p_command_id: string
+          p_cycle_id?: string
+          p_data?: Json
+          p_event_type: string
+          p_request_id?: string
+        }
+        Returns: number
+      }
+      kernel_finish: {
+        Args: { p_command_id: string; p_result: Json }
+        Returns: undefined
+      }
+      kernel_begin: {
+        Args: { p_command: string; p_command_id: string }
+        Returns: Json
+      }
       member_tool_workspace: { Args: { c: string; k: string }; Returns: Json }
+      my_capabilities: { Args: { p_cycle: string }; Returns: string[] }
       request_coffee_chat: {
         Args: {
           availability?: string
@@ -3654,6 +3899,7 @@ export type Database = {
         | "SUPERSEDED"
         | "VOID"
       event_status: "DRAFT" | "PUBLISHED" | "CLOSED" | "CANCELLED"
+      job_status: "QUEUED" | "RUNNING" | "DONE" | "DEAD"
       member_role:
         | "MEMBER"
         | "BOARD"
@@ -3834,6 +4080,7 @@ export const Constants = {
       ],
       evaluation_status: ["DRAFT", "SUBMITTED", "LOCKED", "SUPERSEDED", "VOID"],
       event_status: ["DRAFT", "PUBLISHED", "CLOSED", "CANCELLED"],
+      job_status: ["QUEUED", "RUNNING", "DONE", "DEAD"],
       member_role: [
         "MEMBER",
         "BOARD",
