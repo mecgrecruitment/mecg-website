@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseRoundCloseSummary } from "@/lib/round-close-summary";
 import { createClient } from "@/lib/supabase/server";
+import { parseReadiness } from "@/lib/transitions";
 
 function reply(body: unknown, status: number) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -41,7 +42,12 @@ export async function GET(req: NextRequest) {
     }
     const summary = parseRoundCloseSummary(data);
     if (!summary || summary.roundId !== roundId) return reply({ error: "Round readiness is unavailable. Try again." }, 503);
-    return reply(summary, 200);
+    // The same blocker report the close command enforces, so the dialog can show what
+    // will refuse the close, link to the fix and offer an override only when permitted.
+    // Its absence never blocks the summary: the command is the authority either way.
+    const readiness = await supabase.rpc("round_readiness", { p_round_id: roundId, p_to: "FROZEN" })
+      .then(({ data: report, error: readinessError }) => (readinessError ? null : parseReadiness(report)), () => null);
+    return reply(readiness ? { ...summary, readiness } : summary, 200);
   } catch {
     // No provider errors, request headers or applicant information cross this boundary.
     return reply({ error: "Round readiness is unavailable. Try again." }, 503);

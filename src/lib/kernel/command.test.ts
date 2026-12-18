@@ -135,3 +135,15 @@ test("a version conflict with unreadable details still returns 409 and a null sn
   assert.equal(mapped.status, 409);
   assert.equal(mapped.body.snapshot, null);
 });
+
+test("a rule violation forwards a JSON object DETAIL and ignores anything else", () => {
+  const blockers = [{ code: "NO_APPLICANTS" }];
+  const withDetail = mapCommandError({ code: "P0001", message: "Cannot close.", details: JSON.stringify({ blockers, canOverride: true }) });
+  assert.equal(withDetail.status, 422);
+  assert.deepEqual(withDetail.body.detail, { blockers, canOverride: true });
+  for (const details of ["not json", "[1,2]", "null", null, undefined]) {
+    const mapped = mapCommandError({ code: "P0001", message: "Nope.", details });
+    assert.equal(mapped.status, 422);
+    assert.equal("detail" in mapped.body, false, String(details));
+  }
+});

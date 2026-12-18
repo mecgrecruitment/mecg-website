@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(31);
+select extensions.plan(32);
 -- Completely synthetic identity mapping; no provider-auth relaxation.
 insert into auth.users(id,email,raw_user_meta_data)
  select ('42000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -104,7 +104,10 @@ select extensions.throws_ok($$select rush.round_close_summary('missing-round')$$
 select extensions.throws_ok($$select rush.round_close_summary('close-empty')$$,'42501','forbidden','an owner of another cycle cannot inspect the snapshot');
 -- An actual read never changes the round, assignment, evaluation or audit state.
 select extensions.is((select count(*) from rush.audit_events where action='ROUND_STATUS_CHANGED' and resource_id='close-sd'),0::bigint,'reading coverage creates no round transition audit event');
-select extensions.lives_ok($$select rush.set_round_status('close-sd','FROZEN')$$,'existing Board authority can freeze despite incomplete observations');
+-- Step 4 (state_transitions): readiness is enforced at the write. The legacy wrapper has no override
+-- path, so it refuses unfinished work; an Owner closes anyway through transition_round with a reason.
+select extensions.throws_ok($$select rush.set_round_status('close-sd','FROZEN')$$,'P0001','Cannot move the round to FROZEN: resolve the blockers, or continue anyway with a reason.','the legacy wrapper no longer freezes a round with incomplete coverage');
+select extensions.lives_ok($$select rush.transition_round(gen_random_uuid(),'close-sd','FROZEN','ACTIVE','Synthetic override: coverage test')$$,'an Owner can still freeze despite incomplete observations by giving an override reason');
 select extensions.is(rush.round_close_summary('close-sd')->>'roundStatus','FROZEN','a later read reports frozen state');
 select extensions.is(rush.round_close_summary('close-sd')->>'validEvaluations','2','locking does not turn partial observations into valid evaluations');
 set local "request.jwt.claims"='{"iss":"https://close-summary.example.invalid","sub":"42000000-0000-4000-8000-000000000002","role":"authenticated"}';

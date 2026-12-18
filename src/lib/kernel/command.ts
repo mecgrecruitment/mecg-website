@@ -16,7 +16,8 @@ import {
 // SQL convention for `rpc`: the function takes `p_command_id uuid` first and
 // returns jsonb. It raises 42501 (not allowed), 40001 with the current snapshot
 // as JSON in DETAIL (version conflict), P0001 (rule broken, message safe to
-// show) or 22023 (bad input).
+// show; DETAIL may be a JSON object, returned to the client as `detail`) or 22023
+// (bad input).
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
 export type Validator<T> = (input: unknown) => Validation<T>;
@@ -79,7 +80,20 @@ export function mapCommandError(error: RpcError): { status: number; body: Record
     };
   }
   if (error.code === "P0001") {
-    return { status: 422, code: "RULE_VIOLATION", body: { error: error.message?.trim() || "That change is not allowed right now." } };
+    // DETAIL may carry structured context for the UI, e.g. {"blockers": [...]} from
+    // the state-machine writers. It is only forwarded when it is a JSON object.
+    let detail: Record<string, unknown> | null = null;
+    try {
+      const parsed: unknown = error.details ? JSON.parse(error.details) : null;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) detail = parsed as Record<string, unknown>;
+    } catch {
+      detail = null;
+    }
+    return {
+      status: 422,
+      code: "RULE_VIOLATION",
+      body: { error: error.message?.trim() || "That change is not allowed right now.", ...(detail ? { detail } : {}) },
+    };
   }
   const mapped = mapRpcErrorVerbose(error, "Could not complete the request");
   return { status: mapped.status, body: mapped.body };

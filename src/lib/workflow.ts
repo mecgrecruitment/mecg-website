@@ -1,20 +1,6 @@
-const CYCLE_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ["OPEN"],
-  OPEN: ["IN_PROCESS"],
-  IN_PROCESS: ["DECISION_LOCK"],
-  DECISION_LOCK: ["CLOSED"],
-  CLOSED: ["ARCHIVED"],
-  ARCHIVED: [],
-};
-
-const ROUND_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ["PUBLISHED"],
-  PUBLISHED: ["ACTIVE"],
-  ACTIVE: ["FROZEN"],
-  FROZEN: ["FINALIZED"],
-  FINALIZED: ["ARCHIVED"],
-  ARCHIVED: [],
-};
+// Cycle and round transitions are data, not code: rush.state_transitions is the
+// only list, enforced by rush.transition_cycle / rush.transition_round and read for
+// UI hints through src/lib/transitions.ts.
 
 const APPLICATION_TRANSITIONS: Record<string, string[]> = {
   DRAFT: ["SUBMITTED"],
@@ -30,14 +16,6 @@ const APPLICATION_TRANSITIONS: Record<string, string[]> = {
   REJECTED: [],
   WITHDRAWN: [],
 };
-
-export function canTransitionCycle(from: string, to: string) {
-  return from === to || (CYCLE_TRANSITIONS[from]?.includes(to) ?? false);
-}
-
-export function canTransitionRound(from: string, to: string) {
-  return from === to || (ROUND_TRANSITIONS[from]?.includes(to) ?? false);
-}
 
 export function canTransitionApplication(from: string, to: string) {
   return from === to || (APPLICATION_TRANSITIONS[from]?.includes(to) ?? false);

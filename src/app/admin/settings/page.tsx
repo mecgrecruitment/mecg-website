@@ -14,6 +14,7 @@ import { parseRecruitmentAnalytics } from "./recruitment-analytics";
 import { cycleStatusLabel } from "@/lib/labels";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { loadStandingThresholds } from "@/lib/standing/server";
+import { loadCycleReadiness, loadTransitionHints } from "@/lib/transitions-server";
 import StandingThresholdsForm from "./standing-thresholds-form";
 
 export const metadata: Metadata = { title: "Cycle settings" };
@@ -64,7 +65,7 @@ export default async function SettingsPage() {
   const cycleId = await selectWorkspaceCycle(user.memberships, "MANAGE_CYCLE");
   if (!cycleId || !hasPermission(user.memberships, cycleId, "MANAGE_CYCLE")) redirect("/admin");
   const supabase = await createClient();
-  const [cycleResult, questionsResult, submittedResult, analyticsResult, standingThresholds] = await Promise.all([
+  const [cycleResult, questionsResult, submittedResult, analyticsResult, standingThresholds, transitionHints, readiness] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,opens_at,closes_at").eq("id", cycleId).single(),
     supabase.rpc("cycle_application_questions", { target_cycle_id: cycleId }),
     // The RPC refuses edits once anyone has submitted; ask the same question up
@@ -72,6 +73,8 @@ export default async function SettingsPage() {
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("cycle_id", cycleId).neq("status", "DRAFT"),
     screeningRpc<unknown>(supabase, "recruitment_analytics", { target_cycle_id: cycleId }),
     loadStandingThresholds(cycleId),
+    loadTransitionHints(),
+    loadCycleReadiness(cycleId),
   ]);
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
@@ -90,7 +93,7 @@ export default async function SettingsPage() {
         title="Cycle settings"
         description="The workflow state that governs what everyone else in the workspace can do."
       />
-      <CycleControls cycleId={cycleId} cycleStatus={cycle.status} />
+      <CycleControls cycleId={cycleId} cycleStatus={cycle.status} hints={transitionHints} readiness={readiness} canArchive={hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS")} />
       {questions ? (
         <QuestionEditor cycleId={cycleId} initial={questions} locked={Boolean(submittedResult.count)} />
       ) : (

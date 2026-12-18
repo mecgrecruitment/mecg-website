@@ -583,3 +583,63 @@ for (const acknowledgement of ["new-text-rubric-id", null, "", { ok: true }]) {
     }
   });
 }
+
+function statusClient(options: { roundCycle?: string | null; error?: { code: string; message: string; details?: string } } = {}) {
+  const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+  const roundCycle = options.roundCycle === undefined ? "cycle-1" : options.roundCycle;
+  return {
+    calls,
+    value: {
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: roundCycle ? { cycle_id: roundCycle } : null, error: null }) }) }) }),
+      rpc: async (name: string, args: Record<string, unknown>) => { calls.push({ name, args }); return { data: options.error ? null : null, error: options.error ?? null }; },
+    },
+  };
+}
+
+test("the deprecated round status action forwards to the transition wrapper for the round's own cycle", async (t) => {
+  const fake = statusClient();
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("round-status-forward");
+  const response = await POST(request({ cycleId: "cycle-1", action: "SET_ROUND_STATUS", roundId: "round-1", status: "FINALIZED" }));
+  assert.equal(response.status, 201);
+  assert.deepEqual(fake.calls, [{ name: "set_round_status", args: { target_round_id: "round-1", next_status: "FINALIZED" } }]);
+});
+
+test("a round from another cycle cannot be moved by naming a cycle the caller manages", async (t) => {
+  const fake = statusClient({ roundCycle: "cycle-2" });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("round-status-cycle-bound");
+  assert.equal((await POST(request({ cycleId: "cycle-1", action: "SET_ROUND_STATUS", roundId: "round-2", status: "FROZEN" }))).status, 403);
+  assert.deepEqual(fake.calls, []);
+});
+
+test("a round the caller cannot see is refused like a foreign one", async (t) => {
+  const fake = statusClient({ roundCycle: null });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("round-status-cycle-missing");
+  assert.equal((await POST(request({ cycleId: "cycle-1", action: "SET_ROUND_STATUS", roundId: "gone", status: "FROZEN" }))).status, 403);
+  assert.deepEqual(fake.calls, []);
+});
+
+test("a refused status change reaches the caller as a rule violation with its blockers, not a 500", async (t) => {
+  const details = JSON.stringify({ blockers: [{ code: "EXPORT_REQUIRED" }] });
+  for (const [action, extra] of [["SET_CYCLE_STATUS", {}], ["SET_ROUND_STATUS", { roundId: "round-1" }]] as const) {
+    t.mock.reset();
+    const fake = statusClient({ error: { code: "P0001", message: "Cannot move the cycle to ARCHIVED: resolve the blockers first.", details } });
+    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+    t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+    t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+    const { POST } = await route(`status-refused-${action}`);
+    const response = await POST(request({ cycleId: "cycle-1", action, status: action === "SET_CYCLE_STATUS" ? "ARCHIVED" : "FROZEN", ...extra }));
+    assert.equal(response.status, 422, action);
+    const body = await response.json() as { error: string; detail: { blockers: Array<{ code: string }> } };
+    assert.match(body.error, /resolve the blockers/);
+    assert.equal(body.detail.blockers[0].code, "EXPORT_REQUIRED");
+  }
+});
