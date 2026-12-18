@@ -74,6 +74,7 @@ export default function CommandMenu({
   const [remote, setRemote] = useState<{ key: string; at: number; payload: CommandApplicantsPayload } | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
   const loadToken = useRef(0);
+  const pendingKey = useRef<string | null>(null);
   const remoteForKey = remote && remote.key === applicantsKey ? remote.payload : null;
   const applicants = loadApplicants ? remoteForKey?.applicants ?? NO_APPLICANTS : suppliedApplicants;
   const blind = loadApplicants ? remoteForKey?.blind ?? true : suppliedBlind;
@@ -93,13 +94,16 @@ export default function CommandMenu({
     setOpen(true);
     dialog.showModal();
     inputRef.current?.focus();
-    if (loadApplicants && !(remote && remote.key === applicantsKey && Date.now() - remote.at < APPLICANTS_FRESH_MS)) {
+    const fresh = remote && remote.key === applicantsKey && Date.now() - remote.at < APPLICANTS_FRESH_MS;
+    // Reopening while the first read is still in flight must not start a second one.
+    if (loadApplicants && !fresh && pendingKey.current !== applicantsKey) {
       const token = ++loadToken.current;
       const key = applicantsKey;
+      pendingKey.current = key;
       setLoadState("loading");
       loadApplicants().then(
-        (payload) => { if (token === loadToken.current) { setRemote({ key, at: Date.now(), payload }); setLoadState("idle"); } },
-        () => { if (token === loadToken.current) setLoadState("error"); },
+        (payload) => { if (token === loadToken.current) { pendingKey.current = null; setRemote({ key, at: Date.now(), payload }); setLoadState("idle"); } },
+        () => { if (token === loadToken.current) { pendingKey.current = null; setLoadState("error"); } },
       );
     }
   }
