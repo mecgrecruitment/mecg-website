@@ -8,7 +8,9 @@ import { AccountProvisioningRecovery, useAccountProvisioning } from "./account-p
 import { requestRoundClose } from "./round-close-request";
 import FormField from "@/components/form-field";
 import { CLERK_PASSWORD_MIN_LENGTH } from "@/lib/clerk-password";
-import { canTransitionCycle } from "@/lib/workflow";
+import { newActionKey, requestTransition, type TransitionOutcome } from "@/lib/transition-client";
+import BlockerList from "@/components/blocker-list";
+import { CYCLE_STATUSES, nextStates, stoppingBlockers, type Machine, type Readiness, type TransitionBlocker, type TransitionHints } from "@/lib/transitions";
 import { cycleStatusLabel, memberRoleLabel } from "@/lib/labels";
 import { clonedCycleDestination, withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { authorizedFetch } from "@/lib/client-fetch";
@@ -18,7 +20,6 @@ type MemberRole = "MEMBER" | "BOARD" | "PANEL" | "OWNER" | "RECRUITMENT_COMMITTE
 type MemberAccount = { id: string; name: string; role: MemberRole; roles: MemberRole[]; active?: boolean };
 const NO_DUPLICATE_ACCOUNT_IDS: string[] = [];
 
-const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"];
 const MEMBER_ROLES: readonly { value: MemberRole; label: string }[] = [
   { value: "MEMBER", label: "Member" },
   { value: "BOARD", label: "Board operations" },
@@ -102,14 +103,42 @@ function useRushAction(cycleId: string) {
     }
   }
 
-  async function closeRound(roundId: string) {
+  // One Idempotency-Key per user action. It is kept while the action is unfinished
+  // (a refused command leaves no receipt, so retrying with the same key is safe, and a
+  // lost response replays instead of moving twice) and dropped once it succeeds.
+  const transitionKeys = useRef(new Map<string, string>());
+  async function transition(machine: Machine, id: string, to: string, expectedStatus: string, overrideReason?: string): Promise<TransitionOutcome> {
+    const action = `${machine}:${id}:${expectedStatus}:${to}`;
+    const key = transitionKeys.current.get(action) ?? newActionKey();
+    transitionKeys.current.set(action, key);
     setPending(true);
     setError("");
-    try { return await requestRoundClose(cycleId, roundId); }
+    try {
+      const outcome = await requestTransition({ machine, id, to, expectedStatus, key, overrideReason });
+      if (outcome.kind === "done") {
+        transitionKeys.current.delete(action);
+        router.refresh();
+      } else if (outcome.kind === "unknown") {
+        setError("The result could not be confirmed. Reload to check the current status before trying again.");
+      } else {
+        setError(outcome.message);
+      }
+      return outcome;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  // Closing grading keeps its own per-action key (held by the dialog) so an ambiguous
+  // outcome can be reconciled without a second write.
+  async function closeRound(roundId: string, expectedStatus: string, key: string, overrideReason?: string) {
+    setPending(true);
+    setError("");
+    try { return await requestRoundClose(roundId, expectedStatus, key, overrideReason); }
     finally { setPending(false); }
   }
 
-  return { act, closeRound, pending, error };
+  return { act, closeRound, transition, pending, error };
 }
 
 function ErrorNotice({ error }: { error: string }) {
@@ -315,8 +344,12 @@ export function RoundControls({
   assignments,
   assignable = true,
   canManageStatus,
+  hints,
 }: ControlProps & {
   canManageStatus: boolean;
+  // Legal moves from rush.state_transitions, for hints only. Null/absent: offer every
+  // status and let the database refuse.
+  hints?: TransitionHints;
   rounds: (Option & { status: string })[];
   memberAccounts: MemberAccount[];
   applications: Option[];
@@ -325,7 +358,7 @@ export function RoundControls({
   // the assign and reassign panels are hidden and only round status remains.
   assignable?: boolean;
 }) {
-  const { act, closeRound, pending, error } = useRushAction(cycleId);
+  const { act, closeRound, transition, pending, error } = useRushAction(cycleId);
   const activeMemberAccounts = memberAccounts.filter((member) => member.active !== false);
   return (
     <section className="flex flex-col gap-5">
@@ -357,7 +390,7 @@ export function RoundControls({
           <p className="mt-1 text-sm text-muted">Evaluation forms open when a round is open and lock when it is closed to edits.</p>
           <div className="mt-3 flex flex-col gap-2">
             {rounds.map((round) => (
-              <RoundStatusControl key={`${round.id}:${round.status}`} round={round} act={act} closeRound={closeRound} pending={pending} error={error} />
+              <RoundStatusControl key={`${round.id}:${round.status}`} cycleId={cycleId} round={round} hints={hints} transition={transition} closeRound={closeRound} pending={pending} error={error} />
             ))}
             {!rounds.length && <p className="text-sm text-muted">No rounds configured yet.</p>}
           </div>
@@ -385,30 +418,52 @@ export function RoundControls({
   );
 }
 
-export function CycleControls({ cycleId, cycleStatus }: ControlProps & { cycleStatus: string }) {
-  const { act, pending, error } = useRushAction(cycleId);
-  const nextStatuses = CYCLE_STATUSES.filter((status) => canTransitionCycle(cycleStatus, status));
+export function CycleControls({ cycleId, cycleStatus, hints, readiness, canArchive = false }: ControlProps & {
+  cycleStatus: string;
+  hints?: TransitionHints;
+  // The blocker report for the cycle's next move (rush.cycle_readiness), or null when unavailable.
+  readiness?: Readiness | null;
+  // Whether this person holds the Owner capability that archiving needs.
+  canArchive?: boolean;
+}) {
+  const { transition, pending, error } = useRushAction(cycleId);
+  const options = CYCLE_STATUSES.filter((status) => status === cycleStatus || nextStates(hints, "cycle", cycleStatus).includes(status));
+  const [target, setTarget] = useState(cycleStatus);
+  const [refusal, setRefusal] = useState<TransitionBlocker[]>([]);
+  const report = readiness && readiness.to === target ? readiness : null;
+  const shown = refusal.length ? refusal : report?.blockers ?? [];
+  const archiving = target === "ARCHIVED";
+  const stopped = stoppingBlockers(shown).length > 0;
+  async function save() {
+    if (pending || target === cycleStatus || archiving) return;
+    setRefusal([]);
+    const outcome = await transition("cycle", cycleId, target, cycleStatus);
+    if (outcome.kind === "rejected") setRefusal(outcome.blockers);
+  }
   return (
     <section className="flex flex-col gap-3">
       <div className="workspace-panel rounded-xl bg-paper p-5">
         <p className="text-sm font-semibold text-muted">Cycle status</p>
         <p className="mt-1 text-sm text-muted">
-          Currently {cycleStatusLabel(cycleStatus)}. Only the transitions the workflow allows are listed.
+          Currently {cycleStatusLabel(cycleStatus)}. Only the moves the workflow allows are listed, and a move is refused until its checks pass.
         </p>
-        <JsonActionForm
-          className="mt-3 flex items-center gap-2"
-          onSubmitData={(data) => void act({ action: "SET_CYCLE_STATUS", status: data.get("status") })}
-        >
+        <JsonActionForm className="mt-3 flex items-center gap-2" onSubmitData={() => void save()}>
           <select
             name="status"
             aria-label="Cycle status"
-            defaultValue={cycleStatus}
+            value={target}
+            onChange={(event) => { setTarget(event.target.value); setRefusal([]); }}
             className="select-control flex-1 text-sm sm:max-w-xs"
           >
-            {nextStatuses.map((status) => <option key={status} value={status}>{cycleStatusLabel(status)}</option>)}
+            {options.map((status) => <option key={status} value={status}>{cycleStatusLabel(status)}</option>)}
           </select>
-          <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10">Save</button>
+          <button type="submit" disabled={pending || target === cycleStatus || archiving || stopped} className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10 disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
         </JsonActionForm>
+        {archiving && <p className="mt-3 text-sm leading-6">
+          Archiving is one step with one rule, in <Link href="/admin/records" className="font-semibold underline underline-offset-4">Cycle records</Link>: the Owner archives a closed cycle after its records have been exported.
+          {!canArchive && " Only an Owner can do that."}
+        </p>}
+        <BlockerList blockers={shown} cycleId={cycleId} heading={stopped ? `Before this cycle can move to ${cycleStatusLabel(target)}` : "Worth a look"} />
       </div>
       <ErrorNotice error={error} />
     </section>

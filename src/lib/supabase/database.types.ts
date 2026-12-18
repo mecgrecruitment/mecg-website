@@ -2844,6 +2844,30 @@ export type Database = {
           },
         ]
       }
+      state_transitions: {
+        Row: {
+          capability: string
+          from_state: string
+          machine: string
+          readiness_check: string | null
+          to_state: string
+        }
+        Insert: {
+          capability: string
+          from_state: string
+          machine: string
+          readiness_check?: string | null
+          to_state: string
+        }
+        Update: {
+          capability?: string
+          from_state?: string
+          machine?: string
+          readiness_check?: string | null
+          to_state?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2861,6 +2885,10 @@ export type Database = {
       authz_has: {
         Args: { p_capability: string; p_cycle: string }
         Returns: boolean
+      }
+      cycle_readiness: {
+        Args: { p_cycle_id: string; p_to?: string }
+        Returns: Json
       }
       job_health: {
         Args: { p_grace?: string }
@@ -2976,6 +3004,10 @@ export type Database = {
           uniqname?: string
         }
         Returns: string
+      }
+      round_readiness: {
+        Args: { p_round_id: string; p_to?: string }
+        Returns: Json
       }
       save_member_tool: { Args: { c: string; k: string; record_id: string; expected_revision: number; payload: Json }; Returns: Json }
       board_decision_log: { Args: never; Returns: Json }
@@ -3875,6 +3907,26 @@ export type Database = {
           target_assignment_id: string
         }
         Returns: number
+      }
+      transition_cycle: {
+        Args: {
+          p_command_id: string
+          p_cycle_id: string
+          p_expected_status: string
+          p_override_reason?: string
+          p_to: string
+        }
+        Returns: Json
+      }
+      transition_round: {
+        Args: {
+          p_command_id: string
+          p_expected_status: string
+          p_override_reason?: string
+          p_round_id: string
+          p_to: string
+        }
+        Returns: Json
       }
       unassign_case_group: {
         Args: { target_application_id: string; target_group_id: string }

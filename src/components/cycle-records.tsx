@@ -1,10 +1,13 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StatusPill from "@/components/status-pill";
+import BlockerList from "@/components/blocker-list";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { newActionKey, requestTransition } from "@/lib/transition-client";
+import type { TransitionBlocker } from "@/lib/transitions";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { cycleStatusLabel } from "@/lib/labels";
 import {
@@ -96,15 +99,23 @@ function ArchivePanel({ overview }: { overview: Overview }) {
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [blockers, setBlockers] = useState<TransitionBlocker[]>([]);
   const { status, archivedAt } = overview.cycle;
+  // One key per archive attempt: a lost response replays instead of archiving twice,
+  // and a refusal (export missing, not the Owner) leaves nothing to replay.
+  const actionKey = useRef<string | null>(null);
   async function archive() {
     if (pending || !confirmed) return;
     setPending(true);
     setError("");
-    const result = await postJson(`/api/admin/cycle-records?cycleId=${encodeURIComponent(overview.cycle.id)}`);
+    setBlockers([]);
+    actionKey.current ??= newActionKey();
+    const outcome = await requestTransition({ machine: "cycle", id: overview.cycle.id, to: "ARCHIVED", expectedStatus: "CLOSED", key: actionKey.current });
     setPending(false);
-    if (!result.ok) { setError(result.error ?? "The cycle could not be archived. Reload to check its status."); return; }
-    router.refresh();
+    if (outcome.kind === "done") { actionKey.current = null; router.refresh(); return; }
+    if (outcome.kind === "rejected") { setError(outcome.message); setBlockers(outcome.blockers); return; }
+    if (outcome.kind === "conflict") { setError(outcome.message); router.refresh(); return; }
+    setError("No response. Reload to check whether it saved before retrying.");
   }
   let body;
   if (status === "ARCHIVED") {
@@ -127,6 +138,7 @@ function ArchivePanel({ overview }: { overview: Overview }) {
     <h2 id="archive-heading" className="text-xl font-semibold text-mecg-navy">Archive</h2>
     {body}
     <p role="alert" className="text-sm leading-6 text-danger">{error}</p>
+    <BlockerList blockers={blockers} cycleId={overview.cycle.id} heading="Before this cycle can be archived" />
   </section>;
 }
 

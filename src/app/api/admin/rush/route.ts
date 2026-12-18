@@ -5,6 +5,7 @@ import { hasPermission, type Permission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mapCommandError } from "@/lib/kernel/command";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { PIPELINE_STATUSES } from "@/lib/workflow";
 import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
@@ -21,7 +22,7 @@ type ApplicationStatus = Database["rush"]["Enums"]["application_status"];
 type MemberRole = Database["rush"]["Enums"]["member_role"];
 
 const CYCLE_STATUSES = new Set<CycleStatus>(["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"]);
-const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED"]);
+const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]);
 const APPLICATION_STATUSES = new Set<ApplicationStatus>(PIPELINE_STATUSES);
 const MEMBER_ROLES = ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"] satisfies readonly MemberRole[];
 const COMMITTEE_DENIED_STATUSES = new Set(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
@@ -204,8 +205,18 @@ export async function POST(req: NextRequest) {
     if (!assignmentId || !evaluatorId) return NextResponse.json({ error: "An assignment and evaluator are required" }, { status: 400 });
     ({ data, error } = await supabase.rpc("reassign_evaluator", { target_assignment_id: assignmentId, replacement_evaluator_id: evaluatorId }));
   } else if (action === "SET_ROUND_STATUS") {
-    ({ data, error } = await supabase.rpc("set_round_status", { target_round_id: String(body.roundId ?? ""), next_status: status as RoundStatus }));
+    // DEPRECATED: use POST /api/cmd/round.transition (idempotent, expected-status CAS,
+    // readiness blockers, audited override). This branch forwards to the same writer:
+    // set_round_status is a thin wrapper over rush.transition_round, so readiness is
+    // enforced here too, but there is no override path.
+    // The cycle gate above used the client-supplied cycleId, so bind it to the round.
+    const roundId = String(body.roundId ?? "");
+    const { data: round } = await supabase.from("rounds").select("cycle_id").eq("id", roundId).maybeSingle();
+    if (!round || round.cycle_id !== cycleId) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    ({ data, error } = await supabase.rpc("set_round_status", { target_round_id: roundId, next_status: status as RoundStatus }));
   } else if (action === "SET_CYCLE_STATUS") {
+    // DEPRECATED: use POST /api/cmd/cycle.transition. Same forwarding as above; archiving
+    // follows the single Owner + export rule in rush.state_transitions.
     ({ data, error } = await supabase.rpc("set_cycle_status", { target_cycle_id: cycleId, next_status: status as CycleStatus }));
   } else if (action === "SET_HASH_STAGE") {
     // Only an explicit null closes the stage. A malformed start request
@@ -327,9 +338,14 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     operationalLog("error", { event: "admin.action_failed", code: action });
-    const { body: errorBody, status } = managesBallot || action === "APPLY_STAGE_HASH"
-      ? mapRpcErrorVerbose(error, "Could not update the Hash ballot")
-      : mapRpcError(error);
+    // The state-machine writers raise P0001 (rule broken, message written for the person)
+    // and 40001 (stale status); map them like /api/cmd does.
+    const transition = action === "SET_ROUND_STATUS" || action === "SET_CYCLE_STATUS";
+    const { body: errorBody, status } = transition
+      ? mapCommandError(error as { code?: string; message?: string; details?: string | null })
+      : managesBallot || action === "APPLY_STAGE_HASH"
+        ? mapRpcErrorVerbose(error, "Could not update the Hash ballot")
+        : mapRpcError(error);
     return NextResponse.json(errorBody, { status });
   }
   if (action === "SET_RUBRIC_CRITERIA") {

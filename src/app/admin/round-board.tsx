@@ -17,6 +17,7 @@ import GroupForms from "./groups/group-forms";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
 import { countsTowardCoverage, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel } from "./group-case-coverage";
 import { screeningRpc } from "@/lib/screening-rpc";
+import { loadTransitionHints } from "@/lib/transitions-server";
 import SpeedDatingResultsTable, { type SpeedDatingResults } from "./speed-dating-results";
 import GroupCaseResultsTable, { type GroupCaseResults } from "./group-case-results";
 
@@ -82,7 +83,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   // Application screening has its own stepper page; the coverage board is for interview rounds.
   if (round.kind === "APPLICATION_SCREEN") redirect(withWorkspaceCycle("/admin/screening", cycleId));
   const canManageGroups = round.kind === "GROUP_CASE" && (canOperate || canManage);
-  const [applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult] = await Promise.all([
+  const [applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult, transitionHints] = await Promise.all([
     supabase.from("applications").select("id,status,pnms!inner(name)").eq("cycle_id", cycleId),
     supabase.from("memberships").select("user_id,role,active,profiles!inner(display_name)").eq("cycle_id", cycleId).eq("active", true),
     round.kind === "GROUP_CASE"
@@ -100,6 +101,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
     round.kind === "GROUP_CASE" && canManage
       ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: round.id })
       : Promise.resolve({ data: null, error: null }),
+    canManage ? loadTransitionHints() : Promise.resolve(null),
   ]);
   for (const result of [applicationsResult, membersResult, groupMembersResult, groupsResult]) if (result.error) throw result.error;
   if (rubricsResult.error) console.error("cycle_rubrics failed", rubricsResult.error);
@@ -359,6 +361,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
         <section id="round-controls" aria-label="Staffing and round lifecycle">
         <RoundControls
           canManageStatus={canManage}
+          hints={transitionHints}
           cycleId={cycleId}
           rounds={[{ id: round.id, label: round.name, status: round.status }]}
           memberAccounts={accounts}
