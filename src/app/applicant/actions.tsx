@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setApplicantActionPending } from "./status-refresh";
 import { authorizedFetch } from "@/lib/client-fetch";
+import { createActionKey, offerConflictMessage, sendCommand, UNCONFIRMED_MESSAGE } from "@/lib/decision-commands/client";
 
 function replaceWithActionStatus(router: ReturnType<typeof useRouter>, action: "rsvp" | "buddy") {
   const params = new URLSearchParams(window.location.search);
@@ -130,6 +131,7 @@ export function OfferButtons({ applicationId, initialResponse }: { applicationId
   const declineRef = useRef<HTMLButtonElement>(null);
   const initiatorRef = useRef<HTMLButtonElement | null>(null);
   const inFlight = useRef(false);
+  const keys = useRef(createActionKey());
   const [selected, setSelected] = useState<"accept" | "decline" | null>(null);
   const [pending, setPending] = useState(false);
   const [responded, setResponded] = useState<"accept" | "decline" | null>(initialOfferResponse(initialResponse));
@@ -158,16 +160,32 @@ export function OfferButtons({ applicationId, initialResponse }: { applicationId
     setPending(true);
     setError("");
     try {
-      const response = await authorizedFetch("/api/applicant/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId, accept: selected === "accept" }) });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not record your response"));
+      // One key per answer: pressing Confirm again after a lost reply replays the first result,
+      // so the offer is answered once and onboarding is created once.
+      const payload = { applicationId, accept: selected === "accept", expectedResponse: null };
+      const outcome = await sendCommand("offer.respond", payload, keys.current.keyFor("offer.respond", payload));
+      if (outcome.kind === "unconfirmed") {
+        setError(UNCONFIRMED_MESSAGE);
+        return;
+      }
+      keys.current.settled();
+      if (outcome.kind === "conflict") {
+        // Already answered elsewhere (another tab, or an earlier press that we never heard back from).
+        const earlier = outcome.snapshot?.response;
+        if (earlier === "ACCEPTED" || earlier === "DECLINED") {
+          setResponded(earlier === "ACCEPTED" ? "accept" : "decline");
+          router.refresh();
+          return;
+        }
+        setError(offerConflictMessage(outcome.snapshot));
+        return;
+      }
+      if (outcome.kind !== "ok") {
+        setError(outcome.message);
         return;
       }
       setResponded(selected);
       router.refresh();
-    } catch {
-      setError("Could not record your response");
     } finally {
       inFlight.current = false;
       setPending(false);

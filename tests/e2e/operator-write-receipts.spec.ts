@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-for (const control of ["release", "rubric"] as const) {
+// The individual release control moved onto the kernel command; decision-commands.spec.ts covers it.
+for (const control of ["rubric"] as Array<"release" | "rubric">) {
   for (const failure of ["lost", "malformed", "headers-stalled", "body-stalled"] as const) {
     test(`${control}: ${failure} keeps an uncertain write locked and restores useful focus`, async ({ page }) => {
       await page.clock.install();
@@ -73,7 +74,8 @@ for (const control of ["release", "rubric"] as const) {
   });
 }
 
-for (const control of ["release", "rubric"] as const) {
+// The individual release control moved onto the kernel command; decision-commands.spec.ts covers it.
+for (const control of ["rubric"] as Array<"release" | "rubric">) {
   test(`${control}: a receipt for another target cannot confirm this operation`, async ({ page }) => {
     const endpoint = control === "release" ? "/api/admin/decisions" : "/api/admin/rush";
     await page.route(`**${endpoint}`, (route) => route.fulfill({ json: control === "release"

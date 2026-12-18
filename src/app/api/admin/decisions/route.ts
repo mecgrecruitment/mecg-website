@@ -19,6 +19,11 @@ const RELEASE_ACTIONS = new Set(["RELEASE", "RELEASE_ALL", "RELEASE_PREFLIGHT"])
 // Keep that snapshot intact while bounding both declared and streamed bodies.
 const MAX_REQUEST_BYTES = 1024 * 1024;
 
+// CREATE, APPROVE, RELEASE and RELEASE_ALL here are the legacy entry points. The
+// workspace calls the kernel commands decision.record, decision.approve,
+// decision.release and decision.release_batch through POST /api/cmd/[name]; these
+// forward to the same database implementation through the old function names.
+// RELEASE_PREFLIGHT, SET_DEADLINE and PREVIEW are still served only from here.
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -73,7 +78,8 @@ export async function POST(req: NextRequest) {
     ({ data, error } = await supabase.rpc("create_decision", { target_cycle_id: String(body.cycleId ?? ""), target_application_id: String(body.applicationId ?? ""), target_outcome: body.outcome as DecisionOutcome, decision_reason: String(body.reason ?? "") }));
   } else if (body?.action === "APPROVE") ({ data, error } = await supabase.rpc("approve_decision", { target_decision_id: String(body.decisionId ?? "") }));
   else if (body?.action === "RELEASE") ({ data, error } = await supabase.rpc("release_decision", { target_decision_id: String(body.decisionId ?? "") }));
-  else if (action === "RELEASE_PREFLIGHT") ({ data, error } = await supabase.rpc("decision_release_preflight", { target_cycle_id: cycleId }));
+  // The preflight is the same function the release command checks (decision_release_readiness).
+  else if (action === "RELEASE_PREFLIGHT") ({ data, error } = await supabase.rpc("decision_release_readiness", { p_cycle_id: cycleId }));
   else if (action === "RELEASE_ALL") {
     if ("snapshot" in body) {
       const snapshot = parseReleaseSnapshot(body.snapshot);

@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
@@ -18,6 +17,7 @@ import { CLASS_YEAR_LABELS, type ClassYear } from "@/lib/workflow";
 import type { GroupCaseResults } from "../../group-case-results";
 import type { SpeedDatingResults } from "../../speed-dating-results";
 import DeliberationDeck, { type DeckEntry } from "./deliberation-deck";
+import { readVotedApplicationIds } from "../hash-board";
 
 export const metadata: Metadata = { title: "Hash room" };
 
@@ -74,15 +74,15 @@ export default async function DeliberationPage() {
 
   // An applied stage result moves the status off the ballot, but the board goes
   // through the deck more than once, so anyone this stage voted on stays in it.
-  // hash_votes is voter-only under RLS; the admin client reads application ids
-  // alone, nothing that could attribute a ballot.
+  // hash_votes is voter-only under RLS, so the application ids come from a query
+  // function that runs as the caller and returns ids alone: no voter, vote or note.
   // Include every sealed result from this snapshot even in a large room
   // with more individual votes than fit in one PostgREST response.
   const voted = new Set(snapshot.tally.filter((row) => row.total > 0).map((row) => row.applicationId));
   if (stage !== "FINAL") {
-    const { data, error } = await createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage);
+    const { data, error } = await supabase.rpc("q_hash_deliberation", { p_cycle_id: cycleId, p_stage: stage });
     if (error) throw error;
-    for (const vote of data ?? []) voted.add(vote.application_id);
+    for (const applicationId of readVotedApplicationIds(data)) voted.add(applicationId);
   }
   const resultOf = (status: string) =>
     stage !== "FINAL" && [HASH_STAGE_RULES[stage].pass, "REJECTED"].includes(status) ? status : null;

@@ -4,12 +4,15 @@ test("a 500-outcome review filters the view, preserves the full cohort and resto
   const outcomes = ["OFFER", "WAITLIST", "REJECT", "PROCEDURAL_REVIEW"];
   const items = Array.from({ length: 500 }, (_, index) => ({ decisionId: `decision-${index}`, applicationId: `app-${index}`, outcome: outcomes[index % 4], reasonCode: index % 3 === 0 ? "EVIDENCE_NOT_READY" : null }));
   const applicantLabels = Object.fromEntries(items.map((item, index) => [item.applicationId, `Applicant ${index.toString(16).toUpperCase().padStart(6, "0")}`]));
-  const snapshots: unknown[] = [];
-  await page.route("**/api/admin/decisions", (route) => {
-    const body = route.request().postDataJSON();
-    if (body.action === "RELEASE_PREFLIGHT") return route.fulfill({ json: { items, applicantLabels } });
-    snapshots.push(body.snapshot);
-    return route.fulfill({ json: { released: 333, skipped: 167, items, applicantLabels } });
+  const requests: { key: string | undefined; body: { cycleId: string; items: unknown } }[] = [];
+  // The review comes from the preflight (the same function the command checks); the release is the kernel command.
+  await page.route("**/api/admin/decisions", (route) => route.fulfill({ json: {
+    items, applicantLabels, eligible: 333, blocked: 167, awaitingApproval: 2,
+    blockers: [{ code: "EVIDENCE_NOT_READY", message: "server wording", count: 167 }],
+  } }));
+  await page.route("**/api/cmd/decision.release_batch", (route) => {
+    requests.push({ key: route.request().headers()["idempotency-key"], body: route.request().postDataJSON() });
+    return route.fulfill({ json: { ok: true, commandId: "c", result: { released: 333, skipped: 167, items } } });
   });
   await page.goto("/apply/test-harness/release?large=1");
   const trigger = page.getByRole("button", { name: "Review 500 locked outcomes", exact: true });
@@ -26,15 +29,21 @@ test("a 500-outcome review filters the view, preserves the full cohort and resto
   await expect(page.getByRole("button", { name: "Release 333 eligible outcomes", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Cancel", exact: true }).focus(); await page.keyboard.press("Enter");
   await expect(trigger).toBeFocused();
-  expect(snapshots).toHaveLength(0);
+  expect(requests).toHaveLength(0);
   await page.keyboard.press("Enter");
   await expect(review).toBeFocused();
+  // The preflight result is on screen before anything is confirmed: counts and why outcomes are blocked.
+  await expect(review.getByRole("heading", { name: "Why some outcomes are blocked" })).toBeVisible();
+  await expect(review).toContainText("167 ·");
+  await expect(review).toContainText("2 more outcomes are still waiting for a second approval");
   await expect(page.getByRole("searchbox", { name: "Applicant code" })).toHaveValue("");
   await page.getByLabel("Release eligibility", { exact: true }).selectOption("BLOCKED");
   await page.getByRole("button", { name: "Release 333 eligible outcomes", exact: true }).click();
   const result = page.getByRole("region", { name: "Batch release result", exact: true });
   await expect(result).toBeFocused();
-  expect(snapshots).toEqual([items.map(({ decisionId, outcome, reasonCode }) => ({ decisionId, outcome, reasonCode }))]);
+  expect(requests).toHaveLength(1);
+  expect(requests[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(requests[0].body).toEqual({ cycleId: "synthetic-release-cycle", items: items.map(({ decisionId, outcome, reasonCode }) => ({ decisionId, outcome, reasonCode })) });
   await expect(result).toContainText("333 released · 167 skipped");
   await expect(result).toContainText("If a required round is already closed");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

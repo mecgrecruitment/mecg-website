@@ -126,8 +126,9 @@ select extensions.ok(
   'decisions carries the hash_derived flag'
 );
 select extensions.ok(
-  (select prosrc from pg_proc where oid = 'rush.release_decision(text)'::regprocedure) like '%hash_derived%',
-  'release_decision accepts a tally in place of two approvals'
+  (select prosrc from pg_proc where oid = 'rush.decision_release_blocker(text)'::regprocedure) like '%hash_derived%'
+    and (select prosrc from pg_proc where oid = 'rush.decision_apply_release(uuid,text,text,text)'::regprocedure) like '%decision_release_blocker%',
+  'release accepts a tally in place of two approvals'
 );
 -- The audit row must not name the voter or the applicant; the pair of those two
 -- next to a board-readable tally reconstructs the ballot.

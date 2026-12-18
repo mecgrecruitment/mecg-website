@@ -3073,6 +3073,38 @@ export type Database = {
         Args: { p_command_id: string; p_expected_revision: number; p_request_id: string | null; p_payload: Json }
         Returns: Json
       }
+      cmd_decision_record: {
+        Args: { p_command_id: string; p_application_id: string; p_outcome: string; p_reason: string }
+        Returns: Json
+      }
+      cmd_decision_approve: {
+        Args: { p_command_id: string; p_decision_id: string; p_expected_status: string }
+        Returns: Json
+      }
+      cmd_decision_release: {
+        Args: { p_command_id: string; p_decision_id: string; p_expected_status?: string }
+        Returns: Json
+      }
+      cmd_decision_release_batch: {
+        Args: { p_command_id: string; p_cycle_id: string; p_items: Json }
+        Returns: Json
+      }
+      cmd_offer_respond: {
+        Args: { p_command_id: string; p_application_id: string; p_accept: boolean; p_expected_response?: string }
+        Returns: Json
+      }
+      decision_release_readiness: {
+        Args: { p_cycle_id: string; p_application_ids?: string[] }
+        Returns: Json
+      }
+      q_hash_board: {
+        Args: { p_cycle_id: string }
+        Returns: Json
+      }
+      q_hash_deliberation: {
+        Args: { p_cycle_id: string; p_stage: string }
+        Returns: Json
+      }
       cmd_budget_act: {
         Args: { p_command_id: string; p_expected_revision: number; p_request_id: string; p_action: string; p_payload: Json }
         Returns: Json
