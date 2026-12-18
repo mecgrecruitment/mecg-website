@@ -167,6 +167,16 @@ function parseRequest(value: unknown): BudgetRequest {
   };
 }
 
+// One request as the database returns it, or null when the value is not one.
+// Used for the "current version" a stale write is shown.
+export function parseBudgetRequestSnapshot(value: unknown): BudgetRequest | null {
+  try {
+    return parseRequest(value);
+  } catch {
+    return null;
+  }
+}
+
 export function parseBudgetRequestList(value: unknown): BudgetRequestList {
   if (!isObject(value) || !Array.isArray(value.requests)) throw new Error("Invalid budget response");
   return { requests: value.requests.map(parseRequest) };

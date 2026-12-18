@@ -1,6 +1,6 @@
+import { budgetCommands } from "@/lib/budget/commands";
 import { createCommandRegistry } from "@/lib/kernel/command";
 
-// Every command reachable through POST /api/cmd/[name]. Empty on purpose until
-// the first module (step 3, Budget) ports onto the kernel: add
+// Every command reachable through POST /api/cmd/[name]. A module adds its
 // `defineCommand({ name, input, rpc })` entries here.
-export const commands = createCommandRegistry([]);
+export const commands = createCommandRegistry(budgetCommands);

@@ -5,6 +5,7 @@ import { useId, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import StatusPill from "@/components/status-pill";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { conflictMessage, createAttempt, postBudgetCommand, UNCONFIRMED_MESSAGE } from "@/lib/budget/command-client";
 import { formatEasternDateTime } from "@/lib/date-time";
 import {
   availableActions, budgetCategories, categoryLabels, formatCents, kindLabels, orderForBoard, parseDollars, requestKinds,
@@ -15,7 +16,7 @@ import {
 
 const field = "field-control mt-2 min-h-11";
 const dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
-const UNCONFIRMED = "Save could not be confirmed. Reload to check before retrying.";
+const send = (url: string, init: RequestInit) => fetchJsonWithTimeout(url, init, 15_000, authorizedFetch);
 
 // Spent and paid dates are calendar days, so format them without a time zone shift.
 export function formatDay(value: string): string {
@@ -26,16 +27,6 @@ function statusTone(status: RequestStatus): "navy" | "orange" | "neutral" {
   if (status === "SUBMITTED") return "orange";
   if (status === "APPROVED" || status === "PAID") return "navy";
   return "neutral";
-}
-
-async function post(url: string, payload: unknown): Promise<string | null> {
-  try {
-    const { response, body } = await fetchJsonWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, 15_000, authorizedFetch);
-    if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) return null;
-    return body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : UNCONFIRMED;
-  } catch {
-    return `${UNCONFIRMED} Your entry is still here.`;
-  }
 }
 
 // A saved request can move to another group or remount its form, so the
@@ -51,22 +42,37 @@ function useSavedNotice() {
   return { text, ref, announce };
 }
 
+type CommandName = "budget.submit" | "budget.act";
+
+// One user action: one Idempotency-Key, reused while the same content is sent
+// again, so pressing the button after a lost response never repeats the step.
 function useSubmit(onSuccess: () => void) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
+  const [attempt] = useState(() => createAttempt());
   const locked = useRef(false);
-  async function run(url: string, payload: unknown) {
+  async function run(name: CommandName, payload: unknown) {
     if (locked.current) return;
-    locked.current = true; setPending(true); setError("");
+    locked.current = true; setPending(true); setError(""); setStale(false);
     try {
-      const failure = await post(url, payload);
-      if (failure) { setError(failure); return; }
-      onSuccess();
-      router.refresh();
+      const outcome = await postBudgetCommand(name, payload, attempt.keyFor(name, payload), send);
+      if (outcome.kind === "ok") { onSuccess(); router.refresh(); return; }
+      if (outcome.kind === "conflict") { setError(conflictMessage(outcome.current)); setStale(true); return; }
+      setError(outcome.kind === "rejected" ? outcome.message : UNCONFIRMED_MESSAGE);
     } finally { locked.current = false; setPending(false); }
   }
-  return { pending, error, setError, run, busy: () => locked.current };
+  // Reloads the page data; the form remounts on the new revision.
+  const showCurrent = () => { setError(""); setStale(false); router.refresh(); };
+  return { pending, error, stale, setError, run, showCurrent, busy: () => locked.current };
+}
+
+function SubmitStatus({ submit }: { submit: ReturnType<typeof useSubmit> }) {
+  return <>
+    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
+    {submit.stale && <button type="button" className="button-secondary" onClick={submit.showCurrent}>Show the current version</button>}
+  </>;
 }
 
 function RequestForm({ request, onSaved }: { request: BudgetRequest | null; onSaved: () => void }) {
@@ -88,7 +94,7 @@ function RequestForm({ request, onSaved }: { request: BudgetRequest | null; onSa
       if (amountCents === null) { submit.setError("Give an amount from $0.01 to $10,000.00, like 84.50."); return; }
       payload = { kind, title: value("title"), category: value("category"), amountCents, spentOn: value("spentOn") || null, receiptUrl, notes: value("notes") };
     }
-    void submit.run("/api/member/budget", { id: request?.id ?? null, revision: request?.revision ?? 0, request: payload });
+    void submit.run("budget.submit", { id: request?.id ?? null, revision: request?.revision ?? 0, request: payload });
   }
 
   const receipt = <label htmlFor={`${id}-receipt`} className="block text-sm font-semibold">Receipt link{receiptOnly ? "" : " · optional"}
@@ -134,16 +140,16 @@ function RequestForm({ request, onSaved }: { request: BudgetRequest | null; onSa
       </label>
     </>}
     <button type="submit" className="button-primary" aria-disabled={submit.pending}>{submit.pending ? "Saving…" : !request ? "Send request" : receiptOnly ? "Save receipt link" : "Save changes"}</button>
-    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
+    <SubmitStatus submit={submit} />
   </form>;
 }
 
 function WithdrawForm({ request, announce }: { request: BudgetRequest; announce: Announce }) {
   const submit = useSubmit(() => announce(`“${request.title}” withdrawn.`));
-  return <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit.run("/api/member/budget/actions", { id: request.id, revision: request.revision, action: "WITHDRAW", payload: {} }); }}>
+  return <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void submit.run("budget.act", { id: request.id, revision: request.revision, action: "WITHDRAW", payload: {} }); }}>
     <p className="text-xs leading-5 text-muted">Withdraw a request you no longer need. It stays in the record as withdrawn.</p>
     <button type="submit" className="button-secondary" aria-disabled={submit.pending}>{submit.pending ? "Withdrawing…" : "Withdraw request"}<span className="sr-only"> {request.title}</span></button>
-    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
+    <SubmitStatus submit={submit} />
   </form>;
 }
 
@@ -158,7 +164,7 @@ function DecideForm({ request, announce }: { request: BudgetRequest; announce: A
     step.current = submitter?.getAttribute("value") === "DENY" ? "DENY" : "APPROVE";
     const note = String(new FormData(form).get("note") ?? "").trim();
     if (step.current === "DENY" && !note) { submit.setError("Say why the request is denied. The member sees this note."); return; }
-    void submit.run("/api/member/budget/actions", { id: request.id, revision: request.revision, action: step.current, payload: { note } });
+    void submit.run("budget.act", { id: request.id, revision: request.revision, action: step.current, payload: { note } });
   }
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); send(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null); }}>
     <label htmlFor={`${id}-note`} className="block text-sm font-semibold">Note to the member · needed to deny
@@ -168,7 +174,7 @@ function DecideForm({ request, announce }: { request: BudgetRequest; announce: A
       <button type="submit" className="button-primary" value="APPROVE" aria-disabled={submit.pending}>Approve<span className="sr-only"> {request.title}</span></button>
       <button type="submit" className="button-secondary" value="DENY" aria-disabled={submit.pending}>Deny<span className="sr-only"> {request.title}</span></button>
     </div>
-    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
+    <SubmitStatus submit={submit} />
   </form>;
 }
 
@@ -177,7 +183,7 @@ function PaidForm({ request, announce }: { request: BudgetRequest; announce: Ann
   const submit = useSubmit(() => announce(`“${request.title}” recorded as paid.`));
   function send(form: HTMLFormElement) {
     const data = new FormData(form);
-    void submit.run("/api/member/budget/actions", { id: request.id, revision: request.revision, action: "MARK_PAID", payload: { paidOn: String(data.get("paidOn") ?? ""), paymentNote: String(data.get("paymentNote") ?? "") } });
+    void submit.run("budget.act", { id: request.id, revision: request.revision, action: "MARK_PAID", payload: { paidOn: String(data.get("paidOn") ?? ""), paymentNote: String(data.get("paymentNote") ?? "") } });
   }
   return <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); send(event.currentTarget); }}>
     <p className="text-xs leading-5 text-muted">Record a payment someone already made. This site does not send money.</p>
@@ -190,7 +196,7 @@ function PaidForm({ request, announce }: { request: BudgetRequest; announce: Ann
       </label>
     </div>
     <button type="submit" className="button-primary" aria-disabled={submit.pending}>{submit.pending ? "Saving…" : "Record as paid"}<span className="sr-only"> {request.title}</span></button>
-    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
+    <SubmitStatus submit={submit} />
   </form>;
 }
 
