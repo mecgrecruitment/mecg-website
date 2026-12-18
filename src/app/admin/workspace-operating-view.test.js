@@ -42,6 +42,8 @@ function setup(t, failure, { hashStage = null, committeeOnly = false } = {}) {
     messages: [{ id: "message", kind: "EMAIL", recipient: "synthetic@example.test", subject: "Synthetic subject", delivered: true, created_at: past }],
   };
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc(name, args) {
+    // The command menu asks for the same navigation context WorkspaceNav does.
+    if (name === "workspace_context" || name === "engagement_leads_any") return Promise.resolve({ data: name === "workspace_context" ? null : false, error: null });
     assert.equal(name, "recruitment_dashboard_summary");
     assert.equal(args.target_cycle_id, "cycle");
     return { single: async () => ({ data: { rounds: [], next_event_id: "event", next_event_capacity: 12, next_event_rsvps: 2, referral_count: 1 }, error: null }) };
