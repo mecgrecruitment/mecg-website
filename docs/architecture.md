@@ -82,6 +82,32 @@ The main state machines cover:
 - Resume validation rejects unparseable, encrypted, scripted, embedded, oversized, or overlong PDFs.
 - Scheduled cleanup requires `CRON_SECRET`.
 
+## Schema source
+
+`supabase/migrations` is the deploy mechanism and its history is never edited or squashed. It is also hard to read: the current text of a function only exists after replaying every migration that touched it.
+
+`supabase/schema/rush/` is a generated, committed view of the current `rush` schema. It is taken with `pg_dump --schema-only` from the local database after a full `supabase db reset`, then split by object:
+
+| Path | Contents |
+|---|---|
+| `tables/<table>.sql` | the table, identity sequence, constraints, indexes, RLS enablement, policies, triggers and grants |
+| `functions/<name>.sql` | every overload of the function, then its grants |
+| `types/<name>.sql` | enums and their grants |
+| `misc/grants.sql` | schema grants and default privileges |
+
+Output is sorted and has no owners, dump version or timestamps, so it is byte-stable for a given set of migrations. Read these files to see what the database does today. Do not edit them, and do not apply them: they are split by object family, not ordered by dependency.
+
+To change a function, table or policy:
+
+1. Copy the full current definition from `supabase/schema/`.
+2. Write a new migration containing the complete new definition (`create or replace function …`). Do not patch bodies with `pg_get_functiondef` and `replace()`; `npm run check:sql` rejects that in any migration after `20261218170000`.
+3. `supabase db reset --local --no-seed`, then `npm run schema:snapshot`.
+4. Commit the migration and the regenerated `supabase/schema/` together.
+
+The `database` CI job repeats steps 3 and fails if `supabase/schema` differs, with the same instruction. `npm run check:sql` also checks every `.rpc()` and `.from()` name in `src/` against the snapshot, so a call to a function that does not exist fails without a database. `npm run supabase:types` now reads the local database; the committed `database.types.ts` is still a hand-curated subset, so review the output before replacing it.
+
+This is a readable source of truth and a drift guard, not declarative migrations: a migration is still hand-written, and the snapshot only proves it produced what the files say. Supabase CLI 2.116.0 treats files under `supabase/schemas` as outside the migration baseline, and `db diff` generates a migration by comparing a shadow built from `supabase/migrations`. Moving to diff-generated migrations (edit schema files, run `db diff -f`) is a follow-up. It would need the snapshot's per-object files turned into dependency-ordered sources and a trial on a copy of production history first.
+
 ## Verification layers
 
 Use the layers in this order:
