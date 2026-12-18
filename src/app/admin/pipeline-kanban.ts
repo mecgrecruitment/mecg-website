@@ -36,9 +36,9 @@ export function moveApplicationInBoard<T extends { id: string; status: PipelineS
 }
 
 // INVITED means enrolled in Speed Dating with evaluators, so that move goes
-// through ADVANCE_SPEED_DATING; a plain status flip is refused by the RPC.
+// through application.advance_speed_dating; a plain status flip is refused by the RPC.
 export function moveApplicationRequest(cycleId: string, applicationId: string, status: PipelineStatus) {
   return status === "INVITED"
-    ? { action: "ADVANCE_SPEED_DATING" as const, cycleId, applicationIds: [applicationId] }
-    : { action: "SET_APPLICATION_STATUS" as const, cycleId, applicationId, status };
+    ? { command: "application.advance_speed_dating" as const, payload: { cycleId, applicationIds: [applicationId] } }
+    : { command: "application.set_status" as const, payload: { cycleId, applicationId, status } };
 }

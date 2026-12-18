@@ -47,16 +47,13 @@ test("optimistic moves change only the selected application", () => {
   assert.equal(applications[0].status, "SUBMITTED");
 });
 
-test("moves to INVITED enroll through ADVANCE_SPEED_DATING, other moves flip status", () => {
+test("moves to INVITED enroll through application.advance_speed_dating, other moves flip status", () => {
   assert.deepEqual(moveApplicationRequest("cycle", "app", "INVITED"), {
-    action: "ADVANCE_SPEED_DATING",
-    cycleId: "cycle",
-    applicationIds: ["app"],
+    command: "application.advance_speed_dating",
+    payload: { cycleId: "cycle", applicationIds: ["app"] },
   });
   assert.deepEqual(moveApplicationRequest("cycle", "app", "GROUP_CASE"), {
-    action: "SET_APPLICATION_STATUS",
-    cycleId: "cycle",
-    applicationId: "app",
-    status: "GROUP_CASE",
+    command: "application.set_status",
+    payload: { cycleId: "cycle", applicationId: "app", status: "GROUP_CASE" },
   });
 });

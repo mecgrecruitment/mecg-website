@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 export type IntakeQuestion = {
   key: string;
@@ -70,13 +70,8 @@ export default function QuestionEditor({
     setError("");
     setNotice("");
     try {
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cycleId, action: "SET_APPLICATION_QUESTIONS", questions }),
-      });
+      const { response, body } = await postCommand("cycle.set_questions", { cycleId, questions });
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
         setError(body?.error ?? "Could not save the questions");
         return;
       }

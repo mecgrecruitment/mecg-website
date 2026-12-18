@@ -28,7 +28,7 @@ MANAGE_CYCLE is Board and Owner. These are exactly the moves the old `set_cycle_
 
 Each: `kernel_begin` replay, `authz_require` (the cycle comes from the row, never from input), compare-and-set on the status (40001 with `{"id","status","expectedStatus"}` in DETAIL), legality from the table, capability for that row, readiness checks, the write, `kernel_emit`, `kernel_finish`. Errors: 42501 not allowed, 40001 stale status, P0001 rule broken (DETAIL is `{"blockers":[...],"canOverride":bool}`), 22023 bad input. A refused command rolls back, so it leaves no receipt and the same Idempotency-Key can be retried after the fix.
 
-Reachable as the `cycle.transition` and `round.transition` commands through `POST /api/cmd/[name]` (`src/lib/kernel/registry.ts`). The legacy `set_round_status`, `set_cycle_status` and `archive_cycle_records` are thin wrappers over the writers, so there is one implementation. `POST /api/admin/rush` `SET_ROUND_STATUS` / `SET_CYCLE_STATUS` are deprecated and forward to those wrappers.
+Reachable as the `cycle.transition` and `round.transition` commands through `POST /api/cmd/[name]` (`src/lib/kernel/registry.ts`). The legacy `set_round_status`, `set_cycle_status` and `archive_cycle_records` are thin wrappers over the writers, so there is one implementation. The `/api/admin/rush` router and its `SET_ROUND_STATUS` / `SET_CYCLE_STATUS` actions are gone (clean-slate step 8b); every caller uses the two commands.
 
 Direct status writes are refused for `anon`, `authenticated` and `service_role` by a trigger (`rush.guard_status_write`). Migrations, tests and the definer functions run as the table owner and are unaffected.
 

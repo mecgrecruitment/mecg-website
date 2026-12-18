@@ -13,7 +13,7 @@ import BlockerList from "@/components/blocker-list";
 import { CYCLE_STATUSES, nextStates, stoppingBlockers, type Machine, type Readiness, type TransitionBlocker, type TransitionHints } from "@/lib/transitions";
 import { cycleStatusLabel, memberRoleLabel } from "@/lib/labels";
 import { clonedCycleDestination, withWorkspaceCycle } from "@/lib/workspace-cycle-url";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 type Option = { id: string; label: string };
 type MemberRole = "MEMBER" | "BOARD" | "PANEL" | "OWNER" | "RECRUITMENT_COMMITTEE";
@@ -60,30 +60,24 @@ function Select({
 
 type ControlProps = { cycleId: string };
 
-// Every control here posts the same shape to the same endpoint, so the
+// Every control here posts a command with the same envelope, so the
 // request plumbing is shared and the components below stay pure markup.
 function useRushAction(cycleId: string) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  async function act(payload: Record<string, unknown>, form?: HTMLFormElement) {
+  async function act(command: string, payload: Record<string, unknown>, form?: HTMLFormElement) {
     setPending(true);
     setError("");
     try {
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cycleId, ...payload }),
-      });
+      const { response, body } = await postCommand(command, { cycleId, ...payload });
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        setError(body?.error ?? "Request failed");
+        setError((body as { error?: string } | null)?.error ?? "Request failed");
         return false;
       }
-      if (payload.action === "CLONE_CYCLE") {
-        const receipt: unknown = await response.json().catch(() => null);
-        const destination = clonedCycleDestination(receipt);
+      if (command === "cycle.clone") {
+        const destination = clonedCycleDestination(body);
         if (!destination) {
           setError("The cycle may have been created, but its destination could not be confirmed. Reload the cohort list before cloning again.");
           return false;
@@ -166,7 +160,7 @@ export function AddApplicantForm({ cycleId }: ControlProps) {
     <section className="flex flex-col gap-3">
       <JsonActionForm
         className={CARD}
-        onSubmitData={(data, form) => void act({ action: "ADD_APPLICANT", name: data.get("name"), contact: data.get("contact") }, form)}
+        onSubmitData={(data, form) => void act("applicant.add", { name: data.get("name"), contact: data.get("contact") }, form)}
       >
         <h2 className="text-base font-semibold">Add applicant</h2>
         <p className="mt-1 text-xs leading-5 text-muted">For someone who could not use the public application.</p>
@@ -211,12 +205,12 @@ export function PeopleControls({
       {duplicateAccountIds.length > 0 && <div className="mt-4 rounded-xl bg-warning-wash p-4 text-sm text-warning inset-ring inset-ring-warning/20"><p className="font-semibold">Possible duplicate accounts need review</p><p className="mt-1 leading-6">{duplicateAccountIds.length} account records share an exact verified email with another profile. They remain separate so no history or permissions are silently merged.</p></div>}
 
       {showAdd && <div className="mt-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-        <JsonActionForm className={CARD} onSubmitData={(data, form) => void provisioning.act({ action: "ADD_USER", name: data.get("name"), email: data.get("email"), password: data.get("password"), role: data.get("role") }, form)}>
+        <JsonActionForm className={CARD} onSubmitData={(data, form) => void provisioning.act("membership.provision", { name: data.get("name"), email: data.get("email"), password: data.get("password"), role: data.get("role") }, form)}>
           <fieldset disabled={provisioning.pending} className="m-0 min-w-0 border-0 p-0"><h3 className="text-base font-semibold">Create a new account</h3><p className="mt-1 text-xs leading-5 text-muted">Use this only when the person does not already have a Clerk account.</p>
           <div className="mt-3 flex flex-col gap-3"><FormField label="Full name" name="name" required placeholder="Full name" /><FormField label="Email" name="email" type="email" required placeholder="Email" /><FormField label="Temporary password" name="password" type="password" minLength={CLERK_PASSWORD_MIN_LENGTH} required placeholder={`At least ${CLERK_PASSWORD_MIN_LENGTH} characters`} /><Select label="Role" name="role" defaultValue="MEMBER">{MEMBER_ROLES.filter((role) => role.value !== "OWNER").map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</Select><button type="submit" disabled={provisioning.pending} className="button-primary mt-1 w-full">Create account</button></div>
           </fieldset>
         </JsonActionForm>
-        <JsonActionForm className={CARD} onSubmitData={(data, form) => void provisioning.act({ action: "ADD_EXISTING_USER", email: data.get("email"), role: data.get("role") }, form)}>
+        <JsonActionForm className={CARD} onSubmitData={(data, form) => void provisioning.act("membership.add_existing", { email: data.get("email"), role: data.get("role") }, form)}>
           <fieldset disabled={provisioning.pending} className="m-0 min-w-0 border-0 p-0"><h3 className="text-base font-semibold">Add an existing account</h3><p className="mt-1 text-xs leading-5 text-muted">Give an existing account access to this recruitment cycle.</p>
           <div className="mt-3 flex flex-col gap-3"><FormField label="Email" name="email" type="email" required placeholder="name@umich.edu" /><Select label="Role" name="role" defaultValue="MEMBER">{MEMBER_ROLES.filter((role) => role.value !== "OWNER").map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}</Select><button type="submit" disabled={provisioning.pending} className="button-primary mt-1 w-full">Add to cycle</button></div>
           </fieldset>
@@ -312,7 +306,7 @@ function MemberAccessRow({ cycleId, member, isCurrentUser, possibleDuplicate }: 
   async function saveRole() {
     const role = roleRef.current?.value as MemberRole | undefined;
     if (!role) return;
-    if (await act({ action: "SET_MEMBER_ROLE", userId: member.id, role })) setRoleChanged(false);
+    if (await act("membership.set_role", { userId: member.id, role })) setRoleChanged(false);
   }
 
   return (
@@ -327,11 +321,11 @@ function MemberAccessRow({ cycleId, member, isCurrentUser, possibleDuplicate }: 
           roleChanged={roleChanged}
           onSave={() => void saveRole()}
           onDeactivate={() => setConfirming(true)}
-          onRestore={() => void act({ action: "RESTORE_MEMBERSHIP", userId: member.id })}
+          onRestore={() => void act("membership.restore", { userId: member.id })}
         />
       </div>
       <ErrorNotice error={error} />
-      {confirming && <DeactivateMembershipDialog member={member} pending={pending} onCancel={() => setConfirming(false)} onConfirm={(reason) => { void act({ action: "DEACTIVATE_MEMBERSHIP", userId: member.id, reason }).then((ok) => { if (ok) setConfirming(false); }); }} />}
+      {confirming && <DeactivateMembershipDialog member={member} pending={pending} onCancel={() => setConfirming(false)} onConfirm={(reason) => { void act("membership.deactivate", { userId: member.id, reason }).then((ok) => { if (ok) setConfirming(false); }); }} />}
     </div>
   );
 }
@@ -365,7 +359,7 @@ export function RoundControls({
       <div className="grid gap-5 lg:grid-cols-2">
         {assignable && <JsonActionForm
           className={CARD}
-          onSubmitData={(data) => void act({ action: "ASSIGN", roundId: data.get("roundId"), applicationId: data.get("applicationId"), evaluatorId: data.get("evaluatorId") })}
+          onSubmitData={(data) => void act("assignment.assign", { roundId: data.get("roundId"), applicationId: data.get("applicationId"), evaluatorId: data.get("evaluatorId") })}
         >
           <h2 className="text-base font-semibold">Assign evaluator</h2>
           <div className="mt-3 flex flex-col gap-3">
@@ -401,13 +395,13 @@ export function RoundControls({
         <p className="mt-1 text-sm text-muted">Only untouched assignments appear here. Submitted or draft evaluation evidence cannot be removed or transferred.</p>
         <div className="mt-3 grid gap-2">
           {assignments.map((assignment) => (
-            <JsonActionForm key={assignment.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line" onSubmitData={(data) => void act({ action: "REASSIGN", assignmentId: assignment.id, evaluatorId: data.get("evaluatorId") })}>
+            <JsonActionForm key={assignment.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line" onSubmitData={(data) => void act("assignment.reassign", { assignmentId: assignment.id, evaluatorId: data.get("evaluatorId") })}>
               <div className="min-w-48 flex-1"><p className="text-sm font-semibold">{assignment.applicationName}</p><p className="text-xs text-muted">{assignment.label} · {assignment.evaluatorName}</p></div>
               <select name="evaluatorId" defaultValue={assignment.evaluatorId} aria-label={`Evaluator for ${assignment.applicationName}`} className="select-control w-48 text-xs">
                 {activeMemberAccounts.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
               </select>
               <button type="submit" disabled={pending} className="min-h-10 rounded-full px-3 text-xs font-semibold inset-ring inset-ring-line-strong">Reassign</button>
-              <button type="button" disabled={pending} onClick={() => { if (window.confirm(`Remove the assignment for ${assignment.applicationName}?`)) void act({ action: "UNASSIGN", assignmentId: assignment.id }); }} className="min-h-10 rounded-full px-3 text-xs font-semibold text-danger inset-ring inset-ring-danger/20">Unassign</button>
+              <button type="button" disabled={pending} onClick={() => { if (window.confirm(`Remove the assignment for ${assignment.applicationName}?`)) void act("assignment.unassign", { assignmentId: assignment.id }); }} className="min-h-10 rounded-full px-3 text-xs font-semibold text-danger inset-ring inset-ring-danger/20">Unassign</button>
             </JsonActionForm>
           ))}
           {!assignments.length && <p className="text-sm text-muted">No untouched assignments are available to change.</p>}
@@ -479,7 +473,7 @@ export function CloneCycleForm({ cycleId, cycleName }: ControlProps & { cycleNam
     <section className="flex flex-col gap-3">
       <JsonActionForm
         className="workspace-panel rounded-xl bg-paper p-5"
-        onSubmitData={(data, form) => void act({ action: "CLONE_CYCLE", name: data.get("name") }, form)}
+        onSubmitData={(data, form) => void act("cycle.clone", { name: data.get("name") }, form)}
       >
         <p className="text-sm font-semibold text-muted">Start the next cycle</p>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">

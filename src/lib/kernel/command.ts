@@ -22,12 +22,33 @@ import {
 export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
 export type Validator<T> = (input: unknown) => Validation<T>;
 
+type RpcError = { code?: string; message?: string; details?: string | null };
+export type CommandRpcResult = { data: unknown; error: RpcError | null };
+export type CommandFailure = { status: number; body: Record<string, unknown>; code?: string };
+export type CommandContext = {
+  userId: string;
+  commandId: string;
+  client: { rpc(fn: string, args: Record<string, unknown>): PromiseLike<CommandRpcResult> };
+};
+
 export type CommandDefinition<T = unknown> = {
   name: string;
   input: Validator<T>;
   rpc: string;
   /** Maps validated input to named RPC arguments. `p_command_id` is added for you. */
   args?(input: T): Record<string, unknown>;
+  /**
+   * Server-side work that has to happen before the database call, for a command whose job
+   * reaches outside Postgres (an identity provider). It returns extra RPC arguments, or a
+   * failure to answer with instead, plus private `state` handed on to `settle`. It must authorize before it acts: the RPC still
+   * decides, but it only runs afterwards.
+   */
+  prepare?(input: T, context: CommandContext): Promise<{ ok: true; args: Record<string, unknown>; state?: unknown } | ({ ok: false } & CommandFailure)>;
+  /**
+   * Looks at the RPC's outcome (a thrown transport fault is reported as an error) and may
+   * replace the response, for a command that must record what it left half done.
+   */
+  settle?(input: T, context: CommandContext, outcome: CommandRpcResult, state: unknown): Promise<CommandFailure | null>;
   /** Per-actor throttle. The bucket becomes `${bucket}:${actorId}`. */
   rateLimit?: { bucket: string };
   /** Request body cap in bytes. Default 16 KiB. */
@@ -55,10 +76,7 @@ export function createCommandRegistry(definitions: readonly CommandDefinition<un
   return registry;
 }
 
-type RpcError = { code?: string; message?: string; details?: string | null };
-export type CommandRpcClient = {
-  rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: RpcError | null }>;
-};
+export type CommandRpcClient = CommandContext["client"];
 export type CommandDeps = {
   currentUser: () => Promise<{ id: string } | null>;
   createClient: () => Promise<CommandRpcClient>;
@@ -137,8 +155,29 @@ export function createCommandHandler(registry: CommandRegistry, deps: CommandDep
     }
 
     const client = await deps.createClient();
+    const context: CommandContext = { userId: user.id, commandId, client };
+    let prepared: Record<string, unknown> = {};
+    let state: unknown;
+    if (command.prepare) {
+      const step = await command.prepare(parsed.value, context);
+      if (!step.ok) return respond(step.body, step.status, step.code, detail);
+      prepared = step.args;
+      state = step.state;
+    }
     const args = command.args?.(parsed.value) ?? {};
-    const { data, error } = await client.rpc(command.rpc, { p_command_id: commandId, ...args });
+    let outcome: CommandRpcResult;
+    try {
+      outcome = await client.rpc(command.rpc, { p_command_id: commandId, ...args, ...prepared });
+    } catch (thrown) {
+      // Without a settle hook a transport fault is the framework's to raise, as before.
+      if (!command.settle) throw thrown;
+      outcome = { data: null, error: { code: "", message: "transport unavailable" } };
+    }
+    if (command.settle) {
+      const override = await command.settle(parsed.value, context, outcome, state);
+      if (override) return respond(override.body, override.status, override.code, detail);
+    }
+    const { data, error } = outcome;
     if (error) {
       const mapped = mapCommandError(error);
       return respond(mapped.body, mapped.status, mapped.code, { ...detail, pgCode: error.code ?? "unknown" });

@@ -5,7 +5,7 @@ import { detroitDateTimeToIso } from "@/lib/detroit-date-time";
 import OperationNotice from "@/components/operation-notice";
 
 export default function SlotForm({ cycleId, eventId }: { cycleId: string; eventId: string }) {
-  const { pending, error, success, run, setError } = useAction("/api/admin/rush", "Could not create slot. Check the times and try again.");
+  const { pending, error, success, run, setError } = useAction("/api/cmd/slot.create", "Could not create slot. Check the times and try again.");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -15,7 +15,6 @@ export default function SlotForm({ cycleId, eventId }: { cycleId: string; eventI
     try {
       result = await run(
         {
-          action: "CREATE_SLOT",
           cycleId,
           eventId,
           startsAt: detroitDateTimeToIso(String(data.get("startsAt"))),

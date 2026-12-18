@@ -37,7 +37,8 @@ import {
   isPipelineStatus,
   type PipelineStatus,
 } from "@/lib/workflow";
-import { authorizedFetch, fetchJsonWithTimeout, RequestTimeoutError } from "@/lib/client-fetch";
+import { RequestTimeoutError } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 const PipelineStageColumns = dynamic(() => import("./pipeline-stage-columns"), {
   loading: () => <p role="status" className="p-4 text-sm text-muted">Loading stages…</p>,
@@ -436,12 +437,8 @@ function PipelineBoardInner({
     setBoardApplications((current) => moveApplicationInBoard(current, application.id, destinationStatus));
 
     try {
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(moveApplicationRequest(cycleId, application.id, destinationStatus)),
-      });
-      const body = await response.json().catch(() => null);
+      const move = moveApplicationRequest(cycleId, application.id, destinationStatus);
+      const { response, body } = await postCommand(move.command, move.payload);
       if (!response.ok) throw new Error(body?.error ?? "Could not update status");
 
       setMoveNotice({
@@ -496,11 +493,7 @@ function PipelineBoardInner({
     setAdvancePending(true);
     setAdvanceNotice(null);
     try {
-      const { response, body } = await fetchJsonWithTimeout("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "ADVANCE_SPEED_DATING", cycleId, applicationIds: ids }),
-      }, 15_000, authorizedFetch);
+      const { response, body } = await postCommand("application.advance_speed_dating", { cycleId, applicationIds: ids }, { timeoutMs: 15_000 });
       if (!response.ok) {
         if (response.status >= 500 || response.status === 408) throw new RequestTimeoutError();
         throw new Error(body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : "Could not advance applicants");
