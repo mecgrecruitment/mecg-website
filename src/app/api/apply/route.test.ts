@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
-type RpcError = { code?: string; message: string };
+type RpcError = { code?: string; message: string; details?: string };
 type RpcResponse = { data: unknown; error: RpcError | null };
 type RpcHandlers = Record<string, (args?: Record<string, unknown>) => RpcResponse>;
 
@@ -22,29 +22,29 @@ const VALID_BODY = {
 
 const FAKE_USER = { id: "u1", email: "ada@umich.edu", name: "Ada", active: true, memberships: [] };
 
-/** The argument list of rush.submit_application, in declaration order, from
- * supabase/migrations/20260830100000_harden_applicant_workflow.sql:185-199.
- * scripts/check-sql.py:91-95 deliberately compares RPC names only and never
- * argument names, so a call carrying an argument the function does not define
- * passes check:sql, tsc and lint and only fails in production as PGRST202 —
- * a dead portal. Asserting the key set here is what catches that drift. */
+/** The named arguments of rush.cmd_submit_application, from
+ * supabase/migrations/20261218150000_mail_jobs.sql. scripts/check-sql.py compares RPC names
+ * only and never argument names, so a call carrying an argument the function does not define
+ * passes check:sql, tsc and lint and only fails in production as PGRST202, a dead portal.
+ * Asserting the key set here is what catches that drift. */
 const SUBMIT_APPLICATION_ARGUMENTS = [
-  "expected_revision",
-  "cycle_id",
-  "applicant_name",
-  "applicant_contact",
-  "preferred_name",
-  "phone",
-  "class_year",
-  "major",
-  "linkedin_url",
-  "resume_storage_path",
-  "answers",
-  "consent",
-  "uniqname",
-  "college",
-  "grad_term",
-  "accessibility_notes",
+  "p_command_id",
+  "p_expected_revision",
+  "p_cycle_id",
+  "p_applicant_name",
+  "p_applicant_contact",
+  "p_preferred_name",
+  "p_phone",
+  "p_class_year",
+  "p_major",
+  "p_linkedin_url",
+  "p_resume_storage_path",
+  "p_answers",
+  "p_consent",
+  "p_uniqname",
+  "p_college",
+  "p_grad_term",
+  "p_accessibility_notes",
 ];
 
 async function importRoute(testCase: string) {
@@ -79,10 +79,11 @@ function mockCommon(t: test.TestContext, client: unknown, options: {
   rateLimitStatus?: "allowed" | "limited" | "unavailable";
   schedule?: (input: unknown) => void;
 } = {}) {
+  void options.schedule;
   const rateLimitKeys: string[] = [];
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => FAKE_USER } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-  t.mock.module("@/lib/application-receipt-delivery", { namedExports: { scheduleApplicationReceiptDelivery: options.schedule ?? (() => undefined) } });
+  t.mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: (kinds: string[]) => (options.schedule ?? (() => undefined))(kinds) } });
   t.mock.module("@/lib/rate-limit", {
     namedExports: {
       checkRateLimitStatus: async (key: string) => { rateLimitKeys.push(key); return options.rateLimitStatus ?? "allowed"; },
@@ -93,7 +94,7 @@ function mockCommon(t: test.TestContext, client: unknown, options: {
 }
 
 test("POST /api/apply rejects an empty submission ID without scheduling a receipt", async (t) => {
-  const { client } = fakeSupabaseClient({ submit_application_v2: () => ({ data: { applicationId: "", submittedNow: true }, error: null }) });
+  const { client } = fakeSupabaseClient({ cmd_submit_application: () => ({ data: { applicationId: "", submittedNow: true }, error: null }) });
   let receipts = 0;
   mockCommon(t, client, { schedule: () => { receipts += 1; } });
   const { POST } = await importRoute("empty-submission-id");
@@ -107,7 +108,7 @@ test("POST /api/apply rejects an empty submission ID without scheduling a receip
 // IP is only a discriminator, so N minted accounts on one host buy N buckets.
 test("POST /api/apply rate limits per user and per IP, not either alone", async (t) => {
   const { client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: { applicationId: "application-1", submittedNow: false }, error: null }),
+    cmd_submit_application: () => ({ data: { applicationId: "application-1", submittedNow: false }, error: null }),
   });
   const keys = mockCommon(t, client);
   const { POST } = await importRoute("rate-limit-key");
@@ -222,7 +223,7 @@ test("POST /api/apply returns 503 when rate limiting is unavailable", async (t) 
 
 test("POST /api/apply submits all fields in one persistence call", async (t) => {
   const { calls, client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: { applicationId: "application-1", submittedNow: true }, error: null }),
+    cmd_submit_application: () => ({ data: { applicationId: "application-1", submittedNow: true }, error: null }),
   });
   mockCommon(t, client);
   const { POST } = await importRoute("success");
@@ -231,32 +232,32 @@ test("POST /api/apply submits all fields in one persistence call", async (t) => 
   assert.deepEqual(await res.json(), { applicationId: "application-1" });
   assert.equal(calls.length, 1);
   assert.deepEqual(Object.keys(calls[0].args ?? {}), SUBMIT_APPLICATION_ARGUMENTS);
-  assert.deepEqual(calls[0], {
-    name: "submit_application_v2",
-    args: {
-      expected_revision: null,
-      cycle_id: "cycle",
-      applicant_name: "Ada Lovelace",
-      applicant_contact: "ada@umich.edu",
-      preferred_name: undefined,
-      phone: undefined,
-      class_year: "JUNIOR",
-      major: "ME",
-      linkedin_url: "https://linkedin.com/in/ada",
-      resume_storage_path: VALID_BODY.resumeStoragePath,
-      answers: { why_mecg: "Projects" },
-      consent: true,
-      uniqname: "adal",
-      college: "Engineering",
-      grad_term: "Winter 2027",
-      accessibility_notes: "Step-free access",
-    },
+  const { p_command_id: commandId, ...rest } = calls[0].args ?? {};
+  assert.match(String(commandId), /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.equal(calls[0].name, "cmd_submit_application");
+  assert.deepEqual(rest, {
+    p_expected_revision: null,
+    p_cycle_id: "cycle",
+    p_applicant_name: "Ada Lovelace",
+    p_applicant_contact: "ada@umich.edu",
+    p_preferred_name: undefined,
+    p_phone: undefined,
+    p_class_year: "JUNIOR",
+    p_major: "ME",
+    p_linkedin_url: "https://linkedin.com/in/ada",
+    p_resume_storage_path: VALID_BODY.resumeStoragePath,
+    p_answers: { why_mecg: "Projects" },
+    p_consent: true,
+    p_uniqname: "adal",
+    p_college: "Engineering",
+    p_grad_term: "Winter 2027",
+    p_accessibility_notes: "Step-free access",
   });
 });
 
 test("POST /api/apply does not resend confirmation for an idempotent retry", async (t) => {
   const { calls, client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: { applicationId: "application-1", submittedNow: false }, error: null }),
+    cmd_submit_application: () => ({ data: { applicationId: "application-1", submittedNow: false }, error: null }),
   });
   mockCommon(t, client);
   const { POST } = await importRoute("retry");
@@ -269,20 +270,20 @@ test("POST /api/apply does not resend confirmation for an idempotent retry", asy
 test("POST /api/apply fails closed when the revision-aware RPC is absent", async (t) => {
   const scheduled: unknown[] = [];
   const { calls, client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: null, error: { code: "PGRST202", message: "function missing" } }),
+    cmd_submit_application: () => ({ data: null, error: { code: "PGRST202", message: "function missing" } }),
   });
   mockCommon(t, client, { schedule: (input) => scheduled.push(input) });
   const { POST } = await importRoute("missing-cas-database");
   const res = await POST(postRequest(VALID_BODY));
   assert.equal(res.status, 500);
-  assert.deepEqual(calls.map((call) => call.name), ["submit_application_v2"]);
+  assert.deepEqual(calls.map((call) => call.name), ["cmd_submit_application"]);
   assert.deepEqual(scheduled, []);
 });
 
 test("POST /api/apply maps RPC failures without leaking database messages", async (t) => {
   const secret = "duplicate normalized_contact ada@umich.edu";
   const { client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: null, error: { code: "23505", message: secret } }),
+    cmd_submit_application: () => ({ data: null, error: { code: "23505", message: secret } }),
   });
   mockCommon(t, client);
   t.mock.method(console, "error", () => undefined);
@@ -296,7 +297,7 @@ test("POST /api/apply maps RPC failures without leaking database messages", asyn
 
 test("POST /api/apply returns a generic error for unknown RPC failures", async (t) => {
   const { client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: null, error: { code: "XX000", message: "internal table detail" } }),
+    cmd_submit_application: () => ({ data: null, error: { code: "XX000", message: "internal table detail" } }),
   });
   mockCommon(t, client);
   t.mock.method(console, "error", () => undefined);
@@ -308,7 +309,7 @@ test("POST /api/apply returns a generic error for unknown RPC failures", async (
 
 test("POST /api/apply does not wait for notification delivery after commit", async (t) => {
   const { calls, client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: { applicationId: "application-2", submittedNow: true }, error: null }),
+    cmd_submit_application: () => ({ data: { applicationId: "application-2", submittedNow: true }, error: null }),
   });
   mockCommon(t, client);
   const { POST } = await importRoute("email-failure");
@@ -319,14 +320,51 @@ test("POST /api/apply does not wait for notification delivery after commit", asy
 });
 
 test("POST /api/apply returns the newer draft when the submission revision is stale", async (t) => {
-  const { client } = fakeSupabaseClient({ submit_application_v2: () => ({ data: { kind: "conflict", draft: null }, error: null }) });
+  const { client } = fakeSupabaseClient({ cmd_submit_application: () => ({ data: null, error: { code: "40001", message: "draft revision conflict", details: JSON.stringify({ kind: "conflict", draft: null }) } as RpcError }) });
   const scheduled: unknown[] = [];
   mockCommon(t, client, { schedule: (input) => scheduled.push(input) });
   const { POST } = await importRoute("stale-submit");
   const response = await POST(postRequest(VALID_BODY));
   assert.equal(response.status, 409);
-  assert.equal((await response.json()).code, "DRAFT_REVISION_CONFLICT");
+  const body = await response.json();
+  assert.equal(body.code, "DRAFT_REVISION_CONFLICT");
+  assert.equal(body.kind, "conflict");
   assert.deepEqual(scheduled, []);
+});
+
+test("POST /api/apply passes the client's Idempotency-Key through so a retry replays the same command", async (t) => {
+  const key = "7f9b2f0e-5c1d-4b7a-9c53-0e5f0c1a2b3d";
+  const { calls, client } = fakeSupabaseClient({
+    cmd_submit_application: () => ({ data: { applicationId: "application-1", submittedNow: true }, error: null }),
+  });
+  mockCommon(t, client);
+  const { POST } = await importRoute("idempotency-key");
+  const first = await POST(postRequest(VALID_BODY, { "idempotency-key": key }));
+  const retry = await POST(postRequest(VALID_BODY, { "idempotency-key": key.toUpperCase() }));
+  assert.equal(first.status, 201);
+  assert.equal(retry.status, 201);
+  assert.deepEqual(calls.map((call) => call.args?.p_command_id), [key, key]);
+});
+
+test("POST /api/apply rejects a malformed Idempotency-Key before touching the database", async (t) => {
+  const { calls, client } = fakeSupabaseClient({});
+  mockCommon(t, client);
+  const { POST } = await importRoute("bad-idempotency-key");
+  const res = await POST(postRequest(VALID_BODY, { "idempotency-key": "not-a-uuid" }));
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).code, "INVALID_IDEMPOTENCY_KEY");
+  assert.deepEqual(calls, []);
+});
+
+test("POST /api/apply only nudges the receipt drain for a new submission", async (t) => {
+  const nudged: unknown[] = [];
+  const { client } = fakeSupabaseClient({
+    cmd_submit_application: (args) => ({ data: { applicationId: "application-1", submittedNow: args?.p_cycle_id === "cycle" }, error: null }),
+  });
+  mockCommon(t, client, { schedule: (kinds) => nudged.push(kinds) });
+  const { POST } = await importRoute("nudge-new-only");
+  assert.equal((await POST(postRequest(VALID_BODY))).status, 201);
+  assert.deepEqual(nudged, [["mail.application_receipt"]]);
 });
 
 test("POST /api/apply requires the revision contract even for otherwise valid legacy submissions", async (t) => {

@@ -38,29 +38,26 @@ function client() {
   };
 }
 
+const drained: string[][] = [];
+test.beforeEach((context) => {
+  (context as test.TestContext).mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: (kinds: string[]) => { drained.push(kinds); } } });
+});
+
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
 }
 
-test("manual retry is Board-authorized, audited by RPC, and immediately attempted", async (t) => {
+test("manual retry is Board-authorized, audited by RPC, and requeues the job without sending inline", async (t) => {
   const fake = client();
-  const deliveries: string[] = [];
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("BOARD") } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: {
-      deliverNotification: async (_client: unknown, id: string) => {
-        deliveries.push(id);
-        return { attempted: true, delivered: true, status: "SENT" };
-      },
-    },
-  });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("the route must not send mail itself"); } } });
   const { POST } = await importRoute("board-retry");
   const response = await POST(request());
   assert.equal(response.status, 200);
   assert.deepEqual(fake.calls, ["retry_notification"]);
-  assert.deepEqual(deliveries, ["notification-1"]);
+  assert.deepEqual(await response.json(), { notificationId: "notification-1", status: "PENDING" });
+  assert.ok(drained.at(-1)?.includes("mail.decision"), "the drain is nudged for the mail kinds");
 });
 
 test("recruitment committee cannot retry a decision notification", async (t) => {
@@ -68,28 +65,14 @@ test("recruitment committee cannot retry a decision notification", async (t) => 
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("RECRUITMENT_COMMITTEE") } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("must not send"); } } });
   const { POST } = await importRoute("committee-forbidden");
   const response = await POST(request());
   assert.equal(response.status, 403);
   assert.deepEqual(fake.calls, []);
 });
 
-test("uncertain delivery acknowledgement stays unconfirmed and identifies its notification", async (t) => {
-  const fake = client();
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("BOARD") } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({}) } });
-  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("response interrupted"); } } });
-  const { POST } = await importRoute("uncertain-retry");
-  const response = await POST(request());
-  assert.equal(response.status, 202);
-  assert.deepEqual(await response.json(), { notificationId: "notification-1", status: "UNCONFIRMED" });
-});
-
 test("checking a notification is read only and returns no recipient or message content", async (t) => {
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("readback must not send"); } } });
-  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("readback must not send"); } } });
   const fake = client();
   const value = { ...fake.value, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "notification-1", cycle_id: "cycle-1", status: "SENT" }, error: null }) }) }) }) };
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("BOARD") } });
@@ -104,7 +87,6 @@ test("checking a notification is read only and returns no recipient or message c
 
 test("readback cannot expose another cycle's notification to a committee member", async (t) => {
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("readback must not send"); } } });
-  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("readback must not send"); } } });
   const fake = client();
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("RECRUITMENT_COMMITTEE") } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });

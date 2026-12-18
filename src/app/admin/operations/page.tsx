@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
 import ReadinessPanel from "./readiness-panel";
+import JobHealthPanel from "../job-health-panel";
 
 export const metadata: Metadata = { title: "Operations readiness" };
 
@@ -26,6 +27,7 @@ export default async function OperationsPage() {
         action={<Link href={withWorkspaceCycle("/admin", cycleId)} className="button-secondary">Recruitment</Link>}
       />
       <ReadinessPanel />
+      <JobHealthPanel />
     </main>
   );
 }

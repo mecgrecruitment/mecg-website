@@ -11,6 +11,7 @@ import { cycleStatusLabel, statusLabel } from "@/lib/labels";
 import ComposeForm from "./compose-form";
 import { formatEasternDateTime } from "@/lib/date-time";
 import RetryButton from "../notifications/retry-button";
+import JobHealthPanel from "../job-health-panel";
 
 export const metadata: Metadata = { title: "Communications" };
 
@@ -156,6 +157,7 @@ export default async function MessagesPage({
 
       {view === "delivery" && (
         <>
+          <JobHealthPanel />
           <section aria-labelledby="failed-notifications">
             <div className="flex items-baseline justify-between gap-4">
               <div>
@@ -173,7 +175,7 @@ export default async function MessagesPage({
                       {statusLabel(item.last_error_category ?? "UNKNOWN")} · attempt {item.attempt_count} of {item.max_attempts}
                     </p>
                   </div>
-                  {item.attempt_count < 8 && <RetryButton notificationId={item.id} />}
+                  <RetryButton notificationId={item.id} />
                 </article>
               ))}
               {!needsAttention.length && (

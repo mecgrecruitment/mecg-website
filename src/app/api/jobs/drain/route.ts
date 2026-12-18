@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // and fails closed when it is unset, like the maintenance routes. Safe to call
 // from several schedulers at once: job_claim uses SKIP LOCKED.
 export const dynamic = "force-dynamic";
+// The drain stops claiming after ~40 s (see drainJobs), so a minute is enough headroom.
+export const maxDuration = 60;
 
 async function run(request: NextRequest) {
   const expected = process.env.CRON_SECRET?.trim();

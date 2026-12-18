@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
-import { deliverNotification } from "@/lib/notifications";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { drainSoon } from "@/lib/kernel/drain-soon";
+import { MAIL_KINDS } from "@/lib/kernel/mail-jobs";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
@@ -38,16 +38,10 @@ export async function POST(request: NextRequest) {
     const mapped = mapRpcError(retryError);
     return NextResponse.json(mapped.body, { status: mapped.status });
   }
-  try {
-    const result = await deliverNotification(createAdminClient(), notificationId);
-    return NextResponse.json({ notificationId, ...result });
-  } catch (error) {
-    console.error("manual notification retry failed", {
-      notificationId,
-      category: error instanceof Error ? error.message : "unknown",
-    });
-    return NextResponse.json({ notificationId, status: "UNCONFIRMED" }, { status: 202 });
-  }
+  // The job behind this row is queued again; the drain sends it. Run it now too,
+  // so a Board member watching sees the result without waiting for the schedule.
+  drainSoon(MAIL_KINDS);
+  return NextResponse.json({ notificationId, status: "PENDING" });
 }
 
 // Read only: checking an uncertain retry must never enqueue or send another email.

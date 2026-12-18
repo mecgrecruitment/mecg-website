@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { contactErrors } from "@/lib/contact-validation";
 import { readJsonBody } from "@/lib/api-route";
-import { escapeHtml, sendEmailDetailed, wrapEmail } from "@/lib/email";
+import { drainSoon } from "@/lib/kernel/drain-soon";
 import { checkRateLimitStatus, clientIp } from "@/lib/rate-limit";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -41,19 +41,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Too many messages. Try again later." }, { status: 429 });
   }
 
-  const delivery = await sendEmailDetailed({
-    idempotencyKey: `contact/${requestId}`,
-    to: process.env.CONTACT_TO_EMAIL?.trim() || "mecg-board@umich.edu",
-    replyTo: email,
-    subject: `MECG website: ${subject}`,
-    html: wrapEmail([
-      `<p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p>`,
-      `<p><strong>Subject:</strong> ${escapeHtml(subject)}</p>`,
-      `<p><strong>Message:</strong></p>`,
-      `<p>${escapeHtml(message).replaceAll("\n", "<br>")}</p>`,
-    ].join("")),
-  });
-
-  if (!delivery.delivered || !delivery.providerMessageId?.trim()) return NextResponse.json({ error: "Delivery could not be confirmed. Your message is still here. Retry without editing to reuse this request, or email mecg-board@umich.edu for help." }, { status: 502 });
+  // Durable first: the message is queued, then sent by the drain (immediately after
+  // this response, or on the next scheduled run). The request id is the job key, so
+  // an unconfirmed retry from the same page queues nothing new.
+  let queued = false;
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const { error } = await createAdminClient().rpc("job_enqueue", {
+      p_kind: "mail.contact",
+      p_payload: { name, email, subject, message },
+      p_idempotency_key: `contact/${requestId}`,
+      p_max_attempts: 8,
+    });
+    queued = !error;
+    if (error) console.error("contact enqueue failed", { code: error.code });
+  } catch {
+    console.error("contact enqueue failed");
+  }
+  if (!queued) return NextResponse.json({ error: "Your message could not be saved. It is still here; retry without editing, or email mecg-board@umich.edu for help." }, { status: 502 });
+  drainSoon(["mail.contact"]);
   return NextResponse.json({ ok: true });
 }

@@ -84,7 +84,7 @@ select extensions.has_function('rush','my_application_submission_status',array[]
 select extensions.ok(has_function_privilege('authenticated','rush.my_application_submission_status()','EXECUTE') and not has_function_privilege('anon','rush.my_application_submission_status()','EXECUTE'), 'submission reconciliation is authenticated and not anonymous');
 select extensions.ok(exists(select 1 from pg_constraint where conrelid='rush.notification_outbox'::regclass and conname='notification_outbox_template_key_check' and pg_get_constraintdef(oid) like '%APPLICATION_RECEIVED%'), 'the durable outbox accepts application receipts');
 select extensions.has_function('rush','submit_application_reliable',array['text','text','text','text','text','text','text','text','jsonb','boolean','text','text','text','text'],'versioned application submission with transactional receipt exists');
-select extensions.ok(position('APPLICATION_RECEIVED' in pg_get_functiondef('rush.claim_notification(text)'::regprocedure)) > 0, 'notification claims expose application receipts to the existing delivery worker');
+select extensions.ok(position('APPLICATION_RECEIVED' in pg_get_functiondef('rush.notification_mail_context(text)'::regprocedure)) > 0, 'the mail job context renders application receipts');
 select extensions.ok(position('savedAt' in pg_get_functiondef('rush.application_draft()'::regprocedure)) = 0, 'standalone draft reads remain compatible with old application parsers');
 select extensions.ok(position('savedAt' in pg_get_functiondef('rush.intake_schema()'::regprocedure)) = 0, 'intake draft reads remain compatible with old application parsers');
 select extensions.ok(
@@ -985,9 +985,9 @@ set local "request.jwt.claim.role" = 'service_role';
 set local "request.jwt.claims" = '{"role":"service_role"}';
 set local role service_role;
 select extensions.is(
-  (select rush.claim_notification(id)->>'templateKey' from rush.notification_outbox where application_id='10000000-0000-4000-8000-000000000057' and template_key='APPLICATION_RECEIVED'),
+  (select rush.notification_mail_context(id)->>'templateKey' from rush.notification_outbox where application_id='10000000-0000-4000-8000-000000000057' and template_key='APPLICATION_RECEIVED'),
   'APPLICATION_RECEIVED',
-  'the existing notification worker can claim an application receipt'
+  'the mail job can render an application receipt'
 );
 
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000051","role":"authenticated"}';
