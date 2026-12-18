@@ -4,10 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { HUB_UNAVAILABLE_MESSAGE, findHubDoc, loadConsultingHub } from "@/lib/consulting-hub/load";
 import { entryForDoc, formatUpdated } from "@/lib/consulting-hub/catalog";
-import { HUB_ROOT } from "@/lib/consulting-hub/paths";
 import { EntryContents, HubUnavailable, backToHub } from "../hub-parts";
 
 // The title would name a target company, so it stays generic in the tab and history.
@@ -23,7 +21,6 @@ export default async function ConsultingDocPage({ params }: { params: Promise<{ 
     return (
       <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
         <WorkspaceHeader eyebrow="Board only" title="Consulting hub" action={backToHub} />
-        <WorkspaceNav user={user} cycleId={cycleId} current={HUB_ROOT} />
         <HubUnavailable message={HUB_UNAVAILABLE_MESSAGE[hub.status]} />
       </main>
     );
@@ -39,7 +36,6 @@ export default async function ConsultingDocPage({ params }: { params: Promise<{ 
   return (
     <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
       <WorkspaceHeader eyebrow={`Consulting hub · ${section?.title ?? "Board only"}`} title={doc.title} action={backToHub} />
-      <WorkspaceNav user={user} cycleId={cycleId} current={HUB_ROOT} />
       <div id="workspace-content" className="flex min-w-0 flex-col gap-6">
         <p className="text-sm text-muted">
           <span className="break-all font-mono text-xs">{doc.sourcePath}</span>

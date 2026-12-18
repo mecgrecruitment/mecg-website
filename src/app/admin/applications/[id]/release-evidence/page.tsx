@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { parseReleaseEvidence, releaseEvidenceHref } from "@/lib/release-evidence";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import ReleaseEvidenceView from "./evidence-view";
 
 export const metadata: Metadata = { title: "Release evidence", robots: { index: false, follow: false } };
@@ -31,7 +30,6 @@ export default async function ReleaseEvidencePage({ params }: { params: Promise<
   const usable = report?.applicationId === id ? report : null;
   return <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
     <WorkspaceHeader eyebrow={applicantCode(id)} title="Release evidence" description="Find the required rounds and valid evidence behind a blocked outcome." />
-    <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
     <nav aria-label="Evidence recovery" className="flex flex-wrap gap-4 text-sm font-semibold">
       <Link href={withWorkspaceCycle("/admin", cycleId)} className="inline-flex min-h-11 items-center underline underline-offset-4">Back to recruitment</Link>
       <Link href={withWorkspaceCycle(`/admin/applications/${encodeURIComponent(id)}`, cycleId)} className="inline-flex min-h-11 items-center underline underline-offset-4">Open applicant dossier</Link>

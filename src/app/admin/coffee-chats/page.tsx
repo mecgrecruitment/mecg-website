@@ -6,7 +6,6 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import { formatEasternDateTime } from "@/lib/date-time";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import ChatActions from "./chat-actions";
 
 export const metadata: Metadata = { title: "Coffee chats" };
@@ -39,7 +38,6 @@ export default async function CoffeeChatsPage() {
         title="Coffee chats"
         description="Students who asked to talk with a member before applying. Pick a member, ideally in the same major, mark the request matched, and have them email the student to set a time."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/coffee-chats" />
       {error ? (
         <p role="alert" className="rounded-xl bg-mecg-orange/15 p-4 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">
           Coffee chat requests could not be loaded. If this is new, the database update for coffee chats has not been applied yet; the Join page hides the form until it is.

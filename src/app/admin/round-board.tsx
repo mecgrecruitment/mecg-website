@@ -10,7 +10,6 @@ import { initials } from "@/lib/initials";
 import SectionLabel from "@/components/section-label";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { RoundControls } from "./rush-controls";
 import { memberAccountsFor } from "./member-accounts";
 import RubricEditor, { type Criterion, type RoundRubric } from "./rounds/rubric-editor";
@@ -205,7 +204,6 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
           ? <Link href={withWorkspaceCycle("/admin/rounds", cycleId)} className="button-secondary text-sm">All interviews</Link>
           : <Link href={withWorkspaceCycle("/admin", cycleId)} className="button-secondary text-sm">Overview</Link>}
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/rounds" />
       <nav aria-label="Round sections" className="flex flex-wrap gap-2">
         <a href="#round-overview" className="button-secondary">Overview</a>
         {canOperate && round.kind === "GROUP_CASE" && <a href="#round-evidence" className="button-secondary">Evidence and staffing</a>}

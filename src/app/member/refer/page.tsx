@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { cycleStatusLabel, referralStatusLabel } from "@/lib/labels";
 import { formatEasternDateTime } from "@/lib/date-time";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import SectionLabel from "@/components/section-label";
 import StatusPill from "@/components/status-pill";
 import ReferralForm from "./referral-form";
@@ -47,7 +46,6 @@ export default async function ReferPage() {
         title="Refer someone"
         description="Know someone who would be good in MECG? Tell the board about them."
       />
-      <WorkspaceNav user={user} cycleId={cycleMembership.cycleId} current="/member/refer" />
 
       <section>
         <SectionLabel number="01">New referral</SectionLabel>

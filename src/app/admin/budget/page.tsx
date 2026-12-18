@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { BudgetRequestLog } from "@/components/budget-requests";
 import { loadBudgetRequestLog } from "@/lib/budget/server";
 
@@ -24,7 +23,6 @@ export default async function BudgetPage() {
         title="Budget"
         description="Members' purchase and reimbursement requests: approve or deny them, then record when each is paid."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/budget" />
       <BudgetRequestLog list={list} />
     </main>
   );

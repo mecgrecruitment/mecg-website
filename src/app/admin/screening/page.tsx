@@ -3,7 +3,6 @@ import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import Link from "@/components/workspace-link";
 import { redirect } from "next/navigation";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { screeningRpc, type ScreeningOverview } from "@/lib/screening-rpc";
@@ -144,7 +143,6 @@ export default async function ScreeningAdminPage() {
         title="Application review"
         description="Choose readers, approve the identity-free copies, assign review work, then close and review the internal ranking. Readers never see who wrote what."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/screening" />
       {packetsHidden && overview?.status !== "DRAFT" && <p className="text-sm text-muted">Applications are hidden while you are a reader in this batch.</p>}
       <ScreeningControls
         cycleId={cycleId}

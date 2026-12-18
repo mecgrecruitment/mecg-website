@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { MyBudgetRequests } from "@/components/budget-requests";
 import { canRequestBudget } from "@/lib/budget/access";
 import { loadMyBudgetRequests } from "@/lib/budget/server";
@@ -25,7 +24,6 @@ export default async function BudgetRequestsPage() {
         title="Club expenses"
         description="Get paid back for club purchases or request approval before you buy."
       />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/budget" />
       {eligible ? <MyBudgetRequests list={list} /> : (
         <p className="rounded-xl bg-white p-4 text-sm text-muted inset-ring inset-ring-line">
           Club expenses are for club members. Panel-only access doesn&apos;t include club spending.

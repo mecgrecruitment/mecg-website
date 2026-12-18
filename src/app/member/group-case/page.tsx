@@ -3,7 +3,6 @@ import { selectWorkspaceMembership, requestedWorkspaceCycleId } from "@/lib/work
 import type { Metadata } from "next";
 import Link from "@/components/workspace-link";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { requireMember } from "@/lib/auth";
 import { isGroupCaseRoster, type GroupCaseRoster as Roster } from "@/lib/group-case-roster";
 import { cycleStatusLabel } from "@/lib/labels";
@@ -61,7 +60,6 @@ export default async function GroupCasePage() {
         title="Group Case"
         description={workspaceState?.kind === "active" ? "Save what you observed, then check whether your review qualifies." : workspaceState?.detail ?? "Review Group Case observations and requirements."}
       />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/group-case" />
       {roster ? (
         <GroupCaseRoster initial={roster} readOnlyReason={workspaceState?.kind === "read-only" ? workspaceState.detail : undefined} />
       ) : (

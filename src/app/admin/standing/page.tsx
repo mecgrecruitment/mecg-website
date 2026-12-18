@@ -4,7 +4,6 @@ import { requireBoard } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import MemberStanding from "@/components/member-standing";
 import { loadStanding } from "@/lib/standing/server";
 
@@ -25,7 +24,6 @@ export default async function StandingPage() {
         title="Member standing"
         description="Who is showing up, staffed, and onboarded this cycle. Read-only; counts come from check-ins, project staffing, and onboarding."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/standing" />
       <MemberStanding standing={standing} cycleId={cycleId} />
     </main>
   );

@@ -45,7 +45,6 @@ function chrome(t: TestContext) {
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers() } });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("NOT_FOUND"); }, redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); }, useRouter: () => ({ refresh() {} }) } });
-  t.mock.module("@/components/workspace-nav", { defaultExport: () => null });
   t.mock.module("@/components/workspace-header", { defaultExport: ({ title }: { title: string }) => createElement("h1", null, title) });
 }
 

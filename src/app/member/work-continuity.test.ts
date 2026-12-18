@@ -16,7 +16,10 @@ registerHooks({ load(url, context, next) {
   if (!path.endsWith(".tsx")) return next(url, context);
   if (STUBS.some((stub) => path.endsWith(stub))) return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
   if (path.endsWith("/group-case-roster.tsx")) return { format: "module", shortCircuit: true, source: `import {createElement} from 'react'; export default function Stub({initial,readOnlyReason}) {return createElement('div',{'data-roster-status':initial.roundStatus,'data-read-only-reason':readOnlyReason},'Authoritative Group Case roster');}` };
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
+  const output = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  // The shared loader is a module of its own; give each case a fresh copy so it binds to that case's mocks.
+  const version = url.split("?case=")[1];
+  return { format: "module", shortCircuit: true, source: version ? output.replace('"@/lib/member-work"', `"@/lib/member-work.ts?case=${version}"`) : output };
 } });
 
 const user = { id: "member", name: "Test Member", email: "member@example.invalid", active: true, memberships: [{ active: true, role: "MEMBER", cycleId: "cycle", cycle: { name: "Synthetic cycle", status: "IN_PROCESS" } }] };

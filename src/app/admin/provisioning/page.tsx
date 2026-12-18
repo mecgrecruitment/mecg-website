@@ -8,7 +8,6 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import { cycleStatusLabel } from "@/lib/labels";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import OperationNotice from "@/components/operation-notice";
 import ResolveButton from "./resolve-button";
 
@@ -57,7 +56,6 @@ export default async function ProvisioningPage({ searchParams }: {
     <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
       <WorkspaceHeader eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`} title="Account setup incidents"
         description="Review incomplete account setup and record resolution after checking the account and membership." />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/people" />
       <Link href={withWorkspaceCycle("/admin/people", cycleId)} className="text-sm font-semibold text-mecg-navy underline underline-offset-4">Back to People</Link>
       <section aria-labelledby="remediation-heading" className="border-y border-line py-5">
         <h2 id="remediation-heading" className="text-lg font-semibold text-mecg-navy">Check before retrying account setup</h2>

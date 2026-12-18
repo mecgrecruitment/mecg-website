@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { AlumniDirectory } from "@/components/alumni-directory";
 import { canUseAlumniDirectory } from "@/lib/alumni/access";
 import { loadAlumniDirectory } from "@/lib/alumni/server";
@@ -24,7 +23,6 @@ export default async function AlumniDirectoryPage() {
         title="Alumni directory"
         description="Graduating and graduated members who chose to be listed, and what each chose to share."
       />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/alumni" />
       {eligible ? <AlumniDirectory directory={directory} /> : (
         <p className="rounded-xl bg-white p-4 text-sm text-muted inset-ring inset-ring-line">
           The alumni directory is for club members. Panel-only access doesn&apos;t include it.

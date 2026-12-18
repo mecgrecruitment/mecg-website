@@ -7,7 +7,6 @@ import { cycleStatusLabel } from "@/lib/labels";
 import { formatEasternDateTime } from "@/lib/date-time";
 import StatTile from "@/components/stat-tile";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import ReferralStatusForm from "./referral-status-form";
 
 export const metadata: Metadata = { title: "Referrals" };
@@ -58,7 +57,6 @@ export default async function ReferralsPage() {
         title="Referrals"
         description="Review each member referral, handle outreach, and keep one reliable status."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
 
       <section>
         <div className="grid gap-3 sm:grid-cols-4">

@@ -3,7 +3,6 @@ import { selectWorkspaceMembership, requestedWorkspaceCycleId } from "@/lib/work
 import type { Metadata } from "next";
 import Link from "@/components/workspace-link";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { requireMember } from "@/lib/auth";
 import { cycleStatusLabel } from "@/lib/labels";
 import { screeningRpc } from "@/lib/screening-rpc";
@@ -57,7 +56,6 @@ export default async function SpeedDatingPage() {
         title="Speed Dating"
         description="Find each applicant as they reach your table and tap a star. Every rating saves on its own."
       />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/speed-dating" />
       {roster ? (
         <SpeedDatingRoster initial={roster} />
       ) : (

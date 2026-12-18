@@ -29,7 +29,6 @@ function setup(t: TestContext, options: Options = {}) {
   const calls: Array<{ method: string; args: unknown[] }> = [];
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("NOT_FOUND"); }, redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } } });
-  t.mock.module("@/components/workspace-nav", { defaultExport: ({ cycleId }: { cycleId: string }) => createElement("span", { "data-nav-cycle": cycleId }) });
   t.mock.module("@/components/workspace-header", { defaultExport: ({ title }: { title: string }) => createElement("h1", null, title) });
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => {
     calls.push({ method: "requireAdmin", args: [] });
@@ -111,7 +110,7 @@ test("authorized PANEL reads one canonical report and all recovery/round links u
   assert.equal(calls.filter((call) => call.method === "rpc").length, 1);
   assert.deepEqual(calls.find((call) => call.method === "from")?.args, ["applications"]);
   assert.deepEqual(calls.find((call) => call.method === "select")?.args, ["cycle_id"]);
-  assert.match(html, /data-nav-cycle="actual-cycle"/);
+  assert.ok(!html.includes("workspace-sidebar"), "navigation belongs to the layout, not the page");
   assert.match(html, /Evidence requirements are not met/);
   assert.match(html, /Mechanical reasoning/);
   assert.match(html, /Grading is closed but sufficient valid evidence is missing/);

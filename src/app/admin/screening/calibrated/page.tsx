@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { screeningRpc, type ScreeningOverview } from "@/lib/screening-rpc";
@@ -32,7 +31,6 @@ export default async function CalibratedScreeningPage() {
         title="Reader-adjusted ranking"
         description="Every reader grades a little harder or softer than the group. This ranking removes each reader's average lean, measured only against co-readers on the same applications, so an applicant is not helped or hurt by who happened to read them."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/screening" />
       {!frozen && <p className="text-sm text-muted">The ranking appears once the batch is closed.</p>}
       {frozen && (
         <section>

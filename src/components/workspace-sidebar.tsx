@@ -10,7 +10,7 @@ import type { WorkspaceNavLink } from "@/lib/workspace-navigation";
 type Group = { label: string; links: readonly WorkspaceNavLink[] };
 
 function NavigationIcon({ href }: { href: string }) {
-  const path = href.split("?", 1)[0];
+  const path = href.split(/[?#]/, 1)[0];
   const d = path === "/member" ? "M4 5h16v14H4z M4 10h16 M9 10v9"
     : path === "/admin" ? "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"
     : path.includes("screening") ? "M6 3h9l4 4v14H6z M10 11h5 M10 15h5 M14 3v5h5"
@@ -32,8 +32,10 @@ function NavigationIcon({ href }: { href: string }) {
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-export default function WorkspaceSidebar({ current, groups, cycle, account, switcher, signOut }: {
-  current: string; groups: readonly Group[]; cycle: string; account: string; switcher?: ReactNode; signOut: ReactNode;
+// `current` marks a link by its path. A page that shares its path with another
+// link (the applicant roster is a section of Home) passes the exact `currentHref`.
+export default function WorkspaceSidebar({ current, currentHref, groups, cycle, account, switcher, signOut }: {
+  current?: string; currentHref?: string | null; groups: readonly Group[]; cycle: string; account: string; switcher?: ReactNode; signOut: ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -46,7 +48,10 @@ export default function WorkspaceSidebar({ current, groups, cycle, account, swit
     if (previouslyOpen.current && !open && window.matchMedia("(max-width: 1023px)").matches) toggle.current?.focus({ preventScroll: true });
     previouslyOpen.current = open;
   }, [open]);
-  const currentPath = current.split(/[?#]/, 1)[0];
+  const currentPath = current?.split(/[?#]/, 1)[0];
+  // A long list scrolls inside the rail; keep the current page in view.
+  const groupsRef = useRef<HTMLElement>(null);
+  useEffect(() => { groupsRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [pathname, currentHref, currentPath]);
   // On a phone the links exist on screen only once the menu opens, and a tap gives
   // hover prefetch no head start, so an open menu loads its pages in full.
   useEffect(() => {
@@ -63,9 +68,9 @@ export default function WorkspaceSidebar({ current, groups, cycle, account, swit
     </div>
     <div className="workspace-sidebar-body" id="workspace-sidebar-content">
       {switcher && <div className="workspace-cohort">{switcher}</div>}
-      <nav aria-label="Workspace" className="workspace-sidebar-groups">
+      <nav ref={groupsRef} aria-label="Workspace" className="workspace-sidebar-groups">
         {groups.filter(group => group.links.length).map(group => <div key={group.label} className="workspace-sidebar-group"><p>{group.label}</p>{group.links.map(([href, label]) => {
-          const selected = href.split(/[?#]/, 1)[0] === currentPath;
+          const selected = currentHref !== undefined ? href === currentHref : href.split(/[?#]/, 1)[0] === currentPath;
           return <Link key={href} href={href} prefetch={open || undefined} onClick={() => setOpenPath(null)} aria-current={selected ? "page" : undefined} className="workspace-sidebar-link"><NavigationIcon href={href} /><span>{label}</span>{selected && <span className="workspace-current-mark" aria-hidden="true" />}</Link>;
         })}</div>)}
       </nav>

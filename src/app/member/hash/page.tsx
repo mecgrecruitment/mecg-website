@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/labels";
 import { canVoteInStage, currentHashStage, HASH_STAGE_RULES } from "@/lib/hash-tally";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { initialBallotVotes, pollHashLive } from "@/lib/hash-live";
 import HashBallot from "./hash-ballot";
 
@@ -31,7 +30,6 @@ export default async function MemberHashPage() {
         title={stageName}
         description="Your choices stay private. The facilitator opens each ballot."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/member/hash" />
     </>
   );
 
