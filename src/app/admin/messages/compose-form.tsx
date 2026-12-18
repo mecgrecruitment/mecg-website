@@ -19,6 +19,9 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState<"subject" | "body" | null>(null);
+  // One key per send intent: a retry after a lost response replays the first result
+  // instead of queueing the message twice. Cleared once the send is confirmed.
+  const sendKey = useRef<string | null>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const subjectInput = useRef<HTMLInputElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
@@ -68,7 +71,7 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
     try {
       const response = await authorizedFetch("/api/admin/messages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": (sendKey.current ??= crypto.randomUUID()) },
         body: JSON.stringify({ cycleId, statuses, subject, body: message }),
       });
       const result = await response.json().catch(() => null);
@@ -76,9 +79,9 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
         setError(result?.error ?? "Could not send the message");
         return;
       }
-      setNotice(result?.failed
-        ? `Sent ${result.sent} to the provider. ${result.failed} sends failed; check History for details.`
-        : `Sent ${result?.sent ?? 0} message${result?.sent === 1 ? "" : "s"} to the provider. Inbox delivery is not confirmed.`);
+      sendKey.current = null;
+      const queued = typeof result?.queued === "number" ? result.queued : 0;
+      setNotice(`Queued ${queued} message${queued === 1 ? "" : "s"}. They send within a few minutes; History shows each one once the provider accepts it, and Delivery lists any that fail.`);
       setStatuses([]);
       setSubject("");
       setMessage("");
@@ -115,7 +118,7 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
             Review before sending
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted">
-            This sends immediately and cannot be undone. Each applicant is greeted by name automatically.
+            This queues the message for sending right away and cannot be undone. Each applicant is greeted by name automatically.
           </p>
 
           <dl className="mt-5 grid gap-px overflow-hidden rounded-xl bg-mecg-navy/10 sm:grid-cols-2">

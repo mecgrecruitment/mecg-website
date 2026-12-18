@@ -141,6 +141,9 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
   const [submitState, setSubmitState] = useState<SubmitState>({ kind: "idle" });
   const [recoveryDecision, setRecoveryDecision] = useState<RecoveryDecision>({ kind: "checking" });
   const submissionInFlight = useRef(false);
+  // One key per submit intent, reused when the same intent is retried (a timeout or a 5xx), so the
+  // server replays the stored receipt instead of submitting twice. Cleared when a conflict starts a new intent.
+  const submitKey = useRef<string | null>(null);
   const autosaveTimer = useRef<number | null>(null);
   const saveInFlight = useRef(false);
   const pendingSave = useRef<PendingSave | null>(null);
@@ -507,7 +510,8 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
       router.refresh();
     };
     try {
-      const request = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...draftPayload, consent: true, expectedRevision: revision.current, cycleId }) };
+      submitKey.current ??= crypto.randomUUID();
+      const request = { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": submitKey.current }, body: JSON.stringify({ ...draftPayload, consent: true, expectedRevision: revision.current, cycleId }) };
       let response: Response;
       let body: unknown;
       try {
@@ -527,6 +531,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
         const result = parseApplicationDraftSaveResult(body);
         if (result?.kind === "conflict") {
           conflictRef.current = true;
+          submitKey.current = null;
           uncertainSave.current = null;
           pendingSave.current = null;
           setConflict({ local: latestDraft.current, server: result.snapshot });

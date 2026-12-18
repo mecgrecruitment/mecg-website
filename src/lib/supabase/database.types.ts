@@ -1596,6 +1596,7 @@ export type Database = {
           id: string
           kind: string
           recipient: string
+          source_job_id: string | null
           subject: string
         }
         Insert: {
@@ -1606,6 +1607,7 @@ export type Database = {
           id?: string
           kind: string
           recipient: string
+          source_job_id?: string | null
           subject: string
         }
         Update: {
@@ -1616,6 +1618,7 @@ export type Database = {
           id?: string
           kind?: string
           recipient?: string
+          source_job_id?: string | null
           subject?: string
         }
         Relationships: [
@@ -2894,11 +2897,100 @@ export type Database = {
         Args: { p_grace?: string }
         Returns: {
           dead: number
-          oldest_overdue_age: string
+          last_drain_at: string | null
+          last_drain_error: string | null
+          last_success_age: string | null
+          last_success_at: string | null
+          oldest_overdue_age: string | null
           overdue: number
           queued: number
           running: number
         }[]
+      }
+      job_dead_list: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          created_at: string
+          cycle_id: string | null
+          error_summary: string
+          finished_at: string | null
+          id: string
+          kind: string
+          max_attempts: number
+        }[]
+      }
+      job_dead: {
+        Args: { p_error: string; p_job_id: string; p_lease_token?: string }
+        Returns: boolean
+      }
+      job_drain_record: {
+        Args: {
+          p_claimed?: number
+          p_dead?: number
+          p_done?: number
+          p_error?: string
+          p_lost?: number
+          p_retried?: number
+          p_started_at: string
+        }
+        Returns: undefined
+      }
+      cmd_job_retry: {
+        Args: { p_command_id: string; p_job_id: string }
+        Returns: Json
+      }
+      cmd_send_board_message: {
+        Args: {
+          p_body: string
+          p_command_id: string
+          p_cycle_id: string
+          p_statuses: string[]
+          p_subject: string
+        }
+        Returns: Json
+      }
+      cmd_submit_application: {
+        Args: {
+          p_accessibility_notes?: string
+          p_answers?: Json
+          p_applicant_contact: string
+          p_applicant_name: string
+          p_class_year?: string
+          p_college?: string
+          p_command_id: string
+          p_consent?: boolean
+          p_cycle_id: string
+          p_expected_revision: string | null
+          p_grad_term?: string
+          p_linkedin_url?: string
+          p_major?: string
+          p_phone?: string
+          p_preferred_name?: string
+          p_resume_storage_path?: string
+          p_uniqname?: string
+        }
+        Returns: Json
+      }
+      enqueue_reminders: { Args: never; Returns: number }
+      notification_mail_context: {
+        Args: { p_notification_id: string }
+        Returns: Json
+      }
+      notification_record_sent: {
+        Args: { p_notification_id: string; p_provider_id: string }
+        Returns: undefined
+      }
+      message_mail_context: { Args: { p_application_id: string }; Returns: Json }
+      message_record_sent: {
+        Args: {
+          p_application_id: string
+          p_job_id: string
+          p_kind: string
+          p_recipient: string
+          p_subject: string
+        }
+        Returns: undefined
       }
       job_fail: {
         Args: {
@@ -3169,10 +3261,6 @@ export type Database = {
         Returns: Json
       }
       check_rate_limit: { Args: { p_bucket: string }; Returns: boolean }
-      claim_notification: {
-        Args: { target_notification_id: string }
-        Returns: Json
-      }
       claim_reminder: {
         Args: {
           recipient_id: string
@@ -3197,16 +3285,6 @@ export type Database = {
           target_batch_id: string
         }
         Returns: number
-      }
-      complete_notification: {
-        Args: {
-          error_category?: string
-          provider_id?: string
-          should_retry?: boolean
-          target_notification_id: string
-          was_delivered: boolean
-        }
-        Returns: string
       }
       create_buddy_slot: {
         Args: {

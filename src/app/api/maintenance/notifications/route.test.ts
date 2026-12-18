@@ -21,17 +21,6 @@ function withCronSecret<T>(fn: () => T, value: string | null = SECRET): T {
   }
 }
 
-function notificationClient() {
-  const chain = {
-    select: () => chain,
-    in: () => chain,
-    lte: () => chain,
-    order: () => chain,
-    limit: async () => ({ data: [{ id: "notification-1" }], error: null }),
-  };
-  return { from: () => chain };
-}
-
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
 }
@@ -48,67 +37,57 @@ function degradedRecords(t: test.TestContext) {
   return records;
 }
 
-test("notification worker reports retryable deliveries as degraded", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: notificationClient } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: { deliverNotification: async () => ({ attempted: true, delivered: false, status: "PENDING" }) },
-  });
-  const records = degradedRecords(t);
-  const { GET } = await withCronSecret(() => importRoute("pending"));
-  const response = await withCronSecret(() => GET(request()));
-
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { processed: 1, delivered: 0, deferred: 1, failed: 0, skipped: 0 });
-  assert.equal(records.length, 1);
-  assert.deepEqual(
-    { event: records[0].event, code: records[0].code, detail: records[0].detail },
-    {
-      event: "cron.notifications_degraded",
-      code: "DEFERRED",
-      detail: { processed: 1, delivered: 0, deferred: 1, failed: 0, skipped: 0, category: null },
+function mockDrain(t: test.TestContext, result: unknown) {
+  const calls: Array<{ kinds?: readonly string[] }> = [];
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
+  t.mock.module("@/lib/kernel/jobs", {
+    namedExports: {
+      jobHandlers: {},
+      drainJobs: async (_client: unknown, _handlers: unknown, options: { kinds?: readonly string[] }) => {
+        calls.push(options);
+        return result;
+      },
     },
-  );
-});
-
-test("notification worker logs the thrown category when delivery throws", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: notificationClient } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: { deliverNotification: async () => { throw new Error("claim_notification failed: 57014"); } },
   });
-  const records = degradedRecords(t);
-  const { GET } = await withCronSecret(() => importRoute("thrown"));
-  const response = await withCronSecret(() => GET(request()));
+  return calls;
+}
 
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { processed: 1, delivered: 0, deferred: 0, failed: 1, skipped: 0 });
-  assert.equal(records.length, 1);
-  assert.deepEqual(
-    { event: records[0].event, code: records[0].code, detail: records[0].detail },
-    {
-      event: "cron.notifications_degraded",
-      code: "DELIVERY_FAILED",
-      detail: { processed: 1, delivered: 0, deferred: 0, failed: 1, skipped: 0, category: "claim_notification failed: 57014" },
-    },
-  );
-});
-
-test("notification worker treats a concurrently claimed item as skipped", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: notificationClient } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: { deliverNotification: async () => ({ attempted: false, delivered: false, status: "NOT_DUE" }) },
-  });
+test("the notification endpoint drains the mail kinds through the job queue", async (t) => {
+  const calls = mockDrain(t, { claimed: 2, done: 2, retried: 0, dead: 0, lost: 0 });
   const records = degradedRecords(t);
-  const { GET } = await withCronSecret(() => importRoute("not-due"));
+  const { GET } = await withCronSecret(() => importRoute("drains"));
   const response = await withCronSecret(() => GET(request()));
 
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { processed: 1, delivered: 0, deferred: 0, failed: 0, skipped: 1 });
+  assert.deepEqual(await response.json(), { claimed: 2, done: 2, retried: 0, dead: 0, lost: 0 });
+  assert.ok(calls[0]?.kinds?.includes("mail.decision") && calls[0].kinds.includes("mail.application_receipt"));
+  assert.equal(calls[0]?.kinds?.includes("echo"), false, "only mail kinds are drained here");
   assert.equal(records.length, 0);
+});
+
+test("the notification endpoint logs a degraded run when mail is retrying or dead", async (t) => {
+  mockDrain(t, { claimed: 3, done: 1, retried: 1, dead: 1, lost: 0 });
+  const records = degradedRecords(t);
+  const { GET } = await withCronSecret(() => importRoute("degraded"));
+  const response = await withCronSecret(() => GET(request()));
+
+  assert.equal(response.status, 200);
+  assert.equal(records.length, 1);
+  assert.deepEqual({ event: records[0].event, code: records[0].code }, { event: "cron.notifications_degraded", code: "DELIVERY_FAILED" });
+});
+
+test("the notification endpoint reports a claim failure", async (t) => {
+  mockDrain(t, { error: "db down" });
+  const records = degradedRecords(t);
+  const { GET } = await withCronSecret(() => importRoute("claim-error"));
+  const response = await withCronSecret(() => GET(request()));
+
+  assert.equal(response.status, 500);
+  assert.equal(records[0]?.code, "CLAIM_FAILED");
 });
 
 function mockNoWork(t: test.TestContext) {
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });
-  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("should not run"); } } });
 }
 
 test("notification worker rejects a missing authorization header", async (t) => {

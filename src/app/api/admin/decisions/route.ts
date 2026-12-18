@@ -3,8 +3,7 @@ import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
-import { deliverNotification } from "@/lib/notifications";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { drainSoon } from "@/lib/kernel/drain-soon";
 import { createClient } from "@/lib/supabase/server";
 import { applicantCode } from "@/lib/applicant-code";
 import { parseReleasePreflight, parseReleaseSnapshot } from "@/lib/decision-release";
@@ -114,34 +113,15 @@ export async function POST(req: NextRequest) {
     const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const items = parseReleasePreflight(result);
     const labels = items ? { applicantLabels: Object.fromEntries(items.map((item) => [item.applicationId, applicantCode(item.applicationId)])) } : {};
+    if (action === "RELEASE_ALL") drainSoon(["mail.decision"]);
     return NextResponse.json({ ...result, ...labels, ...(action === "RELEASE_ALL" ? { delivery: "QUEUED" } : {}) }, { status: action === "RELEASE_ALL" ? 202 : 200 });
   }
   if (body.action === "RELEASE") {
-    // release_decision committed the durable outbox row in the same transaction.
-    // Delivery cannot roll business state back, and temporary failures remain queued.
-    const { data: notificationId, error: notificationLookupError } = await supabase.rpc("decision_notification_id", {
-      target_decision_id: String(body.decisionId ?? ""),
-    });
-    if (notificationLookupError || typeof notificationId !== "string") {
-      console.error("released decision notification lookup failed", { code: notificationLookupError?.code ?? "missing_notification" });
-      return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
-    }
-    try {
-      const notification = await deliverNotification(createAdminClient(), notificationId);
-      if (!notification.delivered) {
-        return NextResponse.json(
-          { decisionId: String(body.decisionId), released: true, notified: false, queued: notification.status === "PENDING" || notification.status === "NOT_DUE" },
-          { status: 202 },
-        );
-      }
-    } catch {
-      console.error("release decision notification attempt failed", {
-        decisionId: String(body.decisionId ?? ""),
-        category: "notification_attempt_failed",
-      });
-      return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
-    }
-    return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: true, queued: false });
+    // release_decision committed the mail job (via the ledger row) in the same
+    // transaction. Delivery cannot roll business state back; the drain sends it
+    // within a minute, and this only starts it sooner.
+    drainSoon(["mail.decision"]);
+    return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
   }
   return NextResponse.json(data ?? { ok: true }, { status: body.action === "CREATE" ? 201 : 200 });
 }

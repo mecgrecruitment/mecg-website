@@ -7,6 +7,23 @@ import { CYCLE_STATUSES, ROUND_STATUSES } from "@/lib/transitions";
 
 type TransitionInput = { id: string; to: string; expectedStatus: string; overrideReason: string | null };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function jobRetryInput(input: unknown): Validation<{ jobId: string }> {
+  const jobId = input && typeof input === "object" && !Array.isArray(input) ? (input as Record<string, unknown>).jobId : undefined;
+  return typeof jobId === "string" && UUID.test(jobId) ? { ok: true, value: { jobId: jobId.toLowerCase() } } : { ok: false, error: "A job id is required." };
+}
+
+// Put a DEAD job back in the queue. Authority is decided in SQL (cmd_job_retry):
+// MANAGE_CYCLE in the job's cycle, or Owner for jobs that belong to no cycle.
+export const jobRetry = defineCommand({
+  name: "job.retry",
+  input: jobRetryInput,
+  rpc: "cmd_job_retry",
+  args: (input) => ({ p_job_id: input.jobId }),
+  rateLimit: { bucket: "cmd-job-retry" },
+});
+
 const MAX_ID = 200;
 const REASON_MIN = 10;
 const REASON_MAX = 500;
@@ -51,4 +68,4 @@ export const roundTransition = defineCommand<TransitionInput>({
   rateLimit: { bucket: "cmd-transition" },
 });
 
-export const commands = createCommandRegistry([...budgetCommands, cycleTransition, roundTransition]);
+export const commands = createCommandRegistry([...budgetCommands, cycleTransition, roundTransition, jobRetry]);

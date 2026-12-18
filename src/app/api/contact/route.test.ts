@@ -19,26 +19,26 @@ function request(body: unknown, headers: Record<string, string> = {}) {
   });
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[character] ?? character);
-}
-
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
 }
 
-function mockDependencies(t: test.TestContext, options: { allowed?: boolean; unavailable?: boolean; delivered?: boolean; missingReceipt?: boolean; onSend?: (params: Record<string, unknown>) => void } = {}) {
+type Enqueued = { fn: string; args: Record<string, unknown> };
+
+// "send" counts what reaches the queue: nothing may be sent inline from this route.
+function mockDependencies(t: test.TestContext, options: { allowed?: boolean; unavailable?: boolean; enqueueError?: boolean; onSend?: (params: Enqueued) => void } = {}) {
   t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => options.unavailable ? "unavailable" : options.allowed === false ? "limited" : "allowed", clientIp: () => "203.0.113.7" } });
-  t.mock.module("@/lib/email", {
+  t.mock.module("@/lib/supabase/admin", {
     namedExports: {
-      escapeHtml,
-      wrapEmail: (html: string) => html,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        options.onSend?.(params);
-        return { delivered: options.delivered ?? true, providerMessageId: options.missingReceipt ? null : "provider-receipt", errorCategory: null, retryable: false };
-      },
+      createAdminClient: () => ({
+        rpc: async (fn: string, args: Record<string, unknown>) => {
+          options.onSend?.({ fn, args });
+          return { data: null, error: options.enqueueError ? { code: "XX000", message: "secret detail" } : null };
+        },
+      }),
     },
   });
+  t.mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: () => undefined } });
 }
 
 test("POST /api/contact rejects malformed JSON", async (t) => {
@@ -95,23 +95,28 @@ test("POST /api/contact returns 429 without sending when rate limited", async (t
   assert.equal(sends, 0);
 });
 
-test("POST /api/contact sends escaped content with reply-to", async (t) => {
-  let sent: Record<string, unknown> | undefined;
-  mockDependencies(t, { onSend: (params) => { sent = params; } });
+test("POST /api/contact queues one durable mail job keyed by the request id", async (t) => {
+  let queued: Enqueued | undefined;
+  mockDependencies(t, { onSend: (params) => { queued = params; } });
   const { POST } = await importRoute("success");
   const response = await POST(request({ ...VALID_BODY, name: "<Ada>", message: "This is <script>alert(1)</script> text." }));
   assert.equal(response.status, 200);
-  assert.equal(sent?.replyTo, VALID_BODY.email);
-  assert.equal(sent?.idempotencyKey, `contact/${VALID_BODY.requestId}`);
-  assert.equal(String(sent?.html).includes("<script>"), false);
-  assert.equal(String(sent?.html).includes("&lt;script&gt;"), true);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(queued?.fn, "job_enqueue");
+  assert.equal(queued?.args.p_kind, "mail.contact");
+  assert.equal(queued?.args.p_idempotency_key, `contact/${VALID_BODY.requestId}`);
+  assert.deepEqual(queued?.args.p_payload, { name: "<Ada>", email: VALID_BODY.email, subject: VALID_BODY.subject, message: "This is <script>alert(1)</script> text." });
 });
 
-test("POST /api/contact reports provider failure", async (t) => {
-  mockDependencies(t, { delivered: false });
-  const { POST } = await importRoute("delivery-failure");
+test("POST /api/contact does not confirm a message that could not be queued", async (t) => {
+  mockDependencies(t, { enqueueError: true });
+  t.mock.method(console, "error", () => undefined);
+  const { POST } = await importRoute("enqueue-failure");
   const response = await POST(request(VALID_BODY));
   assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.match(body.error, /could not be saved/);
+  assert.doesNotMatch(JSON.stringify(body), /secret detail/);
 });
 
 for (const requestId of [undefined, "unbounded-invalid-key"]) {
@@ -131,11 +136,4 @@ test("POST /api/contact reports limiter outage separately from quota", async (t)
   assert.equal(response.status, 503);
   assert.doesNotMatch((await response.json()).error, /too many/i);
   assert.equal(sends, 0);
-});
-test("POST /api/contact requires a provider receipt before confirming delivery", async (t) => {
-  mockDependencies(t, { missingReceipt: true });
-  const { POST } = await importRoute("missing-provider-receipt");
-  const response = await POST(request(VALID_BODY));
-  assert.equal(response.status, 502);
-  assert.match((await response.json()).error, /could not be confirmed/);
 });
