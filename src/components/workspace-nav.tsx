@@ -5,10 +5,9 @@ import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { canVoteInStage, currentHashStage } from "@/lib/hash-tally";
-import { leadsAnyProject } from "@/lib/engagement/lead-nav";
 import { cycleStatusLabel } from "@/lib/labels";
 import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
-import { loadWorkspaceContext } from "@/lib/workspace-context";
+import { loadWorkspaceNavContext } from "@/lib/workspace-nav-context";
 import WorkspaceNavigator, { type WorkspaceNavCycle } from "./workspace-navigator";
 import LogoutButton from "./logout-button";
 
@@ -18,8 +17,9 @@ import LogoutButton from "./logout-button";
 //
 // A layout does not re-render when the search params change, so this component
 // sends the capability flags of every cohort the person can open, plus the task
-// context of the cohort it rendered for. The sidebar picks the cohort from the
-// URL and asks for a refresh when the URL names one this render did not cover.
+// context of the cohort it rendered for. When the URL names another cohort the
+// sidebar reads that cohort's task context from /api/member/workspace/nav; it
+// never re-renders the layout for it.
 export default async function WorkspaceNav() {
   const user = await currentUser();
   if (!user) return null;
@@ -58,19 +58,12 @@ export default async function WorkspaceNav() {
     };
   });
 
-  const [{ data: workspaceContext }, leadsProject] = await Promise.all([loadWorkspaceContext(cycleId), leadsAnyProject()]);
-  const context = workspaceContext?.cycleId === cycleId ? workspaceContext : null;
+  const { context, leadsProject } = await loadWorkspaceNavContext(cycleId);
   return (
     <WorkspaceNavigator
       cycles={cycles}
       renderedCycleId={cycleId}
-      context={{
-        hasSpeedDatingRound: context?.hasSpeedDatingRound ?? false,
-        hasGroupCaseWork: context?.hasGroupCaseWork ?? false,
-        isScreeningReviewer: context?.isScreeningReviewer ?? false,
-        openScreeningCount: context?.openScreeningCount ?? 0,
-        hasGradingEvent: context?.hasGradingEvent ?? false,
-      }}
+      context={context}
       leadsProject={leadsProject}
       account={user.name}
       signOut={<LogoutButton className="workspace-sign-out" />}

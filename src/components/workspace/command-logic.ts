@@ -16,7 +16,25 @@ export type CommandApplicant = {
 };
 export type CommandItem =
   | { kind: "destination"; id: string; label: string; hint: string; href: string }
+  | { kind: "action"; id: string; label: string; hint: string; href: string }
   | { kind: "applicant"; id: string; label: string; hint: string; href: string };
+
+export type CommandActionAccess = { canRecruitmentOperations: boolean };
+
+/**
+ * Shortcuts that only navigate: they open the page where the work is done, and
+ * that page asks for its own permission and confirmation. Nothing here writes.
+ * Gated like the sidebar, so an action never points at a page the person cannot open.
+ */
+export function commandActions(access: CommandActionAccess, cycleId: string | null): CommandDestination[] {
+  const actions: CommandDestination[] = [];
+  if (access.canRecruitmentOperations) actions.push({ href: withWorkspaceCycle("/admin/events/new", cycleId), label: "Schedule event", group: "Actions" });
+  actions.push(
+    { href: withWorkspaceCycle("/member/budget", cycleId), label: "New reimbursement request", group: "Actions" },
+    { href: withWorkspaceCycle("/member", cycleId), label: "Go to my next assignment", group: "Actions" },
+  );
+  return actions;
+}
 
 export type CommandAccess = {
   canRecruitmentOperations: boolean;
@@ -73,13 +91,14 @@ function rank(label: string, term: string): number {
 export const MAX_APPLICANT_RESULTS = 8;
 
 /**
- * Empty query lists the destinations only. A query ranks destinations by label and
+ * Empty query lists the actions and destinations only. A query ranks destinations by label and
  * applicants through the roster's own matcher. Blind viewers match the label (the
  * applicant code) and never the contact.
  */
 export function filterCommands({
   query,
   destinations,
+  actions = [],
   applicants,
   blind,
   applicantHref,
@@ -87,6 +106,8 @@ export function filterCommands({
 }: {
   query: string;
   destinations: readonly CommandDestination[];
+  /** Navigation-only shortcuts, listed before pages. */
+  actions?: readonly CommandDestination[];
   applicants: readonly CommandApplicant[];
   blind: boolean;
   /** Dossier URL with an `{id}` placeholder; the id is URL-encoded on substitution. */
@@ -96,13 +117,17 @@ export function filterCommands({
   const term = query.trim().toLowerCase();
   const destinationItems = (list: readonly CommandDestination[]): CommandItem[] =>
     list.map((destination) => ({ kind: "destination", id: `go:${destination.href}`, label: destination.label, hint: destination.group, href: destination.href }));
-  if (!term) return destinationItems(destinations);
+  const actionItems = (list: readonly CommandDestination[]): CommandItem[] =>
+    list.map((action) => ({ kind: "action", id: `do:${action.href}:${action.label}`, label: action.label, hint: action.group, href: action.href }));
+  if (!term) return [...actionItems(actions), ...destinationItems(destinations)];
 
-  const ranked = destinations
+  const rankAll = (list: readonly CommandDestination[]) => list
     .map((destination, index) => ({ destination, index, score: rank(destination.label, term) }))
     .filter((entry) => entry.score >= 0)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map((entry) => entry.destination);
+  const ranked = rankAll(destinations);
+  const rankedActions = rankAll(actions);
 
   const people = applicants
     .filter((applicant) => matchesApplicant({ name: applicant.label, contact: blind ? "" : applicant.contact ?? "" }, term))
@@ -114,7 +139,7 @@ export function filterCommands({
     .slice(0, applicantLimit)
     .map((applicant): CommandItem => ({ kind: "applicant", id: `applicant:${applicant.id}`, label: applicant.label, hint: applicant.hint ?? "Applicant", href: applicantHref.replace("{id}", encodeURIComponent(applicant.id)) }));
 
-  return [...destinationItems(ranked), ...people];
+  return [...actionItems(rankedActions), ...destinationItems(ranked), ...people];
 }
 
 /** Wrap-around move through the result list for the combobox's active option. */

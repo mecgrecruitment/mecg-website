@@ -3,11 +3,11 @@
 // the tone vocabulary is deliberately small: orange is reserved for "someone
 // needs to act", so a missing document uses the warning role instead.
 
-import { applicationStatusLabel, decisionStatusLabel, evaluationStatusLabel } from "@/lib/labels";
+import { applicationStatusLabel, decisionStatusLabel, evaluationStatusLabel, eventStatusLabel, roundStatusLabel } from "@/lib/labels";
 
 export type ChipTone = "neutral" | "progress" | "action" | "positive" | "negative" | "warning";
 export type ChipGlyph = "ring" | "half" | "dot" | "alert" | "check" | "cross" | "dash" | "pause";
-export type ChipKind = "application" | "evaluation" | "decision" | "resume";
+export type ChipKind = "application" | "evaluation" | "decision" | "resume" | "round" | "event";
 
 export type ChipSpec = { label: string; tone: ChipTone; glyph: ChipGlyph };
 
@@ -42,6 +42,22 @@ const DECISION: Record<string, { tone: ChipTone; glyph: ChipGlyph }> = {
   SUPERSEDED: { tone: "neutral", glyph: "dash" },
 };
 
+const ROUND: Record<string, { tone: ChipTone; glyph: ChipGlyph }> = {
+  DRAFT: { tone: "neutral", glyph: "ring" },
+  PUBLISHED: { tone: "neutral", glyph: "dot" },
+  ACTIVE: { tone: "progress", glyph: "half" },
+  FROZEN: { tone: "neutral", glyph: "pause" },
+  FINALIZED: { tone: "positive", glyph: "check" },
+  ARCHIVED: { tone: "neutral", glyph: "dash" },
+};
+
+const EVENT: Record<string, { tone: ChipTone; glyph: ChipGlyph }> = {
+  DRAFT: { tone: "neutral", glyph: "ring" },
+  PUBLISHED: { tone: "progress", glyph: "half" },
+  CLOSED: { tone: "neutral", glyph: "dash" },
+  CANCELLED: { tone: "negative", glyph: "cross" },
+};
+
 const FALLBACK = { tone: "neutral" as ChipTone, glyph: "dot" as ChipGlyph };
 
 export function chipSpec(kind: ChipKind, value: string): ChipSpec {
@@ -52,7 +68,7 @@ export function chipSpec(kind: ChipKind, value: string): ChipSpec {
         ? { label: "Hidden for blind review", tone: "neutral", glyph: "dash" }
         : { label: "Missing resume", tone: "warning", glyph: "alert" };
   }
-  const table = kind === "application" ? APPLICATION : kind === "evaluation" ? EVALUATION : DECISION;
-  const label = kind === "application" ? applicationStatusLabel(value) : kind === "evaluation" ? evaluationStatusLabel(value) : decisionStatusLabel(value);
+  const table = { application: APPLICATION, evaluation: EVALUATION, decision: DECISION, round: ROUND, event: EVENT }[kind];
+  const label = { application: applicationStatusLabel, evaluation: evaluationStatusLabel, decision: decisionStatusLabel, round: roundStatusLabel, event: eventStatusLabel }[kind](value);
   return { label, ...(table[value] ?? FALLBACK) };
 }

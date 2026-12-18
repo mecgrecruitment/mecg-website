@@ -34,8 +34,8 @@ function NavigationIcon({ href }: { href: string }) {
 
 // `current` marks a link by its path. A page that shares its path with another
 // link (the applicant roster is a section of Home) passes the exact `currentHref`.
-export default function WorkspaceSidebar({ current, currentHref, groups, cycle, account, switcher, signOut }: {
-  current?: string; currentHref?: string | null; groups: readonly Group[]; cycle: string; account: string; switcher?: ReactNode; signOut: ReactNode;
+export default function WorkspaceSidebar({ current, currentHref, groups, cycle, account, search, switcher, signOut }: {
+  current?: string; currentHref?: string | null; groups: readonly Group[]; cycle: string; account: string; search?: ReactNode; switcher?: ReactNode; signOut: ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -62,11 +62,12 @@ export default function WorkspaceSidebar({ current, currentHref, groups, cycle, 
   }, [open]);
   return <aside className="workspace-sidebar" data-open={open} aria-label="Workspace navigation">
     <div className="workspace-sidebar-brand">
-      <Link href="/home" aria-label="MECG home" className="workspace-wordmark"><Image src="/logos/mecg-color.svg" alt="MECG" width={128} height={38} style={{ width: 128, height: "auto" }} /></Link>
+      <Link href="/home" aria-label="MECG home" className="workspace-wordmark"><Image src="/logos/mecg-color.svg" alt="MECG" width={128} height={38} priority style={{ width: 128, height: "auto" }} /></Link>
       <span className="workspace-brand-caption">{switcher ? "Recruitment workspace" : cycle}</span>
       <button ref={toggle} type="button" className="workspace-menu-toggle" aria-expanded={open} aria-controls="workspace-sidebar-content" onClick={() => setOpenPath(open ? null : locationKey)}>{open ? "Close menu" : "Menu"}</button>
     </div>
     <div className="workspace-sidebar-body" id="workspace-sidebar-content">
+      {search && <div className="workspace-search-slot">{search}</div>}
       {switcher && <div className="workspace-cohort">{switcher}</div>}
       <nav ref={groupsRef} aria-label="Workspace" className="workspace-sidebar-groups">
         {groups.filter(group => group.links.length).map(group => <div key={group.label} className="workspace-sidebar-group"><p>{group.label}</p>{group.links.map(([href, label]) => {

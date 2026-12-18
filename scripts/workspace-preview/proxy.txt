@@ -11,9 +11,12 @@ export function proxy(request: NextRequest) {
     response.cookies.set('preview-role', role, { sameSite: 'lax', path: '/' });
     return response;
   }
-  if (url.pathname.startsWith('/api/')) return NextResponse.json({ error: 'This is a read-only preview. Sample changes are not saved.' }, { status: 409 });
+  // The shell's two read-only lookups; every other API stays closed in the preview.
+  const readOnlyLookup = url.pathname === '/api/member/workspace/nav' || url.pathname === '/api/member/workspace/applicants';
+  if (url.pathname.startsWith('/api/') && !readOnlyLookup) return NextResponse.json({ error: 'This is a read-only preview. Sample changes are not saved.' }, { status: 409 });
   const headers = new Headers(request.headers);
-  headers.set('x-mecg-workspace-cycle', '[]');
+  // Like the real proxy: the URL's cohort selector reaches the server as a request header.
+  headers.set('x-mecg-workspace-cycle', JSON.stringify([...url.searchParams.getAll('cycleId'), ...url.searchParams.getAll('cycle')]));
   return NextResponse.next({ request: { headers } });
 }
 export const config = { matcher: ['/api/:path*', '/((?!_next|.*\\..*).*)'] };

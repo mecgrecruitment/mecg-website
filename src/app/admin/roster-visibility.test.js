@@ -29,9 +29,8 @@ async function render(t, permissions, tag) {
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => ({ name: "Synthetic viewer", memberships: [] }) } });
   t.mock.module("@/lib/authorization", { namedExports: { hasPermission: (_m, _c, permission) => permissions.has(permission) } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceCycle: async () => "cycle" } });
-  const captured = { board: null, menu: null };
+  const captured = { board: null };
   t.mock.module(new URL("./pipeline-board.tsx", import.meta.url).href, { defaultExport: (props) => { captured.board = props; return null; } });
-  t.mock.module(new URL("../../components/workspace/command-menu.tsx", import.meta.url).href, { defaultExport: (props) => { captured.menu = props; return null; } });
   const tables = [];
   const past = new Date(Date.now() - 86_400_000).toISOString();
   const rows = {
@@ -67,7 +66,7 @@ async function render(t, permissions, tag) {
 }
 
 test("a panel-only viewer gets applicant codes and none of the details the dossier hides", async (t) => {
-  const { board, menu } = await render(t, new Set(["WORKSPACE_ACCESS", "HASH_PANEL_ACCESS"]), "panel");
+  const { board } = await render(t, new Set(["WORKSPACE_ACCESS", "HASH_PANEL_ACCESS"]), "panel");
   const [applicant] = board.applications;
   assert.match(applicant.name, /^Applicant [0-9A-F]{6}$/);
   assert.equal(applicant.contact, "");
@@ -76,9 +75,8 @@ test("a panel-only viewer gets applicant codes and none of the details the dossi
   assert.equal(board.blind, true);
   assert.deepEqual(applicant.evaluations, { submitted: 1, total: 2 });
   assert.equal(board.showEvaluations, true);
-  assert.equal(menu.blind, true);
-  assert.deepEqual(menu.applicants.map(({ label, contact }) => ({ label, contact })), [{ label: applicant.name, contact: "" }]);
-  assert.doesNotMatch(JSON.stringify({ board, menu }), /Real Name|real@example|captions/);
+  // The ⌘K applicant list is no longer built by this page; see api/member/workspace/applicants/route.test.ts.
+  assert.doesNotMatch(JSON.stringify(board), /Real Name|real@example|captions/);
 });
 
 test("committee operators see names and the access flag but never scores", async (t) => {

@@ -74,6 +74,8 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./member/impressions/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/profile/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/referrals/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/workspace/applicants/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./member/workspace/nav/route.ts", methods: ["GET"], expect: 401 },
   { path: "./member/screening/draft/route.ts", methods: ["GET", "PUT"], expect: 401 },
   { path: "./member/screening/route.ts", methods: ["POST"], expect: 401 },
   { path: "../admin/people/onboarding/route.ts", methods: ["POST"], expect: 401 },
@@ -94,6 +96,7 @@ function request(path: string, method: Method) {
 for (const row of ROUTES) {
   for (const method of row.methods) {
     test(`${row.path} ${method} -> ${row.expect}`, async (t) => {
+      t.mock.module("server-only", { namedExports: {} });
       t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
       t.mock.module("@/lib/rate-limit", {
         namedExports: {
