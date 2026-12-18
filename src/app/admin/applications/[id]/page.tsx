@@ -16,6 +16,8 @@ import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, decisionOutcomeLabel, decisionStatusLabel, evaluationStatusLabel, statusLabel } from "@/lib/labels";
 import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
+import Timeline from "@/components/workspace/timeline";
+import EmptyState from "@/components/workspace/empty-state";
 
 const TERMINAL_STATUSES = new Set<(typeof PIPELINE_STATUSES)[number]>(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
 
@@ -594,7 +596,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
               history: (
                 <div className="flex flex-col gap-2">
                   {auditUnavailable && <p className="text-sm text-mecg-orange-ink">Activity could not be loaded. What is shown here may be incomplete.</p>}
-                  {!auditUnavailable && auditEvents.length === 0 && <p className="text-sm text-muted">No activity recorded, or you do not have permission to view activity for this cycle.</p>}
+                  {!auditUnavailable && auditEvents.length === 0 && <EmptyState title="No activity to show" headingLevel={3}>Nothing is recorded yet, or you do not have permission to view activity for this cycle.</EmptyState>}
                   {priorCycles.length > 0 && (
                     <div className="mt-6">
                       <p className="text-sm font-semibold text-muted">Earlier applications</p>
@@ -611,15 +613,16 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                       </div>
                     </div>
                   )}
-                  {auditEvents.map((event) => (
-                    <div key={event.id} className="flex items-start justify-between gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line">
-                      <div>
-                        <p className="font-medium text-mecg-navy">{statusLabel(event.action)}</p>
-                        <p className="text-xs text-muted">{event.actor_id ? (actorNameById.get(event.actor_id) ?? "Unknown board member") : "System"}</p>
-                      </div>
-                      <time className="shrink-0 tabular text-xs text-muted">{formatEasternDateTime(event.created_at)}</time>
-                    </div>
-                  ))}
+                  {auditEvents.length > 0 && <Timeline
+                    label="Activity history"
+                    order="newest"
+                    entries={auditEvents.map((event) => ({
+                      id: String(event.id),
+                      at: event.created_at,
+                      label: statusLabel(event.action),
+                      actor: event.actor_id ? (actorNameById.get(event.actor_id) ?? "Unknown board member") : "System",
+                    }))}
+                  />}
                 </div>
               ),
             }}

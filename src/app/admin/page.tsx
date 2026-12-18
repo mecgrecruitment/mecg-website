@@ -21,8 +21,6 @@ import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import { loadEvaluationCounts, loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
 import { applicantCode } from "@/lib/applicant-code";
-import CommandMenu from "@/components/workspace/command-menu";
-import { loadCommandDestinations } from "@/components/workspace/command-access";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -64,7 +62,7 @@ export default async function AdminDashboard() {
   });
   const membership = user.memberships.find((candidate) => candidate.active && candidate.cycleId === cycleId);
   const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
-  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts, commandDestinations] = await Promise.all([
+  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
     loadRecruitmentRoster(supabase, cycleId, canOperate),
     eventsQuery,
@@ -74,7 +72,6 @@ export default async function AdminDashboard() {
     membership ? loadMemberWork({ supabase, user, membership, full: false }).catch((error) => { console.error("member work unavailable", error); return null; }) : null,
     // Scores are Hash-panel material, so counts are only read for viewers the dossier lets see them.
     canPanel ? loadEvaluationCounts(supabase, cycleId) : null,
-    loadCommandDestinations(user, cycleId),
   ]);
   const boardNeeds = await loadBoardNeeds({
     supabase, cycleId, isBoard, canOperate,
@@ -137,18 +134,6 @@ export default async function AdminDashboard() {
         title="Home"
         action={(
           <>
-            {/* Moves into the shell header when the shell rewrite mounts one CommandMenu for every page. */}
-            <CommandMenu
-              destinations={commandDestinations}
-              applicants={applications.map((application) => ({
-                id: application.id,
-                label: application.name,
-                contact: application.contact,
-                hint: applicationStatusLabel(application.status),
-              }))}
-              applicantHref={`/admin/applications/{id}?${new URLSearchParams({ returnTo: withWorkspaceCycle("/admin", cycleId), cycleId })}`}
-              blind={panelOnly}
-            />
             {canOperate && <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link>}
           </>
         )}

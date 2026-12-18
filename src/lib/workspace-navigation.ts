@@ -22,6 +22,34 @@ export type WorkspaceNavFacts = {
   leadsProject: boolean;
 };
 
+// The task-driven slice of the facts: known only for one cohort at a time, so
+// the client fetches it per cohort instead of guessing (see workspace-nav-context).
+export type WorkspaceNavContext = Pick<WorkspaceNavFacts, "hasSpeedDatingRound" | "hasGroupCaseWork" | "isScreeningReviewer" | "openScreeningCount" | "hasGradingEvent">;
+export type WorkspaceNavContextPayload = { cycleId: string; context: WorkspaceNavContext; leadsProject: boolean };
+
+export const NO_NAV_CONTEXT: WorkspaceNavContext = { hasSpeedDatingRound: false, hasGroupCaseWork: false, isScreeningReviewer: false, openScreeningCount: 0, hasGradingEvent: false };
+
+// Defensive parse of the nav-context endpoint's JSON; anything malformed is rejected.
+export function parseNavContextPayload(value: unknown, cycleId: string): WorkspaceNavContextPayload | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const context = record.context as Record<string, unknown> | undefined;
+  if (record.cycleId !== cycleId || !context || typeof context !== "object" || typeof record.leadsProject !== "boolean") return null;
+  const flag = (key: string) => context[key] === true;
+  const count = context.openScreeningCount;
+  return {
+    cycleId,
+    leadsProject: record.leadsProject,
+    context: {
+      hasSpeedDatingRound: flag("hasSpeedDatingRound"),
+      hasGroupCaseWork: flag("hasGroupCaseWork"),
+      isScreeningReviewer: flag("isScreeningReviewer"),
+      openScreeningCount: typeof count === "number" && Number.isFinite(count) && count > 0 ? Math.floor(count) : 0,
+      hasGradingEvent: flag("hasGradingEvent"),
+    },
+  };
+}
+
 export const APPLICANT_ROSTER_HREF = "/admin#applicants";
 
 // Six areas. A link appears in exactly one of them, and no label is used twice:

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  commandActions,
   commandDestinations,
   filterCommands,
   moveActive,
@@ -131,4 +132,26 @@ test("Cmd or Ctrl+K always opens; slash opens only when not typing and without m
   assert.equal(opensCommandMenu(key({ key: "/" }), false), true);
   assert.equal(opensCommandMenu(key({ key: "/" }), true), false);
   assert.equal(opensCommandMenu(key({ key: "/", ctrlKey: true }), false), false);
+});
+
+test("actions only navigate, carry the cohort, and are gated like the sidebar", () => {
+  const member = commandActions({ canRecruitmentOperations: false }, "c");
+  assert.deepEqual(member.map((action) => action.label), ["New reimbursement request", "Go to my next assignment"]);
+  const officer = commandActions({ canRecruitmentOperations: true }, "c");
+  assert.equal(officer[0].label, "Schedule event");
+  for (const action of officer) {
+    assert.match(action.href, /^\/(admin|member)(\/|\?)/);
+    assert.ok(action.href.includes("cycleId=c"), action.href);
+  }
+  // A member never gets a shortcut into an officer-only page.
+  assert.ok(member.every((action) => action.href.startsWith("/member")));
+});
+
+test("actions list before pages and are found by name", () => {
+  const actions = commandActions({ canRecruitmentOperations: true }, "c");
+  const empty = filterCommands({ query: "", destinations: DESTINATIONS, actions, applicants: [], blind: false, applicantHref: TEMPLATE });
+  assert.equal(empty[0].kind, "action");
+  assert.ok(empty.slice(actions.length).every((item) => item.kind === "destination"));
+  const found = filterCommands({ query: "schedule", destinations: DESTINATIONS, actions, applicants: [], blind: false, applicantHref: TEMPLATE });
+  assert.deepEqual(found.map((item) => [item.kind, item.label]), [["action", "Schedule event"]]);
 });

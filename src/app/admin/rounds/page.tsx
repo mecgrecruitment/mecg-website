@@ -9,9 +9,10 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import StatusPill from "@/components/status-pill";
+import StatusChip from "@/components/workspace/status-chip";
+import EmptyState from "@/components/workspace/empty-state";
 import { formatEasternDateTime } from "@/lib/date-time";
-import { cycleStatusLabel, roundStatusLabel, statusLabel } from "@/lib/labels";
+import { cycleStatusLabel, statusLabel } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Interviews" };
 
@@ -77,7 +78,7 @@ export default async function RoundsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-semibold text-mecg-navy group-hover:text-mecg-blue">{event.name}</h4>
-                    <StatusPill tone={event.status === "PUBLISHED" ? "navy" : "neutral"}>{statusLabel(event.status)}</StatusPill>
+                    <StatusChip kind="event" value={event.status} />
                   </div>
                   <p className="mt-1 text-sm text-muted">
                     <time dateTime={event.starts_at}>{formatEasternDateTime(event.starts_at)}</time>
@@ -130,7 +131,7 @@ export default async function RoundsPage() {
                       <div className="col-span-2 min-w-0 lg:col-span-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold text-mecg-navy group-hover:text-mecg-blue">{round.name}</h3>
-                          <StatusPill tone={round.status === "ACTIVE" ? "navy" : "neutral"}>{roundStatusLabel(round.status)}</StatusPill>
+                          <StatusChip kind="round" value={round.status} />
                         </div>
                         <p className="mt-1 text-xs text-muted">{roundKindLabel(round.kind)} · weight {round.weight}</p>
                       </div>
@@ -173,7 +174,7 @@ export default async function RoundsPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-mecg-navy group-hover:text-mecg-blue">{round.name}</h3>
-                      <StatusPill tone={round.status === "ACTIVE" ? "navy" : "neutral"}>{roundStatusLabel(round.status)}</StatusPill>
+                      <StatusChip kind="round" value={round.status} />
                     </div>
                     <p className="mt-1 text-xs text-muted">Weight {round.weight}</p>
                   </div>
@@ -183,7 +184,7 @@ export default async function RoundsPage() {
             ))}
           </ul>
         )}
-        {!rounds.length && <p className="mt-3 text-sm text-muted">No interview rounds are configured for this cycle.</p>}
+        {!rounds.length && <EmptyState title="No interview rounds yet" headingLevel={3}>No interview rounds are configured for this cycle.</EmptyState>}
       </section>
 
       <section aria-labelledby="recruitment-events">
@@ -207,7 +208,7 @@ export default async function RoundsPage() {
               <h3 className="px-3 pt-3 text-sm font-semibold text-mecg-navy">Upcoming events</h3>
               {renderEvents(upcomingEvents)}
             </>
-          ) : <p className="px-3 py-4 text-sm text-muted">No upcoming events</p>}
+          ) : <div className="px-3 py-4"><EmptyState title="No upcoming events" headingLevel={3}>Events you add appear here, soonest first.</EmptyState></div>}
           {pastEvents.length > 0 && (
             <details className="border-t border-line">
               <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold text-mecg-navy">Past events <span className="tabular font-normal text-muted">· {pastEvents.length}</span></summary>

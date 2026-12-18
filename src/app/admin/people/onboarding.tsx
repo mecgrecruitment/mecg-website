@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useAction } from "@/lib/use-action";
 import OperationNotice from "@/components/operation-notice";
 import { ONBOARDING_LABELS } from "@/app/applicant/onboarding-data";
+import EmptyState from "@/components/workspace/empty-state";
 
 export type BoardOnboardingItem = { applicationId: string; applicantName: string; contact: string; key: string; ownerId: string | null; ownerName: string | null; completedAt: string | null; completedByName: string | null };
 type OnboardingState = "NEEDS_OWNER" | "IN_PROGRESS" | "COMPLETE";
@@ -108,7 +109,7 @@ export default function BoardOnboarding({ cycleId, initialItems, owners, loadErr
                 </article>
               );
             })}
-            {!filteredGroups.length && <div className="rounded-xl border-[1.5px] border-dashed border-line p-6 text-center text-sm text-muted">No applicants match this onboarding filter.</div>}
+            {!filteredGroups.length && <EmptyState title="No applicants match this filter" headingLevel={3}>Choose another onboarding filter to see more.</EmptyState>}
           </div>
         </>
       )}

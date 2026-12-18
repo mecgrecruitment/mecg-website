@@ -39,3 +39,15 @@ test("evaluation and decision statuses map, and an unknown value degrades to a n
   assert.equal(unknown.tone, "neutral");
   assert.equal(unknown.label, "Something new");
 });
+
+test("round and event statuses use their own labels, never the raw enum", () => {
+  for (const status of ["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]) {
+    const spec = chipSpec("round", status);
+    assert.notEqual(spec.label, status, status);
+    assert.doesNotMatch(spec.label, /_/, status);
+  }
+  for (const status of ["DRAFT", "PUBLISHED", "CLOSED", "CANCELLED"]) assert.notEqual(chipSpec("event", status).label, status, status);
+  assert.equal(chipSpec("round", "ACTIVE").tone, "progress");
+  assert.notEqual(chipSpec("round", "FINALIZED").glyph, chipSpec("round", "ACTIVE").glyph);
+  assert.equal(chipSpec("event", "CANCELLED").tone, "negative");
+});

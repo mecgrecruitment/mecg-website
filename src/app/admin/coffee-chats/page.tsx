@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatEasternDateTime } from "@/lib/date-time";
 import WorkspaceHeader from "@/components/workspace-header";
 import ChatActions from "./chat-actions";
+import EmptyState from "@/components/workspace/empty-state";
 
 export const metadata: Metadata = { title: "Coffee chats" };
 
@@ -64,7 +65,7 @@ export default async function CoffeeChatsPage() {
                   </li>
                 ))}
               </ul>
-            ) : group.empty ? <p className="mt-3 text-sm text-muted">{group.empty}</p> : null}
+            ) : group.empty ? <EmptyState title={group.empty} headingLevel={3} /> : null}
           </section>
         );
       })}

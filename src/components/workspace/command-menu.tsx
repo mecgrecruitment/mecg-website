@@ -5,6 +5,7 @@ import "./workspace-primitives.css";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { isTextEntryTarget } from "./table-logic";
+import type { CommandApplicantsPayload } from "./command-applicants-payload";
 import {
   filterCommands,
   moveActive,
@@ -25,20 +26,41 @@ import {
  * not see: `destinations` is already role-gated (see commandDestinations) and
  * `applicants` already carries applicant codes instead of names for blind viewers.
  */
+// Applicants read when the menu opens stay good this long; reopening sooner reuses them.
+const APPLICANTS_FRESH_MS = 60_000;
+
+const NO_APPLICANTS: readonly CommandApplicant[] = [];
+const NO_ACTIONS: readonly CommandDestination[] = [];
+
 export default function CommandMenu({
   destinations,
-  applicants = [],
+  actions = NO_ACTIONS,
+  applicants: suppliedApplicants = NO_APPLICANTS,
+  loadApplicants,
+  applicantsKey = "",
   applicantHref,
-  blind = false,
+  blind: suppliedBlind = false,
   showTrigger = true,
+  triggerClassName = "ws-command-trigger",
 }: {
   destinations: readonly CommandDestination[];
+  /** Navigation-only shortcuts, listed first. Never writes. */
+  actions?: readonly CommandDestination[];
+  /** Applicants known when the page rendered. Ignored when `loadApplicants` is given. */
   applicants?: readonly CommandApplicant[];
+  /**
+   * Reads the viewer's permitted applicants from the server when the menu opens, so no page
+   * pays for the list until someone searches. `applicantsKey` names what it was read for
+   * (the cohort); a different key discards the previous result.
+   */
+  loadApplicants?: () => Promise<CommandApplicantsPayload>;
+  applicantsKey?: string;
   /** Dossier URL containing an `{id}` placeholder. Required when `applicants` is non-empty. */
   applicantHref?: string;
   blind?: boolean;
   /** Draw the visible "Search" button. The shortcuts work either way. */
   showTrigger?: boolean;
+  triggerClassName?: string;
 }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -49,10 +71,16 @@ export default function CommandMenu({
   const [active, setActive] = useState(0);
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;
+  const [remote, setRemote] = useState<{ key: string; at: number; payload: CommandApplicantsPayload } | null>(null);
+  const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
+  const loadToken = useRef(0);
+  const remoteForKey = remote && remote.key === applicantsKey ? remote.payload : null;
+  const applicants = loadApplicants ? remoteForKey?.applicants ?? NO_APPLICANTS : suppliedApplicants;
+  const blind = loadApplicants ? remoteForKey?.blind ?? true : suppliedBlind;
 
   const items = useMemo(
-    () => filterCommands({ query, destinations, applicants, blind, applicantHref: applicantHref ?? "" }),
-    [query, destinations, applicants, blind, applicantHref],
+    () => filterCommands({ query, destinations, actions, applicants, blind, applicantHref: applicantHref ?? "" }),
+    [query, destinations, actions, applicants, blind, applicantHref],
   );
   const activeIndex = items.length ? Math.min(active, items.length - 1) : -1;
 
@@ -65,6 +93,15 @@ export default function CommandMenu({
     setOpen(true);
     dialog.showModal();
     inputRef.current?.focus();
+    if (loadApplicants && !(remote && remote.key === applicantsKey && Date.now() - remote.at < APPLICANTS_FRESH_MS)) {
+      const token = ++loadToken.current;
+      const key = applicantsKey;
+      setLoadState("loading");
+      loadApplicants().then(
+        (payload) => { if (token === loadToken.current) { setRemote({ key, at: Date.now(), payload }); setLoadState("idle"); } },
+        () => { if (token === loadToken.current) setLoadState("error"); },
+      );
+    }
   }
 
   function hide() {
@@ -128,7 +165,7 @@ export default function CommandMenu({
   return (
     <>
       {showTrigger && (
-        <button type="button" className="ws-command-trigger" onClick={show} aria-keyshortcuts="Control+K Meta+K /" aria-haspopup="dialog">
+        <button type="button" className={triggerClassName} onClick={show} aria-keyshortcuts="Control+K Meta+K /" aria-haspopup="dialog">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
             <circle cx="10.5" cy="10.5" r="5.75" />
             <path d="m15 15 4 4" strokeLinecap="round" />
@@ -157,7 +194,7 @@ export default function CommandMenu({
             aria-label="Search destinations and applicants"
             autoComplete="off"
             spellCheck={false}
-            placeholder={applicants.length ? "Jump to a page or find an applicant…" : "Jump to a page…"}
+            placeholder={applicants.length || loadApplicants ? "Jump to a page or find an applicant…" : "Jump to a page…"}
             value={query}
             onChange={(event) => { setQuery(event.target.value); setActive(0); }}
             onKeyDown={onInputKeyDown}
@@ -167,7 +204,7 @@ export default function CommandMenu({
             {items.map((item, index) => {
               // A destination starts a group when its group label differs from the previous destination's.
               const previous = items[index - 1];
-              const showGroup = item.kind === "destination" ? previous?.kind !== "destination" || previous.hint !== item.hint : previous?.kind !== "applicant";
+              const showGroup = item.kind === "applicant" ? previous?.kind !== "applicant" : previous?.kind !== item.kind || previous.hint !== item.hint;
               return (
                 <li key={item.id} role="presentation">
                   {showGroup && <p className="ws-command-group" aria-hidden="true">{item.kind === "applicant" ? "Applicants" : item.hint}</p>}
@@ -181,15 +218,18 @@ export default function CommandMenu({
                     onClick={() => choose(item)}
                   >
                     <span className="truncate">{item.label}</span>
-                    <span className="ws-command-kind">{item.kind === "applicant" ? item.hint : "Page"}</span>
+                    <span className="ws-command-kind">{item.kind === "applicant" ? item.hint : item.kind === "action" ? "Action" : "Page"}</span>
                   </div>
                 </li>
               );
             })}
           </ul>
           <p className="sr-only" role="status" aria-live="polite">
+            {loadState === "loading" ? "Loading applicants. " : ""}
             {items.length === 0 ? "No matches" : `${items.length} ${items.length === 1 ? "result" : "results"}`}
           </p>
+          {loadState === "loading" && query.trim() && <p className="ws-command-empty" aria-hidden="true">Loading applicants…</p>}
+          {loadState === "error" && <p className="ws-command-empty" role="alert">Applicants could not be loaded. Pages and actions still work.</p>}
           {items.length === 0 && <p className="ws-command-empty">Nothing matches “{query.trim()}”. Try a page name{applicants.length ? ", an applicant's name or contact" : ""}.</p>}
           {!query.trim() && applicants.length > 0 && <p className="ws-command-empty">Type a name{blind ? " or applicant code" : ", email or uniqname"} to find an applicant.</p>}
           <p className="ws-command-footer" aria-hidden="true">

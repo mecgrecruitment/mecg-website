@@ -6,6 +6,7 @@ import { HASH_STAGES, HASH_STAGE_RULES, revealedHashOutcome, type HashStage } fr
 import { applicationStatusLabel, hashStageLabel } from "@/lib/labels";
 import OperationNotice from "@/components/operation-notice";
 import { MemberNotes, MemberVote, type HashTallyRow } from "./member-vote";
+import EmptyState from "@/components/workspace/empty-state";
 
 export type StageHashRow = { id: string; displayName: string; tally: HashTallyRow | undefined; notes: string[]; scores?: { groupCase: string; speedDating: string } };
 
@@ -109,7 +110,7 @@ export default function StageHashPanel({
             </article>
           );
         })}
-        {!rows.length && <p className="py-3 text-sm text-muted">Nobody is on this ballot.</p>}
+        {!rows.length && <EmptyState title="Nobody is on this ballot" headingLevel={4} />}
       </div>
     </section>
   );

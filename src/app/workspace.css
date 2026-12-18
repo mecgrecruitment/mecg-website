@@ -1114,3 +1114,32 @@ html[data-navigating] body::before { content: ""; position: fixed; inset: 0 0 au
 .workspace-skeleton-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 72px; align-items: center; gap: var(--workspace-space-4); min-height: 72px; padding: var(--workspace-space-4); border: 1px solid var(--color-public-rule); border-radius: var(--workspace-radius-panel); background: white; }
 .workspace-sidebar-placeholder { gap: var(--workspace-space-3); padding: var(--workspace-space-4) var(--workspace-space-6); }
 @media (max-width: 1023px) { .workspace-sidebar-placeholder { display: none; } }
+
+/* Shell: skip link, rail search, and the rail's focus room. The rail's colours come from identity.css. */
+.workspace-skip-link {
+  position: fixed;
+  top: var(--workspace-space-2);
+  left: var(--workspace-space-2);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--workspace-control-touch);
+  padding: 0 var(--workspace-space-4);
+  border-radius: var(--workspace-radius-control);
+  background: white;
+  color: var(--color-mecg-navy);
+  font-size: var(--workspace-text-body);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--color-mecg-navy);
+  transform: translateY(-200%);
+}
+.workspace-skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid var(--color-mecg-orange);
+  outline-offset: 2px;
+}
+.workspace-search-slot { padding: 0 var(--workspace-space-3) var(--workspace-space-3); }
+.workspace-rail-search { width: 100%; }
+/* The links scroll inside the rail, which clips outlines at its top edge; leave room for the ring. */
+.workspace-sidebar-groups { padding-top: var(--workspace-space-2); }
+.workspace-sidebar-link:focus-visible { outline: 2px solid var(--color-mecg-blue); outline-offset: 2px; }

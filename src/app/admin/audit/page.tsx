@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { statusLabel } from "@/lib/labels";
+import EmptyState from "@/components/workspace/empty-state";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -110,9 +111,7 @@ export default async function AuditPage({
           </article>
         ))}
         {!events.length && (
-          <p className="rounded-xl border-[1.5px] border-dashed border-line p-7 text-center text-sm text-muted">
-            No activity matches this view.
-          </p>
+          <EmptyState title="No activity matches this view" headingLevel={3}>Try a wider filter to see more.</EmptyState>
         )}
       </section>
 

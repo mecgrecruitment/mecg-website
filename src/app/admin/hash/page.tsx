@@ -26,6 +26,7 @@ import { GROUP_CASE_SCORE_BANDS, starsFromScore } from "@/lib/rubrics";
 import { formatStars } from "@/lib/speed-dating-roster";
 import type { SpeedDatingResults } from "../speed-dating-results";
 import type { GroupCaseResults } from "../group-case-results";
+import EmptyState from "@/components/workspace/empty-state";
 
 type SpeedDatingSummary = { adjusted: number | null; count: number };
 
@@ -359,7 +360,7 @@ export default async function HashBoard() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-3 text-sm text-muted">No exceptions. Every outcome has been released.</p>}
+            ) : <EmptyState title="No exceptions">Every outcome has been released.</EmptyState>}
           </section>
 
           <section aria-labelledby="queue-heading">

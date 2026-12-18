@@ -13,6 +13,7 @@ type LoadHook = (url: string, context: unknown, next: (url: string, context: unk
 const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
 registerHooks({ load(url, context, next) {
   const path = url.split("?")[0]!;
+  if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
   if (path.endsWith("/logout-button.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;}" };
   if (path.endsWith("/pill-nav.tsx")) return { format: "module", shortCircuit: true, source: `import {createElement} from 'react'; export default function Stub({links}) {return createElement('nav',null,links.map(([href,label])=>createElement('a',{href,key:href},label)));}` };
