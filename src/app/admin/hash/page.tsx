@@ -11,12 +11,12 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, type HashStage } from "@/lib/hash-tally";
-import { createAdminClient } from "@/lib/supabase/admin";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
 import DecisionForm, { ApprovalButton, PreviewForm, ReleaseAllButton, ReleaseButton } from "../decision-form";
 import ApplyResultForm, { ApplyAllFinalButton } from "./apply-result-form";
 import { finalApplyPlan } from "./final-apply";
+import { readHashBoard } from "./hash-board";
 import { MemberNotes, MemberVote, type HashTallyRow } from "./member-vote";
 import StageHashPanel from "./stage-hash-panel";
 import HashRoomLaunch from "./room-launch";
@@ -140,44 +140,27 @@ export default async function HashBoard() {
     .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
     .map((application) => ({ ...application, displayName: panelOnly ? applicantCode(application.id) : application.pnms.name }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  // Readiness is deliberately checked through the service-only database
-  // function after the normal page authorization gate. The function returns
-  // one boolean and cannot expose evaluation or applicant identity data.
-  const admin = createAdminClient();
+  // The voter count, per-applicant readiness and recusal counts come from one
+  // query function that runs with the caller's own authority and applies the same
+  // panel-only rule in the database: it returns role counts, booleans and counts
+  // per applicant id, never a name, note, vote or person, and no recusal counts at all
+  // to a blind viewer.
+  const boardResult = await supabase.rpc("q_hash_board", { p_cycle_id: cycleId });
+  if (boardResult.error) throw boardResult.error;
+  const board = readHashBoard(boardResult.data);
   // A stage hash runs before decision lock and moves applicants between
   // pipeline stages. The ballot and the eligible voters follow the stage rules.
   const stage = currentHashStage(cycle);
   const openStage: HashStage | null = stage && stage !== "FINAL" ? stage : null;
   const ballotCounts = Object.fromEntries(HASH_STAGES.map((candidate) =>
     [candidate, applications.filter((application) => HASH_STAGE_RULES[candidate].ballot.includes(application.status)).length])) as Record<HashStage, number>;
-  let eligibleVoters = 0;
-  if (openStage) {
-    const { data: voters, error: votersError } = await admin.from("memberships").select("role").eq("cycle_id", cycleId).eq("active", true);
-    if (votersError) throw votersError;
-    eligibleVoters = (voters ?? []).filter((voter) => HASH_STAGE_RULES[openStage].voterRoles.includes(voter.role)).length;
-  }
-  const readinessResult = canPanel && stage === "FINAL"
-    ? await admin.rpc("hash_decision_readiness", { target_cycle_id: cycleId })
-    : null;
-  const canonicalReadiness = readinessResult?.data;
-  const canonicalReadinessByApplication = new Map(
-    canonicalReadiness && typeof canonicalReadiness === "object" && !Array.isArray(canonicalReadiness)
-      ? Object.entries(canonicalReadiness).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
-      : [],
-  );
+  const eligibleVoters = openStage
+    ? HASH_STAGE_RULES[openStage].voterRoles.reduce((sum, role) => sum + (board.activeMembersByRole[role] ?? 0), 0)
+    : 0;
+  const canonicalReadinessByApplication = canPanel && stage === "FINAL" ? board.readiness : new Map<string, boolean>();
   // Managers can see that a recusal exists, but never who declared it or why.
   // PANEL-only reviewers keep the same blind boundary as the applicant query.
-  const conflictCountsByApplication = new Map<string, number>();
-  if (!panelOnly && applications.length) {
-    const { data: conflicts, error: conflictsError } = await admin
-      .from("conflict_declarations")
-      .select("application_id")
-      .in("application_id", applications.map((application) => application.id));
-    if (conflictsError) throw conflictsError;
-    for (const conflict of conflicts ?? []) {
-      conflictCountsByApplication.set(conflict.application_id, (conflictCountsByApplication.get(conflict.application_id) ?? 0) + 1);
-    }
-  }
+  const conflictCountsByApplication = panelOnly ? new Map<string, number>() : board.recusalCounts;
   // apply_hash_result refuses an applicant the caller recused from, so the bulk
   // plan leaves those out instead of sending requests that are sure to fail.
   const ownConflicts = new Set<string>();
@@ -444,7 +427,7 @@ export default async function HashBoard() {
                                 <p className="mt-1 text-xs leading-5 text-muted">{decision.reason}</p>
                                 <p className="mt-1 text-xs text-muted">{decision.decision_approvals.length}/2 approvals</p>
                               </div>
-                              {readiness.ready && !["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} />}
+                              {readiness.ready && !["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} status={decision.status === "APPROVED" ? "APPROVED" : "PENDING"} />}
                               {readiness.ready && decision.status === "LOCKED" && canRelease && <ReleaseButton decisionId={decision.id} />}
                               {canDecide && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.communication_preview} />}
                               <MemberNotes notes={notes} />

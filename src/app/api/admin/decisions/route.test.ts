@@ -232,7 +232,7 @@ test("RELEASE queues delivery after the release transaction and never sends inli
 
 test("RELEASE_PREFLIGHT uses release permission and does not mutate decisions", async (t) => {
   const items = [{ decisionId: "d1", applicationId: "a1", outcome: "OFFER", reasonCode: null }];
-  const { client, rpcCalls } = fakeSupabaseClient({ rpcHandlers: { decision_release_preflight: () => ({ data: { items }, error: null }) } });
+  const { client, rpcCalls } = fakeSupabaseClient({ rpcHandlers: { decision_release_readiness: () => ({ data: { items }, error: null }) } });
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
@@ -242,7 +242,7 @@ test("RELEASE_PREFLIGHT uses release permission and does not mutate decisions", 
   const response = await res.json();
   assert.deepEqual(response.items, items);
   assert.match(response.applicantLabels.a1, /^Applicant [0-9A-F]{6}$/);
-  assert.deepEqual(rpcCalls, [{ name: "decision_release_preflight", args: { target_cycle_id: "real-cycle" } }]);
+  assert.deepEqual(rpcCalls, [{ name: "decision_release_readiness", args: { p_cycle_id: "real-cycle" } }]);
 });
 
 test("reviewed RELEASE_ALL forwards exact snapshot rather than releasing an expanded cohort", async (t) => {
