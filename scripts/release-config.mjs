@@ -1,5 +1,6 @@
 const first = (...values) => values.map(value => value?.trim()).find(Boolean);
-const stagingDatabase = "https://pvyrzwxivtngguvopuiz.supabase.co";
+export const MECG_STAGING_PROJECT_REF = "pvyrzwxivtngguvopuiz";
+const stagingDatabase = `https://${MECG_STAGING_PROJECT_REF}.supabase.co`;
 const placeholder = value => /(?:^your-|placeholder|ci\.invalid|your-project-ref|your-instance)/iu.test(value);
 
 /** Configuration checks only. This never reads account data or calls a provider. */
