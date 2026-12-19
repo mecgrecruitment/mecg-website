@@ -99,7 +99,7 @@ def sql_surface(root: Path):
 
 
 def typescript_usage(root: Path):
-    """RPCs and tables the app calls, and what database.types.ts declares."""
+    """RPCs and tables the app calls, and what database.generated.ts declares."""
     sources = [p for p in list(root.glob("src/**/*.ts")) + list(root.glob("src/**/*.tsx"))
                if not p.name.endswith(".test.ts")]
     text = "\n".join(p.read_text() for p in sources)
@@ -111,7 +111,7 @@ def typescript_usage(root: Path):
     without_storage = re.sub(r'\.storage\s*\.from\(\s*"[a-z_]+"', "", text)
     tables = set(re.findall(r'\.from\(\s*"([a-z_]+)"', without_storage))
 
-    types = (root / "src/lib/supabase/database.types.ts").read_text()
+    types = (root / "src/lib/supabase/database.generated.ts").read_text()
     fn_block = re.search(r"\n    Functions: \{\n(.*?)\n    \}\n", types, re.S)
     declared_fns = set(re.findall(r"^      ([a-z_][a-z0-9_]*):", fn_block.group(1), re.M)) if fn_block else set()
     tbl_block = re.search(r"\n    Tables: \{\n(.*?)\n    \}\n    Views:", types, re.S)
@@ -120,9 +120,8 @@ def typescript_usage(root: Path):
 
 
 def check_contract(root: Path):
-    """database.types.ts is hand-maintained between `supabase gen types` runs, so
-    it can drift from the migrations silently. Nothing else catches that: a
-    wrong name typechecks against the hand-written type and fails at runtime.
+    """Database types and the schema snapshot are committed. Check their names
+    against the static application calls without starting a database.
 
     Only exact-name checks live here. Comparing argument names as well was tried
     and produced five false positives out of five, because shorthand properties,
@@ -137,13 +136,13 @@ def check_contract(root: Path):
     for name in sorted(rpcs - functions):
         problems.append(f'rpc("{name}") is called but supabase/schema has no rush.{name} (new migration? run `npm run schema:snapshot`)')
     for name in sorted(rpcs - declared_fns):
-        problems.append(f'rpc("{name}") is called but database.types.ts does not declare it')
+        problems.append(f'rpc("{name}") is called but database.generated.ts does not declare it')
     for name in sorted(used_tables - tables):
         problems.append(f'from("{name}") is used but supabase/schema has no rush.{name} (new migration? run `npm run schema:snapshot`)')
     for name in sorted(used_tables - declared_tbls):
-        problems.append(f'from("{name}") is used but database.types.ts does not declare it')
+        problems.append(f'from("{name}") is used but database.generated.ts does not declare it')
     for name in sorted(declared_fns - functions):
-        problems.append(f"database.types.ts declares rush.{name}, which supabase/schema does not have")
+        problems.append(f"database.generated.ts declares rush.{name}, which supabase/schema does not have")
     return problems, len(rpcs), len(used_tables)
 
 
@@ -175,7 +174,7 @@ def main() -> int:
         print(f"FAIL {failure}", file=sys.stderr)
 
     print(f"Parsed {len(TARGETS)} SQL files and {bodies} function bodies.")
-    print(f"Checked {rpc_count} RPC names and {table_count} table names against supabase/schema and database.types.ts.")
+    print(f"Checked {rpc_count} RPC names and {table_count} table names against supabase/schema and database.generated.ts.")
     if failures:
         print(f"{len(failures)} problem(s) found.", file=sys.stderr)
         return 1

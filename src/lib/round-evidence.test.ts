@@ -5,7 +5,9 @@ import { roundEvidence } from "./round-evidence.ts";
 const rubric = { id: "rubric", minimum_observed_criteria: 2, rubric_criteria: [
   { id: "required", weight: 75, required: true }, { id: "other", weight: 25, required: false },
 ] };
-function observation(overrides = {}) {
+type Observation = Parameters<typeof roundEvidence>[0]["assignments"][number]["evaluations"][number];
+
+function observation(overrides: Partial<Observation> = {}): Observation {
   return { id: "evaluation", rubric_id: "rubric", version: 1, status: "LOCKED", voided_at: null,
     criterion_ratings: [{ criterion_id: "required", score: 4 }, { criterion_id: "other", score: 4 }], ...overrides };
 }
@@ -52,4 +54,14 @@ test("submitted valid evidence can score but cannot count as locked evidence", (
 test("mismatched rounds and rubric versions do not count", () => {
   const result = roundEvidence({ ...args, assignments: [{ ...assignment("one"), round_id: "elsewhere" }, assignment("two", [observation({ rubric_id: "old-rubric" })])] });
   assert.equal(result.aggregate.count, 0);
+});
+
+test("incomplete view rows cannot contribute locked evidence", () => {
+  const result = roundEvidence({ ...args, assignments: [
+    assignment("no-id", [observation({ id: null })]),
+    assignment("no-version", [observation({ version: null })]),
+    assignment("no-criterion", [observation({ criterion_ratings: [{ criterion_id: null, score: 5 }] })]),
+  ] });
+  assert.equal(result.aggregate.count, 0);
+  assert.equal(result.lockedEvaluations, 0);
 });

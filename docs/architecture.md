@@ -101,10 +101,10 @@ The editable definitions live in `supabase/schemas/rush/`, organized by object. 
 
 1. Edit the appropriate definition in `supabase/schemas/rush/`. For objects that override schema-wide grants, keep each explicit revoke alongside the definition. Table revokes must precede narrower column grants.
 2. Install `pglast` and use Supabase CLI 2.116.0 to run `npm run schema:diff -- <migration_name>`. This calls `db schema declarative sync` in a disposable project with `--no-apply`. Review the generated SQL, including grants, policies and any destructive storage changes.
-3. Run `supabase db reset --local --no-seed`, then `npm run schema:snapshot` and `npm run schema:check`. The first refreshes the independent inspection snapshot. The second checks that a reset from the migration history agrees with the declared `rush` schema.
-4. Commit the declaration, migration and regenerated snapshot together. Use a hand-written migration for data backfills and changes outside the `rush` schema. Run the same reset and checks afterward.
+3. Run `supabase db reset --local --no-seed`, then `npm run schema:snapshot`, `npm run supabase:types`, and `npm run schema:check`. These refresh the inspection snapshot and TypeScript types and check the declarations against migration history.
+4. Commit the declaration, migration, generated types and snapshot together. Use a hand-written migration for data backfills and changes outside the `rush` schema. Run the same reset and checks afterward.
 
-The database CI job checks both representations, lints the migrated schema and runs pgTAP. `npm run check:sql` checks RPC and table names in TypeScript against the independently generated snapshot. `npm run supabase:types` generates types from the local database. Review that output before replacing the committed, curated `database.types.ts`.
+The database CI job checks both representations, lints the migrated schema and runs pgTAP. `npm run check:sql` checks RPC and table names in TypeScript against the independently generated snapshot. CI also regenerates `database.generated.ts` from the isolated database and checks for differences. The small `database.types.ts` wrapper preserves SQL-documented nullable RPC arguments and adapts computed relationship names for the PostgREST client.
 
 Supabase CLI 2.116.0 proposes redundant revalidation of five existing text constraints whose checks use equivalent groupings of `AND`. The planner drops each exact drop-and-recreate pair only if the independent `pg_dump` snapshot still contains the equivalent original definition. Other grants, constraint changes and drops appear in the plan.
 

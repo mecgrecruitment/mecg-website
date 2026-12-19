@@ -311,7 +311,16 @@ export default async function ApplicantDossier({ params, searchParams }: { param
 
   const evaluationRounds = rounds.map((round) => {
     const criteria = round.rubric?.rubric_criteria ?? [];
-    const evaluations = assignments.filter((assignment) => assignment.round_id === round.id).flatMap((assignment) => assignment.evaluations);
+    const evaluations = assignments
+      .filter((assignment) => assignment.round_id === round.id)
+      .flatMap((assignment) => assignment.evaluations)
+      .flatMap((evaluation) => {
+        const { id, status } = evaluation;
+        if (id === null || status === null) return [];
+        const ratings = evaluation.criterion_ratings.flatMap((rating) =>
+          rating.criterion_id === null ? [] : [{ ...rating, criterion_id: rating.criterion_id }]);
+        return [{ ...evaluation, id, status, criterion_ratings: ratings }];
+      });
     const { aggregate } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments });
     return { round, criteria, aggregate, evaluations };
   });

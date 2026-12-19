@@ -22,12 +22,14 @@ export function formatDeadline(closesAt: string) {
   return formatEasternDateTime(closesAt);
 }
 
-export function isSubmitted(assignment: { status: string; evaluations: Array<{ status: string }> }) {
+type AssignmentProgress = { status: string; evaluations: Array<{ status: string | null }> };
+
+export function isSubmitted(assignment: AssignmentProgress) {
   return ["SUBMITTED", "LOCKED"].includes(assignment.status)
-    || assignment.evaluations.some((evaluation) => ["SUBMITTED", "LOCKED"].includes(evaluation.status));
+    || assignment.evaluations.some((evaluation) => evaluation.status === "SUBMITTED" || evaluation.status === "LOCKED");
 }
 
-export function isReady(assignment: { status: string; evaluations: Array<{ status: string }>; rounds: { status: string; closes_at: string | null } }) {
+export function isReady(assignment: AssignmentProgress & { rounds: { status: string; closes_at: string | null } }) {
   return !isSubmitted(assignment)
     && ["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)
     && roundWorkOpen(assignment.rounds);
