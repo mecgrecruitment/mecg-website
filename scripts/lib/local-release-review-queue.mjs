@@ -47,7 +47,7 @@ export async function rehearseReviewQueue({ browser, service, officer, reviewer,
   }
 
   // The unrelated round comes first by deadline so a lost round hint changes what opens.
-  await configureRound("Synthetic earlier round", "EARLIER_REHEARSAL", 3_600_000, applications.slice(0, 1));
+  const earlier = await configureRound("Synthetic earlier round", "EARLIER_REHEARSAL", 3_600_000, applications.slice(0, 1));
   const { roundId, assignments } = await configureRound("Synthetic review round", "QUEUE_REHEARSAL", 7_200_000, applications);
   await browser.reviewQueue(reviewer, { cycleId, alternateCycleId, roundId, firstAssignmentId: assignments[0] });
   const saved = await result("read the two review queue assignments", service.from("evaluation_assignments")
@@ -55,5 +55,14 @@ export async function rehearseReviewQueue({ browser, service, officer, reviewer,
   assert.deepEqual(Object.fromEntries(saved.map((row) => [row.id, row.status])), {
     [assignments[0]]: "SUBMITTED", [assignments[1]]: "ASSIGNED",
   });
+  // Release the synthetic cycle slot before the mail rehearsal opens its own cycle.
+  for (const pendingRound of [earlier.roundId, roundId]) {
+    await transition("transition_round", {
+      p_round_id: pendingRound, p_expected_status: "ACTIVE", p_to: "FROZEN",
+      p_override_reason: "Synthetic rehearsal complete. Remaining fixture assignments were deliberately left open.",
+    });
+  }
+  await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });
+  await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "DECISION_LOCK", p_to: "CLOSED" });
   console.log("A reviewer calibrated, recovered the round from an older calibration link, and locked the first review. Refresh opened the second assigned applicant in the same round. Switching cycles cleared the round and task and showed no reviews.");
 }
