@@ -15,6 +15,7 @@ declare
   evaluation_row rush.evaluations%rowtype;
   clean_note text := left(nullif(trim(note), ''), 4000);
   saved_at timestamptz := now();
+  edited_at timestamptz;
   scored_count integer;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
@@ -132,7 +133,7 @@ begin
         submitted_at = coalesce(assessment.submitted_at, saved_at),
         updated_at = saved_at
     where assessment.source = 'evaluation' and assessment.source_id = evaluation_row.id
-    returning assessment.updated_at into evaluation_row.updated_at;
+    returning assessment.updated_at into edited_at;
   else
     raise exception 'round is frozen' using errcode = '55000';
   end if;
@@ -160,7 +161,7 @@ begin
       where rating.evaluation_id = evaluation_row.id
     ), '{}'::jsonb),
     'note', coalesce(clean_note, ''),
-    'savedAt', evaluation_row.updated_at,
+    'savedAt', coalesce(edited_at, evaluation_row.updated_at),
     'quality', (select jsonb_build_object(
       'valid', quality.valid, 'coverage', quality.coverage,
       'observedCount', quality.observed_count, 'criteriaCount', quality.criteria_count,

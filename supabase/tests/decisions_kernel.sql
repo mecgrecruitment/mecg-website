@@ -358,7 +358,7 @@ select extensions.is((select r -> 'votedApplicationIds' from hd_panel), '["dk-ap
 select extensions.is((select r -> 'votedApplicationIds' from (select rush.q_hash_deliberation('dk-cycle', 'FINAL') as r) s), '[]'::jsonb, 'the final vote has no stage list');
 select extensions.ok((select (select r::text from hb_panel) !~* '(synthetic name|@example|decision person|dk-applicant|private-vote|dd000000)'
   and (select r::text from hd_panel) !~* '(synthetic name|@example|decision person|dk-applicant|private-vote|dd000000)'), 'panel-only results carry no name, contact, note, vote or person id');
-select extensions.is((select array_agg(k order by k) from hb_panel, jsonb_object_keys(r) k), array['activeMembersByRole', 'panelOnly', 'readiness', 'recusalCounts'], 'the board query has a closed set of keys');
+select extensions.is((select array_agg(k order by k) from hb_panel, jsonb_object_keys(r) k), array['activeMembersByRole', 'impressionCounts', 'panelOnly', 'readiness', 'recusalCounts'], 'the board query has a closed set of keys');
 select extensions.is((select array_agg(k order by k) from hd_panel, jsonb_object_keys(r) k), array['panelOnly', 'votedApplicationIds'], 'the deliberation query has a closed set of keys');
 select pg_temp.act_as(pg_temp.u(1));
 select extensions.is((select (r -> 'recusalCounts' ->> 'dk-app5')::int from (select rush.q_hash_board('dk-cycle') as r) s), 1, 'someone who can see names sees that a recusal exists, as a count');

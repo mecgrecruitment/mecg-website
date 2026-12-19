@@ -53,7 +53,7 @@ update rush.applications set headshot_storage_path = '71000000-0000-4000-8000-00
 insert into rush.rounds (id, cycle_id, kind, name, status, weight) values ('mhl-round', 'mhl-cycle', 'GROUP_CASE', 'Group Case', 'ACTIVE', 100);
 insert into rush.rubrics (id, round_id, version, minimum_observed_criteria) values ('mhl-rubric', 'mhl-round', 1, 1);
 insert into rush.rubric_criteria (id, rubric_id, key, name, weight, required, position)
-values ('mhl-criterion', 'mhl-rubric', 'GROUP', 'Group discussion', 100, true, 1);
+values ('mhl-criterion', 'mhl-rubric', 'group', 'Group discussion', 100, true, 1);
 insert into rush.evaluation_assignments (id, round_id, application_id, evaluator_id) values
   ('mhl-assignment', 'mhl-round', 'mhl-app-a', '71000000-0000-4000-8000-000000000005');
 insert into rush.round_calibration_acknowledgements (round_id, rubric_id, evaluator_id) values ('mhl-round', 'mhl-rubric', '71000000-0000-4000-8000-000000000005');
