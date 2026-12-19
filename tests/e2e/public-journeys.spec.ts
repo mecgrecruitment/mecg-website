@@ -51,10 +51,10 @@ test("clients can inspect engagement terms and receive an inquiry confirmation",
   await page.route("**/api/contact", (route) => route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.getByLabel("Name", { exact: true }).fill("Synthetic client");
   await page.getByLabel("Email", { exact: true }).fill("client@example.com");
-  await page.getByLabel("Subject", { exact: true }).fill("A semester project");
-  await page.getByLabel("Message", { exact: true }).fill("We would like to understand our customer research options.");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByRole("status")).toContainText("Your message was sent");
+  await page.getByLabel("Project subject", { exact: true }).fill("A semester project");
+  await page.getByLabel("Project details", { exact: true }).fill("We would like to understand our customer research options.");
+  await page.getByRole("button", { name: "Send project inquiry" }).click();
+  await expect(page.getByRole("status")).toContainText("Inquiry sent.");
 });
 
 test("home opens on the club reel and a photo table visitors can move", async ({ page }) => {
@@ -145,10 +145,11 @@ test("a chosen client question carries its area into the contact form", async ({
   await question.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/contact\?subject=Data%20Analytics%20project%20inquiry&question=Who%20are%20our%20guests%2C%20and%20is%20our%20point-of-sale%20system%20good%20enough%3F#message$/);
-  await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
-  await expect(page.getByLabel("Message", { exact: true })).toHaveValue("Example question we started from: Who are our guests, and is our point-of-sale system good enough?\n\n");
-  await page.getByLabel("Subject", { exact: true }).fill("A more specific question");
-  await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("A more specific question");
+  await expect(page.getByLabel("Project subject", { exact: true })).toHaveValue("Data Analytics project inquiry");
+  await expect(page.getByText("Who are our guests, and is our point-of-sale system good enough?", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Project details", { exact: true })).toHaveValue("");
+  await page.getByLabel("Project subject", { exact: true }).fill("A more specific question");
+  await expect(page.getByLabel("Project subject", { exact: true })).toHaveValue("A more specific question");
 });
 
 test("every client question fits a narrow phone", async ({ page }) => {
