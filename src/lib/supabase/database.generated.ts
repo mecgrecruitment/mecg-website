@@ -4313,7 +4313,7 @@ export type Database = {
           assignment_id?: string | null
           created_at?: string | null
           evaluator_id?: string | null
-          evidence?: string | null
+          evidence?: never
           id?: string | null
           rubric_id?: string | null
           session?: number | null
@@ -4328,7 +4328,7 @@ export type Database = {
           assignment_id?: string | null
           created_at?: string | null
           evaluator_id?: string | null
-          evidence?: string | null
+          evidence?: never
           id?: string | null
           rubric_id?: string | null
           session?: number | null
