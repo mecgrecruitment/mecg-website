@@ -2,7 +2,7 @@
 
 import "./recruitment-room.css";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "@/components/workspace-link";
 import NextLink from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,6 +25,7 @@ import StatusChip from "@/components/workspace/status-chip";
 import { togglePage, type TableSort } from "@/components/workspace/table-logic";
 import ApplicantInspector from "./applicant-inspector";
 import { formatRosterSort, parseRosterSort, sortRoster, toRosterSort, type RosterSort } from "./roster-sort";
+import RosterSavedViews, { type RosterFilters } from "./roster-saved-views";
 import type { EvaluationCounts } from "./roster-facts";
 import { initials } from "@/lib/initials";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
@@ -61,8 +62,8 @@ export type PipelineApplication = {
 };
 
 type ApplicantView = "ALL" | "PIPELINE";
-type ResumeFilter = "ALL" | "ON_FILE" | "MISSING";
-type StatusFilter = "ALL" | PipelineStatus;
+type ResumeFilter = RosterFilters["resumeFilter"];
+type StatusFilter = RosterFilters["statusFilter"];
 function rosterLocation(params: Pick<URLSearchParams, "get">): { view: ApplicantView; query: string; statusFilter: StatusFilter; resumeFilter: ResumeFilter; sort: RosterSort; showDecided: boolean; page: number } {
   const filter = params.get("filter");
   const resume = params.get("resume");
@@ -119,6 +120,7 @@ function ApplicantRoster({
   showEvaluations,
   inspectedId,
   onInspect,
+  savedViews,
 }: {
   applications: PipelineApplication[];
   total: number;
@@ -145,6 +147,7 @@ function ApplicantRoster({
   showEvaluations: boolean;
   inspectedId: string | null;
   onInspect: (applicationId: string) => void;
+  savedViews: ReactNode;
 }) {
   const columns: DataTableColumn[] = [
     { key: "name", header: "Applicant", sortable: true, primary: true },
@@ -261,6 +264,7 @@ function ApplicantRoster({
         </div>
       </div>
 
+      {savedViews}
       <DataTable
         caption="All applicants"
         columns={columns}
@@ -291,6 +295,7 @@ type PipelineBoardProps = {
   transitionHints: readonly TransitionRow[] | null;
   cycleId: string;
   referralCount: number;
+  viewerId: string;
   /** Panel-only viewers: names are already codes; hide contact, resume and access details. */
   blind?: boolean;
   /** Viewer may read scores (Hash panel). Gates evaluation counts everywhere in the roster. */
@@ -298,7 +303,7 @@ type PipelineBoardProps = {
 };
 
 function PipelineBoardInner({
-  applications, canOperate, canAdvance, transitionHints, cycleId, referralCount,
+  applications, canOperate, canAdvance, transitionHints, cycleId, referralCount, viewerId,
   blind = false, showEvaluations = false,
 }: PipelineBoardProps) {
   const searchParams = useSearchParams();
@@ -587,6 +592,25 @@ function PipelineBoardInner({
     writeUrl({ sort: formatRosterSort(next) });
   }
 
+  function applySavedView(filters: RosterFilters) {
+    setQuery("");
+    setStatusFilter(filters.statusFilter);
+    setResumeFilter(filters.resumeFilter);
+    setSort(filters.sort);
+    setRequestedPage(1);
+    setInspectedId(null);
+    setShowSelected(false);
+    setAdvanceReview(null);
+    writeUrl({
+      filter: filters.statusFilter === "ALL" ? null : filters.statusFilter,
+      resume: filters.resumeFilter === "ALL" ? null : filters.resumeFilter,
+      sort: formatRosterSort(filters.sort),
+      query: null,
+      page: null,
+      inspect: null,
+    });
+  }
+
   // The inspector follows the roster's own filtered, sorted order, across pages.
   const inspectedIndex = inspectedId ? rosterApplications.findIndex((application) => application.id === inspectedId) : -1;
   const inspected = inspectedId ? boardApplications.find((application) => application.id === inspectedId) ?? null : null;
@@ -625,6 +649,7 @@ function PipelineBoardInner({
   const legalDropStatuses = draggingApplication
     ? new Set([draggingApplication.status, ...applicationDestinations(transitionHints, draggingApplication.status, canAdvance)])
     : null;
+  const savedViewKey = `mecg:roster-views:${JSON.stringify([viewerId, cycleId, blind, showEvaluations])}`;
   const sortParam = formatRosterSort(sort);
   const returnTo = (() => {
     const params = new URLSearchParams();
@@ -754,6 +779,16 @@ function PipelineBoardInner({
             showEvaluations={showEvaluations}
             inspectedId={inspectedId}
             onInspect={openInspector}
+            savedViews={
+              <RosterSavedViews
+                key={savedViewKey}
+                storageKey={savedViewKey}
+                filters={{ statusFilter, resumeFilter, sort }}
+                blind={blind}
+                showEvaluations={showEvaluations}
+                onApply={applySavedView}
+              />
+            }
           />
         </div>
       ) : (

@@ -207,6 +207,7 @@ export default async function AdminDashboard() {
             transitionHints={transitionHints}
             cycleId={cycle.id}
             referralCount={referralCount}
+            viewerId={user.id}
           />
           {canOperate && <details className="recruitment-manual"><summary>Add an applicant manually</summary><p className="mb-4 text-sm text-muted">Use this when someone cannot submit the standard application.</p><AddApplicantForm cycleId={cycle.id} /></details>}
         </div>

@@ -5,9 +5,11 @@ import CommandMenu from "@/components/workspace/command-menu";
 import HarnessReady from "../harness-ready";
 
 export const dynamic = "force-dynamic";
-export default async function PipelineNavigationHarness({ searchParams }: { searchParams: Promise<{ large?: string }> }) {
+export default async function PipelineNavigationHarness({ searchParams }: { searchParams: Promise<{ large?: string; alternateViewer?: string }> }) {
   if (process.env.PLAYWRIGHT_APPLICATION_HARNESS !== "1" || process.env.E2E_LOCAL_HTTP !== "1") notFound();
-  const large = (await searchParams).large === "1";
+  const params = await searchParams;
+  const large = params.large === "1";
+  const viewerId = params.alternateViewer === "1" ? "synthetic-other-viewer" : "synthetic-viewer";
   const extraApplicants = large ? Array.from({ length: 151 }, (_, index) => ({
     id: `synthetic-${index}`,
     name: `Synthetic ${String(index + 1).padStart(3, "0")}`,
@@ -42,7 +44,7 @@ export default async function PipelineNavigationHarness({ searchParams }: { sear
       { id: "screening", name: "Application review", kind: "APPLICATION_SCREEN", status: "PUBLISHED", total: 0, submitted: 0, open: 0 },
       { id: "archived", name: "Frozen round", kind: "INTERVIEW", status: "FROZEN", total: 2, submitted: 0, open: 2 },
     ]} />}
-    <PipelineBoard cycleId="synthetic-cycle" canAdvance canOperate={false} transitionHints={null} referralCount={0} showEvaluations applications={[
+    <PipelineBoard viewerId={viewerId} cycleId="synthetic-cycle" canAdvance canOperate={false} transitionHints={null} referralCount={0} showEvaluations applications={[
       { id: "eligible", name: "Eligible Example", contact: "eligible@example.invalid", major: "Engineering", status: "ELIGIBLE", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: true, hasHeadshot: false, hasAccessibilityRequest: true },
       { id: "submitted", name: "Submitted Example", contact: "submitted@example.invalid", major: "Engineering", status: "SUBMITTED", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: false, hasHeadshot: false },
       { id: "final", name: "Final Example", contact: "final@example.invalid", major: "Engineering", status: "FINAL_REVIEW", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: true, hasHeadshot: false, evaluations: { submitted: 3, total: 4 } },

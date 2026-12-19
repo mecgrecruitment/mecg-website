@@ -9,7 +9,7 @@ export default async function PipelineTestHarness({ searchParams }: { searchPara
   const transitionHints = manual === "catalogue" ? [
     { machine: "application" as const, from: "SUBMITTED", to: "ELIGIBLE", capability: "RECRUITMENT_OPERATIONS", readinessCheck: null },
   ] : null;
-  return <main className="mx-auto max-w-5xl p-4"><h1 className="mb-5 text-xl font-semibold">Synthetic advancement verification</h1><PipelineBoard cycleId="synthetic-pipeline-cycle" canAdvance={!manual} canOperate={Boolean(manual)} transitionHints={transitionHints} referralCount={0} applications={[
+  return <main className="mx-auto max-w-5xl p-4"><h1 className="mb-5 text-xl font-semibold">Synthetic advancement verification</h1><PipelineBoard viewerId="synthetic-viewer" cycleId="synthetic-pipeline-cycle" canAdvance={!manual} canOperate={Boolean(manual)} transitionHints={transitionHints} referralCount={0} applications={[
     { id: "synthetic-applicant", name: "Synthetic Applicant", contact: "applicant@example.invalid", major: "Engineering", status: manual ? "SUBMITTED" : "ELIGIBLE", submittedAt: "2026-10-16T12:00:00Z", submittedLabel: "Oct 16", hasResume: true, hasHeadshot: false },
   ]} /><HarnessReady /></main>;
 }
