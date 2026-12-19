@@ -145,7 +145,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
   // server replays the stored receipt instead of submitting twice. Cleared when a conflict starts a new intent.
   const submitKey = useRef<string | null>(null);
   const autosaveTimer = useRef<number | null>(null);
-  const saveInFlight = useRef(false);
+  const saveInFlight = useRef<Promise<void> | null>(null);
   const pendingSave = useRef<PendingSave | null>(null);
   const saveSequence = useRef(0);
   const revision = useRef(initialRevision);
@@ -185,7 +185,8 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
       request: { draft: queued.payload, expectedRevision: revision.current, mutationId: crypto.randomUUID(), cycleId },
     };
     uncertainSave.current = request;
-    saveInFlight.current = true;
+    let finishSave!: () => void;
+    saveInFlight.current = new Promise<void>((resolve) => { finishSave = resolve; });
     const { sequence, focusFailure } = request;
     let succeeded = false;
     try {
@@ -226,7 +227,8 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
       setSaveState({ kind: "error", message });
       if (focusFailure) window.requestAnimationFrame(() => document.getElementById("draft-save-error")?.focus());
     } finally {
-      saveInFlight.current = false;
+      saveInFlight.current = null;
+      finishSave();
       if (succeeded && pendingSave.current) void drainSaveQueue();
     }
   }, [cancelPendingSave, cycleId, recoveryScope]);
@@ -510,6 +512,13 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
       router.refresh();
     };
     try {
+      // A dispatched autosave can still advance this tab's expected revision.
+      await saveInFlight.current;
+      if (conflictRef.current) {
+        submissionInFlight.current = false;
+        setSubmitState({ kind: "idle" });
+        return;
+      }
       submitKey.current ??= crypto.randomUUID();
       const request = { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": submitKey.current }, body: JSON.stringify({ ...draftPayload, consent: true, expectedRevision: revision.current, cycleId }) };
       let response: Response;
