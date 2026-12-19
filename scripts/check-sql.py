@@ -37,7 +37,11 @@ except ImportError:
     raise SystemExit(2)
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGETS = sorted(ROOT.glob("supabase/migrations/*.sql")) + sorted(ROOT.glob("supabase/tests/*.sql"))
+TARGETS = sorted(
+    path
+    for pattern in ("supabase/migrations/*.sql", "supabase/tests/*.sql", "supabase/schemas/**/*.sql")
+    for path in ROOT.glob(pattern)
+)
 
 
 def migration_version_problems(root: Path):

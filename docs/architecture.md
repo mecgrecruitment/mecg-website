@@ -97,16 +97,16 @@ The main state machines cover:
 
 Output is sorted and has no owners, dump version or timestamps, so it is byte-stable for a given set of migrations. Read these files to see what the database does today. Do not edit them, and do not apply them: they are split by object family, not ordered by dependency.
 
-To change a function, table or policy:
+The editable definitions live in `supabase/schemas/rush/`, organized by object. The Supabase CLI can compare these definitions with the migration history and generate a versioned migration. Keep migration files as the deployment mechanism. [Supabase declarative schema documentation](https://supabase.com/docs/guides/local-development/declarative-database-schemas)
 
-1. Copy the full current definition from `supabase/schema/`.
-2. Write a new migration containing the complete new definition (`create or replace function …`). Do not patch bodies with `pg_get_functiondef` and `replace()`; `npm run check:sql` rejects that in any migration after `20261218170000`.
-3. `supabase db reset --local --no-seed`, then `npm run schema:snapshot`.
-4. Commit the migration and the regenerated `supabase/schema/` together.
+1. Edit the appropriate definition in `supabase/schemas/rush/`. For objects that override schema-wide grants, keep each explicit revoke alongside the definition. Table revokes must precede narrower column grants.
+2. Install `pglast` and use Supabase CLI 2.116.0 to run `npm run schema:diff -- <migration_name>`. This calls `db schema declarative sync` in a disposable project with `--no-apply`. Review the generated SQL, including grants, policies and any destructive storage changes.
+3. Run `supabase db reset --local --no-seed`, then `npm run schema:snapshot` and `npm run schema:check`. The first refreshes the independent inspection snapshot. The second checks that a reset from the migration history agrees with the declared `rush` schema.
+4. Commit the declaration, migration and regenerated snapshot together. Use a hand-written migration for data backfills and changes outside the `rush` schema. Run the same reset and checks afterward.
 
-The `database` CI job repeats steps 3 and fails if `supabase/schema` differs, with the same instruction. `npm run check:sql` also checks every `.rpc()` and `.from()` name in `src/` against the snapshot, so a call to a function that does not exist fails without a database. `npm run supabase:types` now reads the local database; the committed `database.types.ts` is still a hand-curated subset, so review the output before replacing it.
+The database CI job checks both representations, lints the migrated schema and runs pgTAP. `npm run check:sql` checks RPC and table names in TypeScript against the independently generated snapshot. `npm run supabase:types` generates types from the local database. Review that output before replacing the committed, curated `database.types.ts`.
 
-This is a readable source of truth and a drift guard, not declarative migrations: a migration is still hand-written, and the snapshot only proves it produced what the files say. Supabase CLI 2.116.0 treats files under `supabase/schemas` as outside the migration baseline, and `db diff` generates a migration by comparing a shadow built from `supabase/migrations`. Moving to diff-generated migrations (edit schema files, run `db diff -f`) is a follow-up. It would need the snapshot's per-object files turned into dependency-ordered sources and a trial on a copy of production history first.
+Supabase CLI 2.116.0 proposes redundant revalidation of five existing text constraints whose checks use equivalent groupings of `AND`. The planner drops each exact drop-and-recreate pair only if the independent `pg_dump` snapshot still contains the equivalent original definition. Other grants, constraint changes and drops appear in the plan.
 
 ## Verification layers
 

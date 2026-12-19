@@ -1,0 +1,31 @@
+CREATE TYPE "public"."audit_action" AS ENUM (
+  'candidate_created',
+  'candidate_stage_advanced',
+  'candidate_status_changed',
+  'score_saved',
+  'score_submitted',
+  'score_edit_reopened',
+  'note_created',
+  'note_updated',
+  'note_soft_deleted',
+  'reaction_set',
+  'coi_flagged',
+  'coi_exclusion_toggled',
+  'evaluator_assigned',
+  'hash_session_started',
+  'hash_session_ended',
+  'hash_visibility_changed',
+  'hash_participant_added',
+  'vote_cast',
+  'decision_recorded',
+  'rubric_version_created',
+  'rubric_version_activated',
+  'member_role_changed',
+  'member_soft_deleted',
+  'invite_created',
+  'invite_consumed',
+  'cycle_created',
+  'cycle_open_rush_toggled'
+);
+
+GRANT USAGE ON TYPE "public"."audit_action" TO "postgres";

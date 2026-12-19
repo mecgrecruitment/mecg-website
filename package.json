@@ -23,6 +23,8 @@
     "supabase:types": "supabase gen types typescript --local --schema rush > src/lib/supabase/database.types.ts",
     "supabase:lint": "supabase db lint --linked --schema rush --level error --fail-on error",
     "supabase:lint:local": "supabase db lint --local --schema rush --level error --fail-on error",
+    "schema:diff": "python3 scripts/schema-plan.py",
+    "schema:check": "python3 scripts/schema-plan.py",
     "schema:snapshot": "node scripts/schema-snapshot.mjs",
     "check:sql": "python3 scripts/check-sql.py",
     "clerk:migrate-users": "node scripts/migrate-auth-users.mjs",
