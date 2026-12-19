@@ -13,6 +13,8 @@ const service = localReleaseClient(apiUrl, serviceKey);
 await using browser = process.env.MECG_RELEASE_BROWSER_URL
   ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL, service)
   : null;
+const rehearseBackup = process.env.MECG_RELEASE_BACKUP === "1";
+assert.ok(!rehearseBackup || browser, "The backup rehearsal requires MECG_RELEASE_BROWSER_URL");
 const rehearseFinalHash = process.env.MECG_RELEASE_HASH === "1";
 assert.ok(!rehearseFinalHash || browser, "The final Hash rehearsal requires MECG_RELEASE_BROWSER_URL");
 
@@ -318,11 +320,13 @@ await transition("transition_round", { p_round_id: roundId, p_expected_status: "
 assert.deepEqual(await readPeer(), [{ score: 4 }]);
 console.log("Two authenticated graders submitted independent reviews. The peer rating became visible after close.");
 
+let takeHomePath;
 if (browser) {
   const takeHome = { roundId: randomUUID(), rubricId: randomUUID(), criterionId: randomUUID() };
   const enrollmentId = randomUUID();
   const documentId = randomUUID();
   const objectPath = `synthetic/take-home/${documentId}.pdf`;
+  takeHomePath = objectPath;
   const filename = "Synthetic take-home.pdf";
   await result("seed synthetic take-home stage", service.from("rounds").insert({
     id: takeHome.roundId, cycle_id: cycleId, name: "Synthetic take-home", kind: "TAKE_HOME", status: "DRAFT", weight: 0,
@@ -409,9 +413,35 @@ const offer = browser ? await browser.accept(applicant, applicationId) : await t
 assert.equal(offer.response, "ACCEPTED");
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "DECISION_LOCK", p_to: "CLOSED" });
 await expectCode("archive_cycle_records", { c: cycleId }, reviewer.client, "42501");
-const archived = browser ? await browser.archive(officer, cycleId) : await rpc(officer.client, "archive_cycle_records", { c: cycleId });
-assert.equal(archived.status, "ARCHIVED");
+if (rehearseBackup) {
+  const board = await signIn("board");
+  await result("grant the synthetic Board member access to the closed cycle", service.from("memberships").insert({
+    cycle_id: cycleId, user_id: board.appId, role: "BOARD",
+  }));
+  const exports = await result("verify that archiving does not require an export", service.from("audit_events")
+    .select("id").eq("cycle_id", cycleId).eq("action", "CYCLE_RECORDS_EXPORTED"));
+  assert.deepEqual(exports, []);
+  await browser.archiveThroughCompatibilityRoute(board, cycleId);
+  const cycle = await result("read the persisted archive state", service.from("rush_cycles").select("status").eq("id", cycleId).single());
+  assert.equal(cycle.status, "ARCHIVED");
+  console.log("The Board member archived the closed cycle through the compatibility endpoint without taking an export. The same Board session was denied the Owner export.");
+} else {
+  const archived = browser ? await browser.archive(officer, cycleId) : await rpc(officer.client, "archive_cycle_records", { c: cycleId });
+  assert.equal(archived.status, "ARCHIVED");
+}
 console.log(rehearseFinalHash
-  ? "An authorized reviewer released the locked Hash result. The applicant accepted the offer and the owner archived the closed cycle."
-  : "Two authorized decision makers approved and released the offer. The applicant accepted and the owner archived the closed cycle.");
+  ? "An authorized reviewer released the locked Hash result. The applicant accepted the offer and the cycle was archived."
+  : "Two authorized decision makers approved and released the offer. The applicant accepted and the cycle was archived.");
 if (browser) console.log("Playwright drove the applicant, reviewer and officer controls against the authenticated local database.");
+
+if (rehearseBackup) {
+  const { verifyLocalBackup } = await import("./lib/local-release-backup.mjs");
+  await verifyLocalBackup({
+    service, outsider, directory: process.argv[2], cycleId, applicationId,
+    attachments: {
+      RESUME: { path: upload.path, bytes },
+      HEADSHOT: { path: nextPhoto.path, bytes: photoBytes },
+      TAKE_HOME: { path: takeHomePath, bytes },
+    },
+  });
+}

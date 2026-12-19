@@ -12,6 +12,8 @@ For the full-cycle Playwright rehearsal, start the application locally with `E2E
 
 Run the same browser rehearsal again with a fresh disposable project and `MECG_RELEASE_HASH=1`. The officer uses the final Hash deck to open, seal, reveal, and record a ballot for a synthetic applicant. The rehearsal casts two votes through the production handler with separate local sessions. It checks the member’s own-vote view, confirms the sealed room hides vote direction, and verifies that recording creates a locked decision. The applicant sees the offer after an authorized reviewer releases it. Run the default rehearsal as well to cover the manual approval path.
 
+Add `MECG_RELEASE_BACKUP=1` to either browser run to exercise archive through the compatibility endpoint as a Board member and export the archived cycle with the application backup script. The rehearsal checks the assessment and enrollment records, verifies the résumé, current headshot, and take-home file against the checksum manifest, and restores the files to a separate private bucket in the disposable local project. It uses the saved bytes and verifies that an unrelated account cannot read the restored objects. Use the staged database restore procedure for full recovery verification.
+
 ## Rehearse in staging
 
 Check that the deployed app targets the separate staging database, a development Clerk instance, and the test mail destination before creating synthetic accounts or queueing mail. A Preview deployment can inherit the same provider configuration as production.

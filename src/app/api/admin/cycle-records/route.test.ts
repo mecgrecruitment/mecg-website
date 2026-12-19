@@ -15,11 +15,11 @@ function mock(t: import("node:test").TestContext, user: unknown, rpc: (name: str
 }
 const load = (name: string) => import(`./route.ts?case=${name}`) as Promise<typeof import("./route.ts")>;
 
-test("refuses a board member, or an Owner of another cycle, before calling the database", async (t) => {
+test("restricts exports to the selected cycle’s Owner and refuses cross-cycle archive", async (t) => {
   mock(t, board, () => { throw new Error("should not call"); });
   const { GET, POST } = await load("not-owner");
   assert.equal((await GET(new Request("http://x/api/admin/cycle-records?cycleId=c1"))).status, 403);
-  assert.equal((await POST(new Request("http://x/api/admin/cycle-records?cycleId=c1", { method: "POST" }))).status, 403);
+  assert.equal((await POST(new Request("http://x/api/admin/cycle-records?cycleId=c3", { method: "POST" }))).status, 403);
 });
 
 test("refuses an unknown format or section", async (t) => {
@@ -63,10 +63,30 @@ test("a response for another cycle or with leaked content is refused", async (t)
   assert.equal((await GET(new Request("http://x/api/admin/cycle-records?cycleId=c1"))).status, 500);
 });
 
+test("allows a same-cycle Board member to archive through the existing endpoint", async (t) => {
+  mock(t, board, (name, args) => {
+    assert.equal(name, "archive_cycle_records");
+    assert.deepEqual(args, { c: "c1" });
+    return { data: { status: "ARCHIVED", changed: true }, error: null };
+  });
+  const { POST } = await load("board-archive");
+  const response = await POST(new Request("http://x/api/admin/cycle-records?cycleId=c1", { method: "POST" }));
+  assert.deepEqual(await response.json(), { ok: true, changed: true });
+});
+
+test("rejects archive requests initiated by another site", async (t) => {
+  mock(t, owner, () => { throw new Error("should not call"); });
+  const { POST } = await load("cross-site-archive");
+  const response = await POST(new Request("http://x/api/admin/cycle-records?cycleId=c1", {
+    method: "POST", headers: { "sec-fetch-site": "cross-site" },
+  }));
+  assert.equal(response.status, 403);
+});
+
 test("archive passes the database refusal through", async (t) => {
-  mock(t, owner, () => ({ data: null, error: { code: "55000", message: "Export the cycle records before archiving" } }));
+  mock(t, owner, () => ({ data: null, error: { code: "P0001", message: "Cannot move a cycle from IN_PROCESS to ARCHIVED." } }));
   const { POST } = await load("archive-refused");
   const response = await POST(new Request("http://x/api/admin/cycle-records?cycleId=c1", { method: "POST" }));
   assert.equal(response.status, 409);
-  assert.equal((await response.json()).error, "Export the cycle records before archiving");
+  assert.equal((await response.json()).error, "Cannot move a cycle from IN_PROCESS to ARCHIVED.");
 });

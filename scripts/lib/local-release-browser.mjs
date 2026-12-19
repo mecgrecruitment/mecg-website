@@ -47,13 +47,14 @@ export async function createLocalReleaseBrowser(value, service) {
       import("../../src/app/api/admin/hash/live/route.ts"),
       import("../../src/app/api/admin/hash-results/route.ts"),
       import("../../src/app/api/member/hash-votes/route.ts"),
+      import("../../src/app/api/admin/cycle-records/route.ts"),
     ]);
     browser = await chromium.launch();
   } catch (error) {
     for (const stub of stubs.reverse()) stub.restore();
     throw error;
   }
-  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes] = routes;
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes, cycleRecords] = routes;
 
   function dispatch(request) {
     const url = new URL(request.url);
@@ -147,6 +148,12 @@ export async function createLocalReleaseBrowser(value, service) {
     return { request: received.request(), status: received.status(), body };
   }
 
+  async function withMemberships(user, cycleId) {
+    const grants = await result("read the actor's local memberships", user.client.from("memberships")
+      .select("cycle_id,role,active").eq("cycle_id", cycleId).eq("user_id", user.appId));
+    return { ...user, memberships: grants.map(({ cycle_id: cycleId, role, active }) => ({ cycleId, role, active })) };
+  }
+
   const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
   const confirm = (page, label) => page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
 
@@ -191,11 +198,7 @@ export async function createLocalReleaseBrowser(value, service) {
       });
     },
     async recordFinalHash(officer, reviewer, outsider, { cycleId, applicationId }) {
-      const grants = await result("read the facilitator's actual local memberships", officer.client.from("memberships")
-        .select("cycle_id,role,active").eq("cycle_id", cycleId).eq("user_id", officer.appId));
-      const facilitator = {
-        ...officer, memberships: grants.map(({ cycle_id: cycleId, role, active }) => ({ cycleId, role, active })),
-      };
+      const facilitator = await withMemberships(officer, cycleId);
       const post = (user, path, body) => actor.run(user, () => dispatch(new NextRequest(new URL(path, origin), {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       })));
@@ -269,6 +272,18 @@ export async function createLocalReleaseBrowser(value, service) {
         await expect(page.getByText("We've recorded your acceptance.", { exact: false })).toBeVisible();
         return body.result;
       });
+    },
+    async archiveThroughCompatibilityRoute(user, cycleId) {
+      const board = await withMemberships(user, cycleId);
+      const path = new URL("/api/admin/cycle-records", origin);
+      path.searchParams.set("cycleId", cycleId);
+      const exportResponse = await actor.run(board, () => cycleRecords.GET(new NextRequest(path)));
+      assert.equal(exportResponse.status, 403);
+      const archive = () => actor.run(board, () => cycleRecords.POST(new NextRequest(path, { method: "POST" })));
+      const first = await archive();
+      assert.equal(first.status, 200);
+      assert.deepEqual(await first.json(), { ok: true, changed: true });
+      assert.deepEqual(await (await archive()).json(), { ok: true, changed: false });
     },
     async archive(user, cycleId) {
       return withPage(user, { stage: "archive", cycleId }, async (page) => {

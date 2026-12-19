@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, type CurrentUser } from "@/lib/auth";
+import { hasPermission } from "@/lib/authorization";
 import { mapRpcErrorVerbose } from "@/lib/api-route";
 import { createClient } from "@/lib/supabase/server";
 import { exportFilename, parseExport, projectsCsv, recordsCsv, type ExportSection } from "@/lib/cycle-records/model";
@@ -18,8 +19,7 @@ function cycleParam(value: string | null) {
 export async function GET(request: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // A download is an audited export that can unlock archiving, so a link on
-  // another site must not trigger one with the Owner's session.
+  // A link from another site must not create an audited export with the Owner's session.
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
     return NextResponse.json({ error: "Start the download from the Cycle records page." }, { status: 403 });
@@ -57,18 +57,23 @@ export async function GET(request: Request) {
   });
 }
 
-// Archive a closed cycle. The database refuses unless an export has been
-// recorded since the cycle was closed.
+// Compatibility entry point for archiving. The database enforces cycle state and permissions.
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return NextResponse.json({ error: "Start the archive from the workspace." }, { status: 403 });
+  }
   const cycleId = cycleParam(new URL(request.url).searchParams.get("cycleId"));
   if (!cycleId) return NextResponse.json({ error: "Choose a cycle." }, { status: 400 });
-  if (!isCycleOwner(user, cycleId)) return NextResponse.json({ error: "Owner access required." }, { status: 403 });
+  if (!hasPermission(user.memberships, cycleId, "MANAGE_CYCLE")) {
+    return NextResponse.json({ error: "Board or Owner access required." }, { status: 403 });
+  }
   const client = await createClient();
   const { data, error } = await client.rpc("archive_cycle_records", { c: cycleId });
   if (error) {
-    const mapped = mapRpcErrorVerbose(error, "The cycle could not be archived. Reload to check its status.");
+    const mapped = mapRpcErrorVerbose(error.code === "P0001" ? { ...error, code: "55000" } : error, "The cycle could not be archived. Reload to check its status.");
     return NextResponse.json(mapped.body, { status: mapped.status });
   }
   const changed = !!data && typeof data === "object" && (data as { changed?: unknown }).changed === true;
