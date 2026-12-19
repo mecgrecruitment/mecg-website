@@ -1,6 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { commandOk } from "./command-mock";
 
+test("an unconfirmed segment send retries the reviewed message with the same key", async ({ page }) => {
+  const calls: { key: string | undefined; body: unknown }[] = [];
+  await page.route("**/api/admin/messages", (route) => {
+    calls.push({ key: route.request().headers()["idempotency-key"], body: route.request().postDataJSON() });
+    return calls.length === 1 ? route.abort("failed") : route.fulfill({ json: { queued: 1 } });
+  });
+  await page.goto("/apply/test-harness/operator-writes?view=compose");
+  await page.getByRole("checkbox", { name: "Application in · 1" }).check();
+  await page.getByRole("textbox", { name: "Subject" }).fill("Synthetic subject");
+  await page.getByRole("textbox", { name: "Message" }).fill("Synthetic message");
+  await page.getByRole("button", { name: "Review message" }).click();
+  await page.getByRole("button", { name: "Send 1 message", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("The send could not be confirmed");
+  await expect(page.getByRole("button", { name: "Back to edit" })).toBeDisabled();
+  await page.getByRole("button", { name: "Retry original send" }).click();
+  await expect(page.getByText("Queued 1 message.", { exact: false })).toBeVisible();
+  expect(calls).toHaveLength(2);
+  expect(calls[0].key).toMatch(/^[0-9a-f-]{36}$/u);
+  expect(calls[1]).toEqual(calls[0]);
+});
+
 test("a 500-outcome review filters the view, preserves the full cohort and restores keyboard focus", async ({ page }) => {
   const outcomes = ["OFFER", "WAITLIST", "REJECT", "PROCEDURAL_REVIEW"];
   const items = Array.from({ length: 500 }, (_, index) => ({ decisionId: `decision-${index}`, applicationId: `app-${index}`, outcome: outcomes[index % 4], reasonCode: index % 3 === 0 ? "EVIDENCE_NOT_READY" : null }));

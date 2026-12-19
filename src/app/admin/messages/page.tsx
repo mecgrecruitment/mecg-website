@@ -115,7 +115,7 @@ export default async function MessagesPage({
         </div>
       </nav>
 
-      {view === "compose" && <ComposeForm cycleId={cycleId} counts={counts} />}
+      {view === "compose" && <ComposeForm key={cycleId} cycleId={cycleId} counts={counts} />}
 
       {view === "history" && <section>
         <div className="flex flex-wrap items-baseline justify-between gap-3">

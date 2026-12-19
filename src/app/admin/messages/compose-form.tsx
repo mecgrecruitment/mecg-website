@@ -16,6 +16,7 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [pending, setPending] = useState(false);
+  const [sendUnconfirmed, setSendUnconfirmed] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState<"subject" | "body" | null>(null);
@@ -64,6 +65,7 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
   }
 
   async function send() {
+    if (pending) return;
     setPending(true);
     setError("");
     setErrorField(null);
@@ -76,11 +78,15 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
+        if (response.status === 408 || response.status >= 500) throw new Error("Send acknowledgement unavailable");
+        if (!sendUnconfirmed) sendKey.current = null;
         setError(result?.error ?? "Could not send the message");
         return;
       }
+      const queued = result?.queued;
+      if (!Number.isSafeInteger(queued) || queued < 0) throw new Error("Send receipt unavailable");
       sendKey.current = null;
-      const queued = typeof result?.queued === "number" ? result.queued : 0;
+      setSendUnconfirmed(false);
       setNotice(`Queued ${queued} message${queued === 1 ? "" : "s"}. They send within a few minutes; History shows each one once the provider accepts it, and Delivery lists any that fail.`);
       setStatuses([]);
       setSubject("");
@@ -88,7 +94,8 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
       setReviewing(false);
       router.refresh();
     } catch {
-      setError("Could not confirm the send. Check History before sending again.");
+      setSendUnconfirmed(true);
+      setError("The send could not be confirmed. Retry the original send to recover its result.");
     } finally {
       setPending(false);
     }
@@ -143,9 +150,9 @@ export default function ComposeForm({ cycleId, counts }: { cycleId: string; coun
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={returnToEdit} disabled={pending} className="button-secondary">Back to edit</button>
+            <button type="button" onClick={returnToEdit} disabled={pending || sendUnconfirmed} className="button-secondary">Back to edit</button>
             <button type="submit" disabled={pending} aria-busy={pending} className="button-primary">
-              {pending ? "Sending…" : `Send ${recipients} message${recipients === 1 ? "" : "s"}`}
+              {pending ? "Sending…" : sendUnconfirmed ? "Retry original send" : `Send ${recipients} message${recipients === 1 ? "" : "s"}`}
             </button>
           </div>
         </section>
