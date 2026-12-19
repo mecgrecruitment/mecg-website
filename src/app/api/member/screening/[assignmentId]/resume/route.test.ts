@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
@@ -22,14 +22,27 @@ function client(rpcResult: { data: unknown; error: unknown }) {
       assert.deepEqual(args, { target_assignment_id: "assignment-1" });
       return rpcResult;
     },
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: SIGNED_URL }, error: null }) }) },
   };
+}
+
+function mockStorage(t: TestContext) {
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({
+    storage: { from: (bucket: string) => ({ createSignedUrl: async (path: string, seconds: number) => {
+      assert.equal(bucket, "resumes");
+      assert.equal(path, "cycle-1/app-1/resume.pdf");
+      assert.equal(seconds, 60);
+      return { data: { signedUrl: SIGNED_URL }, error: null };
+    } }) },
+  }) } });
 }
 
 test("GET screening resume returns 401 when signed out", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
+  });
+  t.mock.module("@/lib/supabase/admin", {
+    namedExports: { createAdminClient: () => assert.fail("signed-out requests must not reach storage") },
   });
   const { GET } = await importRoute("401");
   const res = await GET(getRequest(), { params });
@@ -41,6 +54,9 @@ test("GET screening resume returns 404 when the RPC reports P0002", async (t) =>
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: null, error: { code: "P0002", message: "not found" } }) },
   });
+  t.mock.module("@/lib/supabase/admin", {
+    namedExports: { createAdminClient: () => assert.fail("storage must only be called after authorization") },
+  });
   t.mock.method(console, "error", () => {});
   const { GET } = await importRoute("404");
   const res = await GET(getRequest(), { params });
@@ -49,6 +65,7 @@ test("GET screening resume returns 404 when the RPC reports P0002", async (t) =>
 });
 
 test("GET screening resume proxies the signed URL's bytes as an inline PDF", async (t) => {
+  mockStorage(t);
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: "cycle-1/app-1/resume.pdf", error: null }) },
@@ -67,6 +84,7 @@ test("GET screening resume proxies the signed URL's bytes as an inline PDF", asy
 });
 
 test("GET screening resume returns 502 when storage refuses the signed URL", async (t) => {
+  mockStorage(t);
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: "cycle-1/app-1/resume.pdf", error: null }) },

@@ -8,31 +8,12 @@ CREATE FUNCTION rush.authorize_resume_access(target_application_id text) RETURNS
     SET search_path TO ''
     AS $$
 declare
-  actor uuid := rush.actor_id();
-  target_application rush.applications%rowtype;
+  authorized record;
 begin
-  if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
-
-  select * into target_application
-  from rush.applications
-  where id = target_application_id;
-
-  if target_application.id is null then
-    raise exception 'resume not found' using errcode = 'P0002';
-  end if;
-  if not rush.has_cycle_capability(target_application.cycle_id, 'CANDIDATE_ACCESS') then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if rush.actor_has_application_conflict(target_application.id) then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if not rush.document_is_attached(target_application.id, 'RESUME', target_application.resume_storage_path) then
-    raise exception 'resume not found' using errcode = 'P0002';
-  end if;
-
+  select * into authorized from rush.resolve_document_read('STAFF_RESUME', target_application_id);
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
-  values (actor, target_application.cycle_id, 'RESUME_VIEWED', 'Application', target_application.id);
-  return target_application.resume_storage_path;
+  values (rush.actor_id(), authorized.cycle_id, 'RESUME_VIEWED', 'Application', target_application_id);
+  return authorized.object_path;
 end;
 $$;
 

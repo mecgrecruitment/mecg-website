@@ -43,6 +43,9 @@ ALTER TABLE ONLY rush.documents
 -- INDEX: documents_application_file
 CREATE INDEX documents_application_file ON rush.documents USING btree (application_id, kind, object_path) WHERE (state = 'ATTACHED'::text);
 
+-- INDEX: documents_kind_object_path
+CREATE INDEX documents_kind_object_path ON rush.documents USING btree (kind, object_path);
+
 -- ROW SECURITY: documents
 ALTER TABLE rush.documents ENABLE ROW LEVEL SECURITY;
 

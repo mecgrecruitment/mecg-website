@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { screeningRpc } from "@/lib/screening-rpc";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { streamResume } from "@/lib/document-stream";
 
@@ -16,5 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ass
     if (error) console.error("screening resume access denied", error);
     return NextResponse.json({ error: error?.code === "P0002" ? "Not found" : "Forbidden" }, { status: error?.code === "P0002" ? 404 : 403 });
   }
-  return streamResume(supabase, path);
+  // The assignment RPC authorizes this exact file. The reviewer does not
+  // receive direct access to the resume bucket.
+  return streamResume(createAdminClient(), path);
 }

@@ -7,13 +7,7 @@ CREATE FUNCTION rush.board_can_view_resume(target_path text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-  select exists (
-    select 1
-    from rush.applications a
-    where a.resume_storage_path = target_path
-      and rush.has_cycle_capability(a.cycle_id, 'CANDIDATE_ACCESS')
-      and not rush.actor_has_application_conflict(a.id)
-  );
+  select exists (select 1 from rush.resolve_document_read('STAFF_RESUME_STORAGE', target_path));
 $$;
 
 -- ACL: FUNCTION board_can_view_resume(target_path text)

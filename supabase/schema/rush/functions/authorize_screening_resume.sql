@@ -8,38 +8,12 @@ CREATE FUNCTION rush.authorize_screening_resume(target_assignment_id text) RETUR
     SET search_path TO ''
     AS $$
 declare
-  actor uuid := rush.actor_id();
-  v_application_id text;
-  v_cycle_id text;
-  v_path text;
+  authorized record;
 begin
-  if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
-
-  select p.application_id, b.cycle_id
-  into v_application_id, v_cycle_id
-  from rush.screening_assignments a
-  join rush.screening_packets p on p.id = a.packet_id
-  join rush.screening_batches b on b.id = p.batch_id
-  join rush.screening_reviewers sr on sr.batch_id = b.id and sr.reviewer_id = a.reviewer_id and sr.active
-  where a.id = target_assignment_id
-    and a.reviewer_id = actor
-    and b.status = 'PUBLISHED'
-    and a.status = 'ASSIGNED'
-    and rush.is_eligible_screening_reviewer(b.cycle_id, actor);
-  if v_application_id is null then
-    raise exception 'assignment not found' using errcode = 'P0002';
-  end if;
-
-  select resume_storage_path into v_path
-  from rush.applications
-  where id = v_application_id;
-  if not rush.document_is_attached(v_application_id, 'RESUME', v_path) then
-    raise exception 'resume not found' using errcode = 'P0002';
-  end if;
-
+  select * into authorized from rush.resolve_document_read('SCREENING_RESUME', target_assignment_id);
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
-  values (actor, v_cycle_id, 'SCREENING_RESUME_VIEWED', 'ScreeningAssignment', target_assignment_id);
-  return v_path;
+  values (rush.actor_id(), authorized.cycle_id, 'SCREENING_RESUME_VIEWED', 'ScreeningAssignment', target_assignment_id);
+  return authorized.object_path;
 end;
 $$;
 

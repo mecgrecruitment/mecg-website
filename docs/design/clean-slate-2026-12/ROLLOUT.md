@@ -10,7 +10,7 @@ Use the release commit for both application builds and database rehearsal. Keep 
 4. Walk a synthetic cycle through application, file upload, screening, live rounds, Hash, decisions, and archive. Verify that a reviewer can see their own work during grading and can see authorized peer scores after close. Check the same policy at the database boundary. Test archived-cycle reads, a recused reviewer, and an actor with roles in another cycle.
 5. Exercise the job drain with a test mail destination. Check ledger state and receipts after a send, interrupted drain, and retry. Follow the [job drain rollout and recovery steps](../../runbooks/job-drain-schedule.md).
 
-The private document catalog backfills existing resumes and current headshots. For each synthetic attachment, check that the catalog and legacy pointer agree on the application, cycle, bucket, and path. Exercise resume validation and headshot replacement with the preceding app build as well as the release build. Check applicant, staff, and assigned screening reads alongside a recusal and a cross-cycle request.
+The private document catalog backfills existing resumes and current headshots. For each synthetic attachment, check that the catalog and legacy pointer agree on the application, cycle, bucket, and path. Exercise resume validation and headshot replacement with the preceding app build as well as the release build. Check applicant, staff, and assigned screening reads alongside a recusal and a cross-cycle request. For a screening-only reviewer, verify that the assignment page can stream its authorized résumé and that the reviewer has no direct Storage access to the object. Check that an applicant can still complete a new upload through the existing upload policy.
 
 ### Reconcile assessments
 

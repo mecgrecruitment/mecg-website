@@ -4,69 +4,10 @@
 
 -- FUNCTION: authorize_headshot_access(text)
 CREATE FUNCTION rush.authorize_headshot_access(target_application_id text) RETURNS text
-    LANGUAGE plpgsql SECURITY DEFINER
+    LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare
-  actor uuid := rush.actor_id();
-  target_application rush.applications%rowtype;
-  open_stage text;
-  rule record;
-  on_ballot boolean := false;
-begin
-  if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
-
-  select * into target_application
-  from rush.applications
-  where id = target_application_id;
-
-  if target_application.id is null then
-    raise exception 'headshot not found' using errcode = 'P0002';
-  end if;
-  open_stage := rush.current_hash_stage(target_application.cycle_id);
-  if open_stage is not null then
-    select * into rule from rush.hash_stage_rule(open_stage);
-    -- A portrait request checks only this applicant. Do not materialize
-    -- and sort the entire ballot each time a phone loads a photo.
-    on_ballot := target_application.status = any(rule.ballot_statuses)
-      and target_application.status not in ('DRAFT', 'WITHDRAWN', 'REJECTED', 'OFFERED', 'WAITLISTED')
-      and rush.has_cycle_role(target_application.cycle_id, rule.voter_roles)
-      and exists (
-        select 1 from rush.hash_ballot_openings o where o.application_id = target_application.id and o.stage = open_stage
-      )
-      and not exists (
-        select 1 from rush.decisions d where d.application_id = target_application.id
-          and d.status in ('PENDING', 'APPROVED', 'LOCKED', 'RELEASED')
-      );
-  end if;
-  if not rush.has_cycle_capability(target_application.cycle_id, 'CANDIDATE_ACCESS')
-     and not on_ballot
-     and not exists (
-       select 1 from rush.evaluation_assignments assignment
-       where assignment.application_id = target_application.id and assignment.evaluator_id = actor
-     )
-     and not (
-       rush.has_cycle_role(target_application.cycle_id, array['MEMBER','BOARD','PANEL','OWNER']::rush.member_role[])
-       and exists (
-         select 1
-         from rush.round_participations participation
-         join rush.rounds round on round.id = participation.round_id
-         where participation.application_id = target_application.id
-           and round.kind = 'SPEED_DATING'
-           and round.status in ('PUBLISHED','ACTIVE')
-       )
-     ) then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if rush.actor_has_application_conflict(target_application.id) then
-    raise exception 'forbidden' using errcode = '42501';
-  end if;
-  if not rush.document_is_attached(target_application.id, 'HEADSHOT', target_application.headshot_storage_path) then
-    raise exception 'headshot not found' using errcode = 'P0002';
-  end if;
-
-  return target_application.headshot_storage_path;
-end;
+  select d.object_path from rush.resolve_document_read('STAFF_HEADSHOT', target_application_id) d;
 $$;
 
 -- ACL: FUNCTION authorize_headshot_access(target_application_id text)
