@@ -3,8 +3,8 @@ import { statusLabel } from "@/lib/labels";
 import type { Tables } from "@/lib/supabase/database.types";
 
 type Activity = { id: string; at: string; actorId: string | null; label: string };
-type AuditRow = Pick<Tables<"audit_events">, "id" | "actor_id" | "action" | "resource" | "resource_id" | "created_at">;
-type EventRow = Pick<Tables<"event_log">, "id" | "actor_id" | "event_type" | "aggregate_type" | "aggregate_id" | "occurred_at" | "data">;
+type AuditRow = Pick<Tables<{ schema: "rush" }, "audit_events">, "id" | "actor_id" | "action" | "resource" | "resource_id" | "created_at">;
+type EventRow = Pick<Tables<{ schema: "rush" }, "event_log">, "id" | "actor_id" | "event_type" | "aggregate_type" | "aggregate_id" | "occurred_at" | "data">;
 
 const eventTypes = new Map([
   ["applicant.added", { auditAction: "APPLICATION_ADDED", label: "Applicant added" }],
