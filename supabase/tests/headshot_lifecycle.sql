@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(19);
+select extensions.plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values ('da000000-0000-4000-8000-000000000001', 'synthetic-headshot@example.invalid',
@@ -31,6 +31,8 @@ select extensions.throws_ok(
 select extensions.ok(not has_function_privilege('authenticated', 'rush.prepare_headshot_removal(text)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'rush.confirm_headshot_removal(text)', 'EXECUTE'),
   'only the server can retire uploads and record a purge');
+select extensions.ok(not has_function_privilege('authenticated', 'rush.headshot_cleanup_target(uuid,uuid)', 'EXECUTE'),
+  'applicants cannot resolve private Storage keys from jobs');
 
 set local role postgres;
 select extensions.is(
@@ -72,6 +74,36 @@ select extensions.results_eq(
   $$select p.kind, d.state from rush.documents d join photo_paths p on p.path = d.object_path order by p.kind$$,
   $$values ('declined'::text, 'REJECTED'::text), ('first', 'SUPERSEDED'), ('replacement', 'ATTACHED')$$,
   'the database distinguishes discarded, replaced and current files');
+select extensions.throws_ok(
+  $$update rush.applications set headshot_storage_path = (select path from photo_paths where kind = 'first')
+    where id = 'headshot-application'$$,
+  '55000', 'headshot upload is no longer pending', 'the legacy pointer cannot revive a retired headshot');
+select extensions.results_eq(
+  $$select p.kind from rush.job j
+    join rush.documents d on d.id = j.payload->>'document_id'
+    join photo_paths p on p.path = d.object_path
+    where j.kind = 'storage.headshot_cleanup' and j.payload->>'cycle_id' = 'headshot-fixture'
+    order by p.kind$$,
+  $$values ('declined'::text), ('first')$$,
+  'the two retirement transactions queue exactly one job per object');
+select extensions.is(
+  (select max(d.object_path) from rush.documents d join rush.job j on j.payload->>'document_id' = d.id
+   where rush.headshot_cleanup_target(j.id, gen_random_uuid()) is not null),
+  null::text, 'an unclaimed job cannot resolve anything');
+create temp table claimed_headshots as
+select id, lease_token, payload->>'document_id' as document_id
+from rush.job_claim(array['storage.headshot_cleanup']);
+select extensions.results_eq(
+  $$select p.kind from claimed_headshots j join photo_paths p on p.path = rush.headshot_cleanup_target(j.id, j.lease_token)
+    order by p.kind$$,
+  $$values ('declined'::text), ('first')$$, 'active leases resolve only the retired objects');
+select extensions.is(
+  (select count(*)::integer from claimed_headshots j where rush.headshot_cleanup_target(j.id, gen_random_uuid()) is not null),
+  0, 'a mismatched lease token cannot retrieve a Storage path');
+update rush.job set lease_until = now() - interval '1 second' where id in (select id from claimed_headshots);
+select extensions.is(
+  (select count(*)::integer from claimed_headshots j where rush.headshot_cleanup_target(j.id, j.lease_token) is not null),
+  0, 'an expired lease cannot retrieve a Storage path');
 -- Simulate successful removal through the Storage API in this rolled-back test.
 set local storage.allow_delete_query = 'true';
 delete from storage.objects
@@ -81,7 +113,13 @@ select extensions.is(rush.confirm_headshot_removal((select path from photo_paths
   true, 'the service confirms a superseded object is gone');
 select extensions.is(rush.confirm_headshot_removal((select path from photo_paths where kind = 'declined')),
   true, 'the service confirms a failed object is gone');
+select extensions.is(rush.confirm_headshot_removal((select path from photo_paths where kind = 'declined')),
+  true, 'the purge confirmation can be replayed');
 set local role postgres;
+select extensions.is(
+  (select count(*)::integer from rush.job_claim(array['storage.headshot_cleanup']) j
+   where rush.headshot_cleanup_target(j.id, j.lease_token) is not null),
+  0, 'a newly claimed retry has no work after the object is confirmed purged');
 select extensions.results_eq(
   $$select p.kind, d.state from rush.documents d join photo_paths p on p.path = d.object_path order by p.kind$$,
   $$values ('declined'::text, 'PURGED'::text), ('first', 'PURGED'), ('replacement', 'ATTACHED')$$,

@@ -14,7 +14,9 @@ begin
   end if;
   update rush.documents d set state = 'PURGED'
   where d.kind = 'HEADSHOT' and d.object_path = target_path and d.state in ('REJECTED', 'SUPERSEDED');
-  return found;
+  return found or exists (
+    select 1 from rush.documents d where d.kind = 'HEADSHOT' and d.object_path = target_path and d.state = 'PURGED'
+  );
 end;
 $$;
 

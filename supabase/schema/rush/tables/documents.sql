@@ -67,5 +67,11 @@ ALTER TABLE rush.documents ENABLE ROW LEVEL SECURITY;
 -- TRIGGER: documents check_take_home_document_scope
 CREATE TRIGGER check_take_home_document_scope BEFORE INSERT OR UPDATE OF kind, stage_enrollment_id, application_id, cycle_id ON rush.documents FOR EACH ROW WHEN ((new.kind = 'TAKE_HOME'::text)) EXECUTE FUNCTION rush.assert_take_home_document_scope();
 
+-- TRIGGER: documents prevent_retired_headshot_reattach
+CREATE TRIGGER prevent_retired_headshot_reattach BEFORE UPDATE OF state ON rush.documents FOR EACH ROW WHEN (((old.kind = 'HEADSHOT'::text) AND (old.state = ANY (ARRAY['REJECTED'::text, 'SUPERSEDED'::text, 'PURGED'::text])) AND (new.state = ANY (ARRAY['UPLOADING'::text, 'VALIDATED'::text, 'ATTACHED'::text])))) EXECUTE FUNCTION rush.prevent_retired_headshot_reattach();
+
+-- TRIGGER: documents queue_retired_headshot_removal
+CREATE TRIGGER queue_retired_headshot_removal AFTER UPDATE OF state ON rush.documents FOR EACH ROW WHEN (((new.kind = 'HEADSHOT'::text) AND (new.state = ANY (ARRAY['REJECTED'::text, 'SUPERSEDED'::text])) AND (old.state IS DISTINCT FROM new.state))) EXECUTE FUNCTION rush.queue_retired_headshot_removal();
+
 -- ACL: TABLE documents
 GRANT SELECT ON TABLE rush.documents TO service_role;

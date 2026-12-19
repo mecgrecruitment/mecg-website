@@ -4,7 +4,7 @@ import { drainJobs, jobHandlers, type JobQueueClient } from "@/lib/kernel/jobs";
 // Best-effort nudge after the response is sent: run the jobs a request just
 // queued so the applicant does not wait for the next scheduled drain. It is an
 // optimisation only. The job is already committed, the per-minute drain (or the
-// daily Vercel cron) delivers it if this never runs, and a failure here is
+// daily Vercel cron) processes it if this never runs, and a failure here is
 // logged without touching the response.
 export function drainSoon(kinds: readonly string[]) {
   after(async () => {

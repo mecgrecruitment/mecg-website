@@ -1,13 +1,13 @@
 # Job drain schedule (every minute)
 
-All email is a row in `rush.job`. Something has to claim those rows and send
-them. Two callers do:
+Email delivery and retired headshot cleanup use the `rush.job` queue. These
+callers drain it:
 
 | Caller | Cadence | Always on |
 |---|---|---|
 | Database schedule (`pg_cron` + `pg_net`) posts to `/api/jobs/drain` | every minute | **No.** Off until you complete the setup below |
 | Vercel cron `GET /api/jobs/drain` (`vercel.json`) | once a day, 14:05 UTC | Yes, fallback |
-| `after()` nudge on the request that queued the mail | once, right after the response | Yes, best effort |
+| `after()` nudge on the request that queued the work | once, right after the response | Yes, best effort |
 
 Until the database schedule is configured, a message whose nudge fails waits
 for the daily run. The Board's **Delivery** tab and **Operations** page say so
@@ -115,6 +115,11 @@ A retry reuses the Resend `Idempotency-Key`, using the original ledger key
 (for example, `application-received:<id>`) or the job ID. For an old failure
 with an uncertain delivery outcome, reconcile it with the provider before
 retrying. The provider's deduplication window can expire.
+
+Headshot cleanup resolves each retired file again under the job lease. If Storage
+already removed it, the retry records the purge and finishes. The failed jobs
+list shows exhausted cleanup attempts under **Remove retired headshot**. A build
+without this handler leaves those jobs queued until a compatible drain resumes.
 
 ## Data kept
 

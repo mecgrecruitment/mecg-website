@@ -14,6 +14,7 @@ const KIND_LABELS: Record<string, string> = {
   "mail.reminder": "Reminder",
   "mail.contact": "Contact form message",
   "mail.checkin_thanks": "Check-in thanks",
+  "storage.headshot_cleanup": "Remove retired headshot",
 };
 
 const COLUMNS: readonly DataTableColumn[] = [

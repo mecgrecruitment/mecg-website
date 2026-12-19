@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { validateResumePdf } from "../src/lib/pdf-validation.ts";
 
 import { localReleaseClient, localReleaseTarget, result } from "./lib/local-release-target.mjs";
+import "./esm-loader.mjs";
 
 const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
 
@@ -139,12 +140,63 @@ assert.equal(nextPhoto.previousPath, firstPhoto.path);
 assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: nextPhoto.path }), false);
 assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: firstPhoto.path }), true);
 assert.equal(await rpc(service, "confirm_headshot_removal", { target_path: firstPhoto.path }), false);
-await result("remove the superseded synthetic photo", photoStorage.remove([firstPhoto.path]));
-assert.equal(await rpc(service, "confirm_headshot_removal", { target_path: firstPhoto.path }), true);
+const { drainJobs, jobHandlers } = await import("../src/lib/kernel/jobs.ts");
+const cleanupKind = "storage.headshot_cleanup";
+const cleanupJob = () => result("read the synthetic headshot cleanup job", service.from("job")
+  .select("id,status,attempts,run_at,last_error").eq("kind", cleanupKind).single());
+let removals = 0;
+let failConfirmation = false;
+const cleanupClient = {
+  async rpc(name, args) {
+    if (name === "confirm_headshot_removal" && failConfirmation) {
+      failConfirmation = false;
+      return { data: null, error: { message: "Synthetic acknowledgement failure" } };
+    }
+    return service.rpc(name, args);
+  },
+  storage: {
+    from(bucket) {
+      assert.equal(bucket, "candidate-photos");
+      return {
+        async remove(paths) {
+          assert.deepEqual(paths, [firstPhoto.path]);
+          removals += 1;
+          if (removals === 1) return { error: { message: "Synthetic temporary Storage failure" } };
+          const removed = await photoStorage.remove(paths);
+          if (!removed.error) failConfirmation = true;
+          return removed;
+        },
+      };
+    },
+  },
+};
+const runCleanup = () => drainJobs(cleanupClient, jobHandlers, { kinds: [cleanupKind], record: false });
+async function makeCleanupRetryDue(attempts, errorCategory) {
+  const job = await cleanupJob();
+  assert.equal(job.status, "QUEUED");
+  assert.equal(job.attempts, attempts);
+  assert.match(job.last_error, new RegExp(`^${errorCategory}:`));
+  assert.ok(Date.parse(job.run_at) > Date.now(), "The retry is scheduled in the future");
+  await result("make the synthetic cleanup retry due", service.from("job")
+    .update({ run_at: new Date(0).toISOString() }).eq("id", job.id).eq("status", "QUEUED"));
+}
+assert.equal((await runCleanup()).retried, 1);
+await result("the old photo still exists after a failed removal", photoStorage.download(firstPhoto.path));
+assert.equal((await runCleanup()).claimed, 0);
+await makeCleanupRetryDue(1, "HEADSHOT_REMOVE_FAILED");
+assert.equal((await runCleanup()).retried, 1);
+assert.ok((await photoStorage.download(firstPhoto.path)).error, "Storage accepted the second removal");
+await makeCleanupRetryDue(2, "HEADSHOT_CONFIRM_FAILED");
+assert.equal((await runCleanup()).done, 1);
+assert.equal(removals, 2, "Resolving a lost confirmation does not call Storage again");
+assert.equal((await cleanupJob()).status, "DONE");
+const removedPhoto = await result("read the retired document state", service.from("documents")
+  .select("state").eq("kind", "HEADSHOT").eq("object_path", firstPhoto.path).single());
+assert.equal(removedPhoto.state, "PURGED");
 assert.equal(await rpc(officer.client, "authorize_headshot_access", { target_application_id: applicationId }), nextPhoto.path);
 const currentPhoto = await result("verify the replacement photo is retained", photoStorage.download(nextPhoto.path));
 assert.deepEqual(Buffer.from(await currentPhoto.arrayBuffer()), photoBytes);
-console.log("A replaced synthetic headshot was purged after Storage confirmed removal. The replacement remained attached.");
+console.log("Headshot cleanup recovered from a Storage failure and a lost confirmation. The replacement remained attached.");
 
 await expectCode("authorize_resume_access", { target_application_id: applicationId }, outsider.client, "42501");
 const unrelatedResume = await outsider.client.storage.from("resumes").download(upload.path);

@@ -3976,6 +3976,10 @@ export type Database = {
         Args: { target_path: string }
         Returns: boolean
       }
+      headshot_cleanup_target: {
+        Args: { p_job_id: string; p_lease_token: string }
+        Returns: string | null
+      }
       prune_rate_limits: { Args: never; Returns: undefined }
       public_projects: { Args: never; Returns: Json }
       public_recruitment: { Args: never; Returns: Json }

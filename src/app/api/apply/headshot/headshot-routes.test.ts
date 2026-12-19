@@ -50,15 +50,15 @@ function importAdminRoute(testCase: string) {
   return import(`../../admin/applications/[id]/headshot/route.ts?case=${testCase}`) as Promise<typeof import("../../admin/applications/[id]/headshot/route.ts")>;
 }
 
-// Records what the service-role client was asked to write and delete.
-function adminStorage(uploadError: unknown = null, { canRemove = true, removeFails = false } = {}) {
+// Records what the service-role client was asked to write and retire.
+function adminStorage(uploadError: unknown = null, { canRemove = true } = {}) {
   const uploaded: Array<{ path: string; bytes: Uint8Array; contentType?: string }> = [];
-  const removed: string[][] = [];
   const cleanup: Array<{ name: string; path: string }> = [];
   const client = {
     rpc: async (name: string, { target_path }: { target_path: string }) => {
       cleanup.push({ name, path: target_path });
-      return { data: name === "prepare_headshot_removal" ? canRemove : true, error: null };
+      assert.equal(name, "prepare_headshot_removal");
+      return { data: canRemove, error: null };
     },
     storage: {
       from: (bucket: string) => {
@@ -68,15 +68,11 @@ function adminStorage(uploadError: unknown = null, { canRemove = true, removeFai
             uploaded.push({ path, bytes, contentType: options?.contentType });
             return { data: uploadError ? null : { path }, error: uploadError };
           },
-          remove: async (paths: string[]) => {
-            removed.push(paths);
-            return { data: [], error: removeFails ? { message: "storage unavailable" } : null };
-          },
         };
       },
     },
   };
-  return { client, uploaded, removed, cleanup };
+  return { client, uploaded, cleanup };
 }
 
 test("headshot upload requires authentication", async (t) => {
@@ -143,7 +139,9 @@ test("headshot upload rejects bytes that only claim to be WebP", async (t) => {
   assert.equal(response.status, 400);
 });
 
-test("headshot upload stores the object the database chose and clears the old one", async (t) => {
+test("headshot replacement nudges the cleanup queued by the attachment transaction", async (t) => {
+  const nudges: string[][] = [];
+  t.mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: (kinds: string[]) => nudges.push(kinds) } });
   const calls: Array<{ name: string; args?: Record<string, unknown> }> = [];
   const userClient = {
     rpc: async (name: string, args?: Record<string, unknown>) => {
@@ -153,7 +151,7 @@ test("headshot upload stores the object the database chose and clears the old on
       throw new Error(`unexpected RPC ${name}`);
     },
   };
-  const { client, uploaded, removed, cleanup } = adminStorage();
+  const { client, uploaded, cleanup } = adminStorage();
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => userClient } });
@@ -169,56 +167,34 @@ test("headshot upload stores the object the database chose and clears the old on
   assert.equal(uploaded.length, 1);
   assert.equal(uploaded[0]?.path, PATH);
   assert.equal(uploaded[0]?.contentType, "image/webp");
-  assert.deepEqual(removed, [[OLD_PATH]]);
-  assert.deepEqual(cleanup, [
-    { name: "prepare_headshot_removal", path: OLD_PATH },
-    { name: "confirm_headshot_removal", path: OLD_PATH },
-  ]);
+  assert.deepEqual(cleanup, []);
+  assert.deepEqual(nudges, [["storage.headshot_cleanup"]]);
 });
 
-for (const mode of ["attached", "storage failure"] as const) {
-  test(`headshot replacement preserves success if cleanup reports ${mode}`, async (t) => {
+for (const mode of ["rejected", "already attached", "uncertain"] as const) {
+  test(`attachment failure handles ${mode} photo cleanup safely`, async (t) => {
+    const nudges: string[][] = [];
+    t.mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: (kinds: string[]) => nudges.push(kinds) } });
     const userClient = {
       rpc: async (name: string) => name === "begin_headshot_upload"
         ? { data: { path: PATH }, error: null }
-        : { data: { previousPath: OLD_PATH }, error: null },
+        : { data: null, error: mode === "uncertain"
+          ? { message: "connection interrupted" }
+          : { code: "55000", message: "applications are closed" } },
     };
-    const { client, removed, cleanup } = adminStorage(null, {
-      canRemove: mode !== "attached", removeFails: mode === "storage failure",
-    });
+    const { client, uploaded, cleanup } = adminStorage(null, { canRemove: mode === "rejected" });
     t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
     t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
     t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => userClient } });
     t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => client } });
     const { POST } = await importUploadRoute(`cleanup-${mode}`);
 
-    assert.equal((await POST(webpRequest())).status, 201);
-    assert.deepEqual(removed, mode === "attached" ? [] : [[OLD_PATH]]);
-    assert.deepEqual(cleanup, [{ name: "prepare_headshot_removal", path: OLD_PATH }]);
+    assert.equal((await POST(webpRequest())).ok, false);
+    assert.equal(uploaded.length, 1);
+    assert.deepEqual(cleanup, mode === "uncertain" ? [] : [{ name: "prepare_headshot_removal", path: PATH }]);
+    assert.deepEqual(nudges, mode === "rejected" ? [["storage.headshot_cleanup"]] : []);
   });
 }
-
-test("headshot upload removes the object when attaching it fails", async (t) => {
-  const userClient = {
-    rpc: async (name: string) => {
-      if (name === "begin_headshot_upload") return { data: { path: PATH }, error: null };
-      if (name === "attach_headshot") return { data: null, error: { code: "55000", message: "applications are closed" } };
-      throw new Error(`unexpected RPC ${name}`);
-    },
-  };
-  const { client, uploaded, removed } = adminStorage();
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
-  t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => userClient } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => client } });
-  const { POST } = await importUploadRoute("attach-failure");
-
-  const response = await POST(webpRequest());
-
-  assert.equal(response.status, 409);
-  assert.equal(uploaded.length, 1);
-  assert.deepEqual(removed, [[PATH]]);
-});
 
 test("admin headshot route returns forbidden when the access RPC denies the user", async (t) => {
   const client = { rpc: async () => ({ data: null, error: { code: "42501", message: "forbidden" } }) };

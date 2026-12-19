@@ -12,6 +12,7 @@ export type ClaimedJob = {
 
 type RpcResult<T> = PromiseLike<{ data: T | null; error: { code?: string; message?: string } | null }>;
 export type JobQueueClient = {
+  storage?: { from(bucket: "candidate-photos"): { remove(paths: string[]): PromiseLike<{ error: unknown }> } };
   rpc(fn: "job_claim", args: { p_kind_filter: string[]; p_limit: number; p_lease_seconds: number }): RpcResult<ClaimedJob[]>;
   rpc(fn: "job_complete", args: { p_job_id: string; p_lease_token: string | null }): RpcResult<boolean>;
   rpc(fn: "job_fail", args: { p_job_id: string; p_error: string; p_retry_after: string; p_lease_token: string | null }): RpcResult<string>;
