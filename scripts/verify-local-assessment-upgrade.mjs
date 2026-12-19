@@ -7,7 +7,8 @@ import { isDeepStrictEqual } from "node:util";
 import { backupRush } from "./backup-rush.mjs";
 import { localReleaseClient, localReleaseTarget } from "./lib/local-release-target.mjs";
 
-const [directory, baselineVersion] = process.argv.slice(2);
+const [directory, baselineVersion, migrationOrder] = process.argv.slice(2);
+assert.ok(migrationOrder === undefined || migrationOrder === "--include-all", "Unsupported migration order");
 assert.match(baselineVersion ?? "", /^\d{14}$/, "Pass the preceding release's migration version");
 const { apiUrl, serviceKey } = localReleaseTarget(directory);
 const workdir = realpathSync(directory);
@@ -126,9 +127,12 @@ assert.ok(before.some(({ source, value }) => source === "evaluation" && value.st
 await verifyExport(before, ["assessments", "documents", "stage_enrollments"]);
 console.log("Saved real interview and screening draft receipts and confirmed the export contains all 13 synthetic legacy rows before upgrading.");
 
-execFileSync(process.env.MECG_SUPABASE_CLI || "supabase", ["--workdir", resolve(directory), "migration", "up", "--local"], {
+const upgrade = ["--workdir", workdir, "migration", "up", "--local"];
+if (migrationOrder) upgrade.push(migrationOrder);
+execFileSync(process.env.MECG_SUPABASE_CLI || "supabase", upgrade, {
   stdio: "inherit", timeout: 180_000,
 });
+query("notify pgrst, 'reload schema'");
 assert.deepEqual(readLegacyRows(), before, "Every original compatibility row must survive the upgrade");
 await verifyExport(before, []);
 console.log("The same 13 records matched the export from the migrated release.");

@@ -35,7 +35,7 @@ cd "$release"
 git worktree add --detach "$previous" "$previous_revision"
 export SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN=synthetic.clerk.accounts.dev
 export NEXT_PUBLIC_MECG_SUPABASE_URL=https://ci.invalid NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY=ci-placeholder
-export NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY= CLERK_SECRET_KEY= CLERK_ISSUER=
+export NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='' CLERK_SECRET_KEY='' CLERK_ISSUER=''
 export E2E_LOCAL_HTTP=1
 
 (
@@ -57,23 +57,26 @@ for attempt in {1..15}; do
 done
 echo "The preceding production build ($previous_revision) served /home on loopback."
 
-mkdir "$sandbox"
-git archive "$previous_revision" supabase/migrations supabase/config.toml | tar -xf - -C "$sandbox"
-# Reproduce the shipped production ledger with Tech Chair already applied.
-cp supabase/migrations/20261219120000_tech_chair.sql "$sandbox/supabase/migrations/"
-sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
-(cd "$sandbox" && node "$release/scripts/configure-ci-supabase.mjs")
-printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
-if ! "$cli" --workdir "$sandbox" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$scratch/start.log" 2>&1; then
-  tail -40 "$scratch/start.log"
-  exit 1
-fi
-[[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container") == "$sandbox" ]]
-
 ledger() {
   docker exec "$container" psql -X -qAt -U postgres -c 'select count(*),max(version) from supabase_migrations.schema_migrations'
 }
-[[ $(ledger) == '199|20261219120000' ]]
+
+start_preceding_database() {
+  mkdir "$sandbox"
+  git archive "$previous_revision" supabase/migrations supabase/config.toml | tar -xf - -C "$sandbox"
+  # Reproduce the shipped production ledger with Tech Chair already applied.
+  cp supabase/migrations/20261219120000_tech_chair.sql "$sandbox/supabase/migrations/"
+  sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
+  (cd "$sandbox" && node "$release/scripts/configure-ci-supabase.mjs")
+  printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
+  if ! "$cli" --workdir "$sandbox" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$sandbox/start.log" 2>&1; then
+    tail -40 "$sandbox/start.log"
+    exit 1
+  fi
+  [[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container") == "$sandbox" ]]
+  [[ $(ledger) == '199|20261219120000' ]]
+}
+
 documents() {
   local checkout="$1" phase="$2"
   (cd "$checkout" && node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs "$release/scripts/verify-local-rollback-documents.mjs" "$sandbox" "$phase")
@@ -82,6 +85,7 @@ reads() {
   node scripts/verify-local-rollback-assessment-reads.mjs "$sandbox" "$previous" "$1"
 }
 
+start_preceding_database
 documents "$previous" baseline
 reads before
 cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
@@ -91,3 +95,11 @@ docker exec "$container" psql -X -qAt -U postgres -c "notify pgrst, 'reload sche
 documents "$previous" rollback
 reads after
 documents "$release" release
+
+# Test draft receipts on a second pristine database with the same production ledger.
+"$cli" --workdir "$sandbox" stop --no-backup
+sandbox="$scratch/assessment-drafts"
+start_preceding_database
+cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
+node scripts/verify-local-assessment-upgrade.mjs "$sandbox" 20261219120000 --include-all
+[[ $(ledger) == '223|20261219121000' ]]

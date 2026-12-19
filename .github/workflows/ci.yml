@@ -298,6 +298,9 @@ jobs:
             tail -40 "$sandbox/next.log"
             exit 1
           fi
+          if [[ "$MECG_RELEASE_HASH" == 1 ]]; then
+            node scripts/verify-local-mail-drain.mjs "$sandbox"
+          fi
 
   authenticated-clerk:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLERK_E2E_ENABLED == 'true'
