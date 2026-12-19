@@ -19,11 +19,11 @@ function fakeClient(claimed: ClaimedJob[], failStatus = "QUEUED") {
   return { client, log };
 }
 
-test("the default handler map includes mail and headshot cleanup", () => {
+test("the default handler map includes mail and document cleanup", () => {
   assert.deepEqual(Object.keys(jobHandlers).sort(), [
     "echo", "mail.application_receipt", "mail.board_message", "mail.checkin_thanks", "mail.contact", "mail.decision",
     "mail.evaluation_assigned", "mail.event_cancelled", "mail.reminder", "mail.speed_dating_invitation",
-    "storage.headshot_cleanup",
+    "storage.headshot_cleanup", "storage.resume_cleanup",
   ]);
 });
 

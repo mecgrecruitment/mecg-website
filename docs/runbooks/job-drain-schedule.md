@@ -1,6 +1,6 @@
 # Job drain schedule (every minute)
 
-Email delivery and retired headshot cleanup use the `rush.job` queue. These
+Email delivery and retired applicant file cleanup use the `rush.job` queue. These
 callers drain it:
 
 | Caller | Cadence | Always on |
@@ -116,10 +116,15 @@ A retry reuses the Resend `Idempotency-Key`, using the original ledger key
 with an uncertain delivery outcome, reconcile it with the provider before
 retrying. The provider's deduplication window can expire.
 
-Headshot cleanup resolves each retired file again under the job lease. If Storage
+Document cleanup resolves each retired file again under the job lease. If Storage
 already removed it, the retry records the purge and finishes. The failed jobs
-list shows exhausted cleanup attempts under **Remove retired headshot**. A build
-without this handler leaves those jobs queued until a compatible drain resumes.
+list shows exhausted cleanup attempts under **Remove retired headshot** or
+**Remove retired résumé**. Newly rejected or superseded résumés get a cleanup job
+no earlier than four hours after the upload was reserved. This allows for the
+one-hour signing window, the [two-hour Storage token lifetime](https://supabase.com/docs/guides/storage/uploads/faq),
+and an hour for requests already in progress. The fixed legacy résumé key and
+files that were already retired at migration time require separate reconciliation.
+A build without the handlers leaves those jobs queued until a compatible drain resumes.
 
 ## Data kept
 

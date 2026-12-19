@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { mapRpcError, rateLimitRouteResponse, requestReference, routeJsonResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { drainSoon } from "@/lib/kernel/drain-soon";
-import { HEADSHOT_CLEANUP_JOB } from "@/lib/kernel/headshot-jobs";
+import { HEADSHOT_CLEANUP_JOB } from "@/lib/kernel/document-cleanup-jobs";
 import { checkRateLimitStatus, clientIp } from "@/lib/rate-limit";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createAdminClient } from "@/lib/supabase/admin";

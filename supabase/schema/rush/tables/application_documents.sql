@@ -78,6 +78,12 @@ CREATE POLICY application_documents_owner_read ON rush.application_documents FOR
 -- TRIGGER: application_documents application_resume_draft_revision
 CREATE TRIGGER application_resume_draft_revision AFTER INSERT OR UPDATE OF status ON rush.application_documents FOR EACH ROW EXECUTE FUNCTION rush.invalidate_draft_after_resume_ready();
 
+-- TRIGGER: application_documents prevent_retired_resume_reattach
+CREATE TRIGGER prevent_retired_resume_reattach BEFORE UPDATE OF status ON rush.application_documents FOR EACH ROW WHEN (((old.status = ANY (ARRAY['REJECTED'::text, 'SUPERSEDED'::text, 'DELETED'::text])) AND (new.status = ANY (ARRAY['PENDING'::text, 'READY'::text, 'ATTACHED'::text])) AND (split_part(old.object_path, '/'::text, 3) = (old.id || '.pdf'::text)))) EXECUTE FUNCTION rush.prevent_retired_resume_reattach();
+
+-- TRIGGER: application_documents queue_retired_resume_removal
+CREATE TRIGGER queue_retired_resume_removal AFTER UPDATE OF status ON rush.application_documents FOR EACH ROW WHEN (((new.status = ANY (ARRAY['REJECTED'::text, 'SUPERSEDED'::text])) AND (old.status IS DISTINCT FROM new.status) AND (split_part(new.object_path, '/'::text, 3) = (new.id || '.pdf'::text)))) EXECUTE FUNCTION rush.queue_retired_resume_removal();
+
 -- TRIGGER: application_documents sync_resume_document
 CREATE TRIGGER sync_resume_document AFTER INSERT OR DELETE OR UPDATE ON rush.application_documents FOR EACH ROW EXECUTE FUNCTION rush.sync_resume_document();
 

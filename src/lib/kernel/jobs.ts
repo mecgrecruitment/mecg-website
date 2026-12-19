@@ -4,7 +4,7 @@
 // retry, which failures are permanent, and how much work fits in one invocation.
 
 import { mailHandlers } from "@/lib/kernel/mail-jobs";
-import { HEADSHOT_CLEANUP_JOB, removeRetiredHeadshot } from "@/lib/kernel/headshot-jobs";
+import { documentCleanupHandlers } from "@/lib/kernel/document-cleanup-jobs";
 import { JobError, type ClaimedJob, type JobContext, type JobHandlers, type JobQueueClient } from "@/lib/kernel/job-types";
 
 export { JobError };
@@ -15,7 +15,7 @@ export type { ClaimedJob, JobContext, JobHandler, JobHandlers, JobQueueClient } 
 export const jobHandlers: JobHandlers = {
   echo: async () => undefined,
   ...mailHandlers,
-  [HEADSHOT_CLEANUP_JOB]: removeRetiredHeadshot,
+  ...documentCleanupHandlers,
 };
 
 export type DrainSummary = { claimed: number; done: number; retried: number; dead: number; lost: number };

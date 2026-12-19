@@ -3723,6 +3723,10 @@ export type Database = {
         Args: { target_path: string }
         Returns: boolean
       }
+      confirm_resume_removal: {
+        Args: { target_path: string }
+        Returns: boolean
+      }
       declare_conflict: {
         Args: { conflict_reason: string; target_application_id: string }
         Returns: undefined
@@ -3977,6 +3981,10 @@ export type Database = {
         Returns: boolean
       }
       headshot_cleanup_target: {
+        Args: { p_job_id: string; p_lease_token: string }
+        Returns: string | null
+      }
+      resume_cleanup_target: {
         Args: { p_job_id: string; p_lease_token: string }
         Returns: string | null
       }

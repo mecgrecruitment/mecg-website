@@ -95,13 +95,21 @@ await rpc(applicantClient, "save_application_draft_v2", {
 });
 
 const bytes = syntheticPdf();
-const upload = await rpc(applicantClient, "begin_resume_upload", {
-  upload_filename: "synthetic-resume.pdf", upload_size: bytes.byteLength,
+const resumeStorage = service.storage.from("resumes");
+async function uploadResume(filename) {
+  const upload = await rpc(applicantClient, "begin_resume_upload", {
+    upload_filename: filename, upload_size: bytes.byteLength,
+  });
+  const bucket = applicantClient.storage.from("resumes");
+  const signed = await result("authorize applicant upload", bucket.createSignedUploadUrl(upload.path));
+  await result("upload actual PDF bytes", bucket.uploadToSignedUrl(upload.path, signed.token, bytes, { contentType: "application/pdf" }));
+  return upload;
+}
+const cancelledResume = await uploadResume("synthetic-cancelled.pdf");
+await rpc(applicantClient, "reject_resume_upload", {
+  target_document_id: cancelledResume.documentId, rejection: "synthetic cancelled upload",
 });
-const signed = await result("authorize applicant upload", applicantClient.storage.from("resumes").createSignedUploadUrl(upload.path));
-await result("upload actual PDF bytes", applicantClient.storage.from("resumes").uploadToSignedUrl(upload.path, signed.token, bytes, {
-  contentType: "application/pdf",
-}));
+const upload = await uploadResume("synthetic-resume.pdf");
 const uploaded = await result("download uploaded bytes for validation", service.storage.from("resumes").download(upload.path));
 const validated = await validateResumePdf(new Uint8Array(await uploaded.arrayBuffer()));
 assert.equal(validated.ok, true, "The actual uploaded PDF passes the production validator");
@@ -124,6 +132,44 @@ const ledger = await result("verify one receipt job", service.from("job").select
 assert.deepEqual(ledger, [{ status: "QUEUED" }], "Replay did not duplicate the job");
 console.log("Applicant signed in, uploaded a valid PDF, submitted, and replayed the same receipt.");
 
+const { drainJobs, jobHandlers } = await import("../src/lib/kernel/jobs.ts");
+const resumeCleanupKind = "storage.resume_cleanup";
+const resumeJob = await result("read the synthetic résumé cleanup job", service.from("job")
+  .select("id,run_at").eq("kind", resumeCleanupKind).single());
+const resumeOptions = { kinds: [resumeCleanupKind], record: false };
+assert.ok(Date.parse(resumeJob.run_at) > Date.now() + 3 * 3_600_000, "The job leaves time for outstanding signed uploads");
+assert.equal((await drainJobs(service, jobHandlers, resumeOptions)).claimed, 0);
+assert.equal(await rpc(service, "confirm_resume_removal", { target_path: cancelledResume.path }), false);
+// Advance the synthetic reservation and the job after checking the actual schedule.
+await result("age the synthetic cancelled reservation", service.from("application_documents")
+  .update({ created_at: new Date(Date.now() - 5 * 3_600_000).toISOString() }).eq("id", cancelledResume.documentId));
+await result("make the synthetic résumé cleanup due", service.from("job")
+  .update({ run_at: new Date(0).toISOString() }).eq("id", resumeJob.id).eq("status", "QUEUED"));
+const failingResumeWorker = {
+  rpc: service.rpc.bind(service),
+  storage: {
+    from(bucket) {
+      assert.equal(bucket, "resumes");
+      return { async remove(paths) {
+        assert.deepEqual(paths, [cancelledResume.path]);
+        return { error: { message: "Synthetic temporary Storage failure" } };
+      } };
+    },
+  },
+};
+assert.equal((await drainJobs(failingResumeWorker, jobHandlers, resumeOptions)).retried, 1);
+await result("the cancelled object still exists after a failed removal", resumeStorage.download(cancelledResume.path));
+assert.equal((await drainJobs(service, jobHandlers, resumeOptions)).claimed, 0);
+await result("make the synthetic résumé cleanup retry due", service.from("job")
+  .update({ run_at: new Date(0).toISOString() }).eq("id", resumeJob.id).eq("status", "QUEUED"));
+assert.equal((await drainJobs(service, jobHandlers, resumeOptions)).done, 1);
+assert.ok((await resumeStorage.download(cancelledResume.path)).error, "The retry removed only the retired PDF");
+const removedResume = await result("read the retired résumé catalogue state", service.from("documents")
+  .select("state").eq("id", `resume:${cancelledResume.documentId}`).single());
+assert.equal(removedResume.state, "PURGED");
+assert.equal(await rpc(officer.client, "authorize_resume_access", { target_application_id: applicationId }), upload.path);
+console.log("Résumé cleanup waited for the upload grace period and recovered from a Storage failure. The submitted résumé remained attached.");
+
 const photoStorage = service.storage.from("candidate-photos");
 // Synthetic 1×1 gray WebP, generated with sharp using #aaaaaa as the background.
 const photoBytes = Buffer.from("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vAJQAA=", "base64");
@@ -140,7 +186,6 @@ assert.equal(nextPhoto.previousPath, firstPhoto.path);
 assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: nextPhoto.path }), false);
 assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: firstPhoto.path }), true);
 assert.equal(await rpc(service, "confirm_headshot_removal", { target_path: firstPhoto.path }), false);
-const { drainJobs, jobHandlers } = await import("../src/lib/kernel/jobs.ts");
 const cleanupKind = "storage.headshot_cleanup";
 const cleanupJob = () => result("read the synthetic headshot cleanup job", service.from("job")
   .select("id,status,attempts,run_at,last_error").eq("kind", cleanupKind).single());

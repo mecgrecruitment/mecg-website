@@ -24,6 +24,8 @@ The private document catalog backfills existing resumes and current headshots. F
 
 Let in-flight headshot uploads finish before applying the headshot lifecycle migration. Start a new upload if an earlier path was already issued but lacks a catalogue reservation. The authenticated local rehearsal replaces a photo, exercises the drain through a Storage failure and a lost confirmation, then checks that the old row is purged and the new photo is still attached. In staging, confirm that the configured schedule runs the new cleanup job.
 
+Cancel a synthetic résumé upload and replace an unsubmitted résumé. Verify both retired keys get delayed cleanup jobs. Exercise a failed removal and retry after the signed upload grace period. Confirm the retired file reaches `PURGED` and the submitted résumé stays readable.
+
 The take-home migration adds a private evidence path for an explicitly enrolled applicant. In synthetic staging data, attach files to an enrollment, open an assigned review, download the submission from `/review`, and submit the assessment through the shared rubric. A different reviewer, a different enrollment, a conflict, and a superseded file should each deny the download. Leave applicant intake and stage activation deferred until the Board decides the rules in the proposal.
 
 ### Reconcile assessments
