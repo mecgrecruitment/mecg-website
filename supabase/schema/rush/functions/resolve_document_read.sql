@@ -35,6 +35,7 @@ begin
         or (p_audience in ('RESUME_STORAGE', 'STAFF_RESUME_STORAGE')
           and d.state = 'ATTACHED' and app.resume_storage_path = d.object_path
           and rush.has_cycle_capability(app.cycle_id, 'CANDIDATE_ACCESS')
+          and not rush.is_active_screening_reviewer(app.cycle_id)
           and not rush.actor_has_application_conflict(app.id))
       );
     return;
@@ -62,7 +63,8 @@ begin
       raise exception '% not found', lower(target_kind) using errcode = 'P0002';
     end if;
 
-    allowed := rush.has_cycle_capability(target_application.cycle_id, 'CANDIDATE_ACCESS');
+    allowed := rush.has_cycle_capability(target_application.cycle_id, 'CANDIDATE_ACCESS')
+      and (target_kind <> 'RESUME' or not rush.is_active_screening_reviewer(target_application.cycle_id));
     if target_kind = 'HEADSHOT' and not allowed then
       open_stage := rush.current_hash_stage(target_application.cycle_id);
       if open_stage is not null then

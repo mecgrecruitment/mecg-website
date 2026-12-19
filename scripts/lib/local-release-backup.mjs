@@ -25,7 +25,7 @@ export async function verifyLocalBackup({ service, outsider, directory, cycleId,
       ["applications", "assessments", "stage_enrollments", "documents"].map(readRows),
     );
     assert.deepEqual(applications.map((row) => row.id), [applicationId]);
-    assert.equal(assessments.filter((row) => row.application_id === applicationId && row.status === "LOCKED").length, 3);
+    assert.equal(assessments.filter((row) => row.application_id === applicationId && row.source === "evaluation" && row.status === "LOCKED").length, 3);
     const takeHome = documents.find((row) => row.kind === "TAKE_HOME" && row.state === "ATTACHED");
     assert.ok(enrollments.some((row) => row.source_id === takeHome?.stage_enrollment_id && row.application_id === applicationId));
 
@@ -47,7 +47,7 @@ export async function verifyLocalBackup({ service, outsider, directory, cycleId,
       assert.equal(digest(new Uint8Array(await download.arrayBuffer())), file.sha256);
       assert.ok((await outsider.client.storage.from(restoreBucket).download(restoredPath)).error, "An unrelated actor could read a restored object");
     }
-    console.log("The archived cycle backup retained three locked assessments and its take-home enrollment. All three attachments were restored to a separate private local bucket and matched their checksums.");
+    console.log("The archived cycle backup retained three locked round evaluations and its take-home enrollment. All three attachments were restored to a separate private local bucket and matched their checksums.");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

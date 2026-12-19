@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { localRehearsalUrl, result } from "./local-release-target.mjs";
 
 const harness = "/apply/test-harness/release-cycle";
+const screeningPath = "/api/member/screening";
 const hashLivePath = "/api/admin/hash/live";
 const hashResultsPath = "/api/admin/hash-results";
 const hashVotesPath = "/api/member/hash-votes";
@@ -48,13 +49,16 @@ export async function createLocalReleaseBrowser(value, service) {
       import("../../src/app/api/admin/hash-results/route.ts"),
       import("../../src/app/api/member/hash-votes/route.ts"),
       import("../../src/app/api/admin/cycle-records/route.ts"),
+      import("../../src/app/api/member/screening/route.ts"),
+      import("../../src/app/api/member/screening/draft/route.ts"),
+      import("../../src/app/api/member/screening/[assignmentId]/resume/route.ts"),
     ]);
     browser = await chromium.launch();
   } catch (error) {
     for (const stub of stubs.reverse()) stub.restore();
     throw error;
   }
-  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes, cycleRecords] = routes;
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes, cycleRecords, screening, screeningDraft, screeningResume] = routes;
 
   function dispatch(request) {
     const url = new URL(request.url);
@@ -67,6 +71,13 @@ export async function createLocalReleaseBrowser(value, service) {
     if (url.pathname === "/api/apply/draft" && method === "GET") return draft.GET(request);
     if (url.pathname === "/api/apply/status" && method === "GET") return status.GET(request);
     if (url.pathname === "/member/calibration/acknowledge" && method === "POST") return calibration.POST(request);
+    if (url.pathname === screeningPath && method === "POST") return screening.POST(request);
+    if (url.pathname === `${screeningPath}/draft` && method === "GET") return screeningDraft.GET(request);
+    if (url.pathname === `${screeningPath}/draft` && method === "PUT") return screeningDraft.PUT(request);
+    const resume = /^\/api\/member\/screening\/([^/]+)\/resume$/.exec(url.pathname);
+    if (resume && method === "GET") {
+      return screeningResume.GET(request, { params: Promise.resolve({ assignmentId: resume[1] }) });
+    }
     const cmd = /^\/api\/cmd\/([a-z_.]+)$/.exec(url.pathname);
     if (cmd && method === "POST") return command.POST(request, { params: Promise.resolve({ name: cmd[1] }) });
     const document = /^\/api\/member\/evaluations\/([^/]+)\/documents\/([^/]+)$/.exec(url.pathname);
@@ -157,7 +168,53 @@ export async function createLocalReleaseBrowser(value, service) {
   const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
   const confirm = (page, label) => page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
 
+  const screeningResumePath = (assignmentId) => `${screeningPath}/${encodeURIComponent(assignmentId)}/resume`;
+
   return {
+    async screeningResumeStatus(user, assignmentId) {
+      const url = new URL(screeningResumePath(assignmentId), origin);
+      const response = await actor.run(user, () => dispatch(new NextRequest(url)));
+      await response.arrayBuffer();
+      return response.status;
+    },
+    async screen(user, fixture, expectedBytes) {
+      return withPage(user, { ...fixture, stage: "screening" }, async (page) => {
+        const resume = await page.evaluate(async (path) => {
+          const response = await fetch(path);
+          return {
+            status: response.status,
+            contentType: response.headers.get("Content-Type"),
+            cacheControl: response.headers.get("Cache-Control"),
+            bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
+          };
+        }, screeningResumePath(fixture.assignmentId));
+        assert.deepEqual(resume, {
+          status: 200, contentType: "application/pdf", cacheControl: "private, no-store", bytes: Array.from(expectedBytes),
+        });
+
+        const evidence = "The synthetic application explains a concrete action and its outcome.";
+        const rationale = page.getByRole("textbox", { name: "Recommendation rationale and overall evidence", exact: true });
+        const rating = page.getByRole("radio", { name: /^Score 4:/ });
+        const recommendation = page.getByRole("combobox", { name: "Recommendation", exact: true });
+        await page.locator("label").filter({ has: rating }).click();
+        await rationale.fill(evidence);
+        await recommendation.selectOption("ADVANCE");
+        await expect(page.getByText("Private draft saved across devices.", { exact: true })).toBeVisible();
+
+        // Reopen in a new tab so recovery depends on the server, not session storage.
+        return withPage(user, { ...fixture, stage: "screening" }, async (reopened) => {
+          await expect(reopened.getByRole("radio", { name: /^Score 4:/ })).toBeChecked();
+          await expect(reopened.getByRole("textbox", { name: "Recommendation rationale and overall evidence", exact: true })).toHaveValue(evidence);
+          await expect(reopened.getByRole("combobox", { name: "Recommendation", exact: true })).toHaveValue("ADVANCE");
+          await click(reopened, "Review before submitting");
+          const { body } = await receipt(reopened, screeningPath, () => click(reopened, "Submit locked review"));
+          assert.equal(body.kind, "submitted");
+          assert.equal(body.assignmentId, fixture.assignmentId);
+          assert.equal(body.nextAssignmentId, null);
+          return body.reviewId;
+        });
+      });
+    },
     async submitApplication(user, fixture) {
       return withPage(user, { ...fixture, stage: "application" }, async (page) => {
         for (let i = 0; i < 3; i += 1) await click(page, "Continue");

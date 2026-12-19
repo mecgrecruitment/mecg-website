@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(23);
+select extensions.plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -81,6 +81,22 @@ select extensions.throws_ok($$select rush.authorize_resume_access('document-appl
 set local role postgres;
 select extensions.is((select count(*) from rush.audit_events where resource_id = 'document-assignment' and action = 'SCREENING_RESUME_VIEWED'),
   1::bigint, 'a screening preview records an assignment-scoped event');
+update rush.rush_cycles set status = 'CLOSED' where status in ('DRAFT', 'OPEN', 'IN_PROCESS', 'DECISION_LOCK');
+update rush.rush_cycles set status = 'IN_PROCESS' where id = 'document-fixture';
+set local role authenticated;
+select extensions.is((select count(*) from storage.objects where name = 'db000000-0000-4000-8000-000000000001/document-fixture/resume.pdf'),
+  0::bigint, 'active screening membership takes precedence over general committee Storage access');
+select extensions.throws_ok($$select rush.authorize_resume_access('document-application')$$,
+  '42501', 'forbidden', 'an active screening reviewer must use their assigned preview');
+set local role postgres;
+update rush.screening_reviewers set active = false where batch_id = 'document-batch';
+set local role authenticated;
+select extensions.is((select count(*) from storage.objects where name = 'db000000-0000-4000-8000-000000000001/document-fixture/resume.pdf'),
+  1::bigint, 'other authorized committee staff retain Storage compatibility');
+select extensions.is(rush.authorize_resume_access('document-application'),
+  'db000000-0000-4000-8000-000000000001/document-fixture/resume.pdf', 'other authorized committee staff can preview the resume');
+set local role postgres;
+update rush.screening_reviewers set active = true where batch_id = 'document-batch';
 insert into rush.conflict_declarations(application_id, declarer_id, reason)
 values ('document-application', 'db000000-0000-4000-8000-000000000004', 'Synthetic conflict');
 set local role authenticated;

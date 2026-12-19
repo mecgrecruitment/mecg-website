@@ -13,6 +13,8 @@ const service = localReleaseClient(apiUrl, serviceKey);
 await using browser = process.env.MECG_RELEASE_BROWSER_URL
   ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL, service)
   : null;
+const rehearseScreening = process.env.MECG_RELEASE_SCREENING === "1";
+assert.ok(!rehearseScreening || browser, "The screening rehearsal requires MECG_RELEASE_BROWSER_URL");
 const rehearseBackup = process.env.MECG_RELEASE_BACKUP === "1";
 assert.ok(!rehearseBackup || browser, "The backup rehearsal requires MECG_RELEASE_BROWSER_URL");
 const rehearseFinalHash = process.env.MECG_RELEASE_HASH === "1";
@@ -283,6 +285,73 @@ async function transition(name, parameters, actor = officer.client) {
   return rpc(actor, name, { p_command_id: randomUUID(), ...parameters });
 }
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "OPEN", p_to: "IN_PROCESS" });
+if (rehearseScreening) {
+  const screenReviewers = await Promise.all([1, 2, 3].map((i) => signIn(`screening-${i}`)));
+  await result("grant the synthetic screening roles", service.from("memberships").insert(screenReviewers.map((actor) => ({
+    cycle_id: cycleId, user_id: actor.appId, role: "RECRUITMENT_COMMITTEE",
+  }))));
+  const screening = { roundId: randomUUID(), rubricId: randomUUID(), batchId: randomUUID(), packetId: randomUUID() };
+  await result("seed the active screening round", service.from("rounds").insert({
+    id: screening.roundId, cycle_id: cycleId, name: "Synthetic screening", kind: "APPLICATION_SCREEN", status: "ACTIVE", weight: 0,
+  }));
+  await result("seed the screening rubric", service.from("rubrics").insert({
+    id: screening.rubricId, round_id: screening.roundId, version: 1,
+  }));
+  await result("seed the screening criterion", service.from("rubric_criteria").insert({
+    id: randomUUID(), rubric_id: screening.rubricId, key: "evidence", name: "Synthetic screening evidence",
+    description: "Use the applicant's evidence.", weight: 100, required: true, position: 1,
+  }));
+  await result("seed the published screening batch", service.from("screening_batches").insert({
+    id: screening.batchId, cycle_id: cycleId, rubric_id: screening.rubricId, status: "PUBLISHED", created_by: officer.appId,
+  }));
+  const packet = { responses: [] };
+  await result("seed a redacted screening packet", service.from("screening_packets").insert({
+    id: screening.packetId, batch_id: screening.batchId, application_id: applicationId, candidate_code: "SYN-SCREEN",
+    content: packet, content_hash: "synthetic-screening-fixture",
+  }));
+
+  await result("enroll the screening cohort", service.from("screening_reviewers").insert(screenReviewers.map((actor) => ({
+    batch_id: screening.batchId, reviewer_id: actor.appId, capacity: 1,
+  }))));
+  const screenAssignments = screenReviewers.map((actor) => ({
+    id: randomUUID(), reviewer_id: actor.appId, packet_id: screening.packetId,
+  }));
+  await result("assign each independent screening reviewer", service.from("screening_assignments").insert(screenAssignments));
+
+  const batch = { target_batch_id: screening.batchId };
+  const scores = () => rpc(officer.client, "screening_admin_overview", { target_cycle_id: cycleId });
+  const ready = () => rpc(service, "is_speed_dating_screening_ready", { target_application_id: applicationId });
+  await expectCode("freeze_screening_batch", batch, officer.client, "55000");
+  await expectCode("release_screening_results", batch, officer.client, "55000");
+  assert.equal(await ready(), false);
+  assert.equal(await browser.screeningResumeStatus(outsider, screenAssignments[0].id), 404);
+  assert.equal(await browser.screeningResumeStatus(screenReviewers[1], screenAssignments[0].id), 404);
+  const direct = await screenReviewers[0].client.storage.from("resumes").download(upload.path);
+  assert.ok(direct.error, "An assigned reviewer has no direct Storage access");
+
+  const reviewIds = [];
+  for (const [i, actor] of screenReviewers.entries()) {
+    const assignmentId = screenAssignments[i].id;
+    const detail = await rpc(actor.client, "screening_assignment_detail", { target_assignment_id: assignmentId });
+    assert.equal(detail.candidateCode, "SYN-SCREEN");
+    assert.equal(detail.hasResume, true);
+    assert.deepEqual(detail.content, packet);
+    reviewIds.push(await browser.screen(actor, { cycleId, assignmentId, criteria: detail.criteria }, bytes));
+    assert.equal(await browser.screeningResumeStatus(actor, assignmentId), 404);
+    assert.deepEqual((await scores()).results, [], "Scores are sealed while screening is open");
+  }
+  assert.equal(await ready(), false);
+  await rpc(officer.client, "freeze_screening_batch", batch);
+  assert.equal(await ready(), true);
+  const locked = await result("read the three canonical screening assessments", service.from("assessments")
+    .select("source_id,status").eq("source", "screening_review").eq("application_id", applicationId));
+  assert.deepEqual(locked.map((row) => row.source_id).sort(), reviewIds.sort());
+  assert.ok(locked.every((row) => row.status === "LOCKED"));
+  assert.equal((await scores()).results.length, 3);
+  await rpc(officer.client, "release_screening_results", batch);
+  assert.ok((await scores()).releasedAt);
+  console.log("Three screening reviewers recovered private drafts in fresh browser sessions and locked their independent reviews. Only assigned reviewers could stream the original PDF, and screening qualified the applicant for Speed Dating only after freeze.");
+}
 await transition("transition_round", { p_round_id: roundId, p_expected_status: "DRAFT", p_to: "PUBLISHED" });
 const assignments = [];
 for (const evaluator of [officer, reviewer]) {

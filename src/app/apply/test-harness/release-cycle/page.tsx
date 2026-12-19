@@ -4,6 +4,7 @@ import ApplicationForm from "../../application-form";
 import { parseApplicationDraftSnapshot } from "../../application-server-draft";
 import HarnessReady from "../harness-ready";
 import CalibrationForm from "@/app/member/calibration/[roundId]/calibration-form";
+import ScreeningReviewForm from "@/app/member/screening/[assignmentId]/screening-review-form";
 import EvaluationForm from "@/app/member/evaluation-form";
 import TakeHomeSubmissionFiles from "@/app/review/take-home-submission-files";
 import DeliberationDeck from "@/app/admin/hash/deliberate/deliberation-deck";
@@ -26,6 +27,12 @@ const fixtureSchema = z.discriminatedUnion("stage", [
   z.object({
     stage: z.literal("evaluation"), assignmentId: id, criterionId: id, roundId: id, rubricId: id, calibrated: z.boolean(),
     submissionFiles: z.array(z.object({ document_id: id, file_name: id })).optional(),
+  }),
+  z.object({
+    stage: z.literal("screening"), cycleId: id, assignmentId: id,
+    criteria: z.array(z.object({
+      id, key: id, name: id, description: z.string(), weight: z.number(), required: z.boolean(),
+    })),
   }),
   z.object({ stage: z.literal("final-hash"), cycleId: id, applicationId: id }),
   z.object({ stage: z.literal("decision"), applicationId: id }),
@@ -73,6 +80,9 @@ export default async function ReleaseCycleHarness({ searchParams }: { searchPara
           returnTo={`/apply/test-harness/release-cycle?${query}`} continueReview />;
       break;
     }
+    case "screening":
+      work = <ScreeningReviewForm assignmentId={fixture.assignmentId} cycleId={fixture.cycleId} criteria={fixture.criteria} returnToReview />;
+      break;
     case "final-hash":
       work = <DeliberationDeck
         cycleId={fixture.cycleId} stage="FINAL" canOperate canDecide showIdentity={false}
