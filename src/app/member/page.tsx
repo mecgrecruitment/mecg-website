@@ -31,7 +31,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
 
   const supabase = await createClient();
   const {
-    tasks, availableWork, preparation, groupCaseState, canGradeRoundWork, isScreeningReviewer,
+    tasks, availableWork, preparation, editableRoundWork, groupCaseState, canGradeRoundWork, isScreeningReviewer,
     visible, unfinishedAssignments, recentCompletions, selectedAssignmentId, acknowledgedRubrics,
     currentWorkspace, applications, buddySlots, profile, assignmentHeading, ballotProgress,
   } = await loadMemberWork({ supabase, user, membership: cycleMembership, roundFilter: roundFilter ?? null, requestedAssignmentId });
@@ -67,6 +67,16 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
                 <div className="member-task-copy"><strong>{task.label}</strong><p>{task.detail}</p>{task.progress && <TallySegments items={task.progress} />}</div>
                 <span className="member-task-action">{task.action ?? "Open"}<span aria-hidden="true">→</span></span>
               </Link>)}</div></section>}
+          {editableRoundWork.length > 0 && (
+            <section className="mt-6 border-t border-line pt-5" aria-labelledby="member-editable-rounds">
+              <h2 id="member-editable-rounds" className="member-work-title">Edit saved reviews</h2>
+              <ul>
+                {editableRoundWork.map(({ href, label }) => (
+                  <li key={href}><Link href={withWorkspaceCycle(href, cycleId)} className="inline-flex min-h-11 items-center text-sm font-semibold">{label}</Link></li>
+                ))}
+              </ul>
+            </section>
+          )}
           {preparation.length > 0 && <section className="mt-6 border-t border-line pt-5" aria-labelledby="member-prepare"><h2 id="member-prepare" className="member-work-title">Prepare</h2>{preparation.map((task) => <div key={task.href} className="py-3"><Link href={withWorkspaceCycle(task.href, cycleId)} className="inline-flex min-h-11 items-center text-sm font-semibold">{task.label} →</Link><p className="text-sm text-muted">{task.detail}</p></div>)}</section>}
           {groupCaseState && groupCaseState.kind !== "active" && canGradeRoundWork && <section className="mt-6 border-t border-line pt-5"><h2 className="text-sm font-semibold">Group Case · {groupCaseState.label}</h2><p className="mt-2 text-xs leading-6 text-muted">{groupCaseState.detail}</p><Link href={withWorkspaceCycle("/member/group-case", cycleId)} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold">{groupCaseState.action} →</Link></section>}
       {unfinishedAssignments.length > 0 && <section className="mt-8">

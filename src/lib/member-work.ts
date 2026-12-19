@@ -229,6 +229,10 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   const preparation: MemberWorkTask[] = speedDating?.status === "PUBLISHED" && canGradeRoundWork
     ? [{ href: "/member/speed-dating", label: "Prepare for Speed Dating", detail: "The round is published. Ratings open when the Board starts it.", dueAt: Number.POSITIVE_INFINITY }]
     : [];
+  const editableRoundWork = [
+    ...(speedDatingComplete ? [{ href: "/member/speed-dating", label: "Edit Speed Dating ratings" }] : []),
+    ...(groupCaseComplete ? [{ href: "/member/group-case", label: "Edit Group Case observations" }] : []),
+  ];
   const recentCompletions = assignmentRows
     .filter(isSubmitted)
     .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
@@ -236,7 +240,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   const assignmentHeading = "Assigned evaluations";
   const unfinishedAssignments = visible.filter((assignment) => !isSubmitted(assignment));
   return {
-    tasks, availableWork, preparation, groupCaseState, canGradeRoundWork, isScreeningReviewer,
+    tasks, availableWork, preparation, editableRoundWork, groupCaseState, canGradeRoundWork, isScreeningReviewer,
     visible, unfinishedAssignments, recentCompletions, selectedAssignmentId, acknowledgedRubrics,
     activeRoundFilter, currentWorkspace, applications, buddySlots, profile, assignmentHeading,
     ballotProgress, speedDatingRoster, groupCaseRoster,

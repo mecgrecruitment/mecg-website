@@ -183,7 +183,7 @@ export async function createLocalReleaseBrowser(value, service) {
     const viewer = await withMemberships(user, cycleId);
     const membership = { ...viewer.memberships[0], cycle };
     viewer.memberships = [membership];
-    const { tasks, visible, speedDatingRoster } = await loadMemberWork({
+    const { tasks, visible, editableRoundWork, speedDatingRoster } = await loadMemberWork({
       supabase: user.client, user: { ...viewer, id: viewer.appId }, membership, full: false,
     });
     const rubrics = Object.fromEntries(visible.map(({ rounds }) => {
@@ -193,7 +193,7 @@ export async function createLocalReleaseBrowser(value, service) {
         criteria: [...rubric.rubric_criteria].sort((a, b) => a.position - b.position),
       }];
     }));
-    return { tasks: tasks.filter((task) => task.review), rubrics, speedDatingRoster };
+    return { tasks: tasks.filter((task) => task.review), rubrics, editableRoundWork, speedDatingRoster };
   }
 
   const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
@@ -256,6 +256,8 @@ export async function createLocalReleaseBrowser(value, service) {
           await next.click();
           await expect(page.getByRole("heading", { name: "No reviews waiting" })).toBeVisible();
           await expect(page.getByRole("button", { name: "Continue reviewing" })).toHaveCount(0);
+          const projection = await actor.run(user, () => reviewProjection(user, cycleId));
+          assert.deepEqual(projection.editableRoundWork, [{ href: "/member/speed-dating", label: "Edit Speed Dating ratings" }]);
         }, (url) => {
           assert.equal(url.searchParams.get("cycleId"), cycleId);
           return reviewProjection(user, cycleId);
