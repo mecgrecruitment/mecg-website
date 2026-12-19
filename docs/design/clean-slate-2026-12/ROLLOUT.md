@@ -10,6 +10,8 @@ The script uses four synthetic local accounts. It exercises real sign-ins, résu
 
 ## Rehearse in staging
 
+On a clean local reset, run `supabase test db supabase/tests`. The command access matrix derives the expected access for cycle, round, application, event, membership, and decision operations from the capability table. It checks the actual RPCs under active, inactive, and cross-cycle memberships and verifies that the covered commands reject missing resources.
+
 1. Start with the previous release schema and synthetic data. Include an older archived cycle, an ordinary cycle that goes straight from screening to Speed Dating, and each role and conflict state. Cover the separate screening reviews and live-round evaluations, including drafts, completed reviews, and replaced revisions.
 2. Record a baseline of review counts and current versions by cycle, round, assignment, and evaluator. Include attached file references and pending notification ledger entries. Restore both the database and private objects into a separate staging project. Compare the restored object list and content checksums with the backup manifest. The [application export](../../runbooks/backup-and-restore.md#application-level-backup) covers selected records and attached files.
 3. Apply the migrations to the restored baseline. Verify before-and-after counts, artifact links, review versions, and decisions. Re-run any backfill using its documented retry procedure and check that it produces the same records. Exercise the preceding app build against the migrated database before promoting the new build.
