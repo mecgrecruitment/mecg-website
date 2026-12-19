@@ -12,7 +12,7 @@ For the full-cycle Playwright rehearsal, start the application locally with `E2E
 
 ## Rehearse in staging
 
-On a clean local reset, run `supabase test db supabase/tests`. The command access matrix derives the expected access for cycle, round, application, event, membership, and decision operations from the capability table. It checks the actual RPCs under active, inactive, and cross-cycle memberships and verifies that the covered commands reject missing resources.
+On a clean local reset, run `supabase test db supabase/tests`. The command access matrix checks each authenticated kernel command and fails if a new command lacks a case or grants anonymous access. Cycle commands derive expected role grants from the capability table. The cases cover live and closed cycles, inactive memberships and profiles, cross-cycle actors and resources, and missing resources. Separate cases check organization-wide access, applicant ownership, and decision recusals.
 
 1. Start with the previous release schema and synthetic data. Include an older archived cycle, an ordinary cycle that goes straight from screening to Speed Dating, and each role and conflict state. Cover the separate screening reviews and live-round evaluations, including drafts, completed reviews, and replaced revisions.
 2. Record a baseline of review counts and current versions by cycle, round, assignment, and evaluator. Include attached file references and pending notification ledger entries. Restore both the database and private objects into a separate staging project. Compare the restored object list and content checksums with the backup manifest. The [application export](../../runbooks/backup-and-restore.md#application-level-backup) covers selected records and attached files.
