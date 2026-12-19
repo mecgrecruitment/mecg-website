@@ -44,7 +44,7 @@
     "verify:decision-log": "node scripts/verify-decision-log.mjs",
     "verify:officer-handoff": "node scripts/verify-officer-handoff.mjs",
     "verify:cycle-records": "node scripts/verify-cycle-records.mjs",
-    "verify:budget-log": "node scripts/verify-budget-log.mjs",
+    "verify:budget-log": "supabase test db --local supabase/tests/budget_kernel.sql",
     "verify:alumni-directory": "node scripts/verify-alumni-directory.mjs",
     "placement-map:generate": "node --no-warnings scripts/placement-map/generate.mjs",
     "verify:placement-map": "node scripts/verify-placement-map.mjs",

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(96);
+select extensions.plan(150);
 
 -- ----------------------------------------------------------------- fixtures
 -- Named people. Prefix cc is the parity grid, bb the scenario cast.
@@ -540,6 +540,163 @@ do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000008'); end 
 set local role authenticated;
 select extensions.is((select count(*)::int from rush.org_roles), 1, 'anyone else reads only their own row');
 set local role postgres;
+
+-- -------------------------------------------------------- legacy read and validation contract
+-- Exercise the public RPCs as the actual Supabase roles on the migrated schema.
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000004'); end $$;
+set local role authenticated;
+select extensions.is(
+  (pg_temp.err(format('select rush.save_budget_request(null, %s, %L::jsonb)', revision, payload)))[1],
+  '22023', 'refuses ' || label
+)
+from (values
+    ('new request with nonzero revision', 1, pg_temp.form()),
+    ('unknown form field', 0, pg_temp.form() || '{"secret":"x"}'::jsonb),
+    ('missing required field', 0, pg_temp.form() - 'notes'),
+    ('unknown kind', 0, pg_temp.form() || '{"kind":"GIFT"}'::jsonb),
+    ('unknown category', 0, pg_temp.form() || '{"category":"PARTY"}'::jsonb),
+    ('empty title', 0, pg_temp.form() || '{"title":""}'::jsonb),
+    ('space-padded title', 0, pg_temp.form() || '{"title":" padded "}'::jsonb),
+    ('tab-padded title', 0, pg_temp.form() || '{"title":"tab padded\t"}'::jsonb),
+    ('newline-padded notes', 0, pg_temp.form() || '{"notes":"\nnewline first"}'::jsonb),
+    ('zero amount', 0, pg_temp.form() || '{"amountCents":0}'::jsonb),
+    ('negative amount', 0, pg_temp.form() || '{"amountCents":-5}'::jsonb),
+    ('fractional cents', 0, pg_temp.form() || '{"amountCents":84.5}'::jsonb),
+    ('amount over the limit', 0, pg_temp.form() || '{"amountCents":1000001}'::jsonb),
+    ('numeric string amount', 0, pg_temp.form() || '{"amountCents":"8450"}'::jsonb),
+    ('amount outside integer range', 0, pg_temp.form() || '{"amountCents":99999999999}'::jsonb),
+    ('reimbursement without a spending date', 0, pg_temp.form() || '{"spentOn":null}'::jsonb),
+    ('nonexistent calendar date', 0, pg_temp.form() || '{"spentOn":"2026-02-30"}'::jsonb),
+    ('non-ISO date', 0, pg_temp.form() || '{"spentOn":"11/10/2026"}'::jsonb),
+    ('numeric date', 0, pg_temp.form() || '{"spentOn":20261110}'::jsonb),
+    ('insecure receipt URL', 0, pg_temp.form() || '{"receiptUrl":"http://drive.example.invalid/r"}'::jsonb),
+    ('javascript receipt URL', 0, pg_temp.form() || '{"receiptUrl":"javascript:alert(1)"}'::jsonb),
+    ('notes over the length limit', 0, pg_temp.form() || jsonb_build_object('notes', repeat('x', 2001))),
+    ('array payload', 0, '[]'::jsonb)
+) as invalid(label, revision, payload);
+select extensions.is(
+  (pg_temp.err($$select rush.act_on_budget_request((select id from reqs where name = 'l'), 2, 'DELETE', '{}'::jsonb)$$))[1],
+  '22023', 'rejects unknown actions'
+);
+select extensions.is(
+  (pg_temp.err($$select rush.act_on_budget_request((select id from reqs where name = 'l'), 2, 'WITHDRAW', '{"note":""}'::jsonb)$$))[1],
+  '22023', 'rejects unexpected withdrawal fields'
+);
+insert into reqs select 'purchase', (rush.save_budget_request(null, 0, pg_temp.form('Advance purchase') ||
+  '{"kind":"PURCHASE","spentOn":null}'::jsonb)->>'id')::uuid;
+select extensions.is(
+  (select entry - array['createdAt', 'updatedAt'] from jsonb_array_elements(rush.my_budget_requests()->'requests') as entry
+   where entry->>'id' = (select id::text from reqs where name = 'purchase')),
+  jsonb_build_object('id', (select id from reqs where name = 'purchase'), 'kind', 'PURCHASE',
+    'title', 'Advance purchase', 'category', 'EVENTS', 'amountCents', 8450, 'spentOn', null,
+    'receiptUrl', '', 'notes', 'SECRET-NOTES paid on my card', 'status', 'SUBMITTED',
+    'isMine', true, 'requesterName', 'Budget member', 'decisionNote', '', 'decidedAt', null,
+    'decidedByName', null, 'paidOn', null, 'paymentNote', '', 'paidRecordedByName', null, 'revision', 1),
+  'an advance purchase needs no date or receipt and appears in the requester list'
+);
+select extensions.is(
+  (select entry->>'decisionNote' from jsonb_array_elements(rush.my_budget_requests()->'requests') as entry
+   where entry->>'id' = (select id::text from reqs where name = 'd')),
+  'SECRET-DENIAL over budget', 'the requester can read the denial reason'
+);
+select extensions.is(
+  (select entry->>'paidRecordedByName' from jsonb_array_elements(rush.my_budget_requests()->'requests') as entry
+   where entry->>'id' = (select id::text from reqs where name = 'a')),
+  'Budget board two', 'the requester can see who recorded payment'
+);
+select extensions.is(
+  (pg_temp.err($$select rush.budget_request_log()$$))[1],
+  '42501', 'a member cannot read the Board log'
+);
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000009'); end $$;
+select extensions.is(rush.my_budget_requests()->'requests', '[]'::jsonb, 'another member sees none of the requests');
+select extensions.is(
+  (pg_temp.err($$select rush.save_budget_request((select id from reqs where name = 'purchase'), 1, pg_temp.form())$$))[1],
+  'P0002', 'another member cannot edit or confirm that a request exists'
+);
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000005'); end $$;
+select extensions.is((pg_temp.err($$select rush.my_budget_requests()$$))[1], '42501', 'a panelist cannot list requests');
+select extensions.is((pg_temp.err($$select rush.budget_request_log()$$))[1], '42501', 'a panelist cannot read the Board log');
+do $$
+begin
+  perform pg_temp.act_as(('cc000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid)
+  from combo where role = 'BOARD' and membership_active and not profile_active
+  order by n limit 1;
+end $$;
+select extensions.is((pg_temp.err($$select rush.my_budget_requests()$$))[1], '42501', 'an inactive profile cannot list requests');
+select extensions.is((pg_temp.err($$select rush.budget_request_log()$$))[1], '42501', 'an inactive Board profile cannot read the log');
+do $$
+begin
+  perform pg_temp.act_as(('cc000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid)
+  from combo where role = 'RECRUITMENT_COMMITTEE' and membership_active and profile_active
+  order by n limit 1;
+end $$;
+select extensions.is(
+  (rush.save_budget_request(null, 0, pg_temp.form('Committee request'))->>'status'),
+  'SUBMITTED', 'recruitment committee members can submit requests'
+);
+select extensions.is((pg_temp.err($$select rush.budget_request_log()$$))[1], '42501', 'committee membership alone cannot read the Board log');
+
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000002'); end $$;
+select extensions.is(
+  (select count(*) from jsonb_array_elements(rush.budget_request_log()->'requests') as entry
+   where entry->>'isMine' = 'true'),
+  1::bigint, 'the Board log marks only the signed-in Board member''s request as theirs'
+);
+select extensions.is(
+  (pg_temp.err($$select rush.act_on_budget_request((select id from reqs where name = 'purchase'), 1, 'DENY', '{"note":""}'::jsonb)$$))[1],
+  '22023', 'a denial requires a reason'
+);
+select extensions.is(
+  (rush.act_on_budget_request((select id from reqs where name = 'purchase'), 1, 'APPROVE', '{"note":""}'::jsonb)->>'status'),
+  'APPROVED', 'Board can approve an advance purchase'
+);
+select extensions.is(
+  (pg_temp.err($$select rush.act_on_budget_request((select id from reqs where name = 'purchase'), 2, 'MARK_PAID', '{"paidOn":"2026-13-01","paymentNote":""}'::jsonb)$$))[1],
+  '22023', 'rejects an invalid payment date'
+);
+select extensions.is((pg_temp.err($$select * from rush.budget_requests$$))[1], '42501', 'Board must use the RPCs to read requests');
+select extensions.is((pg_temp.err($$select rush.budget_is_board()$$))[1], '42501', 'the Board permission helper is private');
+select extensions.is((pg_temp.err($$select rush.budget_is_member()$$))[1], '42501', 'the membership permission helper is private');
+
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000004'); end $$;
+select extensions.is(
+  (select (result->>'status') || '|' || (result->>'decidedByName')
+   from rush.act_on_budget_request((select id from reqs where name = 'purchase'), 2, 'WITHDRAW', '{}'::jsonb) as result),
+  'WITHDRAWN|Budget board', 'withdrawing an approved purchase preserves who approved it'
+);
+
+set local role postgres;
+select extensions.is(
+  (select metadata->'changed' from rush.audit_events
+   where action = 'BUDGET_REQUEST_UPDATED' and resource_id = (select id::text from reqs where name = 'a')
+     and metadata->>'revision' = '2'),
+  '["amountCents"]'::jsonb, 'legacy edit audit records the names of the changed fields'
+);
+select extensions.is(
+  (select count(*) from rush.audit_events
+   where resource_id = (select id::text from reqs where name = 'purchase')
+     and action in ('BUDGET_REQUEST_APPROVED', 'BUDGET_REQUEST_WITHDRAWN')),
+  2::bigint, 'approval and withdrawal each write a legacy audit row'
+);
+select extensions.ok(
+  not exists (
+    select 1 from rush.audit_events where resource = 'BudgetRequest'
+      and metadata::text ~* 'SECRET|Board own|Withdraw me|Deny me|Advance purchase|Committee request|drive[.]example'
+  ),
+  'legacy audit metadata omits request titles, notes and receipt URLs'
+);
+do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000008'); end $$;
+set local role authenticated;
+select extensions.is((pg_temp.err($$select rush.my_budget_requests()$$))[1], '42501', 'revoked Board membership cannot list requests');
+select extensions.is((pg_temp.err($$select rush.budget_request_log()$$))[1], '42501', 'revoked Board membership cannot read the log');
+reset role;
+set local role anon;
+select extensions.is((pg_temp.err($$select rush.my_budget_requests()$$))[1], '42501', 'anon cannot list requests');
+select extensions.is((pg_temp.err($$select rush.budget_request_log()$$))[1], '42501', 'anon cannot read the Board log');
+select extensions.is((pg_temp.err($$select rush.save_budget_request(null, 0, '{}'::jsonb)$$))[1], '42501', 'anon cannot save requests');
+select extensions.is((pg_temp.err($$select rush.act_on_budget_request(null, 1, 'APPROVE', '{}'::jsonb)$$))[1], '42501', 'anon cannot act on requests');
+reset role;
 
 select * from extensions.finish();
 rollback;
