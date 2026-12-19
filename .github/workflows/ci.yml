@@ -218,6 +218,87 @@ jobs:
       - name: Exercise the preceding app against the production-order cutover
         run: bash scripts/rehearse-back-office-rollback.sh "$RUNNER_TEMP"
 
+  back-office-browser:
+    name: back-office-browser (${{ matrix.scenario }})
+    # Use the release build and local Auth, PostgREST and Storage on disposable runners.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'revamp/clean-slate'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: manual-approval
+            final_hash: '0'
+          - scenario: final-hash
+            final_hash: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-build
+      - run: tar -xf next-build.tar && rm next-build.tar
+      - name: Rehearse applicant submission, independent review, release and archive
+        shell: bash
+        env:
+          E2E_LOCAL_HTTP: '1'
+          PLAYWRIGHT_APPLICATION_HARNESS: '1'
+          NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN: synthetic.clerk.accounts.dev
+          MECG_RELEASE_BROWSER_URL: http://127.0.0.1:3192
+          MECG_RELEASE_SCREENING: '1'
+          MECG_RELEASE_REVIEW_QUEUE: '1'
+          MECG_RELEASE_BACKUP: '1'
+          MECG_RELEASE_HASH: ${{ matrix.final_hash }}
+        run: |
+          sandbox=$(mktemp -d "$RUNNER_TEMP/mecg-workflow.XXXXXX")
+          container=supabase_db_mecg-authenticated-release
+          server_pid=
+          cleanup() {
+            if [[ -n "$server_pid" ]]; then
+              kill "$server_pid" 2>/dev/null || true
+            fi
+            if [[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container" 2>/dev/null) == "$sandbox" ]]; then
+              supabase --workdir "$sandbox" stop --no-backup || true
+            fi
+            rm -rf -- "$sandbox"
+          }
+          trap cleanup EXIT
+          git archive HEAD supabase/config.toml supabase/migrations | tar -xf - -C "$sandbox"
+          sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
+          (cd "$sandbox" && node "$GITHUB_WORKSPACE/scripts/configure-ci-supabase.mjs")
+          printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
+          if ! supabase --workdir "$sandbox" start --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$sandbox/supabase.log" 2>&1; then
+            tail -40 "$sandbox/supabase.log"
+            exit 1
+          fi
+          [[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container") == "$sandbox" ]]
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3192 > "$sandbox/next.log" 2>&1 &
+          server_pid=$!
+          for attempt in {1..20}; do
+            if curl -fs --max-time 3 "$MECG_RELEASE_BROWSER_URL/home" -o /dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null || [[ "$attempt" == 20 ]]; then
+              tail -40 "$sandbox/next.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          if ! node --experimental-test-module-mocks scripts/verify-local-release-workflow.mjs "$sandbox"; then
+            tail -40 "$sandbox/next.log"
+            exit 1
+          fi
+
   authenticated-clerk:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLERK_E2E_ENABLED == 'true'
     runs-on: ubuntu-latest
