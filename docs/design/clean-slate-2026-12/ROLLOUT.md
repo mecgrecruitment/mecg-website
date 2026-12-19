@@ -36,6 +36,14 @@ Run this immediately after the backfill and again after synthetic draft save, di
 
 Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.
 
+Check the target project’s cycle state before the production migration. An open, in-process, or decision-locked cycle means recruitment is still underway.
+
+```sql
+select id, name, status
+from rush.rush_cycles
+where status in ('OPEN', 'IN_PROCESS', 'DECISION_LOCK');
+```
+
 Apply the migrations, then deploy the new build. Smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
 
 ## Recover

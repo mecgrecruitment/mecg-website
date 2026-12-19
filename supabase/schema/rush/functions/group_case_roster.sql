@@ -65,9 +65,8 @@ begin
         case_group.id group_id,
         coalesce(case_group.name, 'Not in a group') group_name,
         coalesce((
-          select jsonb_object_agg(rating.criterion_id, rating.score)
-          from rush.criterion_ratings rating
-          where rating.evaluation_id = evaluation.id
+          select jsonb_object_agg(rating."criterionId", rating.score)
+          from jsonb_to_recordset(evaluation.ratings) rating("criterionId" text, score integer)
         ), '{}'::jsonb) scores,
         coalesce(evaluation.evidence, '') note,
         evaluation.updated_at saved_at,
@@ -75,8 +74,8 @@ begin
       'valid', quality.valid, 'coverage', quality.coverage,
       'observedCount', quality.observed_count, 'criteriaCount', quality.criteria_count,
       'minimumObserved', quality.minimum_observed, 'missingRequired', to_jsonb(quality.missing_required)
-    ) from rush.evaluation_observation_quality(evaluation.id) quality) end quality
-      from rush.round_participations participation
+    ) from rush.evaluation_observation_quality(evaluation.source_id) quality) end quality
+      from rush.stage_enrollments participation
       join rush.applications application on application.id = participation.application_id
       join rush.pnms pnm on pnm.id = application.pnm_id
       left join rush.case_group_members membership on membership.application_id = application.id
@@ -87,11 +86,11 @@ begin
        and mine.application_id = application.id
        and mine.evaluator_id = actor
       left join lateral (
-        select * from rush.evaluations evaluation
-        where evaluation.assignment_id = mine.id and evaluation.voided_at is null
-        order by evaluation.version desc limit 1
+        select assessment.* from rush.assessments assessment
+        where assessment.source = 'evaluation' and assessment.assignment_id = mine.id and assessment.voided_at is null
+        order by assessment.version desc limit 1
       ) evaluation on true
-      where participation.round_id = target_round_id
+      where participation.source = 'round_participation' and participation.round_id = target_round_id
         and application.status not in ('DRAFT', 'WITHDRAWN')
         and not exists (
           select 1 from rush.conflict_declarations conflict

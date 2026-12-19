@@ -49,10 +49,10 @@ begin
         order by case_group.name, case_group.id
         limit 1
       ) group_name
-    from rush.round_participations participation
+    from rush.stage_enrollments participation
     join rush.applications application on application.id = participation.application_id
     join rush.pnms pnm on pnm.id = application.pnm_id
-    where participation.round_id = target_round_id
+    where participation.source = 'round_participation' and participation.round_id = target_round_id
       and application.status not in ('DRAFT', 'WITHDRAWN')
       and not exists (select 1 from rush.conflict_declarations conflict
         where conflict.application_id = application.id and conflict.declarer_id = actor)

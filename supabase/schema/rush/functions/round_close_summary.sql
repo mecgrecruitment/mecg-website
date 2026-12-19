@@ -33,8 +33,9 @@ begin
     where application.cycle_id = round_row.cycle_id
       and application.status not in ('DRAFT','WITHDRAWN')
       and (exists (
-        select 1 from rush.round_participations participation
-        where participation.round_id = target_round_id and participation.application_id = application.id
+        select 1 from rush.stage_enrollments participation
+        where participation.source = 'round_participation' and participation.round_id = target_round_id
+          and participation.application_id = application.id
       ) or exists (
         select 1 from rush.evaluation_assignments assignment
         where assignment.round_id = target_round_id and assignment.application_id = application.id

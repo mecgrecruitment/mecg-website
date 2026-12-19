@@ -3045,6 +3045,22 @@ export type Database = {
       }
     }
     Views: {
+      stage_enrollments: {
+        Row: {
+          application_id: string | null
+          candidate_code: string | null
+          cycle_id: string | null
+          enrolled_at: string | null
+          required_evaluators: number | null
+          round_id: string | null
+          rubric_id: string | null
+          screening_batch_id: string | null
+          screening_batch_status: string | null
+          source: string | null
+          source_id: string | null
+        }
+        Relationships: []
+      }
       legacy_assessment_rows: {
         Row: {
           application_id: string | null

@@ -45,29 +45,28 @@ begin
       'session', mine.session,
       'savedAt', mine.saved_at
     ) order by pnm.name, application.id)
-    from rush.round_participations participation
+    from rush.stage_enrollments participation
     join rush.applications application on application.id = participation.application_id
     join rush.pnms pnm on pnm.id = application.pnm_id
     left join lateral (
       select rating.score, rating.note, evaluation.session, evaluation.updated_at saved_at
       from rush.evaluation_assignments assignment
       join lateral (
-        select candidate.id, candidate.session, candidate.updated_at
-        from rush.evaluations candidate
-        where candidate.assignment_id = assignment.id
+        select candidate.ratings, candidate.session, candidate.updated_at
+        from rush.assessments candidate
+        where candidate.source = 'evaluation' and candidate.assignment_id = assignment.id
           and candidate.voided_at is null
           and candidate.status in ('SUBMITTED', 'LOCKED')
         order by candidate.version desc
         limit 1
       ) evaluation on true
-      join rush.criterion_ratings rating
-        on rating.evaluation_id = evaluation.id
-       and rating.criterion_id = active_criterion_id
+      join lateral jsonb_to_recordset(evaluation.ratings) rating("criterionId" text, score integer, note text)
+        on rating."criterionId" = active_criterion_id
       where assignment.round_id = target_round_id
         and assignment.application_id = application.id
         and assignment.evaluator_id = actor
     ) mine on true
-    where participation.round_id = target_round_id
+    where participation.source = 'round_participation' and participation.round_id = target_round_id
       and application.status not in ('DRAFT', 'WITHDRAWN')
       and not exists (
         select 1 from rush.conflict_declarations conflict

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(15);
+select extensions.plan(20);
 
 -- Synthetic draft, submitted, and corrected work in both legacy stores.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -74,6 +74,26 @@ select extensions.is((select ratings #>> '{0,score}' from rush.assessments where
 select extensions.is((select supersedes_id from rush.assessments where source = 'evaluation' and source_id = 'assessment-interview-v2'), 'assessment-interview-v1', 'an amended evaluation keeps its history');
 select extensions.is((select recommendation from rush.assessments where source = 'screening_review' and source_id = 'assessment-screen-v1'), 'ADVANCE', 'screening recommendations survive along with the numeric results');
 select extensions.is((select weighted from rush.evaluation_observation_quality('assessment-interview-v2')), 32::numeric, 'round quality reads the canonical observation');
+
+select extensions.ok(not has_table_privilege('authenticated', 'rush.stage_enrollments', 'SELECT'), 'cohort records are private to guarded readers');
+select extensions.is(
+  (select screening_batch_id from rush.stage_enrollments where source_id = 'assessment-packet'),
+  'assessment-batch', 'screening enrollment belongs to its batch'
+);
+select extensions.is(
+  (select required_evaluators from rush.stage_enrollments where source_id = 'assessment-packet'),
+  3, 'screening enrollment carries the batch review requirement'
+);
+select extensions.is(
+  (select count(*) from rush.stage_enrollments where round_id = 'assessment-interview'),
+  0::bigint, 'review assignments alone do not create stage enrollment'
+);
+insert into rush.round_participations (round_id, application_id, rubric_id, required_evaluators, assignment_policy, advanced_by)
+values ('assessment-interview', 'assessment-applicant', 'assessment-interview-rubric', 2, '{}', 'ac000000-0000-4000-8000-000000000001');
+select extensions.is(
+  (select required_evaluators from rush.stage_enrollments where round_id = 'assessment-interview' and application_id = 'assessment-applicant'),
+  2, 'explicit round enrollment retains its review requirement'
+);
 
 update rush.criterion_ratings set score = 3 where evaluation_id = 'assessment-interview-v2';
 select extensions.is((select weighted from rush.evaluation_observation_quality('assessment-interview-v2')), 24::numeric, 'compatibility writes update round quality within the same transaction');

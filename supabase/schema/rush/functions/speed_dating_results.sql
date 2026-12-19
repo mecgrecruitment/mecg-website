@@ -27,11 +27,12 @@ begin
 
   with applicant as (
     select application.id, pnm.name, application.status::text status
-    from rush.round_participations participation
+    from rush.stage_enrollments participation
     join rush.applications application on application.id = participation.application_id
     join rush.pnms pnm on pnm.id = application.pnm_id
-    where participation.round_id = target_round_id
+    where participation.source = 'round_participation' and participation.round_id = target_round_id
       and application.status not in ('DRAFT', 'WITHDRAWN')
+      and not rush.actor_has_application_conflict(application.id)
   ),
   scored as (
     select

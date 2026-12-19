@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(32);
+select extensions.plan(34);
 -- Completely synthetic identity mapping; no provider-auth relaxation.
 insert into auth.users(id,email,raw_user_meta_data)
  select ('42000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -88,6 +88,14 @@ select extensions.is(rush.round_close_summary('close-sd')->>'roundId','close-sd'
 select extensions.is(rush.round_close_summary('close-sd')->>'roundStatus','ACTIVE','snapshot reports the actual current status');
 select extensions.ok((rush.round_close_summary('close-sd')->>'checkedAt')::timestamptz >= transaction_timestamp(),'checkedAt records statement time');
 select extensions.is(rush.round_close_summary('close-sd')->>'applicants','4','cohort unions actual enrollment and legacy assignments and excludes draft withdrawn unrelated and wrong-cycle applications');
+select extensions.ok(not exists (
+  select 1 from jsonb_array_elements(rush.my_speed_dating_roster('close-sd')->'applicants') item
+  where item->>'applicationId' = 'close-app-8'
+), 'a malformed cross-cycle enrollment cannot reach the reviewer roster');
+select extensions.ok(not exists (
+  select 1 from jsonb_array_elements(rush.speed_dating_results('close-sd')->'applicants') item
+  where item->>'applicationId' = 'close-app-8'
+), 'a malformed cross-cycle enrollment cannot reach the officer report');
 select extensions.is(rush.round_close_summary('close-sd')->>'applicantsReady','1','only two independent valid evaluations make an applicant covered');
 select extensions.is(rush.round_close_summary('close-sd')->>'applicantsIncomplete','3','enrolled unassigned and legacy unfinished applicants remain incomplete');
 select extensions.is(rush.round_close_summary('close-sd')->>'submittedEvaluations','4','latest submitted observations include note-only evidence and exclude historical versions');
