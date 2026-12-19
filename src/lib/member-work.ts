@@ -106,9 +106,8 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   const speedApplicants = speedRoster?.error ? [] : speedRoster?.data?.applicants ?? [];
   const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null ? "empty" : "done" }));
   const speedRated = speedProgress.filter((item) => item.state === "done").length;
-  // Speed Dating assignments are created in groups and must only be submitted
-  // through the atomic group workspace. Never expose a member to this legacy
-  // one-applicant evaluation form.
+  // Speed Dating creates assignments when ratings are saved. The roster owns
+  // this workflow, including rating changes until close.
   // Inline Group Case observations use SUBMITTED as a persistence state, not
   // immutable completion. Their own workspace owns quality and editability.
   const assignmentRows = (assignments ?? []).filter((assignment) => !["SPEED_DATING", "GROUP_CASE"].includes(assignment.rounds.kind));

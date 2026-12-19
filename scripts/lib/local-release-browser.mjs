@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { localRehearsalUrl, result } from "./local-release-target.mjs";
 
 const harness = "/apply/test-harness/release-cycle";
+const speedDatingRatingsPath = "/api/member/speed-dating/ratings";
 const screeningPath = "/api/member/screening";
 const hashLivePath = "/api/admin/hash/live";
 const hashResultsPath = "/api/admin/hash-results";
@@ -52,13 +53,14 @@ export async function createLocalReleaseBrowser(value, service) {
       import("../../src/app/api/member/screening/route.ts"),
       import("../../src/app/api/member/screening/draft/route.ts"),
       import("../../src/app/api/member/screening/[assignmentId]/resume/route.ts"),
+      import("../../src/app/api/member/speed-dating/ratings/route.ts"),
     ]);
     browser = await chromium.launch();
   } catch (error) {
     for (const stub of stubs.reverse()) stub.restore();
     throw error;
   }
-  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes, cycleRecords, screening, screeningDraft, screeningResume] = routes;
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes, cycleRecords, screening, screeningDraft, screeningResume, speedDatingRatings] = routes;
 
   function dispatch(request) {
     const url = new URL(request.url);
@@ -71,6 +73,7 @@ export async function createLocalReleaseBrowser(value, service) {
     if (url.pathname === "/api/apply/draft" && method === "GET") return draft.GET(request);
     if (url.pathname === "/api/apply/status" && method === "GET") return status.GET(request);
     if (url.pathname === "/member/calibration/acknowledge" && method === "POST") return calibration.POST(request);
+    if (url.pathname === speedDatingRatingsPath && method === "POST") return speedDatingRatings.POST(request);
     if (url.pathname === screeningPath && method === "POST") return screening.POST(request);
     if (url.pathname === `${screeningPath}/draft` && method === "GET") return screeningDraft.GET(request);
     if (url.pathname === `${screeningPath}/draft` && method === "PUT") return screeningDraft.PUT(request);
@@ -171,6 +174,33 @@ export async function createLocalReleaseBrowser(value, service) {
   const screeningResumePath = (assignmentId) => `${screeningPath}/${encodeURIComponent(assignmentId)}/resume`;
 
   return {
+    async advanceSpeedDating(user, cycleId, applicationId) {
+      const operator = await withMemberships(user, cycleId);
+      const url = new URL("/api/cmd/application.advance_speed_dating", origin);
+      const commandId = crypto.randomUUID();
+      const run = () => actor.run(operator, () => dispatch(new NextRequest(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": commandId },
+        body: JSON.stringify({ cycleId, applicationIds: [applicationId] }),
+      })));
+      const response = await run();
+      const body = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(body));
+      assert.equal(body.commandId, commandId);
+      const replay = await run();
+      assert.equal(replay.status, response.status);
+      assert.deepEqual(await replay.json(), body);
+      return body.result.id;
+    },
+    async rateSpeedDating(user, roster, score) {
+      return withPage(user, { stage: "speed-dating", roster }, async (page) => {
+        const { body } = await receipt(page, speedDatingRatingsPath, () =>
+          page.getByRole("button", { name: new RegExp(`^${score},`) }).click());
+        await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+        assert.equal(body.applicationId, roster.applicants[0].applicationId);
+        assert.equal(body.score, score);
+      });
+    },
     async screeningResumeStatus(user, assignmentId) {
       const url = new URL(screeningResumePath(assignmentId), origin);
       const response = await actor.run(user, () => dispatch(new NextRequest(url)));

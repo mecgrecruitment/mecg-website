@@ -350,7 +350,10 @@ if (rehearseScreening) {
   assert.equal((await scores()).results.length, 3);
   await rpc(officer.client, "release_screening_results", batch);
   assert.ok((await scores()).releasedAt);
-  console.log("Three screening reviewers recovered private drafts in fresh browser sessions and locked their independent reviews. Only assigned reviewers could stream the original PDF, and screening qualified the applicant for Speed Dating only after freeze.");
+  console.log("Three screening reviewers recovered private drafts in fresh browser sessions and locked their independent reviews. Only assigned reviewers could stream the original PDF, and the screening readiness check passed only after freeze.");
+
+  const { rehearseSpeedDating } = await import("./lib/local-release-speed-dating.mjs");
+  await rehearseSpeedDating({ browser, service, officer, reviewer, outsider, cycleId, applicationId, rpc, transition, expectCode });
 }
 await transition("transition_round", { p_round_id: roundId, p_expected_status: "DRAFT", p_to: "PUBLISHED" });
 const assignments = [];
@@ -507,6 +510,7 @@ if (rehearseBackup) {
   const { verifyLocalBackup } = await import("./lib/local-release-backup.mjs");
   await verifyLocalBackup({
     service, outsider, directory: process.argv[2], cycleId, applicationId,
+    expectedLockedEvaluations: rehearseScreening ? 5 : 3,
     attachments: {
       RESUME: { path: upload.path, bytes },
       HEADSHOT: { path: nextPhoto.path, bytes: photoBytes },

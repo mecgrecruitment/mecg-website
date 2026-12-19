@@ -4,6 +4,8 @@ import ApplicationForm from "../../application-form";
 import { parseApplicationDraftSnapshot } from "../../application-server-draft";
 import HarnessReady from "../harness-ready";
 import CalibrationForm from "@/app/member/calibration/[roundId]/calibration-form";
+import SpeedDatingRoster from "@/app/member/speed-dating/speed-dating-roster";
+import { isSpeedDatingRoster, type SpeedDatingRoster as Roster } from "@/lib/speed-dating-roster";
 import ScreeningReviewForm from "@/app/member/screening/[assignmentId]/screening-review-form";
 import EvaluationForm from "@/app/member/evaluation-form";
 import TakeHomeSubmissionFiles from "@/app/review/take-home-submission-files";
@@ -34,6 +36,7 @@ const fixtureSchema = z.discriminatedUnion("stage", [
       id, key: id, name: id, description: z.string(), weight: z.number(), required: z.boolean(),
     })),
   }),
+  z.object({ stage: z.literal("speed-dating"), roster: z.custom<Roster>(isSpeedDatingRoster) }),
   z.object({ stage: z.literal("final-hash"), cycleId: id, applicationId: id }),
   z.object({ stage: z.literal("decision"), applicationId: id }),
   z.object({ stage: z.literal("approval"), decisionId: id }),
@@ -83,6 +86,7 @@ export default async function ReleaseCycleHarness({ searchParams }: { searchPara
     case "screening":
       work = <ScreeningReviewForm assignmentId={fixture.assignmentId} cycleId={fixture.cycleId} criteria={fixture.criteria} returnToReview />;
       break;
+    case "speed-dating": work = <SpeedDatingRoster initial={fixture.roster} />; break;
     case "final-hash":
       work = <DeliberationDeck
         cycleId={fixture.cycleId} stage="FINAL" canOperate canDecide showIdentity={false}
