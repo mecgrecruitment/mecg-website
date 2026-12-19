@@ -1,0 +1,236 @@
+// Synthetic release rehearsal against a disposable Supabase CLI project.
+// Run with Node 24, passing the directory of the local rehearsal project.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createClient } from "@supabase/supabase-js";
+import { validateResumePdf } from "../src/lib/pdf-validation.ts";
+
+const project = "mecg-authenticated-release";
+const [directory] = process.argv.slice(2);
+if (!directory) throw new Error(`Pass the local Supabase directory for ${project}`);
+const cwd = resolve(directory);
+const config = readFileSync(resolve(cwd, "supabase/config.toml"), "utf8");
+assert.equal(config.match(/^project_id\s*=\s*"([^"]+)"/m)?.[1], project,
+  "Rehearsal requires the dedicated disposable project");
+const status = JSON.parse(execFileSync(process.env.MECG_SUPABASE_CLI || "supabase", ["status", "-o", "json"], {
+  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000,
+}));
+const apiUrl = new URL(status.API_URL);
+assert.equal(apiUrl.protocol, "http:");
+assert.equal(apiUrl.hostname, "127.0.0.1", "Rehearsal only connects to loopback");
+assert.ok(status.SERVICE_ROLE_KEY && status.ANON_KEY, "Local Auth and API services must both be running");
+
+function client(key) {
+  return createClient(apiUrl.origin, key, {
+    db: { schema: "rush" },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
+async function result(step, request) {
+  const { data, error } = await request;
+  if (error) throw new Error(`${step} failed (${error.code ?? "provider"}): ${error.message}`);
+  return data;
+}
+
+function rpc(actor, name, args) {
+  return result(name, actor.rpc(name, args));
+}
+
+async function expectCode(name, args, actor, code) {
+  const { error } = await actor.rpc(name, args);
+  assert.equal(error?.code, code, `Expected ${name} to fail with ${code}`);
+}
+
+const service = client(status.SERVICE_ROLE_KEY);
+const { users } = await result("confirm empty local Auth", service.auth.admin.listUsers({ page: 1, perPage: 1 }));
+assert.equal(users.length, 0, "Start a fresh local rehearsal project for each run");
+const existing = await result("confirm empty local applications", service.from("applications").select("id").limit(1));
+assert.deepEqual(existing, [], "The rehearsal target must have no applicant data");
+
+const suffix = randomUUID().replaceAll("-", "").slice(0, 10);
+async function signIn(role) {
+  const email = `synthetic-mecg-${role}-${suffix}@example.invalid`;
+  const password = `Synthetic-${randomUUID()}!`;
+  const { user } = await result(`create synthetic ${role}`, service.auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { display_name: `Synthetic ${role}` },
+  }));
+  const sessionClient = client(status.ANON_KEY);
+  const { session } = await result(`sign in synthetic ${role}`, sessionClient.auth.signInWithPassword({ email, password }));
+  assert.ok(session?.access_token, "Expected a real local access token");
+  const { iss, sub } = JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url"));
+  assert.equal(sub, user.id);
+  assert.equal(new URL(iss).origin, apiUrl.origin);
+  const appId = await rpc(service, "ensure_external_identity", {
+    identity_issuer: iss, identity_subject: sub, identity_email: email, identity_display_name: `Synthetic ${role}`,
+  });
+  assert.equal(await rpc(sessionClient, "actor_id"), appId, "Supabase mapped the authenticated subject to its profile");
+  return { client: sessionClient, appId, email };
+}
+
+function syntheticPdf() {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
+    "<< /Length 0 >>\nstream\n\nendstream",
+  ];
+  let source = "%PDF-1.7\n";
+  const offsets = [];
+  for (const [index, body] of objects.entries()) {
+    offsets.push(Buffer.byteLength(source));
+    source += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  }
+  const xref = Buffer.byteLength(source);
+  source += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  source += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
+  source += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(source);
+}
+
+const [applicant, officer, reviewer, outsider] = await Promise.all([
+  signIn("applicant"), signIn("officer"), signIn("reviewer"), signIn("outsider"),
+]);
+const cycle = await result("load the empty seeded cycle", service.from("rush_cycles").select("id").eq("status", "OPEN").single());
+const cycleId = cycle.id;
+await result("remove unused seed rounds from the disposable fixture", service.from("rounds").delete().eq("cycle_id", cycleId));
+await result("configure synthetic officer and reviewer roles", service.from("memberships").insert([
+  { cycle_id: cycleId, user_id: officer.appId, role: "OWNER" },
+  { cycle_id: cycleId, user_id: reviewer.appId, role: "PANEL" },
+]));
+await rpc(officer.client, "cmd_cycle_set_window", {
+  p_command_id: randomUUID(), p_cycle_id: cycleId,
+  p_opens_at: new Date(Date.now() - 60_000).toISOString(),
+  p_closes_at: new Date(Date.now() + 3_600_000).toISOString(),
+});
+
+const applicantClient = applicant.client;
+const intake = await rpc(applicantClient, "intake_schema");
+assert.equal(intake.open, true);
+assert.equal(intake.cycleId, cycleId);
+const answers = Object.fromEntries(intake.questions.filter((question) => question.required).map((question) => [
+  question.key,
+  question.inputType === "select" ? question.options[0]
+    : question.inputType === "url" ? "https://example.invalid/synthetic-portfolio" : "Synthetic response",
+]));
+await rpc(applicantClient, "save_application_draft_v2", {
+  payload: { name: "Synthetic applicant", major: "Synthetic major", classYear: "JUNIOR", college: "Other", answers },
+  cycle_id: cycleId, expected_revision: null, mutation_id: randomUUID(),
+});
+
+const bytes = syntheticPdf();
+const upload = await rpc(applicantClient, "begin_resume_upload", {
+  upload_filename: "synthetic-resume.pdf", upload_size: bytes.byteLength,
+});
+const signed = await result("authorize applicant upload", applicantClient.storage.from("resumes").createSignedUploadUrl(upload.path));
+await result("upload actual PDF bytes", applicantClient.storage.from("resumes").uploadToSignedUrl(upload.path, signed.token, bytes, {
+  contentType: "application/pdf",
+}));
+const uploaded = await result("download uploaded bytes for validation", service.storage.from("resumes").download(upload.path));
+const validated = await validateResumePdf(new Uint8Array(await uploaded.arrayBuffer()));
+assert.equal(validated.ok, true, "The actual uploaded PDF passes the production validator");
+await rpc(service, "finalize_resume_upload", {
+  target_document_id: upload.documentId, actual_size: validated.byteSize,
+  content_sha256: validated.sha256, detected_page_count: validated.pageCount,
+});
+const draft = await rpc(applicantClient, "application_draft");
+const submit = {
+  p_command_id: randomUUID(), p_expected_revision: draft.revision, p_cycle_id: cycleId,
+  p_applicant_name: "Synthetic applicant", p_applicant_contact: applicant.email, p_class_year: "JUNIOR",
+  p_major: "Synthetic major", p_college: "Other", p_uniqname: `syn${suffix}`,
+  p_resume_storage_path: upload.path, p_answers: answers, p_consent: true,
+};
+const application = await rpc(applicantClient, "cmd_submit_application", submit);
+assert.equal(application.submittedNow, true);
+const applicationId = application.applicationId;
+assert.deepEqual(await rpc(applicantClient, "cmd_submit_application", submit), application);
+const ledger = await result("verify one receipt job", service.from("job").select("status").eq("idempotency_key", `application-received:${applicationId}`));
+assert.deepEqual(ledger, [{ status: "QUEUED" }], "Replay did not duplicate the job");
+console.log("Applicant signed in, uploaded a valid PDF, submitted, and replayed the same receipt.");
+
+await expectCode("authorize_resume_access", { target_application_id: applicationId }, outsider.client, "42501");
+const unrelatedResume = await outsider.client.storage.from("resumes").download(upload.path);
+assert.ok(unrelatedResume.error, "An unrelated authenticated user cannot download the private résumé");
+assert.equal(await rpc(officer.client, "authorize_resume_access", { target_application_id: applicationId }), upload.path);
+const officerResume = await result("officer reads the authorized résumé", officer.client.storage.from("resumes").download(upload.path));
+assert.deepEqual(new Uint8Array(await officerResume.arrayBuffer()), bytes);
+
+const roundId = randomUUID();
+const rubricId = randomUUID();
+const criterionId = randomUUID();
+await result("configure synthetic interview rubric", service.from("rounds").insert({
+  id: roundId, cycle_id: cycleId, name: "Synthetic interview", kind: "REHEARSAL_INTERVIEW", status: "DRAFT", weight: 100,
+}));
+await result("configure rubric version", service.from("rubrics").insert({
+  id: rubricId, round_id: roundId, version: 1, minimum_observed_criteria: 1,
+}));
+await result("configure synthetic criterion", service.from("rubric_criteria").insert({
+  id: criterionId, rubric_id: rubricId, key: "evidence", name: "Synthetic evidence", weight: 100, required: true, position: 1,
+}));
+async function transition(name, parameters, actor = officer.client) {
+  return rpc(actor, name, { p_command_id: randomUUID(), ...parameters });
+}
+await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "OPEN", p_to: "IN_PROCESS" });
+await transition("transition_round", { p_round_id: roundId, p_expected_status: "DRAFT", p_to: "PUBLISHED" });
+const assignments = [];
+for (const evaluator of [officer, reviewer]) {
+  assignments.push(await rpc(officer.client, "assign_evaluator", {
+    target_cycle_id: cycleId, target_round_id: roundId, target_application_id: applicationId,
+    target_evaluator_id: evaluator.appId,
+  }));
+}
+await transition("transition_round", { p_round_id: roundId, p_expected_status: "PUBLISHED", p_to: "ACTIVE" });
+
+const ratings = [{ criterionId, score: 4, note: "Synthetic observation" }];
+await rpc(officer.client, "acknowledge_round_calibration", { target_round_id: roundId, target_rubric_id: rubricId });
+const officerReview = await rpc(officer.client, "submit_evaluation_v2", {
+  target_assignment_id: assignments[0], submitted_ratings: ratings, submitted_evidence: "Synthetic officer evidence", expected_draft_revision: null,
+});
+assert.equal(officerReview.kind, "submitted");
+const readPeer = () => result("read peer rating rows", reviewer.client.from("criterion_ratings").select("score").eq("evaluation_id", officerReview.evaluationId));
+assert.deepEqual(await readPeer(), []);
+await expectCode("transition_round", {
+  p_command_id: randomUUID(), p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN",
+}, officer.client, "P0001");
+await rpc(reviewer.client, "acknowledge_round_calibration", { target_round_id: roundId, target_rubric_id: rubricId });
+const reviewerDraft = await rpc(reviewer.client, "save_evaluation_draft_v2", {
+  target_assignment_id: assignments[1], submitted_ratings: [{ ...ratings[0], score: "4" }],
+  submitted_evidence: "Synthetic draft", expected_revision: null, mutation_id: randomUUID(),
+});
+assert.equal(reviewerDraft.kind, "saved");
+const reviewerReview = await rpc(reviewer.client, "submit_evaluation_v2", {
+  target_assignment_id: assignments[1], submitted_ratings: ratings, submitted_evidence: "Synthetic reviewer evidence",
+  expected_draft_revision: reviewerDraft.revision,
+});
+assert.equal(reviewerReview.kind, "submitted");
+await transition("transition_round", { p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN" });
+assert.deepEqual(await readPeer(), [{ score: 4 }]);
+console.log("Two authenticated graders submitted independent reviews. The peer rating became visible after close.");
+
+await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });
+const decision = await transition("cmd_decision_record", {
+  p_application_id: applicationId, p_outcome: "OFFER", p_reason: "Synthetic release rehearsal",
+});
+assert.equal(decision.status, "APPROVED");
+const approval = await transition("cmd_decision_approve", {
+  p_decision_id: decision.decisionId, p_expected_status: "APPROVED",
+}, reviewer.client);
+assert.equal(approval.status, "LOCKED");
+const dashboard = async () => (await rpc(applicantClient, "applicant_dashboard"))[0];
+assert.equal((await dashboard()).released_outcome, null);
+const release = await transition("cmd_decision_release", {
+  p_decision_id: decision.decisionId, p_expected_status: "LOCKED",
+}, reviewer.client);
+assert.equal(release.status, "RELEASED");
+assert.equal((await dashboard()).released_outcome, "OFFER");
+const offer = await transition("cmd_offer_respond", {
+  p_application_id: applicationId, p_accept: true, p_expected_response: null,
+}, applicantClient);
+assert.equal(offer.response, "ACCEPTED");
+await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "DECISION_LOCK", p_to: "CLOSED" });
+await expectCode("archive_cycle_records", { c: cycleId }, reviewer.client, "42501");
+assert.equal((await rpc(officer.client, "archive_cycle_records", { c: cycleId })).status, "ARCHIVED");
+console.log("Two authorized decision makers approved and released the offer. The applicant accepted and the owner archived the closed cycle.");

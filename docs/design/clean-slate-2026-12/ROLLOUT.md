@@ -2,6 +2,12 @@
 
 Use the release commit for both application builds and database rehearsal. Keep its commit SHA, migration versions, test results, and rollback build together in the release record.
 
+## Rehearse with local authentication
+
+In a disposable copy of the release's `supabase` directory, set the project ID to `mecg-authenticated-release`, choose unused local ports, and disable the Clerk provider. Start local Auth, REST, and Storage with Supabase CLI. With Node 24, run `node scripts/verify-local-release-workflow.mjs <local-project-directory>` from the release checkout. Use an empty local project for each run and remove it after recording the result.
+
+The script uses four synthetic local accounts. It exercises real sign-ins, résumé upload and validation, submission replay, independent grading, decision release, offer acceptance, and archive through the API. It checks that the receipt remains queued and that an unrelated account cannot read the uploaded résumé. Staging must still verify Clerk sessions in the browser and the test mail drain.
+
 ## Rehearse in staging
 
 1. Start with the previous release schema and synthetic data. Include an older archived cycle, an ordinary cycle that goes straight from screening to Speed Dating, and each role and conflict state. Cover the separate screening reviews and live-round evaluations, including drafts, completed reviews, and replaced revisions.
