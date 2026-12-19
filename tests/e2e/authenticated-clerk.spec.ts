@@ -1,11 +1,6 @@
 import { createClerkClient } from "@clerk/backend";
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
-import nextEnv from "@next/env";
-
-const { loadEnvConfig } = nextEnv;
-
-loadEnvConfig(process.cwd());
 
 test("an applicant can create and verify a Clerk account", async ({ page }) => {
   const secretKey = process.env.CLERK_SECRET_KEY;

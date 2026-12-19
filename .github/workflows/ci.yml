@@ -220,6 +220,8 @@ jobs:
       - name: Verify isolated staging configuration for Clerk E2E
         run: npm run verify:release-config -- --staging-clerk
       - run: npm run build
+        env:
+          E2E_LOCAL_HTTP: "1"
       - run: npm run test:e2e:clerk
 
   live-migration-parity:
