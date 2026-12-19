@@ -16,6 +16,7 @@ declare
   actor uuid := rush.actor_id();
   open_stage text;
   rule record;
+  blind boolean;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
   -- No open vote is an empty list, not an error: the board's decision page
@@ -27,8 +28,15 @@ begin
     raise exception 'membership required' using errcode = '42501';
   end if;
 
+  blind := rush.has_cycle_role(target_cycle_id, array['PANEL']::rush.member_role[])
+    and not rush.has_cycle_capability(target_cycle_id, 'CANDIDATE_ACCESS');
+
   return query
-  select a.id, p.name, p.major, p.class_year::text
+  select a.id,
+    case when blind then 'Applicant ' || upper(substr(encode(extensions.digest(a.id, 'sha256'), 'hex'), 1, 6))
+         else p.name end,
+    case when not blind then p.major end,
+    case when not blind then p.class_year::text end
   from rush.applications a
   join rush.hash_ballot_openings o on o.application_id = a.id and o.stage = open_stage
   join rush.pnms p on p.id = a.pnm_id
@@ -49,7 +57,7 @@ begin
       where d.application_id = a.id
         and d.status in ('PENDING', 'APPROVED', 'LOCKED', 'RELEASED')
     )
-  order by p.name;
+  order by 2, a.id;
 end;
 $function$;
 

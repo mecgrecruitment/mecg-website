@@ -71,7 +71,8 @@ begin
       and (target_kind <> 'RESUME' or not rush.is_active_screening_reviewer(target_application.cycle_id));
     if target_kind = 'HEADSHOT' and not allowed then
       open_stage := rush.current_hash_stage(target_application.cycle_id);
-      if open_stage is not null then
+      -- Ballot eligibility alone grants no portrait access to a blind panelist.
+      if open_stage is not null and not rush.has_cycle_role(target_application.cycle_id, array['PANEL']::rush.member_role[]) then
         select * into ballot_rule from rush.hash_stage_rule(open_stage);
         on_ballot := target_application.status = any(ballot_rule.ballot_statuses)
           and target_application.status not in ('DRAFT', 'WITHDRAWN', 'REJECTED', 'OFFERED', 'WAITLISTED')

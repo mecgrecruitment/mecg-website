@@ -1,6 +1,7 @@
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import type { Metadata } from "next";
 import { requireMember } from "@/lib/auth";
+import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/labels";
 import { canVoteInStage, currentHashStage, HASH_STAGE_RULES } from "@/lib/hash-tally";
@@ -71,6 +72,8 @@ export default async function MemberHashPage() {
         cycleId={cycleId}
         stage={stage}
         votes={initial.votes}
+        showPortrait={!(hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS") &&
+          !hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS"))}
         privateQuorum={!observer.error && observer.data === true ? quorum : undefined}
         restoreVoterId={initial.checkEarlierVotes ? user.id : undefined}
         rules={`${quorum ? `Quorum is ${quorum} vote${quorum === 1 ? "" : "s"} per applicant.` : "The ballot needs quorum."} ${outcomeCopy} Unsure counts toward quorum but does not count as Yes.`}

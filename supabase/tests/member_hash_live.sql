@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(33);
+select extensions.plan(39);
 
 -- member votes; stranger has no membership; resting has an inactive profile;
 -- committee sits on a CLOSED cycle's Recruitment Committee only.
@@ -11,7 +11,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('71000000-0000-4000-8000-000000000003', 'mhl-resting@example.invalid', '{"display_name":"Resting member"}'),
   ('71000000-0000-4000-8000-000000000004', 'mhl-committee@example.invalid', '{"display_name":"Closed committee"}'),
   ('71000000-0000-4000-8000-000000000005', 'mhl-grader@example.invalid', '{"display_name":"Grader"}'),
-  ('71000000-0000-4000-8000-000000000006', 'mhl-board@example.invalid', '{"display_name":"Board"}');
+  ('71000000-0000-4000-8000-000000000006', 'mhl-board@example.invalid', '{"display_name":"Board"}'),
+  ('71000000-0000-4000-8000-000000000007', 'mhl-panel@example.invalid', '{"display_name":"Synthetic panelist"}');
 insert into rush.auth_identities (issuer, subject, app_user_id)
 select 'https://mhl.example.invalid', id::text, id from rush.profiles where id::text like '71000000-%';
 update rush.profiles set active = false where id = '71000000-0000-4000-8000-000000000003';
@@ -24,7 +25,8 @@ insert into rush.memberships (user_id, cycle_id, role) values
   ('71000000-0000-4000-8000-000000000003', 'mhl-cycle', 'MEMBER'),
   ('71000000-0000-4000-8000-000000000004', 'mhl-closed', 'RECRUITMENT_COMMITTEE'),
   ('71000000-0000-4000-8000-000000000005', 'mhl-cycle', 'MEMBER'),
-  ('71000000-0000-4000-8000-000000000006', 'mhl-cycle', 'BOARD');
+  ('71000000-0000-4000-8000-000000000006', 'mhl-cycle', 'BOARD'),
+  ('71000000-0000-4000-8000-000000000007', 'mhl-cycle', 'PANEL');
 
 insert into rush.pnms (id, name, contact, normalized_contact, major, class_year) values
   ('mhl-pnm-a', 'Avery Presented', 'mhl-a@example.invalid', 'mhl-a@example.invalid', 'Economics', 'SOPHOMORE'),
@@ -117,6 +119,22 @@ select extensions.is(rush.member_hash_live('mhl-cycle', 'mhl-app-c') ->> 'applic
 select extensions.is(rush.member_hash_live('mhl-cycle', 'mhl-app-d') ->> 'applicationId', null, 'a conflicted applicant is never shown');
 select extensions.is(rush.member_hash_live(null, '') ->> 'cycleId', 'mhl-cycle', 'without a selection the member''s workspace cycle is used');
 select extensions.throws_ok($$select rush.member_hash_live('mhl-closed', '')$$, '42501', 'forbidden', 'a cycle the member does not belong to is refused');
+
+set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000007","role":"authenticated"}';
+select extensions.ok(
+  (select name ~ '^Applicant [0-9A-F]{6}$' and major is null and class_year is null
+   from rush.hash_ballot('mhl-cycle') where id = 'mhl-app-a'),
+  'a blind panel ballot returns a code and no academic profile'
+);
+select extensions.is(
+  rush.member_hash_live('mhl-cycle', '') -> 'presenting' ->> 'name',
+  (select name from rush.hash_ballot('mhl-cycle') where id = 'mhl-app-a'),
+  'the blind panel presenter uses the ballot code'
+);
+select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[]'::jsonb, 'a blind panel ballot does not disclose free-text notes');
+select extensions.is((select count(*) from rush.hash_applicant_notes('mhl-app-a')), 0::bigint, 'the notes helper honors panel blinding');
+select extensions.throws_ok($$select rush.authorize_headshot_access('mhl-app-a')$$, '42501', 'forbidden', 'a blind panel vote does not grant portrait access');
+select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'openApplicationIds', '["mhl-app-b"]'::jsonb, 'blinding preserves ballot eligibility');
 
 set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.throws_ok($$select rush.member_hash_live(null, '')$$, '42501', 'forbidden', 'a signed-in person without a membership is refused');

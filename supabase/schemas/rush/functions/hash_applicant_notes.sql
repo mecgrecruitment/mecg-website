@@ -27,6 +27,9 @@ begin
   if not rush.has_cycle_role(app_row.cycle_id, rule.voter_roles) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
+  -- Free-text observations may include identifying details.
+  if rush.has_cycle_role(app_row.cycle_id, array['PANEL']::rush.member_role[])
+     and not rush.has_cycle_capability(app_row.cycle_id, 'CANDIDATE_ACCESS') then return; end if;
   if not (app_row.status = any(rule.ballot_statuses))
      or app_row.status in ('DRAFT', 'WITHDRAWN', 'REJECTED', 'OFFERED', 'WAITLISTED')
      or rush.actor_has_application_conflict(app_row.id)
