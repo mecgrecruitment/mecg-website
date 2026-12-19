@@ -15,7 +15,7 @@ registerHooks({ load(url, context, next) {
   if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
   const source = readFileSync(fileURLToPath(path), "utf8");
-  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function AssignmentControls(){return null;} export function RoundControls(){return null;} export function CaseGroupAssignmentForm(){return null;} export function AdvanceRoundForm(){return null;} export function CreateCaseGroupForm(){return null;}" };
+  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function CycleArchivePanel(){return null;} export function AssignmentControls(){return null;} export function RoundControls(){return null;} export function CaseGroupAssignmentForm(){return null;} export function AdvanceRoundForm(){return null;} export function CreateCaseGroupForm(){return null;}" };
   return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
 } });
 

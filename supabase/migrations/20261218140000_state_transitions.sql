@@ -30,13 +30,7 @@
 -- cycle_export_since_close and the retention report read them. Historical
 -- archived cycles are untouched: nothing here rewrites a status.
 --
--- BOARD DECISION #3 (OPEN): who may archive a cycle, and whether an export must
--- come first. Until the Board decides, ONE rule applies to every entry point:
--- Owner + a recorded member-tool export since the cycle closed (the stricter of
--- the two rules that existed). To change it, edit the single CLOSED -> ARCHIVED
--- row of rush.state_transitions: set capability to 'MANAGE_CYCLE' to let the
--- Board archive, and readiness_check to null to drop the export requirement.
--- Nothing else needs to change.
+-- Board and Owner can archive a closed cycle without an export.
 --
 -- Override authority (round close with unfinished work) is likewise one predicate,
 -- rush.transition_override_allowed(): Owner only, the most conservative authority
@@ -51,7 +45,7 @@ create table rush.state_transitions (
   capability text not null check (capability ~ '^[A-Z][A-Z_]*$'),
   -- Names a check inside rush.transition_blockers; null means no readiness gate.
   readiness_check text check (readiness_check is null or readiness_check in
-    ('cycle_open', 'cycle_rounds_closed', 'export_since_close', 'round_open', 'round_close')),
+    ('cycle_open', 'cycle_rounds_closed', 'round_open', 'round_close')),
   primary key (machine, from_state, to_state),
   check (from_state <> to_state)
 );
@@ -70,8 +64,7 @@ insert into rush.state_transitions (machine, from_state, to_state, capability, r
   ('cycle', 'OPEN',          'IN_PROCESS',    'MANAGE_CYCLE',       null),
   ('cycle', 'IN_PROCESS',    'DECISION_LOCK', 'MANAGE_CYCLE',       'cycle_rounds_closed'),  -- was an inline check
   ('cycle', 'DECISION_LOCK', 'CLOSED',        'MANAGE_CYCLE',       null),
-  -- MANAGE_MEMBERSHIPS is held only by OWNER (see authz_capability). BOARD DECISION #3.
-  ('cycle', 'CLOSED',        'ARCHIVED',      'MANAGE_MEMBERSHIPS', 'export_since_close'),
+  ('cycle', 'CLOSED',        'ARCHIVED',      'MANAGE_CYCLE',       null),
   ('round', 'DRAFT',         'PUBLISHED',     'MANAGE_CYCLE',       null),
   ('round', 'PUBLISHED',     'ACTIVE',        'MANAGE_CYCLE',       'round_open'),           -- was an inline cycle-status check
   ('round', 'ACTIVE',        'FROZEN',        'MANAGE_CYCLE',       'round_close'),          -- coverage is now enforced
@@ -220,13 +213,6 @@ begin
       v_out := v_out || jsonb_build_object('code', 'ROUNDS_OPEN', 'severity', 'blocker', 'overridable', false,
         'message', format('%s %s still open. Close grading on every round first.', v_count, case when v_count = 1 then 'round is' else 'rounds are' end),
         'fix', 'rounds', 'fixId', null, 'count', v_count);
-    end if;
-
-  elsif v_check = 'export_since_close' then
-    if rush.cycle_export_since_close(v_cycle.id) is null then
-      v_out := v_out || jsonb_build_object('code', 'EXPORT_REQUIRED', 'severity', 'blocker', 'overridable', false,
-        'message', 'Export the cycle records after it closed. The projects-only CSV does not count.',
-        'fix', 'records.export', 'fixId', null, 'count', null);
     end if;
 
   elsif v_check = 'round_open' then
@@ -545,7 +531,7 @@ $$;
 -- wrapper takes the row lock so the expected status it passes is the live one.
 -- Behavior changes versus the old bodies are listed in docs/features/state-transitions.md:
 -- readiness is enforced (no override path here: use the command), illegal moves
--- raise P0001 instead of 55000, and archive needs an Owner plus an export.
+-- raise P0001 instead of 55000.
 
 create or replace function rush.set_round_status(target_round_id text, next_status rush.round_status)
 returns void
@@ -595,9 +581,7 @@ declare
   current_status text;
   result jsonb;
 begin
-  if not rush.has_cycle_role(c, array['OWNER']::rush.member_role[]) then
-    raise exception 'Owner access required' using errcode = '42501';
-  end if;
+  perform rush.authz_require('MANAGE_CYCLE', 'cycle', c);
   select status::text into current_status from rush.rush_cycles where id = c for update;
   if current_status is null then
     raise exception 'Cycle not found' using errcode = 'P0002';

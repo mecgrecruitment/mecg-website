@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(99);
+select extensions.plan(96);
 
 -- ----------------------------------------------------------------- fixtures
 -- Named people. Prefix cc is the parity grid, bb the scenario cast.
@@ -115,7 +115,7 @@ select extensions.ok(
   'signed-in users reach the write logic only through the cmd functions'
 );
 
--- ---------------------------------------------------- org role compat parity
+-- ---------------------------------------------------- organization membership parity
 create function pg_temp.old_is_board(uid uuid) returns boolean language sql stable as $$
   select exists (select 1 from rush.memberships m join rush.profiles p on p.id = m.user_id
     where m.user_id = uid and m.active and p.active and m.role in ('BOARD', 'OWNER'));
@@ -136,13 +136,13 @@ select extensions.is(
   'budget_is_board() matches the pre-migration rule for every role, cycle, membership and profile state, including a stale backfilled row'
 );
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000008'); end $$;
-select extensions.is(rush.budget_is_board(), false, 'a backfilled org_roles row does not outlive the membership it was copied from');
+select extensions.is(rush.budget_is_board(), false, 'a historical role record cannot replace an active membership');
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000001'); end $$;
-select extensions.is(rush.org_role_has(array['OWNER']), true, 'an active OWNER membership holds the OWNER org role (compat)');
+select extensions.is(rush.org_role_has(array['OWNER']), true, 'an active OWNER membership holds organization-wide Owner access');
 select extensions.is(rush.org_role_has(array['BOARD']), false, 'an OWNER membership does not hold the BOARD org role unless asked as OWNER');
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000002'); end $$;
 select extensions.is(rush.org_role_has(array['OWNER']), false, 'a BOARD membership is not an OWNER');
-select extensions.is(rush.org_role_has(array['OFFICER']), false, 'compat never invents an OFFICER role');
+select extensions.is(rush.org_role_has(array['OFFICER']), false, 'Board membership only carries the Board role');
 select extensions.is(rush.org_role_has(array['BOARD', 'OWNER']), true, 'a BOARD membership holds an any-of check for Board or Owner');
 select extensions.is(
   (select count(*)::int from (
@@ -501,13 +501,13 @@ select extensions.is(
   'P0001', 'granting the same role from the same day twice is refused'
 );
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000007'); end $$;
-select extensions.is(rush.budget_is_board(), true, 'an explicit grant gives Board access with no membership');
+select extensions.is(rush.budget_is_board(), false, 'a term grant alone gives no Board budget access');
 select extensions.is(rush.org_role_has(array['OWNER']), false, 'a Board grant is not an Owner grant');
 select extensions.is(
   (pg_temp.err($$select rush.cmd_org_role_grant('bc300000-0000-4000-8000-000000000005', 'bb000000-0000-4000-8000-000000000007', 'OWNER')$$))[1],
   '42501', 'a granted Board member cannot grant roles'
 );
--- A future term does not count yet; an ended one stops counting.
+-- Term dates do not control Board budget access.
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000001'); end $$;
 insert into rush.org_roles(person_id, role, term_start) values ('bb000000-0000-4000-8000-000000000006', 'BOARD', current_date + 7);
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000006'); end $$;
@@ -522,7 +522,7 @@ select extensions.is(
   'ending a role is audited'
 );
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000007'); end $$;
-select extensions.is(rush.budget_is_board(), true, 'a term ending today still counts today (end date is inclusive)');
+select extensions.is(rush.budget_is_board(), false, 'an active term ending today still needs an active membership');
 update rush.org_roles set term_end = current_date - 1, term_start = current_date - 5 where person_id = 'bb000000-0000-4000-8000-000000000007';
 select extensions.is(rush.budget_is_board(), false, 'a term that ended yesterday grants nothing');
 do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000002'); end $$;
@@ -540,16 +540,6 @@ do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000008'); end 
 set local role authenticated;
 select extensions.is((select count(*)::int from rush.org_roles), 1, 'anyone else reads only their own row');
 set local role postgres;
-
--- --------------------------------------------------- the one-line switch
-create or replace function rush.org_roles_use_membership_compat() returns boolean
-language sql stable set search_path = '' as $$ select false $$;
-do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000002'); end $$;
-select extensions.is(rush.budget_is_board(), false, 'with compat off, a Board membership alone no longer counts');
-do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000008'); end $$;
-select extensions.is(rush.budget_is_board(), true, 'with compat off, a backfilled row counts (so review them before flipping)');
-do $$ begin perform pg_temp.act_as('bb000000-0000-4000-8000-000000000001'); end $$;
-select extensions.is(rush.budget_is_board(), false, 'with compat off, an Owner membership with no org role does not count either');
 
 select * from extensions.finish();
 rollback;

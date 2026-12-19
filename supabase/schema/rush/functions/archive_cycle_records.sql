@@ -11,9 +11,7 @@ declare
   current_status text;
   result jsonb;
 begin
-  if not rush.has_cycle_role(c, array['OWNER']::rush.member_role[]) then
-    raise exception 'Owner access required' using errcode = '42501';
-  end if;
+  perform rush.authz_require('MANAGE_CYCLE', 'cycle', c);
   select status::text into current_status from rush.rush_cycles where id = c for update;
   if current_status is null then
     raise exception 'Cycle not found' using errcode = 'P0002';

@@ -29,18 +29,11 @@ Members ask the board for money, and the board records what it decided and when 
 - Every write adds one row to `rush.event_log` (aggregate `budget_request`, no cycle; types `budget.request_submitted`, `_updated`, `_withdrawn`, `_approved`, `_denied`, `_paid`) and, for now, one row to `rush.audit_events` (resource `BudgetRequest`; actions `BUDGET_REQUEST_SUBMITTED`, `_UPDATED`, `_WITHDRAWN`, `_APPROVED`, `_DENIED`, `_PAID`). Board and Owner can read the budget events. Both carry the same data. The metadata holds the kind, budget area, amount, status, paid date, revision and the names of changed fields. It never holds the title, notes, receipt link, decision note or payment note. These events have no `cycle_id`, so the cycle-scoped Activity page does not list them.
 - Receipt links are stored as typed. The log does not change who can open the linked file.
 
-## Who counts as the Board (decision open)
+## Who counts as the Board
 
-"Board" is checked by `rush.budget_is_board()`, which now asks `rush.org_role_has(array['BOARD','OWNER'])`. **The Board has not decided what the word means for org-level tools** (proposal section 7, question 1): any active Board or Owner membership in any cycle, or a term-based officer role. Nothing changes for anyone today.
+Club-wide Board tools, including budget review, require an active Board or Owner membership in any cycle. An active membership in a closed or archived cycle still counts. End the membership to revoke that access. Term grants in `rush.org_roles` are tracked separately.
 
-- `rush.org_roles` holds explicit roles (`BOARD`, `OFFICER`, `OWNER`) with a term start and optional inclusive end. Only an Owner can change it, through `rush.cmd_org_role_grant` and `rush.cmd_org_role_end`, and each change is an `org_role.granted` or `org_role.ended` event.
-- Today the answer is: an explicit role granted by an Owner, **or** an active BOARD/OWNER membership in any cycle (the old rule, kept by a compat rule). The migration also copied every current active Board and Owner membership into `org_roles` (`source = 'MEMBERSHIP_BACKFILL'`), but those copies are ignored while the compat rule is on. Otherwise a copy would keep granting access after someone left the Board.
-- To adopt term-based roles: have an Owner review the copied rows (end or replace them), then change one line in a new migration, the body of `rush.org_roles_use_membership_compat()`, from `select true` to `select false`. After that, memberships no longer grant budget access and the copied rows count.
-- To keep the "any cycle" rule, do nothing.
-
-**Observation for the Board's decision: archived cycles still count.** Under the compat rule, `org_role_has` counts any active BOARD or OWNER membership, including one in a CLOSED or ARCHIVED cycle. A person who was Owner of a long-finished cycle, and whose membership was never deactivated, still passes `budget_is_board()` today (as they did before the kernel). This is unchanged on purpose, because it is the existing rule and a Board decision. Choosing option (b) above, or ending old memberships, removes it. Until then, treat "any cycle" as including cycles that are over.
-
-What is not left open: actions that change who holds org-wide power use the strict `rush.is_current_owner()` instead. It is true for an explicit, in-term `GRANT` Owner role, or an active OWNER membership in a cycle that is not CLOSED or ARCHIVED. `cmd_org_role_grant`, `cmd_org_role_end`, the cycle-less branch of `cmd_job_retry` and the cycle-less scope of `job_dead_list` / `job_health` require it. So a former Owner of an archived cycle cannot grant themselves a durable org role or retry org-level jobs. `cmd_org_role_end` also refuses to end the last current Owner grant (P0001), so the organisation cannot lock itself out of granting roles.
+Organization administration uses `rush.is_current_owner()`. It requires an explicit Owner grant in term or an active Owner membership in a cycle that is still open for operations. It governs role changes and access to jobs with no cycle. The role command protects the last current Owner grant.
 
 ## Rollout
 

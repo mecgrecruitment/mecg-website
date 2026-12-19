@@ -12,7 +12,7 @@ Clean-slate step 4 (`supabase/migrations/20261218140000_state_transitions.sql`).
 | cycle | OPEN → IN_PROCESS | MANAGE_CYCLE | none |
 | cycle | IN_PROCESS → DECISION_LOCK | MANAGE_CYCLE | `cycle_rounds_closed` |
 | cycle | DECISION_LOCK → CLOSED | MANAGE_CYCLE | none |
-| cycle | CLOSED → ARCHIVED | MANAGE_MEMBERSHIPS (Owner) | `export_since_close` |
+| cycle | CLOSED → ARCHIVED | MANAGE_CYCLE | none |
 | round | DRAFT → PUBLISHED | MANAGE_CYCLE | none |
 | round | PUBLISHED → ACTIVE | MANAGE_CYCLE | `round_open` |
 | round | ACTIVE → FROZEN | MANAGE_CYCLE | `round_close` |
@@ -56,7 +56,6 @@ So there are exactly two writers of `rounds.status`: `transition_round` (the Boa
 |---|---|
 | `cycle_open` | `WINDOW_MISSING`, `WINDOW_ENDED`, `NO_QUESTIONS`, `NO_ROUNDS`, `ROUND_WITHOUT_RUBRIC`, `NO_OWNER` (none overridable); warning `FEW_EVALUATORS` |
 | `cycle_rounds_closed` | `ROUNDS_OPEN` (no) |
-| `export_since_close` | `EXPORT_REQUIRED` (no) |
 | `round_open` | `CYCLE_STATE` (no) |
 | `round_close` | `CYCLE_STATE` (no); `NO_APPLICANTS`, `INCOMPLETE_COVERAGE`, `OPEN_ASSIGNMENTS` (yes), from `round_close_summary`. Screening rounds skip coverage: their own batch contract applies. |
 

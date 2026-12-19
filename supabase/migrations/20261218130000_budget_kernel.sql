@@ -7,21 +7,8 @@
 -- 3. The old RPCs (save_budget_request, act_on_budget_request) stay as thin
 --    wrappers over the same core functions, so there is one implementation.
 --
--- ------------------------------------------------------------------ BOARD DECISION
--- What "Board" means for org-level tools is OPEN (PROPOSAL section 7, question 1):
---   (a) any active BOARD/OWNER membership in any cycle (today's budget rule), or
---   (b) a term-based officer role held in rush.org_roles.
--- Until the Board decides, behavior is unchanged for everyone: rush.org_role_has()
--- honours (a) through the compat rule below, and ALSO honours explicit org_roles
--- rows an Owner grants on purpose (source = 'GRANT'). Rows backfilled from
--- memberships (source = 'MEMBERSHIP_BACKFILL') are deliberately inert while the
--- compat rule is on, because a backfilled row would otherwise outlive the
--- membership it was copied from and keep granting access after someone leaves the
--- Board. To adopt (b): review the backfilled rows (end or replace them with
--- rush.cmd_org_role_end / cmd_org_role_grant), then change ONE line, the body of
--- rush.org_roles_use_membership_compat(), from `select true` to `select false`.
--- To adopt (a) permanently, leave it as is.
--- ----------------------------------------------------------------------------------
+-- Club-wide Board access follows active Board or Owner membership in any cycle.
+-- Explicit org-role terms are recorded separately for organization administration.
 
 -- ---------------------------------------------------------------- org roles
 
@@ -45,24 +32,7 @@ revoke all on table rush.org_roles from public, anon, authenticated, service_rol
 grant select on table rush.org_roles to authenticated, service_role;
 -- Writes happen only inside the cmd_org_role_* functions below.
 
--- Snapshot of today's active BOARD/OWNER memberships, one row per person and role.
-insert into rush.org_roles (person_id, role, term_start, source)
-select m.user_id, m.role::text, min(m.created_at)::date, 'MEMBERSHIP_BACKFILL'
-from rush.memberships m
-where m.active and m.role in ('BOARD', 'OWNER')
-group by m.user_id, m.role
-on conflict do nothing;
-
--- THE SWITCH. true = the current rule (any active BOARD/OWNER membership counts).
--- false = only org_roles rows count. Changing this one line is the whole change.
-create function rush.org_roles_use_membership_compat()
-returns boolean
-language sql
-stable
-set search_path = ''
-as $$ select true $$;
-
--- True when the signed-in actor (with an active profile) holds any of the roles.
+-- An active Board or Owner membership in any cycle grants club-wide access.
 create function rush.org_role_has(p_roles text[])
 returns boolean
 language sql
@@ -72,42 +42,21 @@ set search_path = ''
 as $$
   select exists (
     select 1
-    from rush.profiles p
-    where p.id = rush.actor_id()
-      and p.active
-      and (
-        -- Explicit, term-bounded role. Backfilled rows count only once compat is off.
-        exists (
-          select 1 from rush.org_roles o
-          where o.person_id = p.id
-            and o.role = any (p_roles)
-            and o.term_start <= current_date
-            and (o.term_end is null or o.term_end >= current_date)
-            and (o.source = 'GRANT' or not rush.org_roles_use_membership_compat())
-        )
-        -- Compat: today's rule, an active BOARD/OWNER membership in any cycle.
-        or (
-          rush.org_roles_use_membership_compat()
-          and exists (
-            select 1 from rush.memberships m
-            where m.user_id = p.id and m.active
-              and m.role in ('BOARD', 'OWNER')
-              and m.role::text = any (p_roles)
-          )
-        )
-      )
+    from rush.memberships m
+    join rush.profiles p on p.id = m.user_id
+    where m.user_id = rush.actor_id() and m.active and p.active
+      and m.role in ('BOARD', 'OWNER')
+      and m.role::text = any (p_roles)
   );
 $$;
 
 -- Strict "current Owner": the predicate for actions that change who holds org-wide
 -- power (grant/end an org role) or that reach org-level queue items. Unlike
--- org_role_has's compat rule, it does NOT count an Owner membership in a CLOSED or
+-- org_role_has, it does NOT count an Owner membership in a CLOSED or
 -- ARCHIVED cycle, so a former Owner cannot use a finished cycle to grant themselves
 -- durable org access. True for an active profile that has either
 --   * an explicit GRANT org role OWNER whose term covers today, or
 --   * an active OWNER membership in a cycle that is not CLOSED or ARCHIVED.
--- The budget rule (org_role_has / budget_is_board) is unchanged; see the BOARD
--- DECISION note above and docs/features/budget-log.md.
 create function rush.is_current_owner()
 returns boolean
 language sql
@@ -476,7 +425,6 @@ exception
 end; $$;
 
 -- --------------------------------------------------------------------- grants
-revoke all on function rush.org_roles_use_membership_compat() from public, anon, authenticated;
 revoke all on function rush.org_role_has(text[]) from public, anon;
 revoke all on function rush.is_current_owner() from public, anon;
 revoke all on function rush.cmd_org_role_grant(uuid, uuid, text, date, date) from public, anon, authenticated;
@@ -486,7 +434,6 @@ revoke all on function rush.budget_apply_act(uuid, text, uuid, integer, text, js
 revoke all on function rush.cmd_budget_submit(uuid, integer, uuid, jsonb) from public, anon, authenticated;
 revoke all on function rush.cmd_budget_act(uuid, integer, uuid, text, jsonb) from public, anon, authenticated;
 -- org_role_has is evaluated inside RLS policies, so signed-in users need execute.
-grant execute on function rush.org_roles_use_membership_compat() to service_role;
 grant execute on function rush.org_role_has(text[]) to authenticated, service_role;
 grant execute on function rush.is_current_owner() to authenticated, service_role;
 grant execute on function rush.cmd_org_role_grant(uuid, uuid, text, date, date) to authenticated;

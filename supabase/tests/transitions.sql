@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(130);
+select extensions.plan(121);
 
 -- State machines (clean-slate step 4). One cycle walks the whole life cycle in the
 -- order a real cycle does (only one non-terminal cycle may exist at a time), so
@@ -21,6 +21,7 @@ insert into rush.rush_cycles(id, name, status) values
   ('tr-main', 'Transition cycle', 'DRAFT'),
   ('tr-other', 'Other cycle', 'CLOSED'),
   ('tr-arch2', 'Second archive cycle', 'CLOSED'),
+  ('tr-arch3', 'Third archive cycle', 'CLOSED'),
   ('tr-old', 'Historical cycle', 'ARCHIVED');
 -- No Owner and one Member yet: the draft is deliberately not ready.
 insert into rush.memberships(user_id, cycle_id, role, active) values
@@ -30,6 +31,7 @@ insert into rush.memberships(user_id, cycle_id, role, active) values
   ('f0000000-0000-4000-8000-000000000005', 'tr-main', 'RECRUITMENT_COMMITTEE', true),
   ('f0000000-0000-4000-8000-000000000001', 'tr-arch2', 'OWNER', true),
   ('f0000000-0000-4000-8000-000000000002', 'tr-arch2', 'BOARD', true),
+  ('f0000000-0000-4000-8000-000000000002', 'tr-arch3', 'BOARD', true),
   ('f0000000-0000-4000-8000-000000000006', 'tr-other', 'OWNER', true),
   ('f0000000-0000-4000-8000-000000000001', 'tr-old', 'OWNER', true);
 insert into rush.audit_events(actor_id, cycle_id, action, resource, resource_id, metadata, created_at) values
@@ -90,7 +92,7 @@ language sql as
 select extensions.is(
   (select string_agg(machine || ':' || from_state || '>' || to_state || ':' || capability || ':' || coalesce(readiness_check, '-'), ' ' order by machine, from_state, to_state)
    from rush.state_transitions where machine in ('cycle', 'round')),
-  'cycle:CLOSED>ARCHIVED:MANAGE_MEMBERSHIPS:export_since_close cycle:DECISION_LOCK>CLOSED:MANAGE_CYCLE:- cycle:DRAFT>OPEN:MANAGE_CYCLE:cycle_open cycle:IN_PROCESS>DECISION_LOCK:MANAGE_CYCLE:cycle_rounds_closed cycle:OPEN>IN_PROCESS:MANAGE_CYCLE:- round:ACTIVE>FROZEN:MANAGE_CYCLE:round_close round:DRAFT>PUBLISHED:MANAGE_CYCLE:- round:FINALIZED>ARCHIVED:MANAGE_CYCLE:- round:FROZEN>FINALIZED:MANAGE_CYCLE:- round:PUBLISHED>ACTIVE:MANAGE_CYCLE:round_open',
+  'cycle:CLOSED>ARCHIVED:MANAGE_CYCLE:- cycle:DECISION_LOCK>CLOSED:MANAGE_CYCLE:- cycle:DRAFT>OPEN:MANAGE_CYCLE:cycle_open cycle:IN_PROCESS>DECISION_LOCK:MANAGE_CYCLE:cycle_rounds_closed cycle:OPEN>IN_PROCESS:MANAGE_CYCLE:- round:ACTIVE>FROZEN:MANAGE_CYCLE:round_close round:DRAFT>PUBLISHED:MANAGE_CYCLE:- round:FINALIZED>ARCHIVED:MANAGE_CYCLE:- round:FROZEN>FINALIZED:MANAGE_CYCLE:- round:PUBLISHED>ACTIVE:MANAGE_CYCLE:round_open',
   'the transition table seeds exactly the moves, capabilities and readiness checks the legacy functions allowed');
 select extensions.ok(
   (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'rush.state_transitions'::regclass)
@@ -336,46 +338,31 @@ select extensions.is(pg_temp.try(pg_temp.cycle_cmd(73, 'tr-main', 'CLOSED', 'DEC
 select extensions.is(pg_temp.try(pg_temp.round_cmd(74, 'tr-r-scr', 'ACTIVE', 'PUBLISHED')), '40001', 'a stale round status still wins over a cycle-state check');
 
 -- ------------------------------------------------ CLOSED -> ARCHIVED (one rule)
-select extensions.is(rush.cycle_readiness('tr-main')->>'capability', 'MANAGE_MEMBERSHIPS', 'readiness tells the UI the archive needs the Owner capability');
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(80, 'tr-main', 'ARCHIVED', 'CLOSED')), '42501', 'the Board cannot archive through transition_cycle');
-select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-main'', ''ARCHIVED'')'), '42501', 'the Board cannot archive through the legacy Settings path either');
-select extensions.is(pg_temp.try('select rush.archive_cycle_records(''tr-main'')'), '42501', 'the Board cannot archive through Cycle records');
-select pg_temp.act(1);
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(81, 'tr-main', 'ARCHIVED', 'CLOSED')), 'P0001:EXPORT_REQUIRED', 'the Owner cannot archive without an export since close');
-select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-main'', ''ARCHIVED'')'), 'P0001:EXPORT_REQUIRED', 'Settings (set_cycle_status) enforces the same export rule');
-select extensions.is(pg_temp.try('select rush.archive_cycle_records(''tr-main'')'), 'P0001:EXPORT_REQUIRED', 'Cycle records (archive_cycle_records) enforces the same export rule');
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(82, 'tr-main', 'ARCHIVED', 'CLOSED', 'Archive without exporting, we are in a hurry')), 'P0001:EXPORT_REQUIRED', 'the export is not overridable, even by the Owner with a reason');
-reset role;
--- An export from before the cycle closed does not count.
-insert into rush.audit_events(actor_id, cycle_id, action, resource, resource_id, metadata, created_at)
-values (null, 'tr-main', 'CYCLE_RECORDS_EXPORTED', 'RushCycle', 'tr-main', '{"section":"all"}', now() - interval '3 days');
-set local role authenticated;
-select pg_temp.act(1);
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(83, 'tr-main', 'ARCHIVED', 'CLOSED')), 'P0001:EXPORT_REQUIRED', 'a stale export does not unlock the archive');
-select extensions.is(pg_temp.try('select rush.export_cycle_records(''tr-main'', ''projects'')'), 'ok', 'a projects-only export is recorded');
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(84, 'tr-main', 'ARCHIVED', 'CLOSED')), 'P0001:EXPORT_REQUIRED', 'but it does not unlock the archive');
-select extensions.is(pg_temp.try('select rush.export_cycle_records(''tr-main'', ''records'')'), 'ok', 'a member-tool records export is recorded');
+select extensions.is(rush.cycle_readiness('tr-main')->>'capability', 'MANAGE_CYCLE', 'archiving uses the same capability as other cycle transitions');
+select extensions.is(rush.cycle_readiness('tr-main')->>'ready', 'true', 'a closed cycle can be archived without an export');
+select extensions.is(pg_temp.try(pg_temp.cycle_cmd(87, 'tr-other', 'ARCHIVED', 'CLOSED')), '42501', 'the Board cannot archive a different cycle');
+select pg_temp.act(3);
+select extensions.is(pg_temp.try(pg_temp.cycle_cmd(80, 'tr-main', 'ARCHIVED', 'CLOSED')), '42501', 'a Panel member cannot archive through the command');
+select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-main'', ''ARCHIVED'')'), '42501', 'a Panel member cannot archive through legacy Settings');
+select extensions.is(pg_temp.try('select rush.archive_cycle_records(''tr-main'')'), '42501', 'a Panel member cannot archive through legacy Cycle records');
+
 select pg_temp.act(2);
-select extensions.is(pg_temp.try(pg_temp.cycle_cmd(85, 'tr-main', 'ARCHIVED', 'CLOSED')), '42501', 'after the export the Board still cannot archive');
-select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-main'', ''ARCHIVED'')'), '42501', 'on either legacy entry point');
-select pg_temp.act(1);
-select extensions.is(rush.archive_cycle_records('tr-main')::text, '{"status": "ARCHIVED", "changed": true}', 'the Owner archives from Cycle records once exported');
-select extensions.is(rush.archive_cycle_records('tr-main')::text, '{"status": "ARCHIVED", "changed": false}', 'archiving again is an idempotent no-op');
+select extensions.is(pg_temp.try(pg_temp.cycle_cmd(85, 'tr-main', 'ARCHIVED', 'CLOSED')), 'ok', 'the Board can archive a closed cycle without an export');
+select extensions.is(rush.archive_cycle_records('tr-arch3')::text, '{"status": "ARCHIVED", "changed": true}', 'the Board can also use the legacy archive wrapper');
+select extensions.is(rush.archive_cycle_records('tr-arch3')::text, '{"status": "ARCHIVED", "changed": false}', 'a repeat legacy archive is an idempotent no-op');
 select extensions.is((select status::text from rush.rush_cycles where id = 'tr-main'), 'ARCHIVED', 'the cycle is archived');
+
+select pg_temp.act(1);
 select extensions.is((select count(*) from rush.audit_events where cycle_id = 'tr-main' and action = 'CYCLE_STATUS_CHANGED' and metadata->>'to' = 'ARCHIVED'), 1::bigint,
   'the archive is audited so retention keeps working');
 select extensions.isnt(rush.cycle_records_overview('tr-main')->'cycle'->>'archivedAt', null, 'the archived date is derived from that audit row');
 select extensions.is(pg_temp.try(pg_temp.cycle_cmd(86, 'tr-main', 'CLOSED', 'ARCHIVED')), 'P0001:ILLEGAL_TRANSITION', 'an archived cycle never reopens');
--- Historical archives stay readable.
 select extensions.is((select count(*) from rush.rush_cycles where id in ('tr-main', 'tr-old') and status = 'ARCHIVED'), 2::bigint, 'archived cycles stay readable');
 select extensions.is(rush.cycle_records_overview('tr-old')->'cycle'->>'status', 'ARCHIVED', 'a historical archive still opens in Cycle records');
 select extensions.isnt(rush.cycle_records_overview('tr-old')->'cycle'->>'archivedAt', null, 'with its original archive date');
 
--- Legacy Settings path, second cycle: same rule, other door.
-select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-arch2'', ''ARCHIVED'')'), 'P0001:EXPORT_REQUIRED', 'set_cycle_status refuses an unexported archive for the Owner');
-select extensions.is(pg_temp.try('select rush.export_cycle_records(''tr-arch2'', ''all'')'), 'ok', 'the Owner exports the second cycle');
-select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-arch2'', ''ARCHIVED'')'), 'ok', 'set_cycle_status then archives it for the Owner');
-select extensions.is((select status::text from rush.rush_cycles where id = 'tr-arch2'), 'ARCHIVED', 'archived through the same writer');
+select extensions.is(pg_temp.try('select rush.set_cycle_status(''tr-arch2'', ''ARCHIVED'')'), 'ok', 'an Owner can archive without an export through legacy Settings');
+select extensions.is((select status::text from rush.rush_cycles where id = 'tr-arch2'), 'ARCHIVED', 'legacy Settings archives through the same writer');
 
 -- ---------------------------------------------------- event log and receipts
 reset role;

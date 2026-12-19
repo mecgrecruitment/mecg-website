@@ -6,6 +6,7 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
 import OperationNotice from "@/components/operation-notice";
+import { CycleArchivePanel } from "@/components/cycle-records";
 import { CloneCycleForm, CycleControls } from "../rush-controls";
 import QuestionEditor, { type IntakeQuestion } from "./question-editor";
 import CycleWindowForm from "./cycle-window-form";
@@ -93,7 +94,8 @@ export default async function SettingsPage() {
         title="Cycle settings"
         description="The workflow state that governs what everyone else in the workspace can do."
       />
-      <CycleControls cycleId={cycleId} cycleStatus={cycle.status} hints={transitionHints} readiness={readiness} canArchive={hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS")} />
+      <CycleControls cycleId={cycleId} cycleStatus={cycle.status} hints={transitionHints} readiness={readiness} />
+      {cycle.status === "CLOSED" && <CycleArchivePanel cycleId={cycleId} status={cycle.status} />}
       {questions ? (
         <QuestionEditor cycleId={cycleId} initial={questions} locked={Boolean(submittedResult.count)} />
       ) : (

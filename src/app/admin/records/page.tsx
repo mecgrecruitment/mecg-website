@@ -9,9 +9,8 @@ import { loadCycleRecordsOverview, loadRetentionReport } from "@/lib/cycle-recor
 export const metadata: Metadata = { title: "Cycle records" };
 
 export default async function CycleRecordsPage() {
-  // Owners only, like Operations. Export and archive are for the selected
-  // cycle's Owner; retention is organisation-wide for any Owner. The database
-  // re-checks both on every call.
+  // Export and retention are Owner tools. Board members use Settings to
+  // archive the selected cycle through the same database writer.
   const user = await requireAdmin();
   if (!user.memberships.some((membership) => membership.active && membership.role === "OWNER")) redirect("/access-denied");
   const cycleId = await selectWorkspaceCycle(user.memberships, "WORKSPACE_ACCESS");

@@ -9,30 +9,11 @@ CREATE FUNCTION rush.org_role_has(p_roles text[]) RETURNS boolean
     AS $$
   select exists (
     select 1
-    from rush.profiles p
-    where p.id = rush.actor_id()
-      and p.active
-      and (
-        -- Explicit, term-bounded role. Backfilled rows count only once compat is off.
-        exists (
-          select 1 from rush.org_roles o
-          where o.person_id = p.id
-            and o.role = any (p_roles)
-            and o.term_start <= current_date
-            and (o.term_end is null or o.term_end >= current_date)
-            and (o.source = 'GRANT' or not rush.org_roles_use_membership_compat())
-        )
-        -- Compat: today's rule, an active BOARD/OWNER membership in any cycle.
-        or (
-          rush.org_roles_use_membership_compat()
-          and exists (
-            select 1 from rush.memberships m
-            where m.user_id = p.id and m.active
-              and m.role in ('BOARD', 'OWNER')
-              and m.role::text = any (p_roles)
-          )
-        )
-      )
+    from rush.memberships m
+    join rush.profiles p on p.id = m.user_id
+    where m.user_id = rush.actor_id() and m.active and p.active
+      and m.role in ('BOARD', 'OWNER')
+      and m.role::text = any (p_roles)
   );
 $$;
 

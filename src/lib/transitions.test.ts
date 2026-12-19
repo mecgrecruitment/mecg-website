@@ -51,10 +51,9 @@ test("round transitions cannot skip or reopen states, and a finalized round can 
   assert.equal(canTransition(rows, "round", "ARCHIVED", "ARCHIVED"), true);
 });
 
-test("archiving is the one move that needs the Owner capability and an export", () => {
+test("a closed cycle can be archived with the same capability as other transitions", () => {
   const archive = seededRows().find((row) => row.machine === "cycle" && row.to === "ARCHIVED");
-  assert.deepEqual(archive, { machine: "cycle", from: "CLOSED", to: "ARCHIVED", capability: "MANAGE_MEMBERSHIPS", readinessCheck: "export_since_close" });
-  assert.equal(seededRows().filter((row) => row.capability !== "MANAGE_CYCLE").length, 1);
+  assert.deepEqual(archive, { machine: "cycle", from: "CLOSED", to: "ARCHIVED", capability: "MANAGE_CYCLE", readinessCheck: null });
 });
 
 test("without hints every other status is offered and the server decides", () => {

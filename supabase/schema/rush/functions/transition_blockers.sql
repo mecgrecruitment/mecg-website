@@ -82,13 +82,6 @@ begin
         'fix', 'rounds', 'fixId', null, 'count', v_count);
     end if;
 
-  elsif v_check = 'export_since_close' then
-    if rush.cycle_export_since_close(v_cycle.id) is null then
-      v_out := v_out || jsonb_build_object('code', 'EXPORT_REQUIRED', 'severity', 'blocker', 'overridable', false,
-        'message', 'Export the cycle records after it closed. The projects-only CSV does not count.',
-        'fix', 'records.export', 'fixId', null, 'count', null);
-    end if;
-
   elsif v_check = 'round_open' then
     if v_cycle.status not in ('OPEN', 'IN_PROCESS') then
       v_out := v_out || jsonb_build_object('code', 'CYCLE_STATE', 'severity', 'blocker', 'overridable', false,

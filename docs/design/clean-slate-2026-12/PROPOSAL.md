@@ -15,7 +15,7 @@ The workspace is organized by tool and by database table, not by the things peop
 | 1 | One canonical page per object; everything else is a view | Stripe list→detail; Notion/Airtable objects + views | Applicant, Member, Project, Request, Decision each get one URL. "Screening", "Round 2" and "Hash" become views over Applicant. |
 | 2 | Sovereign for officers, transient for everyone else | Cooper, *About Face*, posture chapter | Officers get a dense, persistent workspace. Evaluators and applicants get a single-purpose flow with almost no chrome. |
 | 3 | Home is a queue, not a dashboard | Linear Triage ✔, HEY Screener | "Needs you": screens to read, scores owed, reimbursements to approve, votes open. One-key actions and snooze. |
-| 4 | Independent judgment before you see others' | Kahneman et al., *Noise* ch. 25 (MAP); Ashby feedback visibility ✔ | Server-enforced: peer scores hidden until your own is locked. Show "7 of 9 submitted", never values. |
+| 4 | Independent judgment before you see others' | Kahneman et al., *Noise* ch. 25 (MAP); Ashby feedback visibility ✔ | The server hides peer scores from reviewers until the round closes. Show submission progress while grading is open. |
 | 5 | Score each criterion, then decide | *Noise*; structured interviewing | Anchored rubric levels shown next to the input. The overall call stays disabled until criteria are filled. |
 | 6 | Deliberate in steps | *Noise* | Hash: spread view, then discussion, then vote. Largest disagreement first. |
 | 7 | Keyboard-first, discoverable | Nielsen heuristic 7 ✔; Rauno Freiberg's interface guidelines ✔ | ⌘K for search and actions, J/K in lists, number keys for scores, shortcuts printed in the menu. Officers use it two weeks a year, so nothing should need memorizing. |
@@ -107,9 +107,9 @@ Don't touch assessment storage or the Hash room during a live rush.
 
 Blind-review stripping (`applicantCode()`, `panelOnly`), immutable locked evaluations, two-approval release, the evaluation form's honest save and conflict states, the keyboard-first Hash and ballot rooms, URL-held roster state, the token lint, and the blue rail with the orange action edge.
 
-## 7. Decisions only the Board can make
+## 7. Recruitment and access policy
 
-1. What "Board" means for org-level tools: any active Board membership, or a term-based officer role?
-2. Should evaluators see peer scores after locking their own, or only after the stage closes?
-3. One archive rule (Settings vs Cycle Records) and its required export.
-4. Take-home placement, reviewer count and late policy (R17).
+1. Club-wide Board tools follow active Board or Owner membership in any cycle.
+2. Reviewers can see peer scores only after the round closes.
+3. The cycle’s Board or Owner can archive after close. Export is optional.
+4. Take-home placement, cohort, deliverables, review coverage, advancement, and late policy are pending (R17).

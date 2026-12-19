@@ -412,24 +412,21 @@ export function RoundControls({
   );
 }
 
-export function CycleControls({ cycleId, cycleStatus, hints, readiness, canArchive = false }: ControlProps & {
+export function CycleControls({ cycleId, cycleStatus, hints, readiness }: ControlProps & {
   cycleStatus: string;
   hints?: TransitionHints;
   // The blocker report for the cycle's next move (rush.cycle_readiness), or null when unavailable.
   readiness?: Readiness | null;
-  // Whether this person holds the Owner capability that archiving needs.
-  canArchive?: boolean;
 }) {
   const { transition, pending, error } = useRushAction(cycleId);
-  const options = CYCLE_STATUSES.filter((status) => status === cycleStatus || nextStates(hints, "cycle", cycleStatus).includes(status));
+  const options = CYCLE_STATUSES.filter((status) => status === cycleStatus || (status !== "ARCHIVED" && nextStates(hints, "cycle", cycleStatus).includes(status)));
   const [target, setTarget] = useState(cycleStatus);
   const [refusal, setRefusal] = useState<TransitionBlocker[]>([]);
   const report = readiness && readiness.to === target ? readiness : null;
   const shown = refusal.length ? refusal : report?.blockers ?? [];
-  const archiving = target === "ARCHIVED";
   const stopped = stoppingBlockers(shown).length > 0;
   async function save() {
-    if (pending || target === cycleStatus || archiving) return;
+    if (pending || target === cycleStatus) return;
     setRefusal([]);
     const outcome = await transition("cycle", cycleId, target, cycleStatus);
     if (outcome.kind === "rejected") setRefusal(outcome.blockers);
@@ -451,12 +448,8 @@ export function CycleControls({ cycleId, cycleStatus, hints, readiness, canArchi
           >
             {options.map((status) => <option key={status} value={status}>{cycleStatusLabel(status)}</option>)}
           </select>
-          <button type="submit" disabled={pending || target === cycleStatus || archiving || stopped} className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10 disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
+          <button type="submit" disabled={pending || target === cycleStatus || stopped} className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10 disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
         </JsonActionForm>
-        {archiving && <p className="mt-3 text-sm leading-6">
-          Archiving is one step with one rule, in <Link href="/admin/records" className="font-semibold underline underline-offset-4">Cycle records</Link>: the Owner archives a closed cycle after its records have been exported.
-          {!canArchive && " Only an Owner can do that."}
-        </p>}
         <BlockerList blockers={shown} cycleId={cycleId} heading={stopped ? `Before this cycle can move to ${cycleStatusLabel(target)}` : "Worth a look"} />
       </div>
       <ErrorNotice error={error} />
