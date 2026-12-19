@@ -178,28 +178,13 @@ jobs:
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase db reset --local --no-seed
       - name: Check supabase/schema matches the migrations
-        id: schema-snapshot
         run: npm run schema:snapshot -- --check
       - name: Check declarative schema matches migration history
         run: |
           pip3 install --quiet pglast==7.21
           python3 scripts/schema-plan.py
       - name: Check generated TypeScript database types
-        id: database-types
         run: node scripts/generate-database-types.mjs --check
-      - name: Capture regenerated database types
-        if: failure() && (steps.database-types.outcome == 'failure' || steps.schema-snapshot.outcome == 'failure')
-        run: |
-          npm run schema:snapshot
-          node scripts/generate-database-types.mjs
-      - name: Upload types for comparison
-        if: failure() && (steps.database-types.outcome == 'failure' || steps.schema-snapshot.outcome == 'failure')
-        uses: actions/upload-artifact@v4
-        with:
-          name: correspondence-database-types
-          path: |
-            src/lib/supabase/database.generated.ts
-            supabase/schema/rush/tables/decision_correspondence.sql
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
       - name: Stop isolated database

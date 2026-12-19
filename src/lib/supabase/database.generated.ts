@@ -1271,6 +1271,29 @@ export type Database = {
           },
         ]
       }
+      decision_correspondence: {
+        Row: {
+          decision_id: string
+          preview: string
+        }
+        Insert: {
+          decision_id: string
+          preview: string
+        }
+        Update: {
+          decision_id?: string
+          preview?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decision_correspondence_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: true
+            referencedRelation: "decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       decisions: {
         Row: {
           application_id: string

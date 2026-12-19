@@ -28,5 +28,5 @@ CREATE POLICY decision_correspondence_read_authorized ON rush.decision_correspon
   WHERE ((decision.id = decision_correspondence.decision_id) AND rush.has_cycle_role(decision.cycle_id, ARRAY['PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AND rush.has_cycle_capability(decision.cycle_id, 'CANDIDATE_ACCESS'::text) AND (NOT rush.actor_has_application_conflict(decision.application_id))))));
 
 -- ACL: TABLE decision_correspondence
-GRANT SELECT ON TABLE rush.decision_correspondence TO authenticated;
 GRANT ALL ON TABLE rush.decision_correspondence TO service_role;
+GRANT SELECT ON TABLE rush.decision_correspondence TO authenticated;
