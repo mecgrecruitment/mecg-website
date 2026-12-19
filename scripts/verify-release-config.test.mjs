@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { releaseConfigurationIssues } from "./verify-release-config.mjs";
+import { releaseConfigurationIssues, stagingClerkConfigurationIssues } from "./release-config.mjs";
 
 // Deliberately synthetic strings; this pure check never contacts a service.
 const configured = {
@@ -32,4 +32,52 @@ test("production rejects an unrelated database and development Clerk keys while 
 test("release provider URLs reject cleartext and embedded credentials", () => {
   assert.ok(releaseConfigurationIssues({ ...configured, CLERK_ISSUER: "http://clerk.mecgmichigan.com" }).some(issue => issue.includes("HTTPS")));
   assert.ok(releaseConfigurationIssues({ ...configured, CLERK_ISSUER: "https://user:pass@clerk.mecgmichigan.com" }).some(issue => issue.includes("HTTPS")));
+});
+
+const staging = {
+  NEXT_PUBLIC_SUPABASE_URL: "https://pvyrzwxivtngguvopuiz.supabase.co",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "synthetic-staging-public-value",
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_synthetic-public-value",
+  CLERK_SECRET_KEY: "sk_test_synthetic-private-value",
+  CLERK_ISSUER: "https://mecg-staging-synthetic.clerk.accounts.dev",
+};
+
+test("authenticated Clerk tests accept the dedicated staging configuration", () => {
+  assert.deepEqual(stagingClerkConfigurationIssues(staging), []);
+  assert.deepEqual(stagingClerkConfigurationIssues({
+    ...staging,
+    NEXT_PUBLIC_MECG_SUPABASE_URL: `${staging.NEXT_PUBLIC_SUPABASE_URL}/`,
+    NEXT_PUBLIC_SUPABASE_URL: configured.NEXT_PUBLIC_MECG_SUPABASE_URL,
+    CLERK_PUBLISHABLE_KEY: staging.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+  }), []);
+});
+
+test("authenticated Clerk tests reject production through either database variable", () => {
+  for (const variable of ["NEXT_PUBLIC_MECG_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"]) {
+    const issues = stagingClerkConfigurationIssues({ ...staging, [variable]: configured.NEXT_PUBLIC_MECG_SUPABASE_URL });
+    assert.equal(issues.length, 1);
+    assert.match(issues[0], /dedicated MECG staging project/u);
+  }
+});
+
+test("authenticated Clerk tests reject alternate database origins and placeholder anon keys", () => {
+  for (const suffix of [":443", "/rest/v1", "?key=do-not-print", ".example.net"]) {
+    assert.match(stagingClerkConfigurationIssues({
+      ...staging,
+      NEXT_PUBLIC_SUPABASE_URL: staging.NEXT_PUBLIC_SUPABASE_URL + suffix,
+    })[0], /dedicated MECG staging project/u);
+  }
+  assert.match(stagingClerkConfigurationIssues({ ...staging, NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY: "ci-placeholder" })[0], /Supabase anon key/u);
+});
+
+test("authenticated Clerk tests reject mixed and live Clerk settings without exposing values", () => {
+  const issues = stagingClerkConfigurationIssues({
+    ...staging,
+    CLERK_PUBLISHABLE_KEY: "pk_test_other-do-not-print",
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: configured.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+    CLERK_SECRET_KEY: configured.CLERK_SECRET_KEY,
+    CLERK_ISSUER: "http://do-not-print.example.com",
+  });
+  assert.equal(issues.length, 4);
+  assert.doesNotMatch(issues.join(" "), /synthetic-value|do-not-print/u);
 });

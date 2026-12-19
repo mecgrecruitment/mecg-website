@@ -1,9 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadEnvConfig } from "@next/env";
+import { stagingClerkConfigurationIssues } from "./scripts/release-config.mjs";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${port}`;
 const crossBrowserEnabled = process.env.PLAYWRIGHT_CROSS_BROWSER === "1";
 const clerkE2EEnabled = process.env.CLERK_E2E_ENABLED === "1";
+
+if (clerkE2EEnabled) {
+  loadEnvConfig(process.cwd(), !process.env.CI);
+  const issues = stagingClerkConfigurationIssues(process.env);
+  if (issues.length) {
+    throw new Error(issues.join("\n"));
+  }
+}
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -46,7 +56,7 @@ export default defineConfig({
       ? `npm start -- --hostname 127.0.0.1 --port ${port}`
       : `npm run dev -- --hostname 127.0.0.1 --port ${port}`,
     url: `${baseURL}/home`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !clerkE2EEnabled,
     timeout: 120_000,
     env: {
       ...process.env,

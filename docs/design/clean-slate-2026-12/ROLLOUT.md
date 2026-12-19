@@ -20,7 +20,7 @@ Add `MECG_RELEASE_BACKUP=1` to either browser run to exercise archive through th
 
 ## Rehearse in staging
 
-Check that the deployed app targets the separate staging database, a development Clerk instance, and the test mail destination before creating synthetic accounts or queueing mail. A Preview deployment can inherit the same provider configuration as production.
+Check that the deployed app targets the separate staging database, a development Clerk instance, and the test mail destination before creating synthetic accounts or queueing mail. A Preview deployment can inherit the same provider configuration as production. Run `npm run verify:release-config -- --staging-clerk` with the same environment used to build the app. The check verifies the effective database URL, the presence of the anon key, and the development Clerk key settings. Confirm the issuer and project credentials against the staging providers and verify delivery to the test mail destination separately.
 
 On a clean local reset, run `npm run schema:check`, `npm run supabase:types:check`, and `supabase test db supabase/tests`. The command access matrix checks each authenticated kernel command and fails if a new command lacks a case or grants anonymous access. Cycle commands derive expected role grants from the capability table. The cases cover live and closed cycles, inactive memberships and profiles, cross-cycle actors and resources, and missing resources. Separate cases check organization-wide access, applicant ownership, and decision recusals.
 
