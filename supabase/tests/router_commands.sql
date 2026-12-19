@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(243);
+select extensions.plan(251);
 
 -- Router commands (clean-slate step 8b). Every action of the retired
 -- /api/admin/rush router is a cmd_* function. For each command this checks, in order:
@@ -139,6 +139,39 @@ select pg_temp.okc('membership.restore: the Owner restores access', 1,
   format('rush.cmd_membership_restore($C, ''rc-a'', %L)', pg_temp.uid(8)));
 select pg_temp.refused('membership.restore: a Board member cannot', 2,
   format('rush.cmd_membership_restore($C, ''rc-a'', %L)', pg_temp.uid(8)));
+
+reset role;
+update rush.memberships
+set is_tech_chair = true
+where cycle_id = 'rc-a' and user_id = pg_temp.uid(2)::uuid and role = 'BOARD';
+set local role authenticated;
+select pg_temp.okc('membership.set_role: the Owner can reapply Board access', 1,
+  format('rush.cmd_membership_set_role($C, ''rc-a'', %L, ''BOARD'')', pg_temp.uid(2)));
+select extensions.ok(
+  exists(select 1 from rush.memberships where cycle_id = 'rc-a' and user_id = pg_temp.uid(2)::uuid and role = 'BOARD' and active and is_tech_chair),
+  'the Board command and replay preserve an active Tech Chair designation');
+select extensions.ok(
+  rush.cycle_directory('rc-a') @> jsonb_build_array(jsonb_build_object('id', pg_temp.uid(2), 'roles', jsonb_build_array('TECH_CHAIR'))),
+  'the member directory still identifies the Tech Chair');
+select extensions.lives_ok(
+  format('select rush.set_membership_role(%L, ''rc-a'', ''BOARD'', false)', pg_temp.uid(2)),
+  'the explicit designation API still accepts removal');
+select extensions.ok(
+  exists(select 1 from rush.memberships where cycle_id = 'rc-a' and user_id = pg_temp.uid(2)::uuid and role = 'BOARD' and active and not is_tech_chair),
+  'explicit removal keeps the Board membership');
+
+reset role;
+update rush.memberships
+set active = false, revoked_at = now(), is_tech_chair = true
+where cycle_id = 'rc-a' and user_id = pg_temp.uid(2)::uuid and role = 'BOARD';
+insert into rush.memberships(user_id, cycle_id, role) values (pg_temp.uid(2)::uuid, 'rc-a', 'MEMBER');
+set local role authenticated;
+select extensions.lives_ok(
+  format('select rush.set_membership_role(%L, ''rc-a'', ''BOARD'')', pg_temp.uid(2)),
+  'the legacy API can restore Board access to a former Tech Chair');
+select extensions.ok(
+  exists(select 1 from rush.memberships where cycle_id = 'rc-a' and user_id = pg_temp.uid(2)::uuid and role = 'BOARD' and active and not is_tech_chair),
+  'a plain Board role assignment does not resurrect an inactive designation');
 
 -- ----------------------------------------------------------------- applicants
 select pg_temp.okc('applicant.add: the Board adds an applicant', 2, 'rush.cmd_applicant_add($C, ''rc-a'', ''Walk In'', ''walkin@umich.edu'')');

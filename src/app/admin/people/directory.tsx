@@ -6,8 +6,10 @@ import { memberRoleLabel } from "@/lib/labels";
 import {
   directoryInitials,
   filterAndSortDirectory,
+  isDirectoryBoardRole,
   isProfileIncomplete,
   primaryDirectoryRole,
+  ROLE_PRIORITY,
   type DirectoryEntry,
   type DirectoryRoleFilter,
   type DirectorySort,
@@ -24,6 +26,7 @@ const ROLE_FILTERS: Array<{ value: DirectoryRoleFilter; label: string }> = [
 const ROLE_STYLE: Record<string, string> = {
   OWNER: "bg-mecg-navy text-white",
   BOARD: "bg-mecg-orange/20 text-mecg-orange-ink",
+  TECH_CHAIR: "bg-mecg-orange/20 text-mecg-orange-ink",
   RECRUITMENT_COMMITTEE: "bg-mecg-blue/10 text-mecg-navy",
   PANEL: "text-mecg-navy inset-ring inset-ring-line-strong",
   MEMBER: "bg-wash text-muted",
@@ -31,10 +34,7 @@ const ROLE_STYLE: Record<string, string> = {
 const NO_DUPLICATE_ACCOUNT_IDS: string[] = [];
 
 function RolePills({ roles }: { roles: string[] }) {
-  const ordered = [...roles].sort((a, b) => {
-    const priority = ["OWNER", "BOARD", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
-    return priority.indexOf(a) - priority.indexOf(b);
-  });
+  const ordered = [...roles].sort((a, b) => ROLE_PRIORITY.indexOf(a) - ROLE_PRIORITY.indexOf(b));
   return (
     <div className="flex flex-wrap gap-2">
       {ordered.map((role) => (
@@ -94,7 +94,7 @@ export default function PeopleDirectory({ directory, currentUserId, canManage, d
   const [selected, setSelected] = useState<DirectoryEntry | null>(null);
   const duplicateIds = useMemo(() => new Set(duplicateAccountIds), [duplicateAccountIds]);
   const people = useMemo(() => filterAndSortDirectory(directory, query, role, sort), [directory, query, role, sort]);
-  const boardCount = directory.filter((person) => person.roles.some((value) => value === "BOARD" || value === "OWNER")).length;
+  const boardCount = directory.filter((person) => person.roles.some(isDirectoryBoardRole)).length;
   const incompleteCount = directory.filter(isProfileIncomplete).length;
   const clear = () => { setQuery(""); setRole("ALL"); setSort("NAME"); };
 

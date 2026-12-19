@@ -1,12 +1,10 @@
-CREATE OR REPLACE FUNCTION rush.cycle_directory (
-  target_cycle_id text
-)
-  RETURNS jsonb
-  LANGUAGE sql
-  STABLE
-  SECURITY DEFINER
-  SET search_path TO ''
-  AS $function$
+create or replace function rush.cycle_directory(target_cycle_id text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
   select case
     when not exists (
       select 1 from rush.memberships m
@@ -24,7 +22,7 @@ CREATE OR REPLACE FUNCTION rush.cycle_directory (
           'position', p.position_title,
           'bio', p.bio,
           'roles', (
-            select jsonb_agg(distinct m2.role::text)
+            select jsonb_agg(distinct case when m2.is_tech_chair then 'TECH_CHAIR' else m2.role::text end)
             from rush.memberships m2
             where m2.user_id = p.id and m2.cycle_id = target_cycle_id and m2.active
           )
@@ -37,8 +35,6 @@ CREATE OR REPLACE FUNCTION rush.cycle_directory (
       ) rows
     ), '[]'::jsonb)
   end;
-$function$;
-
-GRANT EXECUTE ON FUNCTION "rush"."cycle_directory"(text) TO "authenticated", "postgres", "service_role";
-
-REVOKE ALL ON FUNCTION "rush"."cycle_directory"(text) FROM PUBLIC;
+$$;
+revoke all on function rush.cycle_directory(text) from public, anon;
+grant execute on function rush.cycle_directory(text) to authenticated, service_role;

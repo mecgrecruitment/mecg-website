@@ -36,3 +36,7 @@ CREATE POLICY "memberships_read_own_or_manager" ON "rush"."memberships"
 GRANT SELECT ON TABLE "rush"."memberships" TO "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "rush"."memberships" TO "postgres", "service_role";
+
+ALTER TABLE rush.memberships
+  ADD COLUMN is_tech_chair boolean NOT NULL DEFAULT false,
+  ADD CONSTRAINT tech_chair_requires_board CHECK (NOT is_tech_chair OR role = 'BOARD');

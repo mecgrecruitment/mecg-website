@@ -19,9 +19,15 @@ test("directory search spans profile metadata and roles", () => {
   assert.deepEqual(filterAndSortDirectory(rows, "board", "ALL", "NAME").map((row) => row.id), ["two"]);
 });
 
-test("Board filter includes owners and sorting remains stable by name", () => {
-  const rows = [person({ id: "two", name: "Zed", roles: ["BOARD"] }), person({ id: "one", name: "Ana", roles: ["OWNER"] }), person({ id: "three", roles: ["MEMBER"] })];
-  assert.deepEqual(filterAndSortDirectory(rows, "", "BOARD", "NAME").map((row) => row.id), ["one", "two"]);
+test("Board filter includes owners and the Tech Chair", () => {
+  const rows = [
+    person({ id: "two", name: "Zed", roles: ["BOARD"] }),
+    person({ id: "one", name: "Ana", roles: ["OWNER"] }),
+    person({ id: "three", roles: ["MEMBER"] }),
+    person({ id: "four", name: "Synthetic Tech Chair", roles: ["TECH_CHAIR"] }),
+  ];
+  assert.deepEqual(filterAndSortDirectory(rows, "", "BOARD", "NAME").map((row) => row.id), ["one", "four", "two"]);
+  assert.deepEqual(filterAndSortDirectory(rows, "tech chair", "BOARD", "ROLE").map((row) => row.id), ["four"]);
 });
 
 test("directoryInitials handles one and multiple names", () => {

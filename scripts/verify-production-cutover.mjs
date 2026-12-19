@@ -35,6 +35,12 @@ export function assessProductionCutover(localVersions, snapshot) {
     const releaseVersions = new Set(localVersions);
     const productionOnly = snapshot.versions.filter((version) => !releaseVersions.has(version));
     if (productionOnly.length) issues.push(`Production-only migration version(s): ${productionOnly.join(", ")}.`);
+    const productionVersions = new Set(snapshot.versions);
+    const newestProductionVersion = snapshot.versions.at(-1);
+    const earlierPending = localVersions.filter((version) => version < newestProductionVersion && !productionVersions.has(version));
+    if (earlierPending.length) {
+      issues.push(`${earlierPending.length} unapplied release migration(s) precede the latest production version.`);
+    }
   }
   for (const status of activeStatuses) {
     if (snapshot[status]) issues.push(`Production has ${snapshot[status]} cycle(s) in ${status}.`);

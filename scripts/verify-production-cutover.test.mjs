@@ -27,6 +27,13 @@ test("the preflight identifies production-only versions without calling them pen
   const { issues, pending } = assessProductionCutover(local, { ...snapshot, versions: [local[0], "20261218120000"] });
   assert.equal(pending, null);
   assert.equal(issues[1], "Production-only migration version(s): 20261218120000.");
+  assert.equal(issues[2], "2 unapplied release migration(s) precede the latest production version.");
+});
+
+test("the preflight refuses earlier unapplied migrations even when all production versions are in the release", () => {
+  const { issues, pending } = assessProductionCutover(local, { ...snapshot, versions: [local[0], local[2]] });
+  assert.equal(pending, null);
+  assert.equal(issues[1], "1 unapplied release migration(s) precede the latest production version.");
 });
 
 test("all active recruitment states and in-flight legacy mail block promotion together", () => {

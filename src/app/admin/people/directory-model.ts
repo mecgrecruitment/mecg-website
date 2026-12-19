@@ -13,10 +13,14 @@ export type DirectoryEntry = {
 export type DirectoryRoleFilter = "ALL" | "BOARD" | "MEMBER" | "RECRUITMENT_COMMITTEE" | "PANEL";
 export type DirectorySort = "NAME" | "ROLE" | "GRADUATION";
 
-const ROLE_PRIORITY = ["OWNER", "BOARD", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
+export const ROLE_PRIORITY = ["OWNER", "BOARD", "TECH_CHAIR", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
 
 export function primaryDirectoryRole(roles: string[]) {
   return ROLE_PRIORITY.find((role) => roles.includes(role)) ?? roles[0] ?? "MEMBER";
+}
+
+export function isDirectoryBoardRole(role: string) {
+  return role === "BOARD" || role === "OWNER" || role === "TECH_CHAIR";
 }
 
 export function directoryInitials(name: string) {
@@ -31,7 +35,7 @@ export function isProfileIncomplete(person: DirectoryEntry) {
 
 function matchesRole(person: DirectoryEntry, role: DirectoryRoleFilter) {
   if (role === "ALL") return true;
-  if (role === "BOARD") return person.roles.some((value) => value === "BOARD" || value === "OWNER");
+  if (role === "BOARD") return person.roles.some(isDirectoryBoardRole);
   return person.roles.includes(role);
 }
 
@@ -45,7 +49,7 @@ export function filterAndSortDirectory(
   const result = directory.filter((person) => {
     if (!matchesRole(person, role)) return false;
     if (!needle) return true;
-    return [person.name, person.position, person.major, person.gradTerm, ...person.roles]
+    return [person.name, person.position, person.major, person.gradTerm, ...person.roles, ...person.roles.map((value) => value.replaceAll("_", " "))]
       .join(" ")
       .toLocaleLowerCase()
       .includes(needle);

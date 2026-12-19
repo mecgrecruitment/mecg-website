@@ -11,7 +11,9 @@ CREATE TABLE rush.memberships (
     active boolean DEFAULT true NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     revoked_at timestamp with time zone,
-    CONSTRAINT memberships_check CHECK (((active AND (revoked_at IS NULL)) OR (NOT active)))
+    is_tech_chair boolean DEFAULT false NOT NULL,
+    CONSTRAINT memberships_check CHECK (((active AND (revoked_at IS NULL)) OR (NOT active))),
+    CONSTRAINT tech_chair_requires_board CHECK (((NOT is_tech_chair) OR (role = 'BOARD'::rush.member_role)))
 );
 
 ALTER TABLE ONLY rush.memberships FORCE ROW LEVEL SECURITY;

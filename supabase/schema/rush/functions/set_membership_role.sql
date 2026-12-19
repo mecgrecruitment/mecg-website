@@ -7,88 +7,47 @@ CREATE FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id te
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
+BEGIN
+  -- A plain Board role change does not express a Tech Chair preference.
+  IF target_role = 'BOARD' THEN
+    RETURN rush.apply_membership_role(target_user_id, target_cycle_id, target_role);
+  END IF;
+
+  RETURN rush.set_membership_role(target_user_id, target_cycle_id, target_role, false);
+END;
+$$;
+
+-- FUNCTION: set_membership_role(uuid, text, rush.member_role, boolean)
+CREATE FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role, as_tech_chair boolean) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
 declare
-  result_id text;
-  previous_roles text[];
+  membership_id text;
 begin
-  if rush.actor_id() = target_user_id then
-    raise exception 'self role change forbidden' using errcode = '42501';
+  if as_tech_chair is null or (as_tech_chair and target_role is distinct from 'BOARD') then
+    raise exception 'Tech Chair requires Board access' using errcode = '22023';
   end if;
 
-  if not rush.has_cycle_role(target_cycle_id, array['OWNER']::rush.member_role[]) then
-    raise exception 'owner required' using errcode = '42501';
-  end if;
-
-  if not exists(select 1 from rush.profiles where id = target_user_id and active) then
-    raise exception 'user missing' using errcode = 'P0002';
-  end if;
-
-  perform id
-  from rush.memberships
-  where cycle_id = target_cycle_id
-  order by id
-  for update;
-
-  select array_agg(role::text order by role::text)
-  into previous_roles
-  from rush.memberships
-  where user_id = target_user_id
-    and cycle_id = target_cycle_id
-    and active;
-
-  if previous_roles is null then
-    raise exception 'membership missing' using errcode = 'P0002';
-  end if;
-
-  if target_role = 'PANEL' and exists(
-    select 1
-    from rush.screening_reviewers sr
-    join rush.screening_batches b on b.id = sr.batch_id
-    where sr.reviewer_id = target_user_id
-      and b.cycle_id = target_cycle_id
-  ) then
-    raise exception 'screening reviewer cannot receive a privileged role in the same cycle' using errcode = '42501';
-  end if;
-
-  if 'OWNER' = any(previous_roles)
-    and target_role <> 'OWNER'
-    and not exists(
-      select 1
-      from rush.memberships
-      where cycle_id = target_cycle_id
-        and role = 'OWNER'
-        and active
-        and user_id <> target_user_id
-    )
-  then
-    raise exception 'cycle must retain an owner' using errcode = '55000';
-  end if;
+  -- Reuse the Owner, self-change, active membership and locking checks.
+  membership_id := rush.apply_membership_role(target_user_id, target_cycle_id, target_role);
 
   update rush.memberships
-  set active = false,
-      revoked_at = now()
+  set is_tech_chair = as_tech_chair
   where user_id = target_user_id
     and cycle_id = target_cycle_id
-    and active
-    and role <> target_role;
+    and role = 'BOARD'
+    and is_tech_chair <> as_tech_chair;
 
-  insert into rush.memberships(user_id, cycle_id, role, active, revoked_at)
-  values(target_user_id, target_cycle_id, target_role, true, null)
-  on conflict(user_id, cycle_id, role)
-  do update set active = true, revoked_at = null
-  returning id into result_id;
+  if found then
+    insert into rush.audit_events(actor_id, cycle_id, action, resource, resource_id, metadata)
+    values (
+      rush.actor_id(), target_cycle_id, 'TECH_CHAIR_CHANGED', 'Profile', target_user_id::text,
+      jsonb_build_object('assigned', as_tech_chair)
+    );
+  end if;
 
-  insert into rush.audit_events(actor_id, cycle_id, action, resource, resource_id, metadata)
-  values(
-    rush.actor_id(),
-    target_cycle_id,
-    'MEMBERSHIP_ROLE_CHANGED',
-    'Profile',
-    target_user_id::text,
-    jsonb_build_object('from', previous_roles, 'to', target_role)
-  );
-
-  return result_id;
+  return membership_id;
 end;
 $$;
 
@@ -96,3 +55,8 @@ $$;
 REVOKE ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role) FROM PUBLIC;
 GRANT ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role) TO authenticated;
 GRANT ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role) TO service_role;
+
+-- ACL: FUNCTION set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role, as_tech_chair boolean)
+REVOKE ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role, as_tech_chair boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role, as_tech_chair boolean) TO authenticated;
+GRANT ALL ON FUNCTION rush.set_membership_role(target_user_id uuid, target_cycle_id text, target_role rush.member_role, as_tech_chair boolean) TO service_role;

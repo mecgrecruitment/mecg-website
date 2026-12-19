@@ -14,7 +14,7 @@ import { onboardingRpc } from "@/app/applicant/onboarding-data";
 import BoardOnboarding, { type BoardOnboardingItem } from "./onboarding";
 import PeopleDirectory from "./directory";
 import PeopleWorkspace from "./people-workspace";
-import { type DirectoryEntry } from "./directory-model";
+import { isDirectoryBoardRole, type DirectoryEntry } from "./directory-model";
 import { BOARD_2026 } from "@/lib/site-content";
 
 export const metadata: Metadata = { title: "People" };
@@ -27,7 +27,7 @@ const BOARD_NAME_ALIASES: Record<string, string> = {
 const normalizedName = (value: string) => value.toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
 
 function publicBoardProfile(name: string, roles: string[]) {
-  if (!roles.some((role) => role === "BOARD" || role === "OWNER")) return null;
+  if (!roles.some(isDirectoryBoardRole)) return null;
   const original = normalizedName(name);
   const key = BOARD_NAME_ALIASES[original] ?? original;
   return BOARD_2026.find((person) => normalizedName(person.name) === key) ?? null;

@@ -24,7 +24,7 @@ CREATE FUNCTION rush.cycle_directory(target_cycle_id text) RETURNS jsonb
           'position', p.position_title,
           'bio', p.bio,
           'roles', (
-            select jsonb_agg(distinct m2.role::text)
+            select jsonb_agg(distinct case when m2.is_tech_chair then 'TECH_CHAIR' else m2.role::text end)
             from rush.memberships m2
             where m2.user_id = p.id and m2.cycle_id = target_cycle_id and m2.active
           )

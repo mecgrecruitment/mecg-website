@@ -2383,6 +2383,7 @@ export type Database = {
           created_at: string
           cycle_id: string
           id: string
+          is_tech_chair: boolean
           revoked_at: string | null
           role: Database["rush"]["Enums"]["member_role"]
           user_id: string
@@ -2392,6 +2393,7 @@ export type Database = {
           created_at?: string
           cycle_id: string
           id?: string
+          is_tech_chair?: boolean
           revoked_at?: string | null
           role: Database["rush"]["Enums"]["member_role"]
           user_id: string
@@ -2401,6 +2403,7 @@ export type Database = {
           created_at?: string
           cycle_id?: string
           id?: string
+          is_tech_chair?: boolean
           revoked_at?: string | null
           role?: Database["rush"]["Enums"]["member_role"]
           user_id?: string
@@ -4611,6 +4614,14 @@ export type Database = {
         Args: { target_application_id: string }
         Returns: string
       }
+      apply_membership_role: {
+        Args: {
+          target_cycle_id: string
+          target_role: Database["rush"]["Enums"]["member_role"]
+          target_user_id: string
+        }
+        Returns: string
+      }
       apply_stage_hash_result:
         | { Args: { target_application_id: string }; Returns: string }
         | {
@@ -6474,14 +6485,24 @@ export type Database = {
         Args: { c: string; enabled: boolean; k: string; target_user: string }
         Returns: boolean
       }
-      set_membership_role: {
-        Args: {
-          target_cycle_id: string
-          target_role: Database["rush"]["Enums"]["member_role"]
-          target_user_id: string
-        }
-        Returns: string
-      }
+      set_membership_role:
+        | {
+            Args: {
+              target_cycle_id: string
+              target_role: Database["rush"]["Enums"]["member_role"]
+              target_user_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              as_tech_chair: boolean
+              target_cycle_id: string
+              target_role: Database["rush"]["Enums"]["member_role"]
+              target_user_id: string
+            }
+            Returns: string
+          }
       set_my_onboarding_item: {
         Args: {
           complete: boolean
