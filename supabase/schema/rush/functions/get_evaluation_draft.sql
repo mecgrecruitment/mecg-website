@@ -11,7 +11,7 @@ declare
   actor uuid := rush.actor_id();
   assignment_row rush.evaluation_assignments%rowtype;
   active_rubric_id text;
-  draft_row rush.evaluation_drafts%rowtype;
+  draft_row rush.assessments%rowtype;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
 
@@ -29,9 +29,9 @@ begin
   if active_rubric_id is null then return null; end if;
 
   select * into draft_row
-  from rush.evaluation_drafts d
-  where d.assignment_id = target_assignment_id
-    and d.evaluator_id = actor
+  from rush.assessments d
+  where d.source = 'evaluation_draft' and d.source_id = target_assignment_id
+    and d.reviewer_id = actor
     and d.rubric_id = active_rubric_id;
 
   if draft_row.assignment_id is null then return null; end if;

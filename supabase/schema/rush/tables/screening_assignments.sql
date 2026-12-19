@@ -40,6 +40,9 @@ ALTER TABLE rush.screening_assignments ENABLE ROW LEVEL SECURITY;
 -- TRIGGER: screening_assignments screening_assignments_clear_inactive_draft
 CREATE TRIGGER screening_assignments_clear_inactive_draft AFTER UPDATE OF status ON rush.screening_assignments FOR EACH ROW EXECUTE FUNCTION rush.clear_inactive_screening_draft();
 
+-- TRIGGER: screening_assignments sync_screening_assessment_state
+CREATE TRIGGER sync_screening_assessment_state AFTER UPDATE OF status, updated_at ON rush.screening_assignments FOR EACH ROW EXECUTE FUNCTION rush.sync_screening_assessment_state();
+
 -- ACL: TABLE screening_assignments
 GRANT SELECT ON TABLE rush.screening_assignments TO authenticated;
 GRANT ALL ON TABLE rush.screening_assignments TO service_role;

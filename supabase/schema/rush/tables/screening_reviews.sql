@@ -40,6 +40,9 @@ ALTER TABLE rush.screening_reviews ENABLE ROW LEVEL SECURITY;
 -- TRIGGER: screening_reviews screening_reviews_clear_draft
 CREATE TRIGGER screening_reviews_clear_draft AFTER INSERT ON rush.screening_reviews FOR EACH ROW EXECUTE FUNCTION rush.clear_screening_review_draft();
 
+-- TRIGGER: screening_reviews sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.screening_reviews FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('screening_review', 'id');
+
 -- ACL: TABLE screening_reviews
 GRANT SELECT ON TABLE rush.screening_reviews TO authenticated;
 GRANT ALL ON TABLE rush.screening_reviews TO service_role;

@@ -73,6 +73,9 @@ CREATE TRIGGER evaluations_require_round_calibration BEFORE INSERT ON rush.evalu
 -- TRIGGER: evaluations evaluations_set_updated_at
 CREATE TRIGGER evaluations_set_updated_at BEFORE UPDATE ON rush.evaluations FOR EACH ROW EXECUTE FUNCTION rush.set_updated_at();
 
+-- TRIGGER: evaluations sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.evaluations FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('evaluation', 'id');
+
 -- ACL: TABLE evaluations
 GRANT SELECT ON TABLE rush.evaluations TO authenticated;
 GRANT ALL ON TABLE rush.evaluations TO service_role;

@@ -9,16 +9,16 @@ CREATE FUNCTION rush.get_screening_review_draft(target_assignment_id text) RETUR
     AS $$
 declare
   actor uuid := rush.actor_id();
-  draft rush.screening_review_drafts%rowtype;
+  draft rush.assessments%rowtype;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
   select d.* into draft
-  from rush.screening_review_drafts d
+  from rush.assessments d
   join rush.screening_assignments a on a.id = d.assignment_id
   join rush.screening_packets p on p.id = a.packet_id
   join rush.screening_batches b on b.id = p.batch_id
   join rush.screening_reviewers sr on sr.batch_id = b.id and sr.reviewer_id = actor and sr.active
-  where d.assignment_id = target_assignment_id
+  where d.source = 'screening_draft' and d.source_id = target_assignment_id
     and d.reviewer_id = actor
     and a.reviewer_id = actor
     and a.status = 'ASSIGNED'

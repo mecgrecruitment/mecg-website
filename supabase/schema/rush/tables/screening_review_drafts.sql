@@ -45,5 +45,8 @@ CREATE INDEX screening_review_drafts_reviewer_updated_idx ON rush.screening_revi
 -- ROW SECURITY: screening_review_drafts
 ALTER TABLE rush.screening_review_drafts ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: screening_review_drafts sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.screening_review_drafts FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('screening_draft', 'assignment_id');
+
 -- ACL: TABLE screening_review_drafts
 GRANT ALL ON TABLE rush.screening_review_drafts TO service_role;

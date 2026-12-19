@@ -43,5 +43,8 @@ CREATE INDEX evaluation_drafts_evaluator_updated_idx ON rush.evaluation_drafts U
 -- ROW SECURITY: evaluation_drafts
 ALTER TABLE rush.evaluation_drafts ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: evaluation_drafts sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.evaluation_drafts FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('evaluation_draft', 'assignment_id');
+
 -- ACL: TABLE evaluation_drafts
 GRANT ALL ON TABLE rush.evaluation_drafts TO service_role;

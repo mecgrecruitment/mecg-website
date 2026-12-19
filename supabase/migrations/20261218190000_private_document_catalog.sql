@@ -1,6 +1,10 @@
 -- A catalog for private applicant files. Legacy upload commands still write their
 -- existing records. Catalog updates share those transactions and the existing
 -- authorization functions resolve the canonical lifecycle.
+begin;
+
+lock table rush.applications, rush.application_documents in share row exclusive mode;
+
 create table rush.documents (
   id text primary key,
   kind text not null check (kind in ('RESUME', 'HEADSHOT', 'TAKE_HOME')),
@@ -257,3 +261,5 @@ CREATE OR REPLACE FUNCTION rush.my_ready_resume(target_path text DEFAULT NULL::t
   order by d.ready_at desc
   limit 1;
 $$;
+
+commit;

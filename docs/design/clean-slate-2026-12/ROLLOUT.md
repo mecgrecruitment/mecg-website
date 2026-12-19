@@ -12,6 +12,26 @@ Use the release commit for both application builds and database rehearsal. Keep 
 
 The private document catalog backfills existing resumes and current headshots. For each synthetic attachment, check that the catalog and legacy pointer agree on the application, cycle, bucket, and path. Exercise resume validation and headshot replacement with the preceding app build as well as the release build. Check applicant, staff, and assigned screening reads alongside a recusal and a cross-cycle request.
 
+### Reconcile assessments
+
+The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. Legacy write procedures update the canonical record in the same transaction. Evaluate the parity query from a database maintenance session. A successful run returns zero differences.
+
+```sql
+with extra as (
+  select * from rush.assessments
+  except all
+  select * from rush.legacy_assessment_rows
+), missing as (
+  select * from rush.legacy_assessment_rows
+  except all
+  select * from rush.assessments
+)
+select (select count(*) from extra) as extra,
+       (select count(*) from missing) as missing;
+```
+
+Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
+
 ## Promote
 
 Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.

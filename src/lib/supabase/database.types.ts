@@ -257,6 +257,123 @@ export type Database = {
           },
         ]
       }
+      assessments: {
+        Row: {
+          application_id: string
+          assignment_id: string
+          confirmed_result: Json | null
+          created_at: string
+          cycle_id: string
+          evidence: string | null
+          mutation_id: string | null
+          mutation_payload: Json | null
+          ratings: Json
+          recommendation: string | null
+          reviewer_id: string
+          revision: string | null
+          round_id: string
+          rubric_id: string
+          score: number | null
+          session: number | null
+          source: string
+          source_id: string
+          status: Database["rush"]["Enums"]["evaluation_status"]
+          submitted_at: string | null
+          supersedes_id: string | null
+          updated_at: string
+          version: number | null
+          voided_at: string | null
+        }
+        Insert: {
+          application_id: string
+          assignment_id: string
+          confirmed_result?: Json | null
+          created_at: string
+          cycle_id: string
+          evidence?: string | null
+          mutation_id?: string | null
+          mutation_payload?: Json | null
+          ratings: Json
+          recommendation?: string | null
+          reviewer_id: string
+          revision?: string | null
+          round_id: string
+          rubric_id: string
+          score?: number | null
+          session?: number | null
+          source: string
+          source_id: string
+          status: Database["rush"]["Enums"]["evaluation_status"]
+          submitted_at?: string | null
+          supersedes_id?: string | null
+          updated_at: string
+          version?: number | null
+          voided_at?: string | null
+        }
+        Update: {
+          application_id?: string
+          assignment_id?: string
+          confirmed_result?: Json | null
+          created_at?: string
+          cycle_id?: string
+          evidence?: string | null
+          mutation_id?: string | null
+          mutation_payload?: Json | null
+          ratings?: Json
+          recommendation?: string | null
+          reviewer_id?: string
+          revision?: string | null
+          round_id?: string
+          rubric_id?: string
+          score?: number | null
+          session?: number | null
+          source?: string
+          source_id?: string
+          status?: Database["rush"]["Enums"]["evaluation_status"]
+          submitted_at?: string | null
+          supersedes_id?: string | null
+          updated_at?: string
+          version?: number | null
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "rush_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_rubric_id_fkey"
+            columns: ["rubric_id"]
+            isOneToOne: false
+            referencedRelation: "rubrics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_events: {
         Row: {
           action: string
@@ -2928,7 +3045,35 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      legacy_assessment_rows: {
+        Row: {
+          application_id: string | null
+          assignment_id: string | null
+          confirmed_result: Json | null
+          created_at: string | null
+          cycle_id: string | null
+          evidence: string | null
+          mutation_id: string | null
+          mutation_payload: Json | null
+          ratings: Json | null
+          recommendation: string | null
+          reviewer_id: string | null
+          revision: string | null
+          round_id: string | null
+          rubric_id: string | null
+          score: number | null
+          session: number | null
+          source: string | null
+          source_id: string | null
+          status: Database["rush"]["Enums"]["evaluation_status"] | null
+          submitted_at: string | null
+          supersedes_id: string | null
+          updated_at: string | null
+          version: number | null
+          voided_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       authz_require: {
@@ -3781,6 +3926,10 @@ export type Database = {
       owns_application: {
         Args: { target_application_id: string }
         Returns: boolean
+      }
+      refresh_assessment_record: {
+        Args: { p_id: string; p_source: string }
+        Returns: undefined
       }
       document_is_attached: { Args: { p_application_id: string; p_kind: string; p_path: string }; Returns: boolean }
       resume_catalog_state: { Args: { p_legacy_state: string }; Returns: string }

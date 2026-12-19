@@ -17,8 +17,9 @@ CREATE FUNCTION rush.decision_evidence_rounds(target_application_id text) RETURN
     select ea.evaluator_id, quality.valid, missing.name missing_name
     from rush.evaluation_assignments ea
     join lateral (
-      select evaluation.* from rush.evaluations evaluation
-      where evaluation.assignment_id = ea.id and evaluation.voided_at is null
+      select evaluation.source_id as id, evaluation.rubric_id, evaluation.status
+      from rush.assessments evaluation
+      where evaluation.source = 'evaluation' and evaluation.assignment_id = ea.id and evaluation.voided_at is null
       order by evaluation.version desc limit 1
     ) e on true
     join rush.rubrics rubric on rubric.id = e.rubric_id and rubric.round_id = r.id

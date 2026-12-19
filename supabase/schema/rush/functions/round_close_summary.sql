@@ -48,9 +48,9 @@ begin
       evaluation.rubric_id
     from assigned assignment
     join lateral (
-      select observation.id, observation.status, observation.rubric_id
-      from rush.evaluations observation
-      where observation.assignment_id = assignment.id and observation.voided_at is null
+      select observation.source_id as id, observation.status, observation.rubric_id
+      from rush.assessments observation
+      where observation.source = 'evaluation' and observation.assignment_id = assignment.id and observation.voided_at is null
       order by observation.version desc limit 1
     ) evaluation on evaluation.status in ('SUBMITTED','LOCKED')
   ), valid as (

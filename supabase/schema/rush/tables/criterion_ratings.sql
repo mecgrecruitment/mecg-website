@@ -43,6 +43,9 @@ CREATE POLICY ratings_read_with_evaluation ON rush.criterion_ratings FOR SELECT 
            FROM rush.conflict_declarations c
           WHERE ((c.application_id = ea.application_id) AND (c.declarer_id = ( SELECT rush.actor_id() AS actor_id)))))) AND ((ea.evaluator_id = ( SELECT rush.actor_id() AS actor_id)) OR (r.cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)))))));
 
+-- TRIGGER: criterion_ratings sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.criterion_ratings FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('evaluation', 'evaluation_id');
+
 -- ACL: TABLE criterion_ratings
 GRANT SELECT ON TABLE rush.criterion_ratings TO authenticated;
 GRANT ALL ON TABLE rush.criterion_ratings TO service_role;

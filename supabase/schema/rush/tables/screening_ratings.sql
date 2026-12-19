@@ -33,6 +33,9 @@ ALTER TABLE ONLY rush.screening_ratings
 -- ROW SECURITY: screening_ratings
 ALTER TABLE rush.screening_ratings ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: screening_ratings sync_assessment
+CREATE TRIGGER sync_assessment AFTER INSERT OR DELETE OR UPDATE ON rush.screening_ratings FOR EACH ROW EXECUTE FUNCTION rush.sync_legacy_assessment('screening_review', 'review_id');
+
 -- ACL: TABLE screening_ratings
 GRANT SELECT ON TABLE rush.screening_ratings TO authenticated;
 GRANT ALL ON TABLE rush.screening_ratings TO service_role;

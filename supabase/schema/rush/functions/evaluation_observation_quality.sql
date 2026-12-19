@@ -17,12 +17,12 @@ CREATE FUNCTION rush.evaluation_observation_quality(target_evaluation_id text) R
         filter (where criterion.required and rating.score is null), '{}'::text[]) missing_required,
       8 * sum(criterion.weight * rating.score)::numeric
         / nullif(sum(criterion.weight) filter (where rating.score is not null), 0) weighted
-    from rush.evaluations evaluation
+    from rush.assessments evaluation
     join rush.rubrics rubric on rubric.id = evaluation.rubric_id
     left join rush.rubric_criteria criterion on criterion.rubric_id = rubric.id
-    left join rush.criterion_ratings rating on rating.evaluation_id = evaluation.id
-      and rating.criterion_id = criterion.id
-    where evaluation.id = target_evaluation_id
+    left join lateral jsonb_to_recordset(evaluation.ratings) rating("criterionId" text, score integer)
+      on rating."criterionId" = criterion.id
+    where evaluation.source = 'evaluation' and evaluation.source_id = target_evaluation_id
     group by rubric.minimum_observed_criteria
   )
   select evidence.coverage, evidence.observed_count, evidence.criteria_count,
