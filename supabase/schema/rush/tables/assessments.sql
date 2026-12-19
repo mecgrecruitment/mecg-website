@@ -37,6 +37,7 @@ END))),
     CONSTRAINT assessments_ratings_check CHECK ((jsonb_typeof(ratings) = 'array'::text)),
     CONSTRAINT assessments_source_check CHECK ((source = ANY (ARRAY['evaluation'::text, 'evaluation_draft'::text, 'screening_review'::text, 'screening_draft'::text]))),
     CONSTRAINT assessments_version_check CHECK ((version > 0)),
+    CONSTRAINT interview_assessment_shape CHECK (((source <> 'evaluation'::text) OR ((version IS NOT NULL) AND ((supersedes_id IS NULL) OR (supersedes_id <> source_id)) AND ((evidence IS NULL) OR (char_length(evidence) <= 10000)) AND ((session IS NULL) OR ((session >= 1) AND (session <= 4)))))),
     CONSTRAINT screening_assessment_shape CHECK (((source <> 'screening_review'::text) OR ((evidence IS NOT NULL) AND ((char_length(TRIM(BOTH FROM evidence)) >= 20) AND (char_length(TRIM(BOTH FROM evidence)) <= 6000)) AND (recommendation IS NOT NULL) AND (recommendation = ANY (ARRAY['ADVANCE'::text, 'HOLD'::text, 'DECLINE'::text])) AND (score IS NOT NULL) AND ((score >= (0)::numeric) AND (score <= (100)::numeric)) AND (submitted_at IS NOT NULL) AND (NOT (version IS DISTINCT FROM 1)) AND (status = ANY (ARRAY['SUBMITTED'::rush.evaluation_status, 'LOCKED'::rush.evaluation_status, 'VOID'::rush.evaluation_status])))))
 );
 
@@ -66,6 +67,10 @@ ALTER TABLE ONLY rush.assessments
 ALTER TABLE ONLY rush.assessments
     ADD CONSTRAINT assessments_rubric_id_fkey FOREIGN KEY (rubric_id) REFERENCES rush.rubrics(id);
 
+-- FK CONSTRAINT: assessments interview_assessment_supersedes
+ALTER TABLE ONLY rush.assessments
+    ADD CONSTRAINT interview_assessment_supersedes FOREIGN KEY (source, supersedes_id) REFERENCES rush.assessments(source, source_id);
+
 -- INDEX: assessments_by_assignment
 CREATE INDEX assessments_by_assignment ON rush.assessments USING btree (source, assignment_id, version);
 
@@ -75,23 +80,44 @@ CREATE INDEX assessments_by_reviewer_cycle ON rush.assessments USING btree (revi
 -- INDEX: assessments_by_round_application
 CREATE INDEX assessments_by_round_application ON rush.assessments USING btree (round_id, application_id, status);
 
+-- INDEX: assessments_interview_version
+CREATE UNIQUE INDEX assessments_interview_version ON rush.assessments USING btree (assignment_id, version) WHERE (source = 'evaluation'::text);
+
 -- INDEX: assessments_one_screening_review_per_assignment
 CREATE UNIQUE INDEX assessments_one_screening_review_per_assignment ON rush.assessments USING btree (assignment_id) WHERE (source = 'screening_review'::text);
 
 -- INDEX: assessments_screening_ratings
 CREATE INDEX assessments_screening_ratings ON rush.assessments USING gin (ratings jsonb_path_ops) WHERE (source = 'screening_review'::text);
 
+-- INDEX: assessments_supersedes
+CREATE INDEX assessments_supersedes ON rush.assessments USING btree (source, supersedes_id) WHERE (supersedes_id IS NOT NULL);
+
 -- ROW SECURITY: assessments
 ALTER TABLE rush.assessments ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: assessments clear_interview_draft
+CREATE TRIGGER clear_interview_draft AFTER INSERT OR UPDATE OF status ON rush.assessments FOR EACH ROW WHEN ((new.source = 'evaluation'::text)) EXECUTE FUNCTION rush.clear_submitted_evaluation_draft();
+
+-- TRIGGER: assessments interview_assessment_set_updated_at
+CREATE TRIGGER interview_assessment_set_updated_at BEFORE UPDATE OF source_id, assignment_id, reviewer_id, rubric_id, version, status, evidence, submitted_at, supersedes_id, voided_at, created_at, updated_at, session ON rush.assessments FOR EACH ROW WHEN ((new.source = 'evaluation'::text)) EXECUTE FUNCTION rush.set_updated_at();
+
+-- TRIGGER: assessments require_interview_calibration
+CREATE TRIGGER require_interview_calibration BEFORE INSERT ON rush.assessments FOR EACH ROW WHEN ((new.source = 'evaluation'::text)) EXECUTE FUNCTION rush.require_round_calibration_before_evaluation();
+
 -- TRIGGER: assessments scope_assessment_draft
 CREATE TRIGGER scope_assessment_draft BEFORE INSERT OR UPDATE OF source, source_id, assignment_id, rubric_id ON rush.assessments FOR EACH ROW EXECUTE FUNCTION rush.scope_assessment_draft();
+
+-- TRIGGER: assessments scope_interview_assessment
+CREATE TRIGGER scope_interview_assessment BEFORE INSERT OR UPDATE OF assignment_id ON rush.assessments FOR EACH ROW WHEN ((new.source = 'evaluation'::text)) EXECUTE FUNCTION rush.scope_interview_assessment();
 
 -- TRIGGER: assessments scope_screening_assessment
 CREATE TRIGGER scope_screening_assessment BEFORE INSERT OR UPDATE OF assignment_id, submitted_at ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.scope_screening_assessment();
 
 -- TRIGGER: assessments screening_assessment_clear_draft
 CREATE TRIGGER screening_assessment_clear_draft AFTER INSERT ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.clear_screening_review_draft();
+
+-- TRIGGER: assessments sync_interview_rating_keys
+CREATE TRIGGER sync_interview_rating_keys AFTER INSERT OR UPDATE OF ratings ON rush.assessments FOR EACH ROW WHEN ((new.source = 'evaluation'::text)) EXECUTE FUNCTION rush.sync_interview_rating_keys();
 
 -- TRIGGER: assessments validate_screening_assessment_ratings
 CREATE TRIGGER validate_screening_assessment_ratings BEFORE INSERT OR UPDATE OF ratings ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.validate_screening_assessment_ratings();

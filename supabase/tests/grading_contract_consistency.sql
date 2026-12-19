@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(47);
+select extensions.plan(49);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -204,12 +204,14 @@ update rush.evaluations evaluation set status='LOCKED'
 set local role authenticated;
 select extensions.is((select count(*) from rush.evaluations e join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'privileged RLS readers cannot read peers even if a legacy review locked before close');
 select extensions.is((select count(*) from rush.criterion_ratings c join rush.evaluations e on e.id=c.evaluation_id join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'criterion ratings inherit the release gate');
+select extensions.is((select count(*) from rush.evaluation_assignments a cross join lateral rush.evaluations(a) e where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'embedded evaluations enforce the same release gate');
 set local role postgres;
 update rush.rounds set status='FROZEN' where id='31000000-0000-4000-8000-000000000051';
 set local role authenticated;
 select extensions.is((select a #>> '{mean}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '36.0', 'closed-round scores retain the 8 through 40 scale');
 select extensions.is((select a #>> '{completionStatus}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'REVIEW', 'after close a 25-point disagreement enters score review');
 select extensions.ok(exists (select 1 from rush.criterion_ratings c join rush.evaluations e on e.id=c.evaluation_id join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see locked criteria after close');
+select extensions.ok(exists (select 1 from rush.evaluation_assignments a cross join lateral rush.evaluations(a) e cross join lateral rush.criterion_ratings(e) c where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see embedded criteria after close');
 set local role postgres;
 -- Ignore the other weighted round solely for the following readiness isolation.
 update rush.rounds set weight=0 where id='contract-sd';

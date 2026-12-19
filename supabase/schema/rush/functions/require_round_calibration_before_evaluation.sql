@@ -14,9 +14,9 @@ begin
     join rush.round_calibration_acknowledgements acknowledgement
       on acknowledgement.round_id = assignment.round_id
      and acknowledgement.rubric_id = new.rubric_id
-     and acknowledgement.evaluator_id = new.evaluator_id
+     and acknowledgement.evaluator_id = new.reviewer_id
     where assignment.id = new.assignment_id
-      and assignment.evaluator_id = new.evaluator_id
+      and assignment.evaluator_id = new.reviewer_id
   ) then
     raise exception 'review and acknowledge the active rubric calibration before submitting' using errcode = '55000';
   end if;

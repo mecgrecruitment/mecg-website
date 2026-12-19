@@ -14,7 +14,7 @@ The private document catalog backfills existing resumes and current headshots. F
 
 ### Reconcile assessments
 
-The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. The cutovers check parity before replacing both draft tables and the submitted screening tables with compatibility views. Draft and screening submission RPCs keep their response contracts. Submitted interview evaluations and ratings still synchronize from their legacy tables in the same transaction. Evaluate the parity query from a database maintenance session. A successful run returns zero differences.
+The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. The cutovers check parity before replacing the draft, evaluation, and rating tables with compatibility views. The interview cutover copies the existing criterion rating IDs and preserves null scores. Draft and submission RPCs keep their response contracts. Evaluate the parity query from a database maintenance session. A successful run returns zero differences. After cutover, this query checks the compatibility projection against the canonical store. Use the pre-cutover backup for an independent comparison.
 
 ```sql
 with extra as (
@@ -30,7 +30,7 @@ select (select count(*) from extra) as extra,
        (select count(*) from missing) as missing;
 ```
 
-Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare draft and submitted screening rows against the pre-cutover backup. Verify screening IDs, scores, notes, recommendations, and freeze state. Verify draft ratings, revisions, mutation IDs, and saved responses, then replay a saved mutation and submit with its saved revision. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
+Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare draft and submitted records against the pre-cutover backup. Verify assessment and rating IDs, scores, notes, recommendations, version links, and freeze state. Verify draft ratings, revisions, mutation IDs, and saved responses, then replay a saved mutation and submit with its saved revision. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
 
 ## Promote
 
@@ -44,7 +44,7 @@ from rush.rush_cycles
 where status in ('OPEN', 'IN_PROCESS', 'DECISION_LOCK');
 ```
 
-Apply the migrations, then deploy the new build. Smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
+Apply the migrations, reload the PostgREST schema cache, then deploy the new build. From the preceding build, verify that the member queue loads and the officer applicant page shows embedded evaluations, ratings, and reviewer profiles. Smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
 
 ## Recover
 

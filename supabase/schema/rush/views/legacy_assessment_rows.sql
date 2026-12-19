@@ -14,7 +14,7 @@ CREATE VIEW rush.legacy_assessment_rows AS
     e.rubric_id,
     e.status,
     e.version,
-    COALESCE(( SELECT jsonb_agg(jsonb_build_object('criterionId', c.criterion_id, 'score', c.score, 'note', c.note) ORDER BY c.criterion_id) AS jsonb_agg
+    COALESCE(( SELECT jsonb_agg(jsonb_build_object('id', c.id, 'criterionId', c.criterion_id, 'score', c.score, 'note', c.note) ORDER BY c.criterion_id) AS jsonb_agg
            FROM rush.criterion_ratings c
           WHERE (c.evaluation_id = e.id)), '[]'::jsonb) AS ratings,
     e.evidence,

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(25);
+select extensions.plan(28);
 
 -- Synthetic draft, submitted, and corrected work in both legacy stores.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -37,8 +37,8 @@ values
    'assessment-interview-rubric', 1, 'SUPERSEDED', 'Original observation', now(), null),
   ('assessment-interview-v2', 'assessment-written', 'ac000000-0000-4000-8000-000000000001',
    'assessment-interview-rubric', 2, 'SUBMITTED', 'Corrected observation', now(), 'assessment-interview-v1');
-insert into rush.criterion_ratings (evaluation_id, criterion_id, score, note)
-values ('assessment-interview-v2', 'assessment-observation', 4, 'Synthetic evaluation note');
+insert into rush.criterion_ratings (id, evaluation_id, criterion_id, score, note)
+values ('assessment-observation-rating', 'assessment-interview-v2', 'assessment-observation', 4, 'Synthetic evaluation note');
 
 insert into rush.screening_batches (id, cycle_id, rubric_id, status, created_by)
 values ('assessment-batch', 'assessment-fixture', 'assessment-screen-rubric', 'PUBLISHED', 'ac000000-0000-4000-8000-000000000001');
@@ -57,7 +57,7 @@ values ('assessment-screen-v1', 'assessment-application', 4, 'Synthetic screenin
 
 select extensions.ok(not has_table_privilege('authenticated', 'rush.assessments', 'SELECT'), 'canonical assessments cannot be read directly by applicants or reviewers');
 select extensions.ok(not has_table_privilege('authenticated', 'rush.legacy_assessment_rows', 'SELECT'), 'the source projection is private');
-select extensions.ok(not has_function_privilege('authenticated', 'rush.refresh_assessment_record(text,text)', 'EXECUTE'), 'only internal triggers can synchronize assessments');
+select extensions.ok(not has_function_privilege('authenticated', 'rush.merge_interview_ratings(text,jsonb,boolean)', 'EXECUTE'), 'only guarded commands can merge interview ratings');
 select extensions.is((select count(*) from rush.assessments where cycle_id = 'assessment-fixture'), 5::bigint, 'all four source kinds and old versions are represented');
 select extensions.is(
   (select count(*) from (
@@ -111,6 +111,16 @@ select extensions.is(
 
 update rush.criterion_ratings set score = 3 where evaluation_id = 'assessment-interview-v2';
 select extensions.is((select weighted from rush.evaluation_observation_quality('assessment-interview-v2')), 24::numeric, 'compatibility writes update round quality within the same transaction');
+select extensions.is((select ratings #>> '{0,id}' from rush.assessments where source_id = 'assessment-interview-v2'), 'assessment-observation-rating', 'criterion update preserves its original ID');
+select extensions.throws_ok(
+  $$insert into rush.criterion_ratings (id, evaluation_id, criterion_id, score) values
+    ('assessment-observation-rating', 'assessment-interview-v1', 'assessment-observation', 3)$$,
+  '23505', 'duplicate key value violates unique constraint "interview_rating_keys_pkey"', 'rating IDs stay unique across assessment versions'
+);
+select extensions.throws_ok(
+  $$delete from rush.rubric_criteria where id = 'assessment-observation'$$,
+  '23503', null, 'rated interview criteria cannot be removed'
+);
 update rush.screening_assignments set status = 'LOCKED' where id = 'assessment-screened';
 select extensions.is((select status::text from rush.assessments where source = 'screening_review' and source_id = 'assessment-screen-v1'), 'LOCKED', 'closing screening updates the canonical review state');
 delete from rush.screening_review_drafts where assignment_id = 'assessment-screening';

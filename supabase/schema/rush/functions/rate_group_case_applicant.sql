@@ -136,11 +136,12 @@ begin
     raise exception 'round is frozen' using errcode = '55000';
   end if;
 
-  insert into rush.criterion_ratings (evaluation_id, criterion_id, score, note)
-  select evaluation_row.id, entry.key, nullif(entry.value#>>'{}', 'null')::integer, null
-  from jsonb_each(scores) entry
-  on conflict (evaluation_id, criterion_id) do update
-    set score = excluded.score;
+  perform rush.merge_interview_ratings(evaluation_row.id, (
+    select jsonb_agg(jsonb_build_object(
+      'criterionId', entry.key, 'score', nullif(entry.value#>>'{}', 'null')::integer
+    ))
+    from jsonb_each(scores) entry
+  ), false);
 
   update rush.evaluation_assignments
   set status = 'SUBMITTED'

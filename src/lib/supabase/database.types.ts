@@ -878,45 +878,6 @@ export type Database = {
           },
         ]
       }
-      criterion_ratings: {
-        Row: {
-          criterion_id: string
-          evaluation_id: string
-          id: string
-          note: string | null
-          score: number | null
-        }
-        Insert: {
-          criterion_id: string
-          evaluation_id: string
-          id?: string
-          note?: string | null
-          score?: number | null
-        }
-        Update: {
-          criterion_id?: string
-          evaluation_id?: string
-          id?: string
-          note?: string | null
-          score?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "criterion_ratings_criterion_id_fkey"
-            columns: ["criterion_id"]
-            isOneToOne: false
-            referencedRelation: "rubric_criteria"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "criterion_ratings_evaluation_id_fkey"
-            columns: ["evaluation_id"]
-            isOneToOne: false
-            referencedRelation: "evaluations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       decision_approvals: {
         Row: {
           approver_id: string
@@ -1078,80 +1039,6 @@ export type Database = {
             columns: ["round_id"]
             isOneToOne: false
             referencedRelation: "rounds"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      evaluations: {
-        Row: {
-          assignment_id: string
-          created_at: string
-          evaluator_id: string
-          evidence: string | null
-          id: string
-          rubric_id: string
-          status: Database["rush"]["Enums"]["evaluation_status"]
-          submitted_at: string | null
-          supersedes_id: string | null
-          updated_at: string
-          version: number
-          voided_at: string | null
-        }
-        Insert: {
-          assignment_id: string
-          created_at?: string
-          evaluator_id: string
-          evidence?: string | null
-          id?: string
-          rubric_id: string
-          status?: Database["rush"]["Enums"]["evaluation_status"]
-          submitted_at?: string | null
-          supersedes_id?: string | null
-          updated_at?: string
-          version?: number
-          voided_at?: string | null
-        }
-        Update: {
-          assignment_id?: string
-          created_at?: string
-          evaluator_id?: string
-          evidence?: string | null
-          id?: string
-          rubric_id?: string
-          status?: Database["rush"]["Enums"]["evaluation_status"]
-          submitted_at?: string | null
-          supersedes_id?: string | null
-          updated_at?: string
-          version?: number
-          voided_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "evaluations_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: false
-            referencedRelation: "evaluation_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "evaluations_evaluator_id_fkey"
-            columns: ["evaluator_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "evaluations_rubric_id_fkey"
-            columns: ["rubric_id"]
-            isOneToOne: false
-            referencedRelation: "rubrics"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "evaluations_supersedes_id_fkey"
-            columns: ["supersedes_id"]
-            isOneToOne: false
-            referencedRelation: "evaluations"
             referencedColumns: ["id"]
           },
         ]
@@ -2746,42 +2633,6 @@ export type Database = {
           },
         ]
       }
-      screening_ratings: {
-        Row: {
-          criterion_id: string
-          note: string | null
-          review_id: string
-          score: number
-        }
-        Insert: {
-          criterion_id: string
-          note?: string | null
-          review_id: string
-          score: number
-        }
-        Update: {
-          criterion_id?: string
-          note?: string | null
-          review_id?: string
-          score?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "screening_ratings_criterion_id_fkey"
-            columns: ["criterion_id"]
-            isOneToOne: false
-            referencedRelation: "rubric_criteria"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "screening_ratings_review_id_fkey"
-            columns: ["review_id"]
-            isOneToOne: false
-            referencedRelation: "screening_reviews"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       screening_reviewers: {
         Row: {
           active: boolean
@@ -2811,51 +2662,6 @@ export type Database = {
           },
           {
             foreignKeyName: "screening_reviewers_reviewer_id_fkey"
-            columns: ["reviewer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      screening_reviews: {
-        Row: {
-          assignment_id: string
-          evidence: string
-          id: string
-          recommendation: string
-          reviewer_id: string
-          score: number
-          submitted_at: string
-        }
-        Insert: {
-          assignment_id: string
-          evidence: string
-          id?: string
-          recommendation: string
-          reviewer_id: string
-          score: number
-          submitted_at?: string
-        }
-        Update: {
-          assignment_id?: string
-          evidence?: string
-          id?: string
-          recommendation?: string
-          reviewer_id?: string
-          score?: number
-          submitted_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "screening_reviews_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: true
-            referencedRelation: "screening_assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "screening_reviews_reviewer_id_fkey"
             columns: ["reviewer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -3045,6 +2851,126 @@ export type Database = {
       }
     }
     Views: {
+      criterion_ratings: {
+        Row: {
+          criterion_id: string
+          evaluation_id: string
+          id: string
+          note: string | null
+          score: number | null
+        }
+        Relationships: []
+      }
+      evaluations: {
+        Row: {
+          assignment_id: string
+          created_at: string
+          evaluator_id: string
+          evidence: string | null
+          id: string
+          rubric_id: string
+          session: number | null
+          status: Database["rush"]["Enums"]["evaluation_status"]
+          submitted_at: string | null
+          supersedes_id: string | null
+          updated_at: string
+          version: number
+          voided_at: string | null
+        }
+        Insert: {
+          assignment_id?: string | null
+          created_at?: string | null
+          evaluator_id?: string | null
+          evidence?: string | null
+          id?: string | null
+          rubric_id?: string | null
+          session?: number | null
+          status?: Database["rush"]["Enums"]["evaluation_status"] | null
+          submitted_at?: string | null
+          supersedes_id?: string | null
+          updated_at?: string | null
+          version?: number | null
+          voided_at?: string | null
+        }
+        Update: {
+          assignment_id?: string | null
+          created_at?: string | null
+          evaluator_id?: string | null
+          evidence?: string | null
+          id?: string | null
+          rubric_id?: string | null
+          session?: number | null
+          status?: Database["rush"]["Enums"]["evaluation_status"] | null
+          submitted_at?: string | null
+          supersedes_id?: string | null
+          updated_at?: string | null
+          version?: number | null
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_reviewer_id_fkey"
+            columns: ["evaluator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_rubric_id_fkey"
+            columns: ["rubric_id"]
+            isOneToOne: false
+            referencedRelation: "rubrics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      screening_ratings: {
+        Row: {
+          criterion_id: string | null
+          note: string | null
+          review_id: string | null
+          score: number | null
+        }
+        Relationships: []
+      }
+      screening_reviews: {
+        Row: {
+          assignment_id: string | null
+          evidence: string | null
+          id: string | null
+          recommendation: string | null
+          reviewer_id: string | null
+          score: number | null
+          submitted_at: string | null
+        }
+        Insert: {
+          assignment_id?: string | null
+          evidence?: string | null
+          id?: string | null
+          recommendation?: string | null
+          reviewer_id?: string | null
+          score?: number | null
+          submitted_at?: string | null
+        }
+        Update: {
+          assignment_id?: string | null
+          evidence?: string | null
+          id?: string | null
+          recommendation?: string | null
+          reviewer_id?: string | null
+          score?: number | null
+          submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessments_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stage_enrollments: {
         Row: {
           application_id: string | null
@@ -3092,6 +3018,69 @@ export type Database = {
       }
     }
     Functions: {
+      criterion_ratings: {
+        Args: { "": Database["rush"]["Views"]["evaluations"]["Row"] }
+        Returns: {
+          criterion_id: string
+          evaluation_id: string
+          id: string
+          note: string | null
+          score: number | null
+        }[]
+        SetofOptions: {
+          from: "evaluations"
+          to: "criterion_ratings"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      evaluations: {
+        Args: {
+          "": Database["rush"]["Tables"]["evaluation_assignments"]["Row"]
+        }
+        Returns: {
+          assignment_id: string
+          created_at: string
+          evaluator_id: string
+          evidence: string | null
+          id: string
+          rubric_id: string
+          session: number | null
+          status: Database["rush"]["Enums"]["evaluation_status"]
+          submitted_at: string | null
+          supersedes_id: string | null
+          updated_at: string
+          version: number
+          voided_at: string | null
+        }[]
+        SetofOptions: {
+          from: "evaluation_assignments"
+          to: "evaluations"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      profiles: {
+        Args: { "": Database["rush"]["Views"]["evaluations"]["Row"] }
+        Returns: {
+          active: boolean
+          bio: string | null
+          created_at: string
+          display_name: string
+          grad_term: string | null
+          id: string
+          major: string | null
+          position_title: string | null
+          primary_email: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "evaluations"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: true
+        }
+      }
       authz_require: {
         Args: {
           p_capability: string
@@ -3942,10 +3931,6 @@ export type Database = {
       owns_application: {
         Args: { target_application_id: string }
         Returns: boolean
-      }
-      refresh_assessment_record: {
-        Args: { p_id: string; p_source: string }
-        Returns: undefined
       }
       document_is_attached: { Args: { p_application_id: string; p_kind: string; p_path: string }; Returns: boolean }
       resume_catalog_state: { Args: { p_legacy_state: string }; Returns: string }

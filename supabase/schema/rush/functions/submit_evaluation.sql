@@ -84,12 +84,18 @@ begin
     where c.rubric_id = v_rubric_id and c.required and coalesce(x->'score', 'null'::jsonb) = 'null'::jsonb
   ) then raise exception 'required criteria or observation coverage missing' using errcode = '22023'; end if;
 
-  insert into rush.evaluations (assignment_id, evaluator_id, rubric_id, status, evidence, submitted_at)
-  values (target_assignment_id, actor, v_rubric_id, 'SUBMITTED', left(nullif(trim(submitted_evidence),''), 4000), now())
-  returning id into evaluation_id;
-  insert into rush.criterion_ratings (evaluation_id, criterion_id, score, note)
-  select evaluation_id, x->>'criterionId', nullif(x->>'score','')::integer, left(nullif(trim(x->>'note'),''), 2000)
-  from jsonb_array_elements(submitted_ratings) x;
+  insert into rush.assessments (
+    source, source_id, assignment_id, reviewer_id, rubric_id, status, version,
+    evidence, submitted_at, created_at, updated_at, ratings
+  )
+  select 'evaluation', gen_random_uuid()::text, target_assignment_id, actor, v_rubric_id, 'SUBMITTED', 1,
+    left(nullif(trim(submitted_evidence), ''), 4000), now(), now(), now(),
+    jsonb_agg(jsonb_build_object(
+      'id', gen_random_uuid()::text, 'criterionId', x->>'criterionId',
+      'score', nullif(x->>'score', '')::integer, 'note', left(nullif(trim(x->>'note'), ''), 2000)
+    ) order by x->>'criterionId')
+  from jsonb_array_elements(submitted_ratings) x
+  returning source_id into evaluation_id;
   update rush.evaluation_assignments set status = 'SUBMITTED' where id = target_assignment_id;
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
   values (actor, round_row.cycle_id, 'EVALUATION_SUBMITTED', 'Evaluation', evaluation_id);

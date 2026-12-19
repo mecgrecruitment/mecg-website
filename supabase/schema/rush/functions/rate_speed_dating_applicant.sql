@@ -121,10 +121,9 @@ begin
     raise exception 'round is frozen' using errcode = '55000';
   end if;
 
-  insert into rush.criterion_ratings (evaluation_id, criterion_id, score, note)
-  values (evaluation_row.id, active_criterion_id, clean_score, clean_note)
-  on conflict (evaluation_id, criterion_id) do update
-    set score = excluded.score, note = excluded.note;
+  perform rush.merge_interview_ratings(evaluation_row.id, jsonb_build_array(jsonb_build_object(
+    'criterionId', active_criterion_id, 'score', clean_score, 'note', clean_note
+  )), true);
 
   update rush.evaluation_assignments
   set status = 'SUBMITTED'

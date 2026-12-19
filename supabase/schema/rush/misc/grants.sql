@@ -16,6 +16,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA rush GRANT SELECT ON TABLES
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA rush GRANT ALL ON TABLES TO service_role;
 
 
+-- DEFAULT: criterion_ratings id
+ALTER TABLE ONLY rush.criterion_ratings ALTER COLUMN id SET DEFAULT (gen_random_uuid())::text;
+
 -- DEFAULT: evaluation_drafts created_at
 ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN created_at SET DEFAULT now();
 
@@ -24,6 +27,21 @@ ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN revision SET DEFAULT gen_ra
 
 -- DEFAULT: evaluation_drafts updated_at
 ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN updated_at SET DEFAULT now();
+
+-- DEFAULT: evaluations created_at
+ALTER TABLE ONLY rush.evaluations ALTER COLUMN created_at SET DEFAULT now();
+
+-- DEFAULT: evaluations id
+ALTER TABLE ONLY rush.evaluations ALTER COLUMN id SET DEFAULT (gen_random_uuid())::text;
+
+-- DEFAULT: evaluations status
+ALTER TABLE ONLY rush.evaluations ALTER COLUMN status SET DEFAULT 'DRAFT'::rush.evaluation_status;
+
+-- DEFAULT: evaluations updated_at
+ALTER TABLE ONLY rush.evaluations ALTER COLUMN updated_at SET DEFAULT now();
+
+-- DEFAULT: evaluations version
+ALTER TABLE ONLY rush.evaluations ALTER COLUMN version SET DEFAULT 1;
 
 -- DEFAULT: screening_review_drafts created_at
 ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN created_at SET DEFAULT now();

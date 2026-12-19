@@ -17,7 +17,7 @@ select extensions.has_schema('rush', 'rush schema exists');
 select extensions.has_table('rush','profiles','profiles table exists');
 select extensions.has_table('rush','rush_cycles','cycles table exists');
 select extensions.has_table('rush','applications','applications table exists');
-select extensions.has_table('rush','evaluations','evaluations table exists');
+select extensions.has_view('rush','evaluations','evaluations retain their compatibility view');
 select extensions.has_table('rush','audit_events','audit table exists');
 select extensions.has_table('rush','application_questions','intake questions exist');
 select extensions.has_table('rush','application_responses','intake responses exist');
