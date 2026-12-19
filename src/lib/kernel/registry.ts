@@ -54,7 +54,7 @@ function transitionInput(idField: "cycleId" | "roundId", statuses: readonly stri
   };
 }
 
-export const cycleTransition = defineCommand<TransitionInput>({
+export const cycleTransition = defineCommand({
   name: "cycle.transition",
   input: transitionInput("cycleId", CYCLE_STATUSES),
   rpc: "transition_cycle",
@@ -62,7 +62,7 @@ export const cycleTransition = defineCommand<TransitionInput>({
   rateLimit: { bucket: "cmd-transition" },
 });
 
-export const roundTransition = defineCommand<TransitionInput>({
+export const roundTransition = defineCommand({
   name: "round.transition",
   input: transitionInput("roundId", ROUND_STATUSES),
   rpc: "transition_round",

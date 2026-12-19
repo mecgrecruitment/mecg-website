@@ -7,6 +7,11 @@ export type { CompositeTypes, Enums, Json, Tables, TablesInsert, TablesUpdate } 
 // meaning of NULL. These RPC bodies explicitly accept it for the listed arguments.
 type NullableArguments = {
   cast_hash_vote: "vote_value";
+  cmd_budget_submit: "p_request_id";
+  cmd_hash_apply_stage: "p_application_id";
+  cmd_hash_set_presenting: "p_application_id";
+  cmd_hash_set_stage: "p_quorum" | "p_stage";
+  cmd_offer_respond: "p_expected_response";
   cmd_submit_application: "p_expected_revision";
   member_hash_live: "target_cycle_id";
   reconcile_clerk_webhook: "identity_email" | "identity_display_name" | "existing_app_user_id";
@@ -17,6 +22,8 @@ type NullableArguments = {
   save_retention_policy: "months";
   set_offer_deadline: "expires_at";
   set_project_lead: "target_user";
+  transition_cycle: "p_override_reason";
+  transition_round: "p_override_reason";
 };
 
 type WithNullableArguments<Definition, Keys> = Definition extends { Args: infer Args }

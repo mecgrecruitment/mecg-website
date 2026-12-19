@@ -1,4 +1,4 @@
-import { defineCommand } from "@/lib/kernel/command";
+import { defineCommand, type Validation } from "@/lib/kernel/command";
 import { actions, parseActionPayload, parseBudgetRequestInput, type ActionPayload, type BudgetAction, type BudgetRequestInput } from "./model";
 
 // The two budget write commands behind POST /api/cmd/budget.submit and
@@ -14,11 +14,11 @@ const onlyKeys = (value: Record<string, unknown>, keys: readonly string[]) => Ob
 export type BudgetSubmitInput = { id: string | null; revision: number; request: BudgetRequestInput };
 export type BudgetActInput = { id: string; revision: number; action: BudgetAction; payload: ActionPayload };
 
-export const budgetSubmit = defineCommand<BudgetSubmitInput>({
+export const budgetSubmit = defineCommand({
   name: "budget.submit",
   rpc: "cmd_budget_submit",
   maxBytes: 16 * 1024,
-  input(input) {
+  input(input): Validation<BudgetSubmitInput> {
     if (!isObject(input) || !onlyKeys(input, ["id", "revision", "request"])) return bad("Invalid form.");
     const { id, revision } = input;
     if (id !== null && (typeof id !== "string" || !UUID.test(id))) return bad("Invalid request.");
@@ -31,11 +31,11 @@ export const budgetSubmit = defineCommand<BudgetSubmitInput>({
   args: (input) => ({ p_expected_revision: input.revision, p_request_id: input.id, p_payload: input.request }),
 });
 
-export const budgetAct = defineCommand<BudgetActInput>({
+export const budgetAct = defineCommand({
   name: "budget.act",
   rpc: "cmd_budget_act",
   maxBytes: 8 * 1024,
-  input(input) {
+  input(input): Validation<BudgetActInput> {
     if (!isObject(input) || !onlyKeys(input, ["id", "revision", "action", "payload"])) return bad("Invalid form.");
     const { id, revision, action } = input;
     if (!(actions as readonly unknown[]).includes(action)) return bad("Unknown action.");

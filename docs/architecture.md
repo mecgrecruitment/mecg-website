@@ -108,6 +108,8 @@ The database CI job checks both representations, lints the migrated schema and r
 
 Supabase CLI 2.116.0 proposes redundant revalidation of five existing text constraints whose checks use equivalent groupings of `AND`. The planner drops each exact drop-and-recreate pair only if the independent `pg_dump` snapshot still contains the equivalent original definition. Other grants, constraint changes and drops appear in the plan.
 
+The `/api/cmd/[name]` registry derives RPC names and argument shapes from these database types. Ordinary commands build their arguments from validated input. Membership provisioning builds every argument after the authorized Clerk operation and passes its private state to the settlement hook. The caller's Supabase client runs the command with a handler-supplied idempotency key.
+
 ## Verification layers
 
 Use the layers in this order:

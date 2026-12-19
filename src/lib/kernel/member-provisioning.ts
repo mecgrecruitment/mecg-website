@@ -1,4 +1,4 @@
-import type { CommandContext, CommandFailure, CommandRpcResult } from "@/lib/kernel/command";
+import type { CommandArguments, CommandContext, CommandFailure, CommandRpcResult } from "@/lib/kernel/command";
 import { operationalLog } from "@/lib/operational-log";
 import { creationOutcomeIsUncertain, recordProvisioningFailure } from "@/lib/provisioning-incident";
 import { withClerkTimeout } from "@/lib/clerk-retry";
@@ -20,7 +20,7 @@ import { withClerkTimeout } from "@/lib/clerk-retry";
 
 type Admin = ReturnType<typeof import("@/lib/supabase/admin").createAdminClient>;
 type Provisioned = { admin: Admin; cycleId: string; email: string; clerkUserId: string; appUserId: string };
-type PrepareResult = { ok: true; args: Record<string, unknown>; state: Provisioned } | ({ ok: false } & CommandFailure);
+type PrepareResult = { ok: true; args: CommandArguments<"cmd_membership_grant">; state: Provisioned } | ({ ok: false } & CommandFailure);
 
 const IDENTITY_REFUSALS = new Set(["22023", "23505", "42501"]);
 const transportFault = { code: "", message: "transport unavailable" };
@@ -38,7 +38,7 @@ async function refuseUnlessOwner(context: CommandContext, cycleId: string): Prom
 }
 
 export async function provisionNewAccount(
-  input: { cycleId: string; email: string; name: string; password: string },
+  input: { cycleId: string; email: string; name: string; password: string; role: string },
   context: CommandContext,
 ): Promise<PrepareResult> {
   const refused = await refuseUnlessOwner(context, input.cycleId);
@@ -86,11 +86,11 @@ export async function provisionNewAccount(
   if (!appUserId) {
     return { ok: false, status: 500, body: await incident({ ...base, clerkUserId: created.id, appUserId: null, phase: "IDENTITY_LINK", clerkCleanupFailed: false, profileCleanupFailed: false }) };
   }
-  return { ok: true, args: { p_user_id: appUserId }, state: { admin, cycleId: input.cycleId, email: input.email, clerkUserId: created.id, appUserId } };
+  return { ok: true, args: { p_cycle_id: input.cycleId, p_user_id: appUserId, p_role: input.role }, state: { admin, cycleId: input.cycleId, email: input.email, clerkUserId: created.id, appUserId } };
 }
 
 export async function provisionExistingAccount(
-  input: { cycleId: string; email: string },
+  input: { cycleId: string; email: string; role: string },
   context: CommandContext,
 ): Promise<PrepareResult> {
   const refused = await refuseUnlessOwner(context, input.cycleId);
@@ -129,7 +129,7 @@ export async function provisionExistingAccount(
       body: await recordProvisioningFailure(admin, { cycleId: input.cycleId, requestedBy: context.userId, email, clerkUserId: existingUser.id, appUserId: appUserId || null, phase: "IDENTITY_LINK", clerkCleanupFailed: false, profileCleanupFailed: false }),
     };
   }
-  return { ok: true, args: { p_user_id: appUserId }, state: { admin, cycleId: input.cycleId, email, clerkUserId: existingUser.id, appUserId } };
+  return { ok: true, args: { p_cycle_id: input.cycleId, p_user_id: appUserId, p_role: input.role }, state: { admin, cycleId: input.cycleId, email, clerkUserId: existingUser.id, appUserId } };
 }
 
 // The grant is the last step. A refusal or an unconfirmed result after the account exists
@@ -139,9 +139,8 @@ export async function settleProvisioning(
   _input: unknown,
   context: CommandContext,
   outcome: CommandRpcResult,
-  state: unknown,
+  provisioned: Provisioned,
 ): Promise<CommandFailure | null> {
-  const provisioned = state as Provisioned;
   const result = outcome.data && typeof outcome.data === "object" ? (outcome.data as Record<string, unknown>) : null;
   if (!outcome.error && typeof result?.id === "string" && result.id.trim()) return null;
   return {

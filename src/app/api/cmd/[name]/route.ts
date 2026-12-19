@@ -1,7 +1,7 @@
 import { currentUser } from "@/lib/auth";
 import { checkRateLimitStatus } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { createCommandHandler, type CommandRpcClient } from "@/lib/kernel/command";
+import { createCommandHandler } from "@/lib/kernel/command";
 import { commands } from "@/lib/kernel/registry";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // rush.actor_id() and authz_require() see the real caller.
 const handle = createCommandHandler(commands, {
   currentUser,
-  createClient: async () => (await createClient()) as unknown as CommandRpcClient,
+  createClient,
   checkRateLimitStatus,
 });
 

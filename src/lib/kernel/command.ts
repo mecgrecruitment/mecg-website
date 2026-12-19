@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Database, Json } from "@/lib/supabase/database.types";
 import {
   mapRpcErrorVerbose,
   rateLimitRouteResponse,
@@ -25,50 +26,69 @@ export type Validator<T> = (input: unknown) => Validation<T>;
 type RpcError = { code?: string; message?: string; details?: string | null };
 export type CommandRpcResult = { data: unknown; error: RpcError | null };
 export type CommandFailure = { status: number; body: Record<string, unknown>; code?: string };
+type Functions = Database["rush"]["Functions"];
+type CandidateRpc = Extract<keyof Functions, `cmd_${string}` | "transition_cycle" | "transition_round">;
+export type CommandRpcName = {
+  [Name in CandidateRpc]: Functions[Name] extends { Args: { p_command_id: string }; Returns: Json } ? Name : never;
+}[CandidateRpc];
+export type CommandArguments<Name extends CommandRpcName> = Name extends CommandRpcName
+  ? Omit<Functions[Name]["Args"], "p_command_id"> & { p_command_id?: never }
+  : never;
+type CallerRpcName = CommandRpcName | "authz_has";
+
+export type CommandRpcClient = {
+  rpc<Name extends CallerRpcName>(fn: Name, args: Functions[NoInfer<Name>]["Args"]): PromiseLike<CommandRpcResult>;
+};
 export type CommandContext = {
   userId: string;
   commandId: string;
-  client: { rpc(fn: string, args: Record<string, unknown>): PromiseLike<CommandRpcResult> };
+  client: CommandRpcClient;
 };
 
-export type CommandDefinition<T = unknown> = {
+type Preparation<Name extends CommandRpcName, State> =
+  | { ok: true; args: CommandArguments<Name>; state: State }
+  | ({ ok: false } & CommandFailure);
+
+export type CommandDefinition<Input, Name extends CommandRpcName, State = unknown> = {
   name: string;
-  input: Validator<T>;
-  rpc: string;
-  /** Maps validated input to named RPC arguments. `p_command_id` is added for you. */
-  args?(input: T): Record<string, unknown>;
-  /**
-   * Server-side work that has to happen before the database call, for a command whose job
-   * reaches outside Postgres (an identity provider). It returns extra RPC arguments, or a
-   * failure to answer with instead, plus private `state` handed on to `settle`. It must authorize before it acts: the RPC still
-   * decides, but it only runs afterwards.
-   */
-  prepare?(input: T, context: CommandContext): Promise<{ ok: true; args: Record<string, unknown>; state?: unknown } | ({ ok: false } & CommandFailure)>;
-  /**
-   * Looks at the RPC's outcome (a thrown transport fault is reported as an error) and may
-   * replace the response, for a command that must record what it left half done.
-   */
-  settle?(input: T, context: CommandContext, outcome: CommandRpcResult, state: unknown): Promise<CommandFailure | null>;
+  input: Validator<Input>;
+  rpc: Name;
   /** Per-actor throttle. The bucket becomes `${bucket}:${actorId}`. */
   rateLimit?: { bucket: string };
   /** Request body cap in bytes. Default 16 KiB. */
   maxBytes?: number;
-};
+} & (
+  | {
+      args(input: Input): CommandArguments<NoInfer<Name>>;
+      prepare?: never;
+      settle?: never;
+    }
+  | {
+      args?: never;
+      // Preparation owns every RPC argument and keeps private state for settlement.
+      // It authorizes before crossing the identity-provider boundary.
+      prepare(input: Input, context: CommandContext): Promise<Preparation<NoInfer<Name>, State>>;
+      settle(input: Input, context: CommandContext, outcome: CommandRpcResult, state: State): Promise<CommandFailure | null>;
+    }
+);
 
 const NAME = /^[a-z][a-z0-9_.-]{0,79}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_MAX_BYTES = 16 * 1024;
 
-export function defineCommand<T>(definition: CommandDefinition<T>): CommandDefinition<T> {
+export function defineCommand<Input, const Name extends CommandRpcName, State = unknown>(
+  definition: CommandDefinition<Input, Name, State>,
+): CommandDefinition<Input, Name, State> {
   if (!NAME.test(definition.name)) throw new Error(`Invalid command name: ${definition.name}`);
   if (!/^[a-z_][a-z0-9_]*$/.test(definition.rpc)) throw new Error(`Invalid rpc name: ${definition.rpc}`);
   return definition;
 }
 
-export type CommandRegistry = ReadonlyMap<string, CommandDefinition<unknown>>;
+type RegisteredCommand = CommandDefinition<unknown, CommandRpcName>;
+export type CommandRegistry = ReadonlyMap<string, RegisteredCommand>;
 
-export function createCommandRegistry(definitions: readonly CommandDefinition<unknown>[] = []): CommandRegistry {
-  const registry = new Map<string, CommandDefinition<unknown>>();
+export function createCommandRegistry(definitions: readonly RegisteredCommand[] = []): CommandRegistry {
+  const registry = new Map<string, RegisteredCommand>();
   for (const definition of definitions) {
     if (registry.has(definition.name)) throw new Error(`Duplicate command: ${definition.name}`);
     registry.set(definition.name, definition);
@@ -76,7 +96,6 @@ export function createCommandRegistry(definitions: readonly CommandDefinition<un
   return registry;
 }
 
-export type CommandRpcClient = CommandContext["client"];
 export type CommandDeps = {
   currentUser: () => Promise<{ id: string } | null>;
   createClient: () => Promise<CommandRpcClient>;
@@ -156,18 +175,19 @@ export function createCommandHandler(registry: CommandRegistry, deps: CommandDep
 
     const client = await deps.createClient();
     const context: CommandContext = { userId: user.id, commandId, client };
-    let prepared: Record<string, unknown> = {};
+    let args: CommandArguments<CommandRpcName>;
     let state: unknown;
     if (command.prepare) {
       const step = await command.prepare(parsed.value, context);
       if (!step.ok) return respond(step.body, step.status, step.code, detail);
-      prepared = step.args;
+      args = step.args;
       state = step.state;
+    } else {
+      args = command.args(parsed.value);
     }
-    const args = command.args?.(parsed.value) ?? {};
     let outcome: CommandRpcResult;
     try {
-      outcome = await client.rpc(command.rpc, { p_command_id: commandId, ...args, ...prepared });
+      outcome = await client.rpc(command.rpc, { ...args, p_command_id: commandId });
     } catch (thrown) {
       // Without a settle hook a transport fault is the framework's to raise, as before.
       if (!command.settle) throw thrown;

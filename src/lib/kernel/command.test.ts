@@ -22,11 +22,36 @@ const registry = createCommandRegistry([
   defineCommand({
     name: "test.touch",
     input: nameInput,
-    rpc: "cmd_test_touch",
-    args: (input) => ({ p_id: input.id, p_expected_version: input.version }),
+    rpc: "cmd_budget_submit",
+    args: (input) => ({ p_request_id: input.id, p_expected_revision: input.version, p_payload: {} }),
     rateLimit: { bucket: "cmd-test" },
   }),
 ]);
+
+// Regression checks for the compiler. Invalid definitions are never executed.
+if (false) {
+  defineCommand({
+    name: "test.bad_parameters", input: nameInput, rpc: "cmd_budget_submit",
+    // @ts-expect-error A budget command requires its revision, request and payload.
+    args: ({ id }) => ({ p_job_id: id }),
+  });
+  defineCommand({
+    name: "test.bad_type", input: nameInput, rpc: "cmd_job_retry",
+    // @ts-expect-error The job id is a string.
+    args: ({ version }) => ({ p_job_id: version }),
+  });
+  defineCommand({
+    name: "test.bad_id", input: nameInput, rpc: "cmd_job_retry",
+    // @ts-expect-error Only the handler supplies the command id.
+    args: ({ id }) => ({ p_job_id: id, p_command_id: id }),
+  });
+  defineCommand({
+    name: "test.bad_preparer", input: nameInput, rpc: "cmd_membership_grant",
+    // @ts-expect-error Preparation must supply the cycle and role as well as the linked user.
+    prepare: async ({ id }) => ({ ok: true, args: { p_user_id: id }, state: id }),
+    settle: async () => null,
+  });
+}
 
 type Call = { fn: string; args: Record<string, unknown> };
 function setup(overrides: Partial<CommandDeps> & { rpc?: (fn: string, args: Record<string, unknown>) => { data: unknown; error: { code?: string; message?: string; details?: string | null } | null } } = {}) {
@@ -58,8 +83,13 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 }
 
 test("defineCommand rejects malformed names and rpc identifiers", () => {
-  assert.throws(() => defineCommand({ name: "Bad Name", input: nameInput, rpc: "cmd_x" }));
-  assert.throws(() => defineCommand({ name: "ok.name", input: nameInput, rpc: "cmd_x; drop" }));
+  assert.throws(() => defineCommand({ name: "Bad Name", input: nameInput, rpc: "cmd_job_retry", args: ({ id }) => ({ p_job_id: id }) }));
+  assert.throws(() => defineCommand({
+    name: "ok.name", input: nameInput,
+    // @ts-expect-error An untyped caller cannot bypass validation either.
+    rpc: "cmd_x; drop",
+    args: ({ id }) => ({ p_job_id: id }),
+  }));
   assert.throws(() => createCommandRegistry([registry.get("test.touch")!, registry.get("test.touch")!]), /Duplicate/);
 });
 
@@ -83,7 +113,7 @@ test("a valid command passes the idempotency key as p_command_id and returns the
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true, commandId: KEY, result: { done: true } });
   assert.equal(res.headers.get("x-command-id"), KEY);
-  assert.deepEqual(calls, [{ fn: "cmd_test_touch", args: { p_command_id: KEY, p_id: "a", p_expected_version: 3 } }]);
+  assert.deepEqual(calls, [{ fn: "cmd_budget_submit", args: { p_command_id: KEY, p_request_id: "a", p_expected_revision: 3, p_payload: {} } }]);
   assert.deepEqual(limits, ["cmd-test:user-1"]);
 });
 

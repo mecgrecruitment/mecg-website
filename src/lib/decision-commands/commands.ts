@@ -28,7 +28,7 @@ const onlyKeys = (value: Record<string, unknown>, keys: readonly string[]) =>
   Object.keys(value).length === keys.length && keys.every((key) => key in value);
 const id = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= MAX_ID && value.trim() === value;
 
-export const decisionRecord = defineCommand<DecisionRecordInput>({
+export const decisionRecord = defineCommand({
   name: "decision.record",
   rpc: "cmd_decision_record",
   maxBytes: 12 * 1024,
@@ -44,7 +44,7 @@ export const decisionRecord = defineCommand<DecisionRecordInput>({
   rateLimit: { bucket: "cmd-decision" },
 });
 
-export const decisionApprove = defineCommand<DecisionApproveInput>({
+export const decisionApprove = defineCommand({
   name: "decision.approve",
   rpc: "cmd_decision_approve",
   maxBytes: 2 * 1024,
@@ -60,7 +60,7 @@ export const decisionApprove = defineCommand<DecisionApproveInput>({
   rateLimit: { bucket: "cmd-decision" },
 });
 
-export const decisionRelease = defineCommand<DecisionReleaseInput>({
+export const decisionRelease = defineCommand({
   name: "decision.release",
   rpc: "cmd_decision_release",
   maxBytes: 2 * 1024,
@@ -74,7 +74,7 @@ export const decisionRelease = defineCommand<DecisionReleaseInput>({
   rateLimit: { bucket: "cmd-release" },
 });
 
-export const decisionReleaseBatch = defineCommand<DecisionReleaseBatchInput>({
+export const decisionReleaseBatch = defineCommand({
   name: "decision.release_batch",
   rpc: "cmd_decision_release_batch",
   // A reviewed cohort names every locked decision; keep it bounded.
@@ -91,7 +91,7 @@ export const decisionReleaseBatch = defineCommand<DecisionReleaseBatchInput>({
   rateLimit: { bucket: "cmd-release" },
 });
 
-export const offerRespond = defineCommand<OfferRespondInput>({
+export const offerRespond = defineCommand({
   name: "offer.respond",
   rpc: "cmd_offer_respond",
   maxBytes: 2 * 1024,
