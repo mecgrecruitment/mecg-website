@@ -1,5 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
-import { statusLabel } from "@/lib/labels";
+import { statusLabel } from "./labels.ts";
 import type { Tables } from "@/lib/supabase/database.types";
 
 type Activity = { id: string; at: string; actorId: string | null; label: string };
