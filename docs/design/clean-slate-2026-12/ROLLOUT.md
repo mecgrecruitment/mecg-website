@@ -78,13 +78,9 @@ This rehearsal substitutes request session resolution and rate limits in the tes
 
 Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.
 
-Check the target project’s cycle state before the production migration. An open, in-process, or decision-locked cycle means recruitment is still underway.
+From the exact release checkout, run `npm run verify:production-cutover` with authorized Supabase CLI access. This read-only command queries MECG production and fails if its migration ledger is out of order with the release, any cycle is open, in process, or decision-locked, or the legacy outbox has a delivery in progress. An elapsed application deadline still leaves an open cycle active. Record the pending versions and rerun the preflight after pausing cycle and legacy mail writes, immediately before applying migrations.
 
-```sql
-select id, name, status
-from rush.rush_cycles
-where status in ('OPEN', 'IN_PROCESS', 'DECISION_LOCK');
-```
+If production has a migration that is missing from the release, identify the source change and reconcile the release against that exact production schema in staging. Do not mark migrations applied to make the ledger match. A passing preflight covers the database conditions at the time of the query. Use the reviewed PR, verified staging rehearsal, and backup and rollback approvals before proceeding.
 
 Apply the migrations, reload the PostgREST schema cache, then deploy the new build. From the preceding build, verify that the member queue loads and the officer applicant page shows embedded evaluations, ratings, and reviewer profiles. Smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
 

@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { assessProductionCutover } from "./verify-production-cutover.mjs";
+
+const local = ["20261218000000", "20261218010000", "20261218020000"];
+const snapshot = { versions: local.slice(0, 1), OPEN: 0, IN_PROCESS: 0, DECISION_LOCK: 0, processing_notifications: 0 };
+
+test("the preflight lists pending versions only for a clean production prefix", () => {
+  assert.deepEqual(assessProductionCutover(local, snapshot), { issues: [], pending: local.slice(1) });
+  assert.deepEqual(assessProductionCutover(local, { ...snapshot, versions: local }), { issues: [], pending: [] });
+});
+
+test("the preflight refuses missing, newer, or unrelated production versions", () => {
+  for (const versions of [
+    local.slice(1),
+    [local[0], local[2]],
+    [...local, "20261218030000"],
+    [local[0], "20261218015000"],
+  ]) {
+    const { issues, pending } = assessProductionCutover(local, { ...snapshot, versions });
+    assert.equal(pending, null);
+    assert.match(issues[0], /not an exact prefix/);
+  }
+});
+
+test("the preflight identifies production-only versions without calling them pending", () => {
+  const { issues, pending } = assessProductionCutover(local, { ...snapshot, versions: [local[0], "20261218120000"] });
+  assert.equal(pending, null);
+  assert.equal(issues[1], "Production-only migration version(s): 20261218120000.");
+});
+
+test("all active recruitment states and in-flight legacy mail block promotion together", () => {
+  const { issues, pending } = assessProductionCutover(local, {
+    ...snapshot, OPEN: 1, IN_PROCESS: 1, DECISION_LOCK: 1, processing_notifications: 2,
+  });
+  assert.deepEqual(pending, local.slice(1));
+  assert.deepEqual(issues, [
+    "Production has 1 cycle(s) in OPEN.",
+    "Production has 1 cycle(s) in IN_PROCESS.",
+    "Production has 1 cycle(s) in DECISION_LOCK.",
+    "The legacy outbox has 2 notification(s) in PROCESSING.",
+  ]);
+});
+
+test("missing counts and malformed ledgers fail closed", () => {
+  for (const state of [null, {}, { ...snapshot, OPEN: -1 }, { ...snapshot, versions: [] }, { ...snapshot, versions: [local[0], local[0]] }]) {
+    assert.throws(() => assessProductionCutover(local, state), /could not verify/);
+  }
+  assert.throws(() => assessProductionCutover([undefined], snapshot), /could not verify/);
+});
