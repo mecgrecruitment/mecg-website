@@ -57,7 +57,7 @@ export default async function ReleaseReviewHarness({ searchParams }: {
     <nav aria-label="My Work">
       {tasks.map((entry) => <Link key={entry.label} href={harnessHref(memberTaskHref(entry, cycleId))}>{entry.label}</Link>)}
     </nav>
-    <NeedsYou cycleId={cycleId} tasks={tasks} board={[]} />
+    <NeedsYou key={cycleId} cycleId={cycleId} viewerId="synthetic-release-reviewer" tasks={tasks} board={[]} />
     {!review ? <h1>No reviews waiting</h1>
       : currentRubric && <section key={review.id}>
         <h1>{selected?.label}</h1>
