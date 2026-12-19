@@ -26,6 +26,17 @@ begin
     'activeMembersByRole', coalesce((select jsonb_object_agg(r.role, r.n)
         from (select m.role::text as role, count(*) as n from rush.memberships m
               where m.cycle_id = p_cycle_id and m.active group by m.role) r), '{}'::jsonb),
+    'impressionCounts', case when v_panel_only then coalesce((
+      select jsonb_object_agg(summary.application_id, summary.count)
+      from (
+        select impression.application_id, count(*)
+        from rush.event_impressions impression
+        join rush.events event on event.id = impression.event_id and event.cycle_id = p_cycle_id
+        join rush.applications application on application.id = impression.application_id and application.cycle_id = p_cycle_id
+        where application.status <> 'DRAFT' and not rush.actor_has_application_conflict(application.id)
+        group by impression.application_id
+      ) summary
+    ), '{}'::jsonb) else '{}'::jsonb end,
     'readiness', case when v_panel and v_final then rush.hash_decision_readiness(p_cycle_id) else '{}'::jsonb end,
     'recusalCounts', case when v_panel_only then '{}'::jsonb else coalesce((select jsonb_object_agg(s.application_id, s.n)
         from (select c.application_id, count(*) as n from rush.conflict_declarations c

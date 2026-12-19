@@ -107,7 +107,7 @@ export default async function HashBoard() {
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     applicationsQuery.eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
-    supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    panelOnly ? { data: [], error: null } : supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
     supabase.rpc("hash_notes", { target_cycle_id: cycleId }),
   ]);
@@ -218,6 +218,11 @@ export default async function HashBoard() {
     impressionGroups.set(impression.application_id, group);
   }
   const impressionsByApplication = new Map<string, { count: number; topTags: string[]; notes: string[] }>();
+  if (panelOnly) {
+    for (const [applicationId, count] of board.impressionCounts) {
+      impressionsByApplication.set(applicationId, { count, topTags: [], notes: [] });
+    }
+  }
   for (const [applicationId, group] of impressionGroups) {
     impressionsByApplication.set(applicationId, {
       count: group.count,

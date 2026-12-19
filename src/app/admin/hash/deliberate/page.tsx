@@ -17,7 +17,7 @@ import { CLASS_YEAR_LABELS, type ClassYear } from "@/lib/workflow";
 import type { GroupCaseResults } from "../../group-case-results";
 import type { SpeedDatingResults } from "../../speed-dating-results";
 import DeliberationDeck, { type DeckEntry } from "./deliberation-deck";
-import { readVotedApplicationIds } from "../hash-board";
+import { readHashBoard, readVotedApplicationIds } from "../hash-board";
 
 export const metadata: Metadata = { title: "Hash room" };
 
@@ -37,15 +37,16 @@ export default async function DeliberationPage() {
   const applicationsQuery = panelOnly
     ? supabase.from("applications").select(stageEvidence)
     : supabase.from("applications").select(`${stageEvidence},pnms!inner(name,major,class_year)`);
-  const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
+  const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, blindBoard, privateAccess] = await Promise.all([
     supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     applicationsQuery.eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
-    supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    panelOnly ? { data: [], error: null } : supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    panelOnly ? supabase.rpc("q_hash_board", { p_cycle_id: cycleId }) : null,
     canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
   ]);
-  for (const result of [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult]) if (result.error) throw result.error;
+  for (const result of [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, blindBoard]) if (result?.error) throw result.error;
   const snapshot = readRoomSnapshot(snapshotResult.data);
   if (!snapshot) throw new Error("Could not confirm the Hash stage and ballot");
   const { stage } = snapshot;
@@ -102,6 +103,11 @@ export default async function DeliberationPage() {
     if (!decisionByApplication.has(decision.application_id)) decisionByApplication.set(decision.application_id, decision);
   }
   const impressionGroups = new Map<string, { count: number; tagCounts: Map<string, number>; notes: string[] }>();
+  if (blindBoard) {
+    for (const [applicationId, count] of readHashBoard(blindBoard.data).impressionCounts) {
+      impressionGroups.set(applicationId, { count, tagCounts: new Map(), notes: [] });
+    }
+  }
   for (const impression of impressionsResult.data ?? []) {
     const group = impressionGroups.get(impression.application_id) ?? { count: 0, tagCounts: new Map<string, number>(), notes: [] as string[] };
     group.count += 1;

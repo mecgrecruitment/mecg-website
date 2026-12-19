@@ -4,7 +4,10 @@ CREATE VIEW "rush"."evaluations" WITH (security_barrier=true) AS  SELECT source_
     rubric_id,
     version,
     status,
-    evidence,
+    CASE WHEN pg_has_role(current_user, 'service_role', 'USAGE') OR reviewer_id = (SELECT rush.actor_id()) OR EXISTS (
+      SELECT 1 FROM rush.evaluation_assignments assignment JOIN rush.rounds round ON round.id = assignment.round_id
+      WHERE assignment.id = assessments.assignment_id AND rush.has_cycle_capability(round.cycle_id, 'CANDIDATE_ACCESS')
+    ) THEN evidence END AS evidence,
     submitted_at,
     supersedes_id,
     voided_at,

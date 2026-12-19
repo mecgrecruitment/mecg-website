@@ -51,7 +51,7 @@ CREATE INDEX event_impressions_event_application_idx ON rush.event_impressions U
 ALTER TABLE rush.event_impressions ENABLE ROW LEVEL SECURITY;
 
 -- POLICY: event_impressions event_impressions_read_own_or_staff
-CREATE POLICY event_impressions_read_own_or_staff ON rush.event_impressions FOR SELECT TO authenticated USING (((member_id = ( SELECT rush.actor_id() AS actor_id)) OR (rush.event_cycle_id(event_id) IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'PANEL'::rush.member_role, 'OWNER'::rush.member_role, 'RECRUITMENT_COMMITTEE'::rush.member_role]) AS actor_cycles_with_role))));
+CREATE POLICY event_impressions_read_own_or_staff ON rush.event_impressions FOR SELECT TO authenticated USING (((member_id = ( SELECT rush.actor_id() AS actor_id)) OR (rush.event_cycle_id(event_id) IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role, 'RECRUITMENT_COMMITTEE'::rush.member_role]) AS actor_cycles_with_role))));
 
 -- ACL: TABLE event_impressions
 GRANT SELECT ON TABLE rush.event_impressions TO authenticated;

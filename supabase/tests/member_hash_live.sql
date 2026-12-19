@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(41);
+select extensions.plan(50);
 
 -- member votes; stranger has no membership; resting has an inactive profile;
 -- committee sits on a CLOSED cycle's Recruitment Committee only.
@@ -32,12 +32,19 @@ insert into rush.pnms (id, name, contact, normalized_contact, major, class_year)
   ('mhl-pnm-a', 'Avery Presented', 'mhl-a@example.invalid', 'mhl-a@example.invalid', 'Economics', 'SOPHOMORE'),
   ('mhl-pnm-b', 'Blair Other', 'mhl-b@example.invalid', 'mhl-b@example.invalid', null, null),
   ('mhl-pnm-c', 'Casey Offballot', 'mhl-c@example.invalid', 'mhl-c@example.invalid', null, null),
-  ('mhl-pnm-d', 'Drew Conflicted', 'mhl-d@example.invalid', 'mhl-d@example.invalid', null, null);
+  ('mhl-pnm-d', 'Drew Conflicted', 'mhl-d@example.invalid', 'mhl-d@example.invalid', null, null),
+  ('mhl-pnm-draft', 'Synthetic Draft', 'mhl-draft@example.invalid', 'mhl-draft@example.invalid', null, null);
 insert into rush.applications (id, pnm_id, cycle_id, status) values
   ('mhl-app-a', 'mhl-pnm-a', 'mhl-cycle', 'GROUP_CASE'),
   ('mhl-app-b', 'mhl-pnm-b', 'mhl-cycle', 'GROUP_CASE'),
   ('mhl-app-c', 'mhl-pnm-c', 'mhl-cycle', 'SUBMITTED'),
-  ('mhl-app-d', 'mhl-pnm-d', 'mhl-cycle', 'GROUP_CASE');
+  ('mhl-app-d', 'mhl-pnm-d', 'mhl-cycle', 'GROUP_CASE'),
+  ('mhl-app-draft', 'mhl-pnm-draft', 'mhl-cycle', 'DRAFT');
+insert into rush.events (id, cycle_id, name, status, starts_at, ends_at, checkin_opens_at, checkin_closes_at, checkin_token_digest)
+values ('mhl-event', 'mhl-cycle', 'Synthetic Event', 'PUBLISHED', now(), now() + interval '1 hour', now(), now() + interval '1 hour', 'mhl-digest');
+insert into rush.checkins (event_id, pnm_id) values ('mhl-event', 'mhl-pnm-a');
+insert into rush.event_impressions (event_id, application_id, member_id, tags, note) values
+  ('mhl-event', 'mhl-app-a', '71000000-0000-4000-8000-000000000005', '{}', 'Synthetic observation for Avery');
 insert into rush.conflict_declarations (application_id, declarer_id, reason) values
   ('mhl-app-d', '71000000-0000-4000-8000-000000000001', 'roommate');
 update rush.applications set headshot_storage_path = '71000000-0000-4000-8000-000000000001/mhl-app-a/71000000-0000-4000-8000-000000000006.webp' where id = 'mhl-app-a';
@@ -45,11 +52,15 @@ update rush.applications set headshot_storage_path = '71000000-0000-4000-8000-00
 -- One Group Case note on the presented applicant, written by the grader.
 insert into rush.rounds (id, cycle_id, kind, name, status, weight) values ('mhl-round', 'mhl-cycle', 'GROUP_CASE', 'Group Case', 'ACTIVE', 100);
 insert into rush.rubrics (id, round_id, version, minimum_observed_criteria) values ('mhl-rubric', 'mhl-round', 1, 1);
+insert into rush.rubric_criteria (id, rubric_id, key, name, weight, required, position)
+values ('mhl-criterion', 'mhl-rubric', 'GROUP', 'Group discussion', 100, true, 1);
 insert into rush.evaluation_assignments (id, round_id, application_id, evaluator_id) values
   ('mhl-assignment', 'mhl-round', 'mhl-app-a', '71000000-0000-4000-8000-000000000005');
 insert into rush.round_calibration_acknowledgements (round_id, rubric_id, evaluator_id) values ('mhl-round', 'mhl-rubric', '71000000-0000-4000-8000-000000000005');
 insert into rush.evaluations (id, assignment_id, evaluator_id, rubric_id, status, evidence) values
   ('mhl-evaluation', 'mhl-assignment', '71000000-0000-4000-8000-000000000005', 'mhl-rubric', 'LOCKED', 'Pulled a quiet teammate in.');
+insert into rush.criterion_ratings (id, evaluation_id, criterion_id, score, note)
+values ('mhl-rating', 'mhl-evaluation', 'mhl-criterion', 4, 'Synthetic criterion note');
 
 select extensions.ok(
   exists(select 1 from pg_proc p where p.oid = 'rush.member_hash_live(text,text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']),
@@ -136,8 +147,18 @@ select extensions.is((select count(*) from rush.hash_applicant_notes('mhl-app-a'
 select extensions.throws_ok($$select rush.authorize_headshot_access('mhl-app-a')$$, '42501', 'forbidden', 'a blind panel vote does not grant portrait access');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'openApplicationIds', '["mhl-app-b"]'::jsonb, 'blinding preserves ballot eligibility');
 select extensions.is((select count(*) from rush.pnms where id = 'mhl-pnm-a'), 0::bigint, 'panel membership alone grants no applicant identity read');
+select extensions.is((select count(*) from rush.applications where id = 'mhl-app-draft'), 0::bigint, 'a blind panelist cannot read application drafts');
+select extensions.is((select count(*) from rush.applications where id = 'mhl-app-a'), 1::bigint, 'a blind panelist can still read an eligible application row');
+select extensions.is((select count(*) from rush.checkins where event_id = 'mhl-event'), 0::bigint, 'panel membership alone grants no attendance records');
+select extensions.is((select count(*) from rush.event_impressions where event_id = 'mhl-event'), 0::bigint, 'blind panelists cannot read other reviewers’ raw impressions');
+select extensions.is(rush.q_hash_board('mhl-cycle')->'impressionCounts', '{"mhl-app-a":1}'::jsonb, 'blind panelists retain aggregate impression counts');
+select extensions.is((select evidence from rush.evaluations where id = 'mhl-evaluation'), null::text, 'blind panelists cannot read peer evidence');
+select extensions.is((select (score, note)::text from rush.criterion_ratings where id = 'mhl-rating'), '(4,)', 'closed ratings retain their scores and withhold peer notes');
 set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000005","role":"authenticated"}';
 select extensions.is((select count(*) from rush.pnms where id = 'mhl-pnm-a'), 1::bigint, 'assigned graders retain the identity needed for their work');
+select extensions.is((select note from rush.criterion_ratings where id = 'mhl-rating'), 'Synthetic criterion note', 'a grader retains their own note');
+set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000006","role":"authenticated"}';
+select extensions.is((select count(*) from rush.applications where id = 'mhl-app-draft'), 1::bigint, 'Board retains draft access for applicant operations');
 
 set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.throws_ok($$select rush.member_hash_live(null, '')$$, '42501', 'forbidden', 'a signed-in person without a membership is refused');

@@ -9,6 +9,8 @@ export type HashBoard = {
   readiness: Map<string, boolean>;
   /** Active recusals by application id (never for a blind viewer). */
   recusalCounts: Map<string, number>;
+  /** Observation counts only for blind review. */
+  impressionCounts: Map<string, number>;
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
@@ -27,7 +29,13 @@ export function readHashBoard(value: unknown): HashBoard {
   if (isObject(record.recusalCounts)) {
     for (const [id, count] of Object.entries(record.recusalCounts)) if (typeof count === "number" && count > 0) recusalCounts.set(id, count);
   }
-  return { panelOnly: record.panelOnly === true, activeMembersByRole: roles, readiness, recusalCounts };
+  const impressionCounts = new Map<string, number>();
+  if (isObject(record.impressionCounts)) {
+    for (const [id, count] of Object.entries(record.impressionCounts)) {
+      if (typeof count === "number" && Number.isSafeInteger(count) && count > 0) impressionCounts.set(id, count);
+    }
+  }
+  return { panelOnly: record.panelOnly === true, activeMembersByRole: roles, readiness, recusalCounts, impressionCounts };
 }
 
 /** Application ids the stage already has a vote on, from rush.q_hash_deliberation. */

@@ -79,7 +79,8 @@ CREATE POLICY "applications_read_internal" ON "rush"."applications"
   TO "authenticated"
   USING
     (((NOT COALESCE((id IN ( SELECT rush.actor_conflicted_application_ids() AS actor_conflicted_application_ids)), false)) AND ((cycle_id IN ( SELECT
-    rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)) OR
+    rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)) OR
+    (status <> 'DRAFT'::rush.application_status AND cycle_id IN (SELECT rush.actor_cycles_with_role(ARRAY['PANEL'::rush.member_role]))) OR
     ((cycle_id IN ( SELECT rush.actor_cycles_with_capability('CANDIDATE_ACCESS'::text) AS actor_cycles_with_capability)) AND (NOT COALESCE((cycle_id IN ( SELECT
     rush.actor_active_screening_reviewer_cycles() AS actor_active_screening_reviewer_cycles)),
     false))) OR

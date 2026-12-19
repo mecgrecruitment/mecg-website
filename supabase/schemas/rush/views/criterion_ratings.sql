@@ -2,7 +2,10 @@ CREATE VIEW "rush"."criterion_ratings" WITH (security_barrier=true) AS  SELECT r
     a.source_id AS evaluation_id,
     r."criterionId" AS criterion_id,
     r.score,
-    r.note
+    CASE WHEN pg_has_role(current_user, 'service_role', 'USAGE') OR a.reviewer_id = (SELECT rush.actor_id()) OR EXISTS (
+      SELECT 1 FROM rush.evaluation_assignments assignment JOIN rush.rounds round ON round.id = assignment.round_id
+      WHERE assignment.id = a.assignment_id AND rush.has_cycle_capability(round.cycle_id, 'CANDIDATE_ACCESS')
+    ) THEN r.note END AS note
    FROM (rush.assessments a
      CROSS JOIN LATERAL jsonb_to_recordset(a.ratings) r(id text, "criterionId" text, score integer, note text))
   WHERE ((a.source = 'evaluation'::text) AND rush.can_read_compatibility_interview_ratings(a.assignment_id, a.reviewer_id, a.status));

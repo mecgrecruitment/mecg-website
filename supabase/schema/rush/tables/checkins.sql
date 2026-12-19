@@ -40,7 +40,7 @@ ALTER TABLE ONLY rush.checkins
 ALTER TABLE rush.checkins ENABLE ROW LEVEL SECURITY;
 
 -- POLICY: checkins checkins_read_cycle_staff
-CREATE POLICY checkins_read_cycle_staff ON rush.checkins FOR SELECT TO authenticated USING ((rush.event_cycle_id(event_id) IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'PANEL'::rush.member_role, 'OWNER'::rush.member_role, 'RECRUITMENT_COMMITTEE'::rush.member_role]) AS actor_cycles_with_role)));
+CREATE POLICY checkins_read_cycle_staff ON rush.checkins FOR SELECT TO authenticated USING ((rush.event_cycle_id(event_id) IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role, 'RECRUITMENT_COMMITTEE'::rush.member_role]) AS actor_cycles_with_role)));
 
 -- POLICY: checkins checkins_read_owner_or_board
 CREATE POLICY checkins_read_owner_or_board ON rush.checkins FOR SELECT TO authenticated USING (((EXISTS ( SELECT 1

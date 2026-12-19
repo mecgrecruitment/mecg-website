@@ -8,12 +8,14 @@ test("the board answer is read into counts and per-applicant maps, nothing else"
     activeMembersByRole: { PANEL: 3, OWNER: 1, MEMBER: "many" },
     readiness: { a1: true, a2: false, a3: "yes" },
     recusalCounts: { a1: 2, a2: 0, a3: "x" },
+    impressionCounts: { a1: 3, a2: 0.25, a3: "x" },
     name: "must be ignored",
   });
   assert.equal(board.panelOnly, false);
   assert.deepEqual(board.activeMembersByRole, { PANEL: 3, OWNER: 1 });
   assert.deepEqual([...board.readiness], [["a1", true], ["a2", false]]);
   assert.deepEqual([...board.recusalCounts], [["a1", 2]]);
+  assert.deepEqual([...board.impressionCounts], [["a1", 3]]);
   assert.ok(!("name" in board));
 });
 

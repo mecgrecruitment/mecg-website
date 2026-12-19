@@ -25,18 +25,25 @@ test("the initial deck receives a capability flag only and never fetches private
   let user: CurrentUser = workspaceCycleFixture;
   let access: { data: unknown; error: unknown } = { data: false, error: null };
   const calls: string[] = [];
+  const tables: string[] = [];
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => user } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceCycle: async () => "live-cycle" } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => assert.fail("no service client for private votes") } });
   t.mock.module("next/navigation", { namedExports: { redirect: () => assert.fail("unexpected redirect") } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({
-    from() {
-      const q = { data: [], error: null, select: () => q, eq: () => q, order: () => q };
+    from(table: string) {
+      tables.push(table);
+      const data = table === "applications" ? [{ id: "one", status: "FINAL_REVIEW", evaluation_assignments: [] }] : [];
+      const q = { data, error: null, select: () => q, eq: () => q, order: () => q };
       return q;
     },
     rpc(name: string, args: unknown) {
-      assert.deepEqual(args, { target_cycle_id: "live-cycle" });
       calls.push(name);
+      if (name === "q_hash_board") {
+        assert.deepEqual(args, { p_cycle_id: "live-cycle" });
+        return { data: { impressionCounts: { one: 2 } }, error: null };
+      }
+      assert.deepEqual(args, { target_cycle_id: "live-cycle" });
       if (name === "can_view_hash_live_split") return access;
       assert.equal(name, "admin_hash_live");
       const blind = { application_id: "one", yes_count: 0, no_count: 0, unsure_count: 0, total_votes: 22, quorum: 18, outcome: "BLIND" };
@@ -55,7 +62,10 @@ test("the initial deck receives a capability flag only and never fetches private
   user = { ...user, memberships: user.memberships.map((m) => ({ ...m, role: "PANEL" })) };
   access = { data: true, error: null };
   calls.length = 0;
+  tables.length = 0;
   const { props } = await Page();
   assert.equal(props.canViewLiveSplit, false);
-  assert.deepEqual(calls, ["admin_hash_live"]);
+  assert.deepEqual(calls, ["admin_hash_live", "q_hash_board"]);
+  assert.ok(!tables.includes("event_impressions"));
+  assert.deepEqual(props.entries[0].impressions, { count: 2, topTags: [], notes: [] });
 });
