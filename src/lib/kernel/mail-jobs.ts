@@ -56,7 +56,11 @@ const notificationMail: JobHandler = async (payload, job, context) => {
   if (data === null || data === undefined) return; // already sent
   const providerId = await deliver(job, renderNotificationEmail(data));
   // Status flips to SENT when the job completes; the provider id is bookkeeping.
-  await rpc(context, "notification_record_sent", { p_notification_id: notificationId, p_provider_id: providerId });
+  const { error: recordError } = await rpc(context, "notification_record_sent", {
+    p_notification_id: notificationId,
+    p_provider_id: providerId,
+  });
+  if (recordError) throw new JobError("RECEIPT_RECORD_FAILED");
 };
 
 const boardMessage: JobHandler = async (payload, job, context) => {
@@ -77,13 +81,14 @@ const boardMessage: JobHandler = async (payload, job, context) => {
     { label: "Open your applicant portal", href: "https://mecgmichigan.com/applicant" },
   );
   await deliver(job, { to: recipient.contact, subject, html });
-  await rpc(context, "message_record_sent", {
+  const { error: recordError } = await rpc(context, "message_record_sent", {
     p_job_id: job.id,
     p_application_id: applicationId,
     p_kind: "BULK",
     p_recipient: recipient.contact,
     p_subject: subject,
   });
+  if (recordError) throw new JobError("RECEIPT_RECORD_FAILED");
 };
 
 const reminder: JobHandler = async (payload, job) => {

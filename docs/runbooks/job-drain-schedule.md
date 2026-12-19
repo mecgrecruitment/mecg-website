@@ -134,6 +134,8 @@ or, if it dies, until the 30-day scrub.
 
 ## Local development
 
+For an isolated delivery rehearsal, follow the authenticated local setup in the [rollout runbook](../design/clean-slate-2026-12/ROLLOUT.md). After `verify-local-release-workflow.mjs` queues the synthetic application receipt and decision notice, run `node scripts/verify-local-mail-drain.mjs <local-project-directory>`. The verifier uses the real job drain and an HTTP sink bound to loopback. It checks a provider retry, an accepted message whose receipt write fails, and an interrupted worker whose lease expires. It verifies that the sink accepts each synthetic message only once and that the outbox records the returned provider IDs.
+
 `supabase db reset` creates the schedule with no secrets, so nothing is sent. To
 drain locally, call `GET /api/jobs/drain` with `Authorization: Bearer <CRON_SECRET>`
 or `select rush.job_drain_ping()` after storing a

@@ -31,12 +31,13 @@ function job(kind: string, payload: Record<string, unknown>, extra: Partial<Clai
 }
 
 // A queue client whose job_claim hands out `jobs` once and which records every rpc.
-function queue(jobs: ClaimedJob[], context: Record<string, unknown> = {}) {
+function queue(jobs: ClaimedJob[], context: Record<string, unknown> = {}, failingRpc?: string) {
   const rpcs: Array<{ fn: string; args: Record<string, unknown> }> = [];
   let claimed = false;
   const client = {
     rpc(fn: string, args: Record<string, unknown>) {
       rpcs.push({ fn, args });
+      if (fn === failingRpc) return Promise.resolve({ data: null, error: { message: "Synthetic write failure" } });
       if (fn === "job_claim") {
         const out = claimed ? [] : jobs;
         claimed = true;
@@ -69,6 +70,18 @@ test("a receipt job sends once, keyed by the ledger key, and completes", async (
   assert.deepEqual(calls[0]!.body.to, ["applicant@example.invalid"]);
   assert.equal(calls[0]!.body.subject, "We received your MECG application");
   assert.deepEqual(rpcs.find((r) => r.fn === "notification_record_sent")?.args, { p_notification_id: "n1", p_provider_id: "provider-1" });
+});
+
+test("provider acceptance followed by a receipt write error queues a retry", async () => {
+  const { client, rpcs } = queue(
+    [job("mail.application_receipt", { notification_id: "n1" }, { idempotency_key: "application-received:a1" })],
+    { notification_mail_context: receiptContext },
+    "notification_record_sent",
+  );
+  assert.deepEqual(await drainJobs(client, mailHandlers), { claimed: 1, done: 0, retried: 1, dead: 0, lost: 0 });
+  assert.equal(calls[0]!.headers["Idempotency-Key"], "application-received:a1");
+  assert.match(String(rpcs.find((call) => call.fn === "job_fail")?.args.p_error), /^RECEIPT_RECORD_FAILED:/);
+  assert.ok(!rpcs.some((call) => call.fn === "job_complete"));
 });
 
 test("a job without its own key uses the job id as the Resend Idempotency-Key", async () => {
@@ -147,6 +160,16 @@ test("a board message greets by name, escapes the body and logs the send once", 
   const record = rpcs.find((r) => r.fn === "message_record_sent")!;
   assert.equal(record.args.p_job_id, "11111111-1111-4111-8111-111111111111");
   assert.equal(record.args.p_kind, "BULK");
+});
+
+test("a board message stays retryable if its sent record cannot be written", async () => {
+  const { client, rpcs } = queue(
+    [job("mail.board_message", { application_id: "a1", subject: "Next steps", body: "Synthetic message" })],
+    { message_mail_context: { name: "Synthetic applicant", contact: "synthetic@example.invalid" } },
+    "message_record_sent",
+  );
+  assert.deepEqual(await drainJobs(client, mailHandlers), { claimed: 1, done: 0, retried: 1, dead: 0, lost: 0 });
+  assert.ok(!rpcs.some((call) => call.fn === "job_complete"));
 });
 
 test("a reminder formats its due time in Eastern time", async () => {

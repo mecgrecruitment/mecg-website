@@ -1,40 +1,12 @@
 // Synthetic release rehearsal against a disposable Supabase CLI project.
 // Run with Node 24, passing the directory of the local rehearsal project.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { createClient } from "@supabase/supabase-js";
 import { validateResumePdf } from "../src/lib/pdf-validation.ts";
 
-const project = "mecg-authenticated-release";
-const [directory] = process.argv.slice(2);
-if (!directory) throw new Error(`Pass the local Supabase directory for ${project}`);
-const cwd = resolve(directory);
-const config = readFileSync(resolve(cwd, "supabase/config.toml"), "utf8");
-assert.equal(config.match(/^project_id\s*=\s*"([^"]+)"/m)?.[1], project,
-  "Rehearsal requires the dedicated disposable project");
-const status = JSON.parse(execFileSync(process.env.MECG_SUPABASE_CLI || "supabase", ["status", "-o", "json"], {
-  cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000,
-}));
-const apiUrl = new URL(status.API_URL);
-assert.equal(apiUrl.protocol, "http:");
-assert.equal(apiUrl.hostname, "127.0.0.1", "Rehearsal only connects to loopback");
-assert.ok(status.SERVICE_ROLE_KEY && status.ANON_KEY, "Local Auth and API services must both be running");
+import { localReleaseClient, localReleaseTarget, result } from "./lib/local-release-target.mjs";
 
-function client(key) {
-  return createClient(apiUrl.origin, key, {
-    db: { schema: "rush" },
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-}
-
-async function result(step, request) {
-  const { data, error } = await request;
-  if (error) throw new Error(`${step} failed (${error.code ?? "provider"}): ${error.message}`);
-  return data;
-}
+const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
 
 function rpc(actor, name, args) {
   return result(name, actor.rpc(name, args));
@@ -45,7 +17,7 @@ async function expectCode(name, args, actor, code) {
   assert.equal(error?.code, code, `Expected ${name} to fail with ${code}`);
 }
 
-const service = client(status.SERVICE_ROLE_KEY);
+const service = localReleaseClient(apiUrl, serviceKey);
 const { users } = await result("confirm empty local Auth", service.auth.admin.listUsers({ page: 1, perPage: 1 }));
 assert.equal(users.length, 0, "Start a fresh local rehearsal project for each run");
 const existing = await result("confirm empty local applications", service.from("applications").select("id").limit(1));
@@ -58,7 +30,7 @@ async function signIn(role) {
   const { user } = await result(`create synthetic ${role}`, service.auth.admin.createUser({
     email, password, email_confirm: true, user_metadata: { display_name: `Synthetic ${role}` },
   }));
-  const sessionClient = client(status.ANON_KEY);
+  const sessionClient = localReleaseClient(apiUrl, publicKey);
   const { session } = await result(`sign in synthetic ${role}`, sessionClient.auth.signInWithPassword({ email, password }));
   assert.ok(session?.access_token, "Expected a real local access token");
   const { iss, sub } = JSON.parse(Buffer.from(session.access_token.split(".")[1], "base64url"));
