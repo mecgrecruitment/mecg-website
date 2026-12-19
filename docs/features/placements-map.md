@@ -32,7 +32,7 @@ Arcs draw out from Ann Arbor and pins land once, when the page opens, when the f
 
 ## Verification
 
-- `npm run verify:placement-map`: applies the alumni and placements migrations to a disposable PostgreSQL 17 container (no network). It checks access by role, validation, own versus board entries, revisions and no-op saves, the 12-entry cap, removal after membership ends, which alumni fields the map can read, that audit metadata holds no values, and the profile cascade. One deliberate mutation (letting a member add someone else) made it fail.
+- `npm run verify:placement-map` runs pgTAP against the fully migrated local database. It checks access by role, validation, own versus board entries, revisions and no-op saves, the 12-entry cap, removal after membership ends, which alumni fields the map can read, that audit metadata holds no values, and the profile cascade. One deliberate mutation (letting a member add someone else) made it fail.
 - Unit tests: `src/lib/placement-map/model.test.ts` (city list against the migration's key rule and every map view, free-text city matching, input and response parsing, filters and grouping), `src/app/api/member/placements/route.test.ts` and `remove/route.test.ts`.
 - Rendered with fictional preview fixtures at 1440 and 390 wide, in every area and filter, mid-animation and settled: no horizontal overflow and no console errors.
 - Not verified: hosted Clerk and PostgREST, staging, real saves in a browser, Safari and Firefox.

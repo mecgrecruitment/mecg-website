@@ -1,28 +1,63 @@
-\set ON_ERROR_STOP on
--- Runs after scripts/alumni-directory/bootstrap.sql, the alumni directory
--- migration and the placements migration.
+begin;
+set local search_path = extensions, public;
+select extensions.plan(3);
+
+insert into rush.rush_cycles(id, name, status) values
+  ('test', 'placement-map test', 'CLOSED'),
+  ('other', 'placement-map other', 'CLOSED'),
+  ('old', 'placement-map old', 'CLOSED');
 -- 1 member, 2 board, 3 owner in another cycle, 4 panel only, 5 board with an inactive profile,
 -- 7 alum whose membership ended, 8 another member, 9 signed in with no profile
-insert into rush.profiles(id,display_name,active) values
- ('00000000-0000-4000-8000-000000000001','Morgan Member',true),('00000000-0000-4000-8000-000000000002','Bailey Board',true),
- ('00000000-0000-4000-8000-000000000003','Olivia Owner',true),('00000000-0000-4000-8000-000000000004','Pat Panel',true),
- ('00000000-0000-4000-8000-000000000005','Gone',false),('00000000-0000-4000-8000-000000000007','Alex Alum',true),
- ('00000000-0000-4000-8000-000000000008','Other Member',true);
-insert into rush.memberships(cycle_id,user_id,role,active) values('test','00000000-0000-4000-8000-000000000001','MEMBER',true),
- ('test','00000000-0000-4000-8000-000000000002','BOARD',true),('other','00000000-0000-4000-8000-000000000003','OWNER',true),
- ('test','00000000-0000-4000-8000-000000000004','PANEL',true),('test','00000000-0000-4000-8000-000000000005','BOARD',true),
- ('old','00000000-0000-4000-8000-000000000007','MEMBER',false),('test','00000000-0000-4000-8000-000000000008','MEMBER',true);
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('aa200000-0000-4000-8000-000000000001', '01-placement-map@example.invalid', '{"display_name":"Morgan Member"}'),
+  ('aa200000-0000-4000-8000-000000000002', '02-placement-map@example.invalid', '{"display_name":"Bailey Board"}'),
+  ('aa200000-0000-4000-8000-000000000003', '03-placement-map@example.invalid', '{"display_name":"Olivia Owner"}'),
+  ('aa200000-0000-4000-8000-000000000004', '04-placement-map@example.invalid', '{"display_name":"Pat Panel"}'),
+  ('aa200000-0000-4000-8000-000000000005', '05-placement-map@example.invalid', '{"display_name":"Gone"}'),
+  ('aa200000-0000-4000-8000-000000000007', '07-placement-map@example.invalid', '{"display_name":"Alex Alum"}'),
+  ('aa200000-0000-4000-8000-000000000008', '08-placement-map@example.invalid', '{"display_name":"Other Member"}');
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000001';
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000002';
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000003';
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000004';
+update rush.profiles set active = false where id = 'aa200000-0000-4000-8000-000000000005';
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000007';
+update rush.profiles set active = true where id = 'aa200000-0000-4000-8000-000000000008';
+insert into rush.auth_identities(issuer, subject, app_user_id)
+select 'http://127.0.0.1:54321/auth/v1', id::text, id from rush.profiles where id::text like 'aa200000-%'
+on conflict (issuer, subject) do nothing;
+insert into rush.memberships(cycle_id,user_id,role,active) values('test','aa200000-0000-4000-8000-000000000001','MEMBER',true),
+ ('test','aa200000-0000-4000-8000-000000000002','BOARD',true),('other','aa200000-0000-4000-8000-000000000003','OWNER',true),
+ ('test','aa200000-0000-4000-8000-000000000004','PANEL',true),('test','aa200000-0000-4000-8000-000000000005','BOARD',true),
+ ('old','aa200000-0000-4000-8000-000000000007','MEMBER',false),('test','aa200000-0000-4000-8000-000000000008','MEMBER',true);
 -- Alumni listings: one with employer and city (on the map), one with no city (not on the map).
 insert into rush.alumni_listings(profile_id,employer,job_title,location,grad_term,contact_email)
- values('00000000-0000-4000-8000-000000000007','Deloitte','Analyst','Chicago, IL','Winter 2025','alex@example.invalid'),
- ('00000000-0000-4000-8000-000000000003','Ford','','','','');
-create function pg_temp.expect_error(command text,expected text) returns void language plpgsql as $$begin execute command; raise exception 'Expected error % from %',expected,command; exception when others then if sqlstate<>expected then raise;end if;end$$;
+ values('aa200000-0000-4000-8000-000000000007','Deloitte','Analyst','Chicago, IL','Winter 2025','alex@example.invalid'),
+ ('aa200000-0000-4000-8000-000000000003','Ford','','','','');
+create function pg_temp.act_as(person text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', person, true);
+  perform set_config('request.jwt.claims', jsonb_build_object(
+    'iss', 'http://127.0.0.1:54321/auth/v1', 'sub', person, 'role', 'authenticated')::text, true);
+end;
+$$;
+
+create function pg_temp.expect_error(command text, expected text) returns void language plpgsql as $$
+begin
+  execute command;
+  raise exception 'Expected SQLSTATE % from %', expected, command;
+exception when others then
+  if sqlstate <> expected then raise; end if;
+end;
+$$;
 create function pg_temp.form(extra jsonb default '{}') returns jsonb language sql as $$select '{"kind":"INTERNSHIP","year":2026,"employer":"Ford","role":"Strategy intern","cityKey":"dearborn-mi","personName":""}'::jsonb || extra$$;
-create function pg_temp.as_actor(n int) returns void language sql as $$select set_config('test.actor',format('00000000-0000-4000-8000-%s',lpad(n::text,12,'0')),false)$$;
+create function pg_temp.as_actor(n int) returns void language sql as $$
+select pg_temp.act_as(format('aa200000-0000-4000-8000-%s', lpad(n::text, 12, '0')));
+$$;
 grant execute on function pg_temp.form(jsonb), pg_temp.as_actor(int) to authenticated;
 create temp table ids(name text, id uuid);
 grant all on ids to authenticated;
-set role authenticated;
+set local role authenticated;
 
 -- No direct table or helper access.
 select pg_temp.as_actor(2);
@@ -105,11 +140,13 @@ do $$declare e jsonb; begin
 do $$begin for i in 1..10 loop perform rush.save_placement(null,0,pg_temp.form()); end loop; end$$;
 select pg_temp.expect_error($q$select rush.save_placement(null,0,pg_temp.form())$q$,'22023');
 
+select extensions.pass('placement writes enforce scope, validation, revisions and member limits');
+
 -- An alum whose membership ended can still remove their own row, not others'.
 reset role;
-insert into rush.placements(profile_id,kind,year,employer,city_key) values('00000000-0000-4000-8000-000000000007','FULL_TIME',2025,'Deloitte','chicago-il');
-insert into ids select 'alum', id from rush.placements where profile_id='00000000-0000-4000-8000-000000000007';
-set role authenticated;
+insert into rush.placements(profile_id,kind,year,employer,city_key) values('aa200000-0000-4000-8000-000000000007','FULL_TIME',2025,'Deloitte','chicago-il');
+insert into ids select 'alum', id from rush.placements where profile_id='aa200000-0000-4000-8000-000000000007';
+set local role authenticated;
 select pg_temp.as_actor(7);
 select pg_temp.expect_error(format($q$select rush.remove_placement(%L)$q$,(select id from ids where name='mine-2025')),'P0002');
 do $$begin if not rush.remove_placement((select id from ids where name='alum')) then raise exception 'alum remove failed'; end if; end$$;
@@ -121,6 +158,8 @@ select pg_temp.as_actor(2);
 do $$begin if not rush.remove_placement((select id from ids where name='mine-2025')) or not rush.remove_placement((select id from ids where name='board')) then raise exception 'board remove failed'; end if; end$$;
 select pg_temp.expect_error(format($q$select rush.remove_placement(%L)$q$,(select id from ids where name='board')),'P0002');
 
+select extensions.pass('members and Board can remove placements only within their roles');
+
 -- Audit metadata never holds values.
 reset role;
 do $$declare bad int; begin
@@ -130,7 +169,13 @@ do $$declare bad int; begin
  if bad>0 then raise exception 'audit metadata leaks values'; end if;
  if (select count(*) from rush.audit_events where resource='Placement' and action='PLACEMENT_ADDED')<>13 then raise exception 'unexpected add count'; end if;
 end$$;
+-- Use a profile without audit rows to isolate the relation's cascade behavior.
+insert into auth.users(id, email) values ('aa200000-0000-4000-8000-000000000010', 'placement_map-cascade@example.invalid');
 -- Deleting a profile deletes their rows.
-delete from rush.profiles where id='00000000-0000-4000-8000-000000000001';
-do $$begin if exists(select 1 from rush.placements where profile_id='00000000-0000-4000-8000-000000000001') then raise exception 'cascade failed'; end if; end$$;
-select 'placements map assertions passed' as result;
+insert into rush.placements(profile_id, kind, year, employer, city_key)
+values ('aa200000-0000-4000-8000-000000000010', 'FULL_TIME', 2026, 'Fixture employer', 'chicago-il');
+delete from rush.profiles where id='aa200000-0000-4000-8000-000000000010';
+do $$begin if exists(select 1 from rush.placements where profile_id='aa200000-0000-4000-8000-000000000010') then raise exception 'cascade failed'; end if; end$$;
+select extensions.pass('placements map scenarios completed');
+select * from extensions.finish();
+rollback;

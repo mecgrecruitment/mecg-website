@@ -1,25 +1,63 @@
-\set ON_ERROR_STOP on
+begin;
+set local search_path = extensions, public;
+select extensions.plan(3);
+
+insert into rush.rush_cycles(id, name, status) values
+  ('test', 'alumni-directory test', 'CLOSED'),
+  ('other', 'alumni-directory other', 'CLOSED'),
+  ('old', 'alumni-directory old', 'CLOSED');
 -- 1 member, 2 board, 3 owner in another cycle, 4 panel only, 5 board with an inactive profile,
 -- 6 recruitment committee, 7 alum whose membership ended, 8 another member, 9 signed in with no profile
-insert into rush.profiles(id,display_name,active,grad_term,major) values
- ('00000000-0000-4000-8000-000000000001','Morgan Member',true,' Winter 2027 ','Industrial and Operations Engineering'),
- ('00000000-0000-4000-8000-000000000002','Bailey Board',true,null,null),
- ('00000000-0000-4000-8000-000000000003','Olivia Owner',true,null,null),('00000000-0000-4000-8000-000000000004','Pat Panel',true,null,null),
- ('00000000-0000-4000-8000-000000000005','Gone',false,null,null),('00000000-0000-4000-8000-000000000006','Casey Committee',true,null,null),
- ('00000000-0000-4000-8000-000000000007','alex Alum',true,'Winter 2025','Mechanical Engineering'),('00000000-0000-4000-8000-000000000008','Other Member',true,null,null);
-insert into rush.memberships(cycle_id,user_id,role,active) values('test','00000000-0000-4000-8000-000000000001','MEMBER',true),('test','00000000-0000-4000-8000-000000000002','BOARD',true),
- ('other','00000000-0000-4000-8000-000000000003','OWNER',true),('test','00000000-0000-4000-8000-000000000004','PANEL',true),('test','00000000-0000-4000-8000-000000000005','BOARD',true),
- ('test','00000000-0000-4000-8000-000000000006','RECRUITMENT_COMMITTEE',true),('old','00000000-0000-4000-8000-000000000007','MEMBER',false),
- ('test','00000000-0000-4000-8000-000000000008','MEMBER',true);
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('aa100000-0000-4000-8000-000000000001', '01-alumni-directory@example.invalid', '{"display_name":"Morgan Member"}'),
+  ('aa100000-0000-4000-8000-000000000002', '02-alumni-directory@example.invalid', '{"display_name":"Bailey Board"}'),
+  ('aa100000-0000-4000-8000-000000000003', '03-alumni-directory@example.invalid', '{"display_name":"Olivia Owner"}'),
+  ('aa100000-0000-4000-8000-000000000004', '04-alumni-directory@example.invalid', '{"display_name":"Pat Panel"}'),
+  ('aa100000-0000-4000-8000-000000000005', '05-alumni-directory@example.invalid', '{"display_name":"Gone"}'),
+  ('aa100000-0000-4000-8000-000000000006', '06-alumni-directory@example.invalid', '{"display_name":"Casey Committee"}'),
+  ('aa100000-0000-4000-8000-000000000007', '07-alumni-directory@example.invalid', '{"display_name":"alex Alum"}'),
+  ('aa100000-0000-4000-8000-000000000008', '08-alumni-directory@example.invalid', '{"display_name":"Other Member"}');
+update rush.profiles set active = true, grad_term = ' Winter 2027 ', major = 'Industrial and Operations Engineering' where id = 'aa100000-0000-4000-8000-000000000001';
+update rush.profiles set active = true, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000002';
+update rush.profiles set active = true, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000003';
+update rush.profiles set active = true, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000004';
+update rush.profiles set active = false, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000005';
+update rush.profiles set active = true, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000006';
+update rush.profiles set active = true, grad_term = 'Winter 2025', major = 'Mechanical Engineering' where id = 'aa100000-0000-4000-8000-000000000007';
+update rush.profiles set active = true, grad_term = null, major = null where id = 'aa100000-0000-4000-8000-000000000008';
+insert into rush.auth_identities(issuer, subject, app_user_id)
+select 'http://127.0.0.1:54321/auth/v1', id::text, id from rush.profiles where id::text like 'aa100000-%'
+on conflict (issuer, subject) do nothing;
+insert into rush.memberships(cycle_id,user_id,role,active) values('test','aa100000-0000-4000-8000-000000000001','MEMBER',true),('test','aa100000-0000-4000-8000-000000000002','BOARD',true),
+ ('other','aa100000-0000-4000-8000-000000000003','OWNER',true),('test','aa100000-0000-4000-8000-000000000004','PANEL',true),('test','aa100000-0000-4000-8000-000000000005','BOARD',true),
+ ('test','aa100000-0000-4000-8000-000000000006','RECRUITMENT_COMMITTEE',true),('old','aa100000-0000-4000-8000-000000000007','MEMBER',false),
+ ('test','aa100000-0000-4000-8000-000000000008','MEMBER',true);
 -- The alum listed themselves while still a member.
-insert into rush.alumni_listings(profile_id,grad_term,employer) values('00000000-0000-4000-8000-000000000007','Winter 2025','Deloitte');
-create function pg_temp.expect_error(command text,expected text) returns void language plpgsql as $$begin execute command; raise exception 'Expected error % from %',expected,command; exception when others then if sqlstate<>expected then raise;end if;end$$;
+insert into rush.alumni_listings(profile_id,grad_term,employer) values('aa100000-0000-4000-8000-000000000007','Winter 2025','Deloitte');
+create function pg_temp.act_as(person text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', person, true);
+  perform set_config('request.jwt.claims', jsonb_build_object(
+    'iss', 'http://127.0.0.1:54321/auth/v1', 'sub', person, 'role', 'authenticated')::text, true);
+end;
+$$;
+
+create function pg_temp.expect_error(command text, expected text) returns void language plpgsql as $$
+begin
+  execute command;
+  raise exception 'Expected SQLSTATE % from %', expected, command;
+exception when others then
+  if sqlstate <> expected then raise; end if;
+end;
+$$;
 create function pg_temp.form(extra jsonb default '{}') returns jsonb language sql as $$select '{"gradTerm":"Winter 2027","major":"Industrial and Operations Engineering","employer":"Ford","jobTitle":"Analyst","location":"Detroit, MI","linkedinUrl":"https://www.linkedin.com/in/morgan-example","contactEmail":"morgan@example.invalid","note":"Happy to talk about operations roles."}'::jsonb || extra$$;
-create function pg_temp.as_actor(n int) returns void language sql as $$select set_config('test.actor',format('00000000-0000-4000-8000-%s',lpad(n::text,12,'0')),false)$$;
+create function pg_temp.as_actor(n int) returns void language sql as $$
+select pg_temp.act_as(format('aa100000-0000-4000-8000-%s', lpad(n::text, 12, '0')));
+$$;
 grant execute on function pg_temp.form(jsonb), pg_temp.as_actor(int) to authenticated;
 create temp table ids(name text, id uuid);
 grant all on ids to authenticated;
-set role authenticated;
+set local role authenticated;
 
 -- Direct table access and helper functions are denied to every signed-in role.
 select pg_temp.as_actor(2);
@@ -94,8 +132,8 @@ do $$declare who int; d jsonb; e jsonb; begin
  end loop; end$$;
 -- The alum's listing shows their current profile name, which a profile change updates.
 reset role;
-update rush.profiles set display_name='Alex Alum' where id='00000000-0000-4000-8000-000000000007';
-set role authenticated;
+update rush.profiles set display_name='Alex Alum' where id='aa100000-0000-4000-8000-000000000007';
+set local role authenticated;
 select pg_temp.as_actor(8);
 do $$begin if rush.alumni_directory()->'entries'->0->>'name'<>'Alex Alum' then raise exception 'name not live';end if;end$$;
 
@@ -139,6 +177,8 @@ do $$begin if rush.alumni_directory()->'mine'<>'null'::jsonb then raise exceptio
 reset role;
 -- The rows are gone, not hidden.
 do $$begin if exists(select 1 from rush.alumni_listings) then raise exception 'removed rows remain';end if;end$$;
+select extensions.pass('alumni listings support validation, revisions, opt-in and removal');
+
 -- Audit: one row per real change, and no shared value in the metadata.
 do $$declare a text; begin
  select string_agg(action,',' order by action) into a from rush.audit_events;
@@ -148,15 +188,21 @@ do $$declare a text; begin
  if exists(select 1 from rush.audit_events where metadata::text ~* 'ford|detroit|linkedin\.com|example\.invalid|operations roles|winter|deloitte|GM"') then raise exception 'audit metadata leaked content';end if;
  if not exists(select 1 from rush.audit_events where action='ALUMNI_LISTING_UPDATED' and metadata->'changed'='["employer","jobTitle","linkedinUrl","contactEmail"]'::jsonb
   and metadata->'shared'='["gradTerm","major","location","linkedinUrl","note"]'::jsonb) then raise exception 'update audit wrong';end if;
- if not exists(select 1 from rush.audit_events where action='ALUMNI_LISTING_REMOVED' and actor_id='00000000-0000-4000-8000-000000000003' and (metadata->>'byOwner')::boolean is false) then raise exception 'board removal audit wrong';end if;
- if not exists(select 1 from rush.audit_events where action='ALUMNI_LISTING_REMOVED' and actor_id='00000000-0000-4000-8000-000000000007' and (metadata->>'byOwner')::boolean) then raise exception 'alum opt-out audit wrong';end if;
+ if not exists(select 1 from rush.audit_events where action='ALUMNI_LISTING_REMOVED' and actor_id='aa100000-0000-4000-8000-000000000003' and (metadata->>'byOwner')::boolean is false) then raise exception 'board removal audit wrong';end if;
+ if not exists(select 1 from rush.audit_events where action='ALUMNI_LISTING_REMOVED' and actor_id='aa100000-0000-4000-8000-000000000007' and (metadata->>'byOwner')::boolean) then raise exception 'alum opt-out audit wrong';end if;
 end$$;
+select extensions.pass('alumni records audit the changes without copying listing content');
+
 -- Table checks hold for direct writes too.
-select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,note) values('00000000-0000-4000-8000-000000000001',' padded')$q$,'23514');
-select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,linkedin_url) values('00000000-0000-4000-8000-000000000001','https://example.com/x')$q$,'23514');
-select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,contact_email) values('00000000-0000-4000-8000-000000000001','a@b.co&subject=x')$q$,'23514');
+select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,note) values('aa100000-0000-4000-8000-000000000001',' padded')$q$,'23514');
+select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,linkedin_url) values('aa100000-0000-4000-8000-000000000001','https://example.com/x')$q$,'23514');
+select pg_temp.expect_error($q$insert into rush.alumni_listings(profile_id,contact_email) values('aa100000-0000-4000-8000-000000000001','a@b.co&subject=x')$q$,'23514');
+-- Use a profile without audit rows to isolate the relation's cascade behavior.
+insert into auth.users(id, email) values ('aa100000-0000-4000-8000-000000000010', 'alumni_directory-cascade@example.invalid');
 -- Deleting a profile removes its listing.
-insert into rush.alumni_listings(profile_id) values('00000000-0000-4000-8000-000000000008');
-delete from rush.profiles where id='00000000-0000-4000-8000-000000000008';
+insert into rush.alumni_listings(profile_id) values('aa100000-0000-4000-8000-000000000010');
+delete from rush.profiles where id='aa100000-0000-4000-8000-000000000010';
 do $$begin if exists(select 1 from rush.alumni_listings) then raise exception 'cascade failed';end if;end$$;
-select 'alumni directory assertions passed' as result;
+select extensions.pass('alumni directory scenarios completed');
+select * from extensions.finish();
+rollback;

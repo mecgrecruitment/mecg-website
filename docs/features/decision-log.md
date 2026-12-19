@@ -26,7 +26,7 @@
 
 ## Verification
 
-- `npm run verify:decision-log`: applies the migration to a disposable PostgreSQL 17 container (no network) and checks access by role, validation, revisions, the no-op save, ordering and that audit metadata leaks no content.
+- `npm run verify:decision-log` runs pgTAP against the fully migrated local database and covers role access, input validation, revision conflicts, decision ordering and audit metadata.
 - Unit tests: `src/lib/decisions/model.test.ts` (form and response parsing, filters, and that category and outcome lists match the migration), `src/app/api/board/decisions/route.test.ts` (auth, validation before the database, RPC arguments, error mapping) and `src/components/decision-log.test.ts` (rendered states).
 - Not verified: hosted Clerk and PostgREST, staging acceptance.
 

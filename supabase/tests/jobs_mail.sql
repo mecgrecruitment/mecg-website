@@ -444,8 +444,47 @@ insert into rush.pnms(id, name, contact, normalized_contact, uniqname, auth_user
   ('ef000000-0000-4000-8000-000000000022', 'Draft Person', 'jm-draft@example.invalid', 'jm-draft@example.invalid', 'jmdraft', 'ef000000-0000-4000-8000-000000000006');
 insert into rush.applications(id, pnm_id, cycle_id, status) values
   ('ef000000-0000-4000-8000-000000000032', 'ef000000-0000-4000-8000-000000000022', 'ef000000-0000-4000-8000-000000000011', 'DRAFT');
+-- The migrated schema only allows one open cycle and requires a nonblank profile name.
+-- Vary the open cycle deadline directly and exercise the eligibility rules permitted by that schema.
+insert into auth.users(id, email, raw_user_meta_data) values
+  ('ef000000-0000-4000-8000-000000000007', 'jm-reminded@example.invalid', '{"display_name":"Already reminded"}'),
+  ('ef000000-0000-4000-8000-000000000008', 'jm-no-email@example.invalid', '{"display_name":"No email"}'),
+  ('ef000000-0000-4000-8000-000000000009', 'jm-closed@example.invalid', '{"display_name":"Closed cycle"}');
+update rush.profiles set primary_email = null where id = 'ef000000-0000-4000-8000-000000000008';
+insert into rush.pnms(id, name, contact, normalized_contact, uniqname, auth_user_id) values
+  ('jm-already-reminded', 'Reminded', 'jm-reminded@example.invalid', 'jm-reminded@example.invalid', 'jmreminded', 'ef000000-0000-4000-8000-000000000007'),
+  ('jm-no-email', 'No email', 'jm-no-email@example.invalid', 'jm-no-email@example.invalid', 'jmnoemail', 'ef000000-0000-4000-8000-000000000008'),
+  ('jm-closed-cycle', 'Closed', 'jm-closed@example.invalid', 'jm-closed@example.invalid', 'jmclosed', 'ef000000-0000-4000-8000-000000000009'),
+  ('jm-no-account', 'No account', 'jm-no-account@example.invalid', 'jm-no-account@example.invalid', 'jmnoaccount', null);
+insert into rush.applications(id, pnm_id, cycle_id, status) values
+  ('jm-already-reminded', 'jm-already-reminded', 'ef000000-0000-4000-8000-000000000011', 'DRAFT'),
+  ('jm-no-email', 'jm-no-email', 'ef000000-0000-4000-8000-000000000011', 'DRAFT'),
+  ('jm-closed-cycle', 'jm-closed-cycle', 'ef000000-0000-4000-8000-000000000012', 'DRAFT'),
+  ('jm-no-account', 'jm-no-account', 'ef000000-0000-4000-8000-000000000011', 'DRAFT');
+insert into rush.reminders_sent(kind, subject_id, recipient_id)
+values ('APPLICATION_DRAFT', 'jm-already-reminded', 'ef000000-0000-4000-8000-000000000007');
+update rush.rush_cycles set closes_at = now() + interval '1 day' where id = 'ef000000-0000-4000-8000-000000000012';
+
+select pg_temp.as_user('ef000000-0000-4000-8000-000000000002');
+set local role authenticated;
+select extensions.throws_ok($$select rush.pending_reminders()$$, '42501', null,
+  'even Board cannot read reminder recipients directly');
+set local role postgres;
+update rush.rush_cycles set closes_at = now() + interval '7 days' where id = 'ef000000-0000-4000-8000-000000000011';
 select pg_temp.as_service();
 set local role service_role;
+select extensions.is(rush.pending_reminders(), '[]'::jsonb, 'a deadline a week away is outside the reminder window');
+set local role postgres;
+update rush.rush_cycles set closes_at = now() + interval '1 day' where id = 'ef000000-0000-4000-8000-000000000011';
+set local role service_role;
+select extensions.is(
+  rush.pending_reminders(),
+  jsonb_build_array(jsonb_build_object('kind', 'APPLICATION_DRAFT',
+    'subjectId', 'ef000000-0000-4000-8000-000000000032', 'recipientId', 'ef000000-0000-4000-8000-000000000006',
+    'name', 'Draft Person', 'email', 'jm-draft@example.invalid', 'detail', 'Jobs open cycle',
+    'dueAt', now() + interval '1 day')),
+  'only an eligible unsent draft yields a reminder with its real deadline and cycle name'
+);
 select extensions.is(rush.enqueue_reminders(), 1, 'one draft reminder is owed and queued');
 select extensions.is(rush.enqueue_reminders(), 0, 'running it again queues nothing');
 set local role postgres;
@@ -455,6 +494,22 @@ select extensions.is(
 select extensions.is(
   (select count(*)::int from rush.reminders_sent where subject_id = 'ef000000-0000-4000-8000-000000000032'), 1,
   'the claim row exists exactly once');
+
+-- Evaluation reminders use the round, even after the draft nudge has been claimed.
+insert into rush.rounds(id, cycle_id, kind, name, status, weight, closes_at)
+values ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000011', 'SPEED_DATING', 'Speed Dating',
+  'ACTIVE', 20, now() + interval '1 day');
+insert into rush.evaluation_assignments(round_id, application_id, evaluator_id, status)
+values ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000031', 'ef000000-0000-4000-8000-000000000003', 'ASSIGNED');
+set local role service_role;
+select extensions.is(
+  rush.pending_reminders(),
+  jsonb_build_array(jsonb_build_object('kind', 'EVALUATION_DUE', 'subjectId', 'jm-reminder-round',
+    'recipientId', 'ef000000-0000-4000-8000-000000000003', 'name', 'Jobs member',
+    'email', 'jm-member@example.invalid', 'detail', 'Speed Dating', 'dueAt', now() + interval '1 day')),
+  'an evaluator with assigned work in a closing round is owed a reminder'
+);
+set local role postgres;
 
 -- Drain schedule: inert unless configured -------------------------------------------------------------------
 select extensions.ok(

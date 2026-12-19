@@ -54,19 +54,16 @@ Built November 18, 2026, on top of the engagement tracker (PR #18). Routes: the 
 ## Verification
 
 - `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/lib/engagement/closeout.test.ts src/app/api/projects/closeout/route.test.ts 'src/app/api/feedback/[token]/route.test.ts' src/proxy.test.ts src/app/seo-routes.test.ts src/app/api/unauthenticated-rejection.test.ts`
-- `npm run verify:client-closeout` applies the member-tools, engagement-tracker and close-out migrations in a disposable, network-isolated PostgreSQL 17 container with minimal fixtures. It covers:
+- `npm run verify:client-closeout` runs pgTAP against the fully migrated local database. It covers:
   - direct table denial
   - the preconditions (Closed, lead, lead in cycle, board in cycle)
   - non-board and anonymous denial for link management
   - digest-only storage, replacement and revocation of links, and expiry
   - the anon form with the right and wrong tokens
   - answer validation and one-time use
-  - the draft's owner, cycle, kind, Pending/Restricted state and content
-  - the board unable to read the draft
-  - review refused until the draft is complete
   - audit metadata without the comment, scope or credit text
   - deactivated board denial
-  - RPC retirement and submission after retirement without creating an evidence draft
+  - successful feedback storage without creating or altering member-tool evidence
 
-  It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
+  Hosted Clerk and PostgREST verification runs separately.
 - The workspace preview fixtures include one Closed project with no request and one with received feedback.
