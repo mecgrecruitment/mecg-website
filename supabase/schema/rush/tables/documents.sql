@@ -19,6 +19,7 @@ END) STORED,
     state text NOT NULL,
     stage_enrollment_id text,
     file_name text,
+    upload_started_at timestamp with time zone,
     CONSTRAINT document_attached_requires_application CHECK (((state <> 'ATTACHED'::text) OR (application_id IS NOT NULL))),
     CONSTRAINT documents_kind_check CHECK ((kind = ANY (ARRAY['RESUME'::text, 'HEADSHOT'::text, 'TAKE_HOME'::text]))),
     CONSTRAINT documents_state_check CHECK ((state = ANY (ARRAY['UPLOADING'::text, 'VALIDATED'::text, 'ATTACHED'::text, 'SUPERSEDED'::text, 'REJECTED'::text, 'PURGED'::text]))),
@@ -50,6 +51,9 @@ ALTER TABLE ONLY rush.documents
 
 -- INDEX: documents_application_file
 CREATE INDEX documents_application_file ON rush.documents USING btree (application_id, kind, object_path) WHERE (state = 'ATTACHED'::text);
+
+-- INDEX: documents_headshot_uploads_by_application
+CREATE INDEX documents_headshot_uploads_by_application ON rush.documents USING btree (application_id, upload_started_at) WHERE (kind = 'HEADSHOT'::text);
 
 -- INDEX: documents_kind_object_path
 CREATE INDEX documents_kind_object_path ON rush.documents USING btree (kind, object_path);

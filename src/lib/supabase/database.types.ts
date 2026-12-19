@@ -1113,6 +1113,7 @@ export type Database = {
           stage_enrollment_id: string | null
           state: string
           uploader_id: string | null
+          upload_started_at: string | null
         }
         Insert: {
           application_id?: string | null
@@ -1125,6 +1126,7 @@ export type Database = {
           stage_enrollment_id?: string | null
           state: string
           uploader_id?: string | null
+          upload_started_at?: string | null
         }
         Update: {
           application_id?: string | null
@@ -1137,6 +1139,7 @@ export type Database = {
           stage_enrollment_id?: string | null
           state?: string
           uploader_id?: string | null
+          upload_started_at?: string | null
         }
         Relationships: [
           {
@@ -3716,6 +3719,10 @@ export type Database = {
         Args: { target_decision_id: string }
         Returns: string
       }
+      confirm_headshot_removal: {
+        Args: { target_path: string }
+        Returns: boolean
+      }
       declare_conflict: {
         Args: { conflict_reason: string; target_application_id: string }
         Returns: undefined
@@ -3963,6 +3970,10 @@ export type Database = {
       }
       prepare_auth_migration: {
         Args: { expected_email: string; source_user_id: string }
+        Returns: boolean
+      }
+      prepare_headshot_removal: {
+        Args: { target_path: string }
         Returns: boolean
       }
       prune_rate_limits: { Args: never; Returns: undefined }

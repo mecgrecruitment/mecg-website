@@ -10,6 +10,7 @@ CREATE FUNCTION rush.begin_headshot_upload(upload_extension text DEFAULT 'webp':
 declare
   actor uuid := rush.actor_id();
   target_cycle_id text;
+  upload_path text;
   target_application rush.applications%rowtype;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
@@ -61,10 +62,19 @@ begin
     raise exception 'upload limit reached' using errcode = '55000';
   end if;
 
-  return jsonb_build_object(
-    'path',
-    actor::text || '/' || target_cycle_id || '/' || gen_random_uuid()::text || '.' || upload_extension
-  );
+  if (
+    select count(*) from rush.documents d
+    where d.kind = 'HEADSHOT' and d.application_id = target_application.id
+      and d.upload_started_at >= now() - interval '1 hour'
+  ) >= 10 then
+    raise exception 'upload limit reached' using errcode = '55000';
+  end if;
+
+  upload_path := actor::text || '/' || target_cycle_id || '/' || gen_random_uuid()::text || '.' || upload_extension;
+  insert into rush.documents (id, kind, object_path, cycle_id, application_id, uploader_id, state, upload_started_at)
+  values ('headshot:' || target_application.id || ':' || upload_path, 'HEADSHOT',
+    upload_path, target_cycle_id, target_application.id, actor, 'UPLOADING', now());
+  return jsonb_build_object('path', upload_path);
 end;
 $$;
 

@@ -123,6 +123,29 @@ const ledger = await result("verify one receipt job", service.from("job").select
 assert.deepEqual(ledger, [{ status: "QUEUED" }], "Replay did not duplicate the job");
 console.log("Applicant signed in, uploaded a valid PDF, submitted, and replayed the same receipt.");
 
+const photoStorage = service.storage.from("candidate-photos");
+// Synthetic 1×1 gray WebP, generated with sharp using #aaaaaa as the background.
+const photoBytes = Buffer.from("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vAJQAA=", "base64");
+async function attachPhoto() {
+  const { path } = await rpc(applicantClient, "begin_headshot_upload", { upload_extension: "webp" });
+  await result("upload synthetic headshot bytes", photoStorage.upload(path, photoBytes, { contentType: "image/webp" }));
+  const { previousPath } = await rpc(applicantClient, "attach_headshot", { target_path: path });
+  return { path, previousPath };
+}
+const firstPhoto = await attachPhoto();
+assert.equal(firstPhoto.previousPath, null);
+const nextPhoto = await attachPhoto();
+assert.equal(nextPhoto.previousPath, firstPhoto.path);
+assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: nextPhoto.path }), false);
+assert.equal(await rpc(service, "prepare_headshot_removal", { target_path: firstPhoto.path }), true);
+assert.equal(await rpc(service, "confirm_headshot_removal", { target_path: firstPhoto.path }), false);
+await result("remove the superseded synthetic photo", photoStorage.remove([firstPhoto.path]));
+assert.equal(await rpc(service, "confirm_headshot_removal", { target_path: firstPhoto.path }), true);
+assert.equal(await rpc(officer.client, "authorize_headshot_access", { target_application_id: applicationId }), nextPhoto.path);
+const currentPhoto = await result("verify the replacement photo is retained", photoStorage.download(nextPhoto.path));
+assert.deepEqual(Buffer.from(await currentPhoto.arrayBuffer()), photoBytes);
+console.log("A replaced synthetic headshot was purged after Storage confirmed removal. The replacement remained attached.");
+
 await expectCode("authorize_resume_access", { target_application_id: applicationId }, outsider.client, "42501");
 const unrelatedResume = await outsider.client.storage.from("resumes").download(upload.path);
 assert.ok(unrelatedResume.error, "An unrelated authenticated user cannot download the private résumé");

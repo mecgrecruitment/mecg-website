@@ -29,6 +29,20 @@ function encodingFor(type: string): (typeof ENCODINGS)[keyof typeof ENCODINGS] |
   return (ENCODINGS as Record<string, (typeof ENCODINGS)[keyof typeof ENCODINGS]>)[type] ?? null;
 }
 
+async function removeHeadshot(admin: ReturnType<typeof createAdminClient>, path: string) {
+  try {
+    const { data: retired, error: prepareError } = await admin.rpc("prepare_headshot_removal", { target_path: path });
+    if (prepareError) throw prepareError;
+    if (!retired) return;
+    const { error: removeError } = await admin.storage.from("candidate-photos").remove([path]);
+    if (removeError) throw removeError;
+    const { data: purged, error: confirmError } = await admin.rpc("confirm_headshot_removal", { target_path: path });
+    if (confirmError || !purged) console.error("headshot removal could not be confirmed");
+  } catch {
+    console.error("headshot cleanup could not be completed");
+  }
+}
+
 export async function POST(req: NextRequest) {
   const startedAt = performance.now();
   const requestId = requestReference(req);
@@ -76,7 +90,8 @@ export async function POST(req: NextRequest) {
   // client cannot write it and the service-role client is the only writer.
   // `target.path` comes from the RPC, never the request, so the browser cannot
   // steer the upload at another applicant's object.
-  const storage = createAdminClient().storage.from("candidate-photos");
+  const admin = createAdminClient();
+  const storage = admin.storage.from("candidate-photos");
   const { error: uploadError } = await storage.upload(target.path, bytes, { contentType: file.type });
   if (uploadError) {
     console.error("headshot upload failed", uploadError);
@@ -93,17 +108,13 @@ export async function POST(req: NextRequest) {
     // landed, so deleting here would strand a row pointing at a missing object
     // that a screening packet then blocks the applicant from replacing. An
     // orphaned object is the cheaper mistake.
-    if (!attachError || attachError.code) {
-      const { error: cleanupError } = await storage.remove([target.path]);
-      if (cleanupError) console.error("orphaned headshot cleanup failed", cleanupError);
-    }
+    if (attachError?.code) await removeHeadshot(admin, target.path);
     const mapped = attachError ? mapRpcError(attachError, "Could not save the photo") : { body: { error: "Could not save the photo" }, status: 500 };
     return respond(mapped.body, mapped.status, "ATTACH_FAILED");
   }
 
-  if (typeof attached.previousPath === "string" && attached.previousPath.length > 0) {
-    const { error: removeError } = await storage.remove([attached.previousPath]);
-    if (removeError) console.error("superseded headshot cleanup failed", removeError);
+  if (typeof attached.previousPath === "string" && attached.previousPath && attached.previousPath !== target.path) {
+    await removeHeadshot(admin, attached.previousPath);
   }
 
   return respond({ ok: true }, 201);

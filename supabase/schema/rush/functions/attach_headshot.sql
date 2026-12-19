@@ -12,6 +12,7 @@ declare
   target_cycle_id text;
   target_application rush.applications%rowtype;
   previous_path text;
+  upload_document rush.documents%rowtype;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
 
@@ -45,8 +46,11 @@ begin
     raise exception 'save the application before uploading' using errcode = '55000';
   end if;
 
-  -- The bytes must already be in Storage. submit_application applies the same
-  -- check to resumes: a path column that points at nothing reads as "on file".
+  if not starts_with(target_path, actor::text || '/' || target_cycle_id || '/') then
+    raise exception 'invalid headshot path' using errcode = '22023';
+  end if;
+
+  -- The bytes must already be in Storage before the catalogue can validate them.
   if not exists (
     select 1 from storage.objects
     where bucket_id = 'candidate-photos' and name = target_path
@@ -54,6 +58,23 @@ begin
     raise exception 'headshot upload not found' using errcode = 'P0002';
   end if;
 
+  -- A repeated attach cannot return the current file as a cleanup target.
+  if target_application.headshot_storage_path = target_path then
+    return jsonb_build_object('previousPath', null);
+  end if;
+
+  select d.* into upload_document from rush.documents d
+  where d.id = 'headshot:' || target_application.id || ':' || target_path
+    and d.kind = 'HEADSHOT' and d.uploader_id = actor and d.cycle_id = target_cycle_id
+  for update;
+  if upload_document.id is null then
+    raise exception 'headshot upload not found' using errcode = 'P0002';
+  end if;
+  if upload_document.state <> 'UPLOADING' then
+    raise exception 'headshot upload is no longer pending' using errcode = '55000';
+  end if;
+
+  update rush.documents set state = 'VALIDATED' where id = upload_document.id;
   previous_path := target_application.headshot_storage_path;
   update rush.applications
      set headshot_storage_path = target_path,
