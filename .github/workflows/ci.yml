@@ -198,6 +198,26 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  back-office-rollback:
+    # This rehearsal models the particular out-of-order ledger of this release.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'revamp/clean-slate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: npm ci
+      - name: Exercise the preceding app against the production-order cutover
+        run: bash scripts/rehearse-back-office-rollback.sh "$RUNNER_TEMP"
+
   authenticated-clerk:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLERK_E2E_ENABLED == 'true'
     runs-on: ubuntu-latest

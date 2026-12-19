@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+release=$(git rev-parse --show-toplevel)
+previous_revision=e1f1aa7acd4e151f0c96d7c45f79f81f008e2247
+rehearsal_root=${1:?Pass a directory for disposable build and database files}
+mkdir -p "$rehearsal_root"
+scratch=$(realpath "$(mktemp -d "$rehearsal_root/mecg-rollback.XXXXXX")")
+previous="$scratch/previous"
+sandbox="$scratch/database"
+container=supabase_db_mecg-authenticated-release
+cli=${MECG_SUPABASE_CLI:-supabase}
+server_pid=
+
+cleanup() {
+  if [[ -n "$server_pid" ]]; then
+    kill -- "-$server_pid" 2>/dev/null || kill "$server_pid" 2>/dev/null || true
+  fi
+  local actual
+  actual=$(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container" 2>/dev/null || true)
+  if [[ "$actual" == "$sandbox" ]]; then
+    "$cli" --workdir "$sandbox" stop --no-backup
+  fi
+  if [[ -f "$previous/.git" ]]; then git -C "$release" worktree remove --force "$previous"; fi
+  rm -rf -- "$scratch"
+}
+trap cleanup EXIT
+
+if docker inspect "$container" >/dev/null 2>&1; then
+  echo 'The disposable rollback database name is already in use.'
+  exit 1
+fi
+
+cd "$release"
+git worktree add --detach "$previous" "$previous_revision"
+export SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN=synthetic.clerk.accounts.dev
+export NEXT_PUBLIC_MECG_SUPABASE_URL=https://ci.invalid NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY=ci-placeholder
+export NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY= CLERK_SECRET_KEY= CLERK_ISSUER=
+export E2E_LOCAL_HTTP=1
+
+(
+  cd "$previous"
+  npm ci --prefer-offline --no-audit --no-fund
+  npm run build
+)
+cd "$previous"
+setsid ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3191 &
+server_pid=$!
+cd "$release"
+for attempt in {1..15}; do
+  if curl -fs --max-time 3 http://127.0.0.1:3191/home -o /dev/null; then break; fi
+  if ! kill -0 "$server_pid" 2>/dev/null || [[ "$attempt" == 15 ]]; then
+    echo 'The preceding production build failed its local smoke check.'
+    exit 1
+  fi
+  sleep 2
+done
+echo "The preceding production build ($previous_revision) served /home on loopback."
+
+mkdir "$sandbox"
+git archive "$previous_revision" supabase/migrations supabase/config.toml | tar -xf - -C "$sandbox"
+# Reproduce the shipped production ledger with Tech Chair already applied.
+cp supabase/migrations/20261219120000_tech_chair.sql "$sandbox/supabase/migrations/"
+sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
+(cd "$sandbox" && node "$release/scripts/configure-ci-supabase.mjs")
+printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
+if ! "$cli" --workdir "$sandbox" start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$scratch/start.log" 2>&1; then
+  tail -40 "$scratch/start.log"
+  exit 1
+fi
+[[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container") == "$sandbox" ]]
+
+ledger() {
+  docker exec "$container" psql -X -qAt -U postgres -c 'select count(*),max(version) from supabase_migrations.schema_migrations'
+}
+[[ $(ledger) == '199|20261219120000' ]]
+documents() {
+  local checkout="$1" phase="$2"
+  (cd "$checkout" && node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs "$release/scripts/verify-local-rollback-documents.mjs" "$sandbox" "$phase")
+}
+reads() {
+  node scripts/verify-local-rollback-assessment-reads.mjs "$sandbox" "$previous" "$1"
+}
+
+documents "$previous" baseline
+reads before
+cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
+"$cli" --workdir "$sandbox" migration up --local --include-all
+[[ $(ledger) == '223|20261219121000' ]]
+docker exec "$container" psql -X -qAt -U postgres -c "notify pgrst, 'reload schema'" >/dev/null
+documents "$previous" rollback
+reads after
+documents "$release" release

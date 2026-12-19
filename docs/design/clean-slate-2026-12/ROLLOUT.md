@@ -66,6 +66,8 @@ Reset a fresh, dedicated loopback Supabase project to the preceding release’s 
 
 ### Rehearse document rollback locally
 
+On the redesign pull request, the GitHub-hosted **back-office-rollback** job builds the preceding application and runs the document and assessment checks against a disposable copy of production’s migration order. The rehearsal uses the preceding deployment’s exact My Work and officer dossier queries on each side of the cutover. To repeat it locally with Node 24, Docker, and the Supabase CLI, run `bash scripts/rehearse-back-office-rollback.sh <scratch-directory>` from the release checkout under the shared workload scheduler. This command prepares its own disposable project and never connects to a hosted database.
+
 Use a dedicated loopback Supabase project with the release migrations available, a checkout of the preceding release, and the release checkout. Install dependencies for both. Start with an empty project reset to the latest migration in the preceding checkout and record both commit SHAs. Run the same script against the two checkouts in this order.
 
 1. From the preceding checkout, run the release checkout’s `scripts/verify-local-rollback-documents.mjs <local-project-directory> baseline` with `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs`. It creates synthetic files and records their application and object IDs in the disposable project directory.
