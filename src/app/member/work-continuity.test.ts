@@ -74,7 +74,7 @@ test("My work never labels saved Group Case observations immutable or completed"
   const html = await memberMarkup("partial-group-case");
   assert.match(html, /Continue Group Case observations/);
   assert.match(html, /Saved evidence can still be edited/);
-  assert.match(html, /href="\/member\/group-case\?cycleId=cycle"/);
+  assert.match(html, /href="\/review\?task=group-case%3Agroup-case-round&amp;cycleId=cycle"/);
   assert.doesNotMatch(html, /Partial Group Case Applicant|Your evaluation is locked/);
 });
 
@@ -100,7 +100,26 @@ test("the focused review route offers one ready candidate and keeps other work a
   const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ task: "evaluation:second" }) }));
   assert.match(html, /<h1>Synthetic Second<\/h1>/);
   assert.doesNotMatch(html, /<h1>Synthetic First<\/h1>/);
-  assert.match(html, /\/review\?task=evaluation%3Afirst&amp;cycleId=cycle/);
+  assert.match(html, /\/review\?task=evaluation%3Afirst&amp;round=group-case-round&amp;cycleId=cycle/);
+});
+
+test("the focused queue stays in the requested round after a submitted task disappears", async (t) => {
+  const rubric = { id: "synthetic-review-rubric", version: 1, minimum_observed_criteria: 1, rubric_criteria: [] };
+  const assignment = (id: string, name: string, roundId: string) => ({
+    ...groupAssignment, id, status: "ASSIGNED", evaluations: [],
+    rounds: { ...round, id: roundId, kind: "INTERVIEW", name: "Written evaluation", rubrics: [rubric] },
+    applications: { id, pnms: { name } },
+  });
+  setup(t, { round: null, calibratedRubric: rubric.id, assignments: [
+    assignment("first", "Synthetic Earlier", "earlier-round"),
+    assignment("next", "Synthetic Next", "calibrated-round"),
+  ] });
+  const { default: Page } = await import("../review/page.tsx?case=continue-round" as string) as typeof import("../review/page");
+  const html = renderToStaticMarkup(await Page({
+    searchParams: Promise.resolve({ task: "evaluation:submitted", round: "calibrated-round" }),
+  }));
+  assert.match(html, /<h1>Synthetic Next<\/h1>/);
+  assert.doesNotMatch(html, /<h1>Synthetic Earlier<\/h1>/);
 });
 
 for (const status of ["FROZEN", "FINALIZED", "ARCHIVED"]) {

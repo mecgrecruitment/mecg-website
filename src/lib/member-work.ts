@@ -153,7 +153,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
     ...openAssignments.filter((assignment) => assignment.rounds.kind !== "GROUP_CASE").flatMap((assignment) => {
       const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
       if (!rubric || !acknowledgedRubrics.has(rubric.id)) return [];
-      const review = { kind: "evaluation" as const, id: assignment.id };
+      const review = { kind: "evaluation" as const, id: assignment.id, roundId: assignment.rounds.id };
       return [{
         href: assignment.rounds.kind === "TAKE_HOME" ? reviewTaskHref(review, cycleId) : evaluationTaskHref(assignment.id),
         review,

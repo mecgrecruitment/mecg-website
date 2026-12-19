@@ -13,8 +13,7 @@ import BuddySlotForm from "./buddy-slot-form";
 import PillNav from "@/components/pill-nav";
 import { loadMemberWork, formatDeadline, isReady, isSubmitted } from "@/lib/member-work";
 import { TallySegments } from "@/components/tally-strip";
-import { evaluationTaskHref } from "./assignment-navigation";
-import { reviewTaskHref, reviewWorkTasks, roundWorkOpen } from "./work-tasks";
+import { memberTaskHref, reviewTaskHref, reviewWorkTasks, roundWorkOpen } from "./work-tasks";
 import WorkspaceHeader from "@/components/workspace-header";
 import SectionLabel from "@/components/section-label";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
@@ -34,7 +33,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   const {
     tasks, availableWork, preparation, groupCaseState, canGradeRoundWork, isScreeningReviewer,
     visible, unfinishedAssignments, recentCompletions, selectedAssignmentId, acknowledgedRubrics,
-    activeRoundFilter, currentWorkspace, applications, buddySlots, profile, assignmentHeading, ballotProgress,
+    currentWorkspace, applications, buddySlots, profile, assignmentHeading, ballotProgress,
   } = await loadMemberWork({ supabase, user, membership: cycleMembership, roundFilter: roundFilter ?? null, requestedAssignmentId });
   return (
     <main className="workspace-private workspace-stack mx-auto flex max-w-7xl flex-col">
@@ -55,7 +54,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
               <span className="text-xs text-muted">{tasks.length} assigned {tasks.length === 1 ? "task" : "tasks"}</span>
             </div>
             <div className="member-task-list">
-              {tasks.map((task, index) => <Link key={`${task.href}-${task.label}`} href={withWorkspaceCycle(task.href, cycleId)} className="member-task">
+              {tasks.map((task, index) => <Link key={`${task.href}-${task.label}`} href={memberTaskHref(task, cycleMembership.cycleId)} className="member-task">
                 <span className="member-task-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <div className="member-task-copy"><strong>{task.label}</strong><p>{task.detail}</p>{task.progress && <TallySegments items={task.progress} />}</div>
                 <span className="member-task-action">{task.action ?? "Open"}<span aria-hidden="true">→</span></span>
@@ -143,9 +142,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
                   </details>
                 ) : ready && rubric && calibrated ? (
                   <Link
-                    href={assignment.rounds.kind === "TAKE_HOME"
-                      ? reviewTaskHref({ kind: "evaluation", id: assignment.id }, cycleMembership.cycleId)
-                      : withWorkspaceCycle(evaluationTaskHref(assignment.id, activeRoundFilter ?? undefined), cycleId)}
+                    href={reviewTaskHref({ kind: "evaluation", id: assignment.id, roundId: assignment.rounds.id }, cycleMembership.cycleId)}
                     className="button-secondary mt-3 inline-flex min-h-11 items-center justify-center text-sm"
                   >
                     Grade this applicant
@@ -154,7 +151,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
                   <div className="mt-3 rounded-xl bg-mecg-orange/15 p-4">
                     <p className="text-sm font-semibold text-mecg-navy">Calibration required before evaluation</p>
                     <p className="mt-1 text-xs leading-5 text-muted">Review the active rubric anchors once for this round. Calibration is advisory and never adjusts your score.</p>
-                    <Link href={withWorkspaceCycle(`/member/calibration/${assignment.rounds.id}?return=${encodeURIComponent(currentWorkspace)}`, cycleId)} className="button-primary mt-3 inline-flex text-sm">Review calibration</Link>
+                    <Link href={reviewTaskHref({ kind: "calibration", id: assignment.rounds.id }, cycleMembership.cycleId)} className="button-primary mt-3 inline-flex text-sm">Review calibration</Link>
                   </div>
                 ) : ready ? (
                   <p className="mt-3 text-sm text-muted">This round is active, but its scoring guide is unavailable. Contact the Board before evaluating.</p>

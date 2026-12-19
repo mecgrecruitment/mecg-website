@@ -26,6 +26,7 @@ export default async function RoundCalibration({ roundId, returnPath }: { roundI
   const cycleId = round?.cycle_id;
   if (!cycleId || !hasPermission(user.memberships, cycleId, "WORKSPACE_ACCESS")) notFound();
   const returnTo = withWorkspaceCycle(returnPath, cycleId);
+  const continueReview = returnPath === "/review" || returnPath.startsWith("/review?");
   const speedDating = round?.kind === "SPEED_DATING";
   const groupCase = round?.kind === "GROUP_CASE";
 
@@ -134,10 +135,10 @@ export default async function RoundCalibration({ roundId, returnPath }: { roundI
         {detail.acknowledgedAt ? (
           <div className="mt-6 rounded-xl bg-success-wash p-5 text-sm text-success">
             <p className="font-semibold">Calibration already acknowledged</p>
-            <Link href={returnTo} className="button-secondary mt-4 inline-flex">Return to My Work</Link>
+            <Link href={returnTo} className="button-secondary mt-4 inline-flex">{continueReview ? "Continue reviewing" : "Return to My Work"}</Link>
           </div>
         ) : (
-          <CalibrationForm roundId={detail.roundId} rubricId={detail.rubricId} returnTo={returnTo} />
+          <CalibrationForm roundId={detail.roundId} rubricId={detail.rubricId} returnTo={returnTo} continueReview={continueReview} />
         )}
       </section>
     </main>

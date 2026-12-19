@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import GroupCaseRoster from "./group-case-roster";
 import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "./workspace-state";
 
-export default async function GroupCaseWorkspace({ returnPath = "/member/group-case" }: { returnPath?: string }) {
+export default async function GroupCaseWorkspace({ focusedReview = false }: { focusedReview?: boolean }) {
   const user = await requireMember();
   const membership = await selectWorkspaceMembership(user, ["MEMBER", "BOARD", "PANEL", "OWNER"]);
   const cycleId = membership?.cycleId ?? await requestedWorkspaceCycleId();
@@ -61,7 +61,8 @@ export default async function GroupCaseWorkspace({ returnPath = "/member/group-c
         <GroupCaseRoster
           initial={roster}
           readOnlyReason={workspaceState?.kind === "read-only" ? workspaceState.detail : undefined}
-          calibrationHref={withWorkspaceCycle(`/member/calibration/${encodeURIComponent(roster.roundId)}?return=${encodeURIComponent(returnPath)}`, cycleId)}
+          calibrationHref={focusedReview ? null : withWorkspaceCycle(
+            `/member/calibration/${encodeURIComponent(roster.roundId)}?return=/member/group-case`, cycleId)}
         />
       ) : (
         <section className="rounded-xl bg-white p-6 inset-ring inset-ring-line">

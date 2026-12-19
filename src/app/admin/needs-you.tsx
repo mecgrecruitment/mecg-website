@@ -2,8 +2,7 @@
 import Link from "@/components/workspace-link";
 import { TallySegments } from "@/components/tally-strip";
 import type { NeedsItem } from "@/lib/admin-needs";
-import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
-import type { MemberWorkTask } from "@/app/member/work-tasks";
+import { memberTaskHref, type MemberWorkTask } from "@/app/member/work-tasks";
 
 // Home for officers: what is assigned to you (the same list /member shows) and
 // what the Board has to act on, each linking to the page that resolves it.
@@ -15,7 +14,7 @@ export default function NeedsYou({ cycleId, tasks, board }: { cycleId: string; t
       {total > 0 && <span className="text-xs text-muted">{total} {total === 1 ? "item" : "items"}</span>}
     </div>
     <div className="member-task-list">
-      {tasks.map((task, index) => <Link key={`${task.href}-${task.label}`} href={withWorkspaceCycle(task.href, cycleId)} className="member-task">
+      {tasks.map((task, index) => <Link key={`${task.href}-${task.label}`} href={memberTaskHref(task, cycleId)} className="member-task">
         <span className="member-task-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
         <div className="member-task-copy"><strong>{task.label}</strong><p>{task.detail}</p>{task.progress && <TallySegments items={task.progress} />}</div>
         <span className="member-task-action">{task.action ?? "Open"}<span aria-hidden="true">→</span></span>

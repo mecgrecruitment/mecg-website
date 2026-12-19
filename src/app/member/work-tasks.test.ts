@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { orderedWorkTasks, reviewTaskHref, reviewWorkTasks, roundWorkOpen, taskDeadline, type MemberWorkTask } from "./work-tasks";
+import { memberTaskHref, orderedWorkTasks, reviewRoundPath, reviewTaskHref, reviewWorkTasks, roundWorkOpen, selectReviewTask, taskDeadline, type MemberWorkTask } from "./work-tasks";
 import { switchedWorkspaceHref } from "@/lib/workspace-cycle-url";
 import { observationFailure } from "./event/observation-state";
 
@@ -44,4 +44,21 @@ test("the focused review flow keeps task scope and protects blind screening", ()
   const href = reviewTaskHref(blind[0].review, "synthetic-cycle");
   assert.equal(href, "/review?task=screening%3Acandidate%2Fone&cycleId=synthetic-cycle");
   assert.equal(switchedWorkspaceHref(href, "second-cycle"), "/review?cycleId=second-cycle");
+});
+
+test("calibration and locked evaluations continue in the round until it runs out of work", () => {
+  const first = { kind: "evaluation" as const, id: "earlier", roundId: "other" };
+  const next = { kind: "evaluation" as const, id: "next", roundId: "written" };
+  const reviews = reviewWorkTasks([first, next].map((review) => ({
+    review, href: "/member", label: "Synthetic evaluation", detail: "", dueAt: 10,
+  })), false);
+  assert.equal(selectReviewTask(reviews, undefined, "written")?.review.id, "next");
+  assert.equal(selectReviewTask(reviews, "evaluation:completed", "written")?.review.id, "next");
+  assert.equal(selectReviewTask(reviews, "evaluation:earlier", "written")?.review.id, "earlier");
+  assert.equal(selectReviewTask(reviews, undefined, "completed-round")?.review.id, "earlier");
+  assert.equal(selectReviewTask([], undefined, "written"), undefined);
+  assert.equal(reviewRoundPath("round/id"), "/review?round=round%2Fid");
+  const href = memberTaskHref(reviews[1], "cycle-one");
+  assert.equal(href, "/review?task=evaluation%3Anext&round=written&cycleId=cycle-one");
+  assert.equal(switchedWorkspaceHref(href, "cycle-two"), "/review?cycleId=cycle-two");
 });

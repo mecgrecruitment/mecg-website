@@ -1,10 +1,9 @@
 import type { TallyItem } from "@/components/tally-strip";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 
-type ReviewTarget = {
-  kind: "calibration" | "evaluation" | "screening" | "speed-dating" | "group-case";
-  id: string;
-};
+type ReviewTarget =
+  | { kind: "evaluation"; id: string; roundId: string }
+  | { kind: "calibration" | "screening" | "speed-dating" | "group-case"; id: string };
 
 export type MemberWorkTask = {
   href: string;
@@ -22,13 +21,39 @@ export function reviewTaskKey(target: ReviewTarget) {
 }
 
 export function reviewTaskHref(target: ReviewTarget, cycleId: string) {
-  return withWorkspaceCycle(`/review?task=${encodeURIComponent(reviewTaskKey(target))}`, cycleId);
+  const query = new URLSearchParams({ task: reviewTaskKey(target) });
+  if (target.kind === "evaluation") query.set("round", target.roundId);
+  return withWorkspaceCycle(`/review?${query}`, cycleId);
+}
+
+export function memberTaskHref(task: MemberWorkTask, cycleId: string) {
+  return task.review ? reviewTaskHref(task.review, cycleId) : withWorkspaceCycle(task.href, cycleId);
+}
+
+export function reviewRoundPath(roundId: string) {
+  return `/review?${new URLSearchParams({ round: roundId })}`;
 }
 
 export function reviewWorkTasks(tasks: readonly MemberWorkTask[], isScreeningReviewer: boolean) {
   return tasks.flatMap((task) =>
     task.review && (!isScreeningReviewer || task.review.kind === "screening") ? [{ ...task, review: task.review }] : [],
   );
+}
+
+type ReviewTask = ReturnType<typeof reviewWorkTasks>[number];
+
+export function selectReviewTask(
+  reviews: readonly ReviewTask[],
+  task: string | string[] | undefined,
+  round: string | string[] | undefined,
+): ReviewTask | undefined {
+  const explicitTask = reviews.find((item) => reviewTaskKey(item.review) === task);
+  if (explicitTask) return explicitTask;
+  const roundTask = typeof round === "string" ? reviews.find(({ review }) => {
+    if (review.kind === "screening") return false;
+    return (review.kind === "evaluation" ? review.roundId : review.id) === round;
+  }) : undefined;
+  return roundTask ?? reviews[0];
 }
 
 // Missing deadlines stay last; availability is not an invented due date.

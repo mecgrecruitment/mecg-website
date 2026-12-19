@@ -31,7 +31,10 @@ export function switchedWorkspaceHref(href: string, cycleId: string): string {
   else if (/^\/admin\/applications\/[^/]+/.test(url.pathname)) url.pathname = "/admin";
   else if (/^\/member\/(screening|calibration)\/[^/]+/.test(url.pathname)) url.pathname = "/member";
   url.searchParams.delete("assignment");
-  if (url.pathname === "/review") url.searchParams.delete("task");
+  if (url.pathname === "/review") {
+    url.searchParams.delete("task");
+    url.searchParams.delete("round");
+  }
   url.searchParams.delete("event");
   url.searchParams.delete("return");
   return withWorkspaceCycle(`${url.pathname}${url.search}${url.hash}`, cycleId);

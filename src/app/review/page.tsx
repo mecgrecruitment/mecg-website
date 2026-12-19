@@ -12,12 +12,12 @@ import GroupCaseWorkspace from "../member/group-case/workspace";
 import ScreeningAssignmentDesk from "../member/screening/[assignmentId]/assignment-desk";
 import SpeedDatingWorkspace from "../member/speed-dating/workspace";
 import TakeHomeSubmissionFiles from "./take-home-submission-files";
-import { reviewTaskHref, reviewTaskKey, reviewWorkTasks } from "../member/work-tasks";
+import { reviewRoundPath, reviewTaskHref, reviewTaskKey, reviewWorkTasks, selectReviewTask } from "../member/work-tasks";
 
 export const metadata: Metadata = { title: "Review" };
 
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ task?: string | string[] }> }) {
-  const [user, { task }] = await Promise.all([requireMember(), searchParams]);
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ task?: string | string[]; round?: string | string[] }> }) {
+  const [user, { task, round }] = await Promise.all([requireMember(), searchParams]);
   const membership = await selectWorkspaceMembership(user, ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"]);
   if (!membership) return <main className="workspace-private workspace-stack mx-auto max-w-3xl">
     <WorkspaceHeader eyebrow="My Work" title="Review" description="There is no review workspace for this cycle." />
@@ -28,7 +28,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { tasks, visible, isScreeningReviewer } = await loadMemberWork({ supabase, user, membership, full: false });
   const reviews = reviewWorkTasks(tasks, isScreeningReviewer);
-  const selected = reviews.find((item) => reviewTaskKey(item.review) === task) ?? reviews[0];
+  const selected = selectReviewTask(reviews, task, round);
   const memberHref = withWorkspaceCycle("/member", cycleId);
   if (!selected) return <main className="workspace-private workspace-stack mx-auto max-w-3xl">
     <WorkspaceHeader eyebrow={membership.cycle.name} title="No reviews waiting" description="New work appears when a round opens or a review is assigned." />
@@ -38,7 +38,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   let work: React.ReactNode;
   switch (selected.review.kind) {
     case "calibration":
-      work = <RoundCalibration roundId={selected.review.id} returnPath="/review" />;
+      work = <RoundCalibration roundId={selected.review.id} returnPath={reviewRoundPath(selected.review.id)} />;
       break;
     case "screening":
       work = <ScreeningAssignmentDesk assignmentId={selected.review.id} cycleId={cycleId} cycleName={membership.cycle.name} returnToReview />;
@@ -47,7 +47,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       work = <SpeedDatingWorkspace />;
       break;
     case "group-case":
-      work = <GroupCaseWorkspace returnPath="/review" />;
+      work = <GroupCaseWorkspace focusedReview />;
       break;
     case "evaluation": {
       const assignment = visible.find((item) => item.id === selected.review.id);
