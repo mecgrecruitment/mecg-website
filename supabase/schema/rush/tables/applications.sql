@@ -69,6 +69,9 @@ CREATE TRIGGER applications_require_ready_resume BEFORE INSERT OR UPDATE OF resu
 -- TRIGGER: applications applications_set_updated_at
 CREATE TRIGGER applications_set_updated_at BEFORE UPDATE ON rush.applications FOR EACH ROW EXECUTE FUNCTION rush.set_updated_at();
 
+-- TRIGGER: applications sync_headshot_document
+CREATE TRIGGER sync_headshot_document AFTER INSERT OR UPDATE OF headshot_storage_path ON rush.applications FOR EACH ROW EXECUTE FUNCTION rush.sync_headshot_document();
+
 -- ACL: TABLE applications
 GRANT SELECT ON TABLE rush.applications TO authenticated;
 GRANT ALL ON TABLE rush.applications TO service_role;

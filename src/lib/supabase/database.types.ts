@@ -1097,6 +1097,61 @@ export type Database = {
           },
         ]
       }
+      documents: {
+        Row: {
+          application_id: string | null
+          bucket: string | null
+          cycle_id: string
+          id: string
+          kind: string
+          object_path: string
+          state: string
+          uploader_id: string | null
+        }
+        Insert: {
+          application_id?: string | null
+          bucket?: never
+          cycle_id: string
+          id: string
+          kind: string
+          object_path: string
+          state: string
+          uploader_id?: string | null
+        }
+        Update: {
+          application_id?: string | null
+          bucket?: never
+          cycle_id?: string
+          id?: string
+          kind?: string
+          object_path?: string
+          state?: string
+          uploader_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "rush_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_log: {
         Row: {
           actor_id: string | null
@@ -3727,6 +3782,8 @@ export type Database = {
         Args: { target_application_id: string }
         Returns: boolean
       }
+      document_is_attached: { Args: { p_application_id: string; p_kind: string; p_path: string }; Returns: boolean }
+      resume_catalog_state: { Args: { p_legacy_state: string }; Returns: string }
       peer_scores_released: { Args: { p_status: Database["rush"]["Enums"]["round_status"] }; Returns: boolean }
       pending_reminders: { Args: never; Returns: Json }
       pending_resume_upload: {

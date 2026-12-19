@@ -26,16 +26,7 @@ begin
   if rush.actor_has_application_conflict(target_application.id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if target_application.resume_storage_path is null then
-    raise exception 'resume not found' using errcode = 'P0002';
-  end if;
-  if not exists (
-    select 1
-    from rush.application_documents d
-    where d.object_path = target_application.resume_storage_path
-      and d.application_id = target_application.id
-      and d.status = 'ATTACHED'
-  ) then
+  if not rush.document_is_attached(target_application.id, 'RESUME', target_application.resume_storage_path) then
     raise exception 'resume not found' using errcode = 'P0002';
   end if;
 

@@ -33,16 +33,7 @@ begin
   select resume_storage_path into v_path
   from rush.applications
   where id = v_application_id;
-  if v_path is null then
-    raise exception 'resume not found' using errcode = 'P0002';
-  end if;
-  if not exists (
-    select 1
-    from rush.application_documents d
-    where d.object_path = v_path
-      and d.application_id = v_application_id
-      and d.status = 'ATTACHED'
-  ) then
+  if not rush.document_is_attached(v_application_id, 'RESUME', v_path) then
     raise exception 'resume not found' using errcode = 'P0002';
   end if;
 

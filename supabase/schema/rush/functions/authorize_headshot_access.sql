@@ -61,7 +61,7 @@ begin
   if rush.actor_has_application_conflict(target_application.id) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
-  if target_application.headshot_storage_path is null then
+  if not rush.document_is_attached(target_application.id, 'HEADSHOT', target_application.headshot_storage_path) then
     raise exception 'headshot not found' using errcode = 'P0002';
   end if;
 

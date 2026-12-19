@@ -16,8 +16,9 @@ CREATE FUNCTION rush.my_ready_resume(target_path text DEFAULT NULL::text) RETURN
     'readyAt', d.ready_at
   )
   from rush.application_documents d
+  join rush.documents catalog on catalog.id = 'resume:' || d.id
   where d.owner_user_id = rush.actor_id()
-    and d.status in ('READY', 'ATTACHED')
+    and catalog.state in ('VALIDATED', 'ATTACHED')
     and (target_path is null or d.object_path = target_path)
   order by d.ready_at desc
   limit 1;

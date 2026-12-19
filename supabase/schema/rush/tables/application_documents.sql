@@ -78,6 +78,9 @@ CREATE POLICY application_documents_owner_read ON rush.application_documents FOR
 -- TRIGGER: application_documents application_resume_draft_revision
 CREATE TRIGGER application_resume_draft_revision AFTER INSERT OR UPDATE OF status ON rush.application_documents FOR EACH ROW EXECUTE FUNCTION rush.invalidate_draft_after_resume_ready();
 
+-- TRIGGER: application_documents sync_resume_document
+CREATE TRIGGER sync_resume_document AFTER INSERT OR DELETE OR UPDATE ON rush.application_documents FOR EACH ROW EXECUTE FUNCTION rush.sync_resume_document();
+
 -- ACL: TABLE application_documents
 GRANT SELECT ON TABLE rush.application_documents TO authenticated;
 GRANT ALL ON TABLE rush.application_documents TO service_role;
