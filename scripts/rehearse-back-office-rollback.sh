@@ -7,7 +7,7 @@ rehearsal_root=${1:?Pass a directory for disposable build and database files}
 mkdir -p "$rehearsal_root"
 scratch=$(realpath "$(mktemp -d "$rehearsal_root/mecg-rollback.XXXXXX")")
 previous="$scratch/previous"
-sandbox="$scratch/database"
+sandbox=
 container=supabase_db_mecg-authenticated-release
 cli=${MECG_SUPABASE_CLI:-supabase}
 server_pid=
@@ -18,7 +18,7 @@ cleanup() {
   fi
   local actual
   actual=$(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container" 2>/dev/null || true)
-  if [[ "$actual" == "$sandbox" ]]; then
+  if [[ -n "$sandbox" && "$actual" == "$sandbox" ]]; then
     "$cli" --workdir "$sandbox" stop --no-backup
   fi
   if [[ -f "$previous/.git" ]]; then git -C "$release" worktree remove --force "$previous"; fi
@@ -76,8 +76,9 @@ check_ledger() {
 start_preceding_database() {
   mkdir "$sandbox"
   git archive "$previous_revision" supabase/migrations supabase/config.toml | tar -xf - -C "$sandbox"
-  # Reproduce the shipped production ledger with Tech Chair already applied.
-  cp supabase/migrations/20261219120000_tech_chair.sql "$sandbox/supabase/migrations/"
+  if [[ $1 == production ]]; then
+    cp supabase/migrations/20261219120000_tech_chair.sql "$sandbox/supabase/migrations/"
+  fi
   sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
   (cd "$sandbox" && node "$release/scripts/configure-ci-supabase.mjs")
   printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
@@ -97,22 +98,33 @@ reads() {
   node scripts/verify-local-rollback-assessment-reads.mjs "$sandbox" "$previous" "$1"
 }
 
-start_preceding_database
-documents "$previous" baseline
-reads before
-cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
-"$cli" --workdir "$sandbox" migration up --local --include-all
-check_ledger
-SCHEMA_SNAPSHOT_CONTAINER="$container" npm run schema:snapshot -- --check
-docker exec "$container" psql -X -qAt -U postgres -c "notify pgrst, 'reload schema'" >/dev/null
-documents "$previous" rollback
-reads after
-documents "$release" release
+rehearse_cutover() {
+  local order="$1" baseline_version="$2"
+  shift 2
 
-# Test draft receipts on a second pristine database with the same production ledger.
-"$cli" --workdir "$sandbox" stop --no-backup
-sandbox="$scratch/assessment-drafts"
-start_preceding_database
-cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
-node scripts/verify-local-assessment-upgrade.mjs "$sandbox" 20261219120000 --include-all
-check_ledger
+  echo "Rehearsing the $order migration baseline through $baseline_version."
+  sandbox="$scratch/$order-documents"
+  start_preceding_database "$order"
+  documents "$previous" baseline
+  reads before
+  cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
+  "$cli" --workdir "$sandbox" migration up --local "$@"
+  check_ledger
+  SCHEMA_SNAPSHOT_CONTAINER="$container" npm run schema:snapshot -- --check
+  docker exec "$container" psql -X -qAt -U postgres -c "notify pgrst, 'reload schema'" >/dev/null
+  documents "$previous" rollback
+  reads after
+  documents "$release" release
+  "$cli" --workdir "$sandbox" stop --no-backup
+
+  # Draft fixtures need a clean baseline separate from the document fixtures.
+  sandbox="$scratch/$order-assessment-drafts"
+  start_preceding_database "$order"
+  cp supabase/migrations/*.sql "$sandbox/supabase/migrations/"
+  node scripts/verify-local-assessment-upgrade.mjs "$sandbox" "$baseline_version" "$@"
+  check_ledger
+  "$cli" --workdir "$sandbox" stop --no-backup
+}
+
+rehearse_cutover staging 20261217200000
+rehearse_cutover production 20261219120000 --include-all
