@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SHELL = "/apply/test-harness/shell?cycleId=live-cycle";
 
+test("the focused review route requires a signed-in session", async ({ request }) => {
+  const response = await request.get("/review?cycleId=synthetic-cycle", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(new URL(response.headers().location, response.url()).pathname).toBe("/login");
+});
+
 const NAV_PAYLOADS: Record<string, unknown> = {
   "live-cycle": { cycleId: "live-cycle", leadsProject: false, context: { hasSpeedDatingRound: true, hasGroupCaseWork: false, isScreeningReviewer: true, openScreeningCount: 3, hasGradingEvent: false } },
   "member-cycle": { cycleId: "member-cycle", leadsProject: false, context: { hasSpeedDatingRound: false, hasGroupCaseWork: true, isScreeningReviewer: true, openScreeningCount: 9, hasGradingEvent: false } },

@@ -53,7 +53,11 @@ function roveStars(event: ReactKeyboardEvent<HTMLDivElement>) {
   stars[to].focus();
 }
 
-export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: GroupCaseRoster; readOnlyReason?: string }) {
+export default function GroupCaseRoster({ initial, readOnlyReason, calibrationHref }: {
+  initial: GroupCaseRoster;
+  readOnlyReason?: string;
+  calibrationHref?: string;
+}) {
   const tableKey = `mecg:group-case-table:${initial.roundId}`;
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Record<string, GroupCaseApplicant>>(() =>
@@ -462,7 +466,7 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-xs leading-5 text-muted">
           Score only behavior you observed, from 1 to 5. Leave unobserved dimensions blank. Notes can be saved without scores.{" "}
-          <Link onClick={checkRubricNavigation} href={`/member/calibration/${initial.roundId}?return=/member/group-case`} className="font-semibold text-mecg-blue underline">Read the rubric</Link>
+          <Link onClick={checkRubricNavigation} href={calibrationHref ?? `/member/calibration/${initial.roundId}?return=/member/group-case`} className="font-semibold text-mecg-blue underline">Read the rubric</Link>
         </p>
         <button type="button" onClick={() => dialogRef.current?.showModal()} className="button-secondary shrink-0 text-sm">Rubric</button>
       </div>

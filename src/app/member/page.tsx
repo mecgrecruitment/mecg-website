@@ -14,7 +14,7 @@ import PillNav from "@/components/pill-nav";
 import { loadMemberWork, formatDeadline, isReady, isSubmitted } from "@/lib/member-work";
 import { TallySegments } from "@/components/tally-strip";
 import { evaluationTaskHref } from "./assignment-navigation";
-import { roundWorkOpen } from "./work-tasks";
+import { reviewWorkTasks, roundWorkOpen } from "./work-tasks";
 import WorkspaceHeader from "@/components/workspace-header";
 import SectionLabel from "@/components/section-label";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
@@ -42,6 +42,9 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
         eyebrow={`${cycleMembership.cycle.name} · ${cycleStatusLabel(cycleMembership.cycle.status)}`}
         title="My work"
         description="Your assigned reviews and the next thing to finish."
+        action={reviewWorkTasks(tasks, isScreeningReviewer).length ? (
+          <Link href={withWorkspaceCycle("/review", cycleId)} className="button-primary">Start reviewing</Link>
+        ) : undefined}
       />
 
       <div className="member-work-layout">

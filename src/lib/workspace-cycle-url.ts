@@ -15,7 +15,7 @@ export function workspaceCycleSelection(params: URLSearchParams): WorkspaceCycle
 
 export function withWorkspaceCycle(href: string, cycleId: string | null): string {
   if (!cycleId) return href;
-  if (!/^\/(admin|member)(?:[/?#]|$)/.test(href)) return href;
+  if (!/^\/(admin|member|review)(?:[/?#]|$)/.test(href)) return href;
   const url = new URL(href, "https://workspace.invalid");
   url.searchParams.delete("cycle");
   url.searchParams.set("cycleId", cycleId);
@@ -31,6 +31,7 @@ export function switchedWorkspaceHref(href: string, cycleId: string): string {
   else if (/^\/admin\/applications\/[^/]+/.test(url.pathname)) url.pathname = "/admin";
   else if (/^\/member\/(screening|calibration)\/[^/]+/.test(url.pathname)) url.pathname = "/member";
   url.searchParams.delete("assignment");
+  if (url.pathname === "/review") url.searchParams.delete("task");
   url.searchParams.delete("event");
   url.searchParams.delete("return");
   return withWorkspaceCycle(`${url.pathname}${url.search}${url.hash}`, cycleId);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { orderedWorkTasks, roundWorkOpen, taskDeadline } from "./work-tasks";
+import { orderedWorkTasks, reviewTaskHref, reviewWorkTasks, roundWorkOpen, taskDeadline, type MemberWorkTask } from "./work-tasks";
+import { switchedWorkspaceHref } from "@/lib/workspace-cycle-url";
 import { observationFailure } from "./event/observation-state";
 
 test("published, expired and invalid-deadline rounds never invite writable grading", () => {
@@ -29,4 +30,18 @@ test("only an explicit closure response labels event observations closed", () =>
   assert.match(observationFailure({ code: "42501", message: "observations unavailable" }).title, /unavailable/);
   assert.match(observationFailure({ message: "Failed to fetch" }).title, /could not be loaded/);
   assert.doesNotMatch(observationFailure({ message: "Failed to fetch" }).title, /closed/);
+});
+
+test("the focused review flow keeps task scope and protects blind screening", () => {
+  const tasks: MemberWorkTask[] = [
+    { href: "/member/event", label: "Event", detail: "", dueAt: 10 },
+    { href: "/member/screening/review", label: "Screen candidate", detail: "", dueAt: 20, review: { kind: "screening", id: "candidate/one" } },
+    { href: "/member/group-case", label: "Grade Group Case", detail: "", dueAt: 30, review: { kind: "group-case", id: "group" } },
+  ];
+  assert.deepEqual(reviewWorkTasks(tasks, false).map((task) => task.review.kind), ["screening", "group-case"]);
+  const blind = reviewWorkTasks(tasks, true);
+  assert.deepEqual(blind.map((task) => task.review.kind), ["screening"]);
+  const href = reviewTaskHref(blind[0].review, "synthetic-cycle");
+  assert.equal(href, "/review?task=screening%3Acandidate%2Fone&cycleId=synthetic-cycle");
+  assert.equal(switchedWorkspaceHref(href, "second-cycle"), "/review?cycleId=second-cycle");
 });

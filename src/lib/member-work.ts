@@ -139,6 +139,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
       ? [[assignment.rounds.id, {
         href: `/member/calibration/${assignment.rounds.id}?return=${encodeURIComponent(currentWorkspace)}`,
         label: `Calibrate for ${assignment.rounds.name}`,
+        review: { kind: "calibration" as const, id: assignment.rounds.id },
         detail: `Review rubric version ${rubric.version} before evaluating applicants`,
         dueAt: assignment.rounds.closes_at ? taskDeadline(assignment.rounds.closes_at) - 1 : Number.POSITIVE_INFINITY,
       }] as const]
@@ -154,6 +155,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
       if (!rubric || !acknowledgedRubrics.has(rubric.id)) return [];
       return [{
         href: evaluationTaskHref(assignment.id),
+        review: { kind: "evaluation" as const, id: assignment.id },
         label: `Evaluate ${assignment.applications.pnms.name}`,
         detail: assignment.rounds.closes_at ? `${assignment.rounds.name} · closes ${formatDeadline(assignment.rounds.closes_at)}` : assignment.rounds.name,
         dueAt: assignment.rounds.closes_at ? new Date(assignment.rounds.closes_at).getTime() : Number.POSITIVE_INFINITY,
@@ -163,6 +165,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
       .filter((item) => item.assignment_status === "ASSIGNED")
       .map((item) => ({
         href: `/member/screening/${item.assignment_id}`,
+        review: { kind: "screening" as const, id: item.assignment_id },
         label: `Screen candidate ${item.candidate_code}`,
         detail: screeningProgress ? screeningDeadlineLabel(screeningProgress.deadline) : "First read",
         dueAt: taskDeadline(screeningProgress?.deadline),
@@ -178,6 +181,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
     ...(speedDatingOpen && canGradeRoundWork
       ? [{
           href: "/member/speed-dating",
+          review: { kind: "speed-dating" as const, id: speedDating.id },
           label: "Grade Speed Dating",
           detail: [
             speedProgress.length ? `${speedRated} of ${speedProgress.length} rated` : null,
@@ -187,9 +191,10 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
           progress: speedProgress.length ? speedProgress : undefined,
         }]
       : []),
-    ...(groupCaseState?.kind === "active" && canGradeRoundWork
+    ...(groupCaseRound && groupCaseState?.kind === "active" && canGradeRoundWork
       ? [{
           href: withWorkspaceCycle("/member/group-case", cycleId),
+          review: { kind: "group-case" as const, id: groupCaseRound.id },
           label: "Continue Group Case observations",
           detail: groupCaseState.detail,
           dueAt: taskDeadline(groupCaseRound?.closes_at),

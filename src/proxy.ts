@@ -41,7 +41,7 @@ function isProtectedApi(pathname: string) {
 }
 
 function isProtectedPage(pathname: string) {
-  return ["/admin", "/member", "/applicant"]
+  return ["/admin", "/member", "/applicant", "/review"]
     .some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
