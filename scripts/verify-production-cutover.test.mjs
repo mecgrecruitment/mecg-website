@@ -6,8 +6,8 @@ const local = ["20261218000000", "20261218010000", "20261218020000"];
 const snapshot = { versions: local.slice(0, 1), OPEN: 0, IN_PROCESS: 0, DECISION_LOCK: 0, processing_notifications: 0 };
 
 test("the preflight lists pending versions only for a clean production prefix", () => {
-  assert.deepEqual(assessProductionCutover(local, snapshot), { issues: [], pending: local.slice(1) });
-  assert.deepEqual(assessProductionCutover(local, { ...snapshot, versions: local }), { issues: [], pending: [] });
+  assert.deepEqual(assessProductionCutover(local, snapshot), { issues: [], pending: local.slice(1), rehearsedOrder: false });
+  assert.deepEqual(assessProductionCutover(local, { ...snapshot, versions: local }), { issues: [], pending: [], rehearsedOrder: false });
 });
 
 test("the preflight refuses missing, newer, or unrelated production versions", () => {
@@ -34,6 +34,30 @@ test("the preflight refuses earlier unapplied migrations even when all productio
   const { issues, pending } = assessProductionCutover(local, { ...snapshot, versions: [local[0], local[2]] });
   assert.equal(pending, null);
   assert.equal(issues[1], "1 unapplied release migration(s) precede the latest production version.");
+});
+
+test("the exact rehearsed ledger reports its pending migrations without clearing recruitment or mail blocks", () => {
+  const rehearsedVersions = [local[0], local[2]];
+  assert.deepEqual(assessProductionCutover(local, { ...snapshot, versions: rehearsedVersions }, { rehearsedVersions }), {
+    issues: [], pending: [local[1]], rehearsedOrder: true,
+  });
+  const active = assessProductionCutover(local, {
+    ...snapshot, versions: rehearsedVersions, OPEN: 1, processing_notifications: 1,
+  }, { rehearsedVersions });
+  assert.equal(active.rehearsedOrder, true);
+  assert.equal(active.issues.length, 2);
+});
+
+test("the rehearsal does not authorize an additional or missing production migration", () => {
+  const version = "20261218030000";
+  const candidate = [...local, version];
+  const rehearsedVersions = [local[0], version];
+  for (const versions of [[local[0]], [local[0], local[2], version], [local[2], version], [local[0], "20261218040000"]]) {
+    const result = assessProductionCutover(candidate, { ...snapshot, versions }, { rehearsedVersions });
+    assert.equal(result.rehearsedOrder, false);
+    assert.equal(result.pending, null);
+    assert.match(result.issues[0], /differs from the exact rehearsed order/);
+  }
 });
 
 test("all active recruitment states and in-flight legacy mail block promotion together", () => {
