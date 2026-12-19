@@ -60,6 +60,10 @@ select (select count(*) from extra) as extra,
 
 Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare draft and submitted records against the pre-cutover backup. Verify assessment and rating IDs, scores, notes, recommendations, version links, and freeze state. Verify draft ratings, revisions, mutation IDs, and saved responses, then replay a saved mutation and submit with its saved revision. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
 
+### Rehearse the assessment cutover locally
+
+Reset a fresh, dedicated loopback Supabase project to the preceding release’s last migration, with the full candidate migration directory available. Run `node scripts/verify-local-assessment-upgrade.mjs <local-project-directory> <preceding-migration-version>`. The script seeds synthetic review history and saves both interview and screening drafts through the preceding schema’s RPCs. It applies the pending migrations to that same disposable project and compares the compatibility rows with independent pre-upgrade records. It then replays both exact save receipts, checks that stale submissions leave the drafts alone, submits with the saved revisions, and closes both rounds. The run verifies that drafts clear, reviews lock, and the preserved versions, null ratings, and voided evidence retain their content.
+
 ### Rehearse document rollback locally
 
 Use a dedicated loopback Supabase project with the release migrations available, a checkout of the preceding release, and the release checkout. Install dependencies for both. Start with an empty project reset to the latest migration in the preceding checkout and record both commit SHAs. Run the same script against the two checkouts in this order.
