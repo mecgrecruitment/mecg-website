@@ -153,22 +153,22 @@ test("Ctrl+K opens the command menu; arrows and Enter pick a result; Esc returns
 test("saved roster views restore filters and sort for the same viewer", async ({ page }) => {
   await page.goto(HARNESS);
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
-  await page.getByLabel("Status", { exact: true }).selectOption("SUBMITTED");
-  await page.getByLabel("Resume", { exact: true }).selectOption("MISSING");
-  await page.getByLabel("Sort", { exact: true }).selectOption("NEWEST");
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("SUBMITTED");
+  await page.getByRole("combobox", { name: "Resume", exact: true }).selectOption("MISSING");
+  await page.getByRole("combobox", { name: "Sort", exact: true }).selectOption("NEWEST");
   await page.getByRole("searchbox").fill("synthetic search text");
   await page.getByText("Saved views", { exact: true }).click();
-  await page.getByLabel("View name").fill("Missing submitted résumés");
+  await page.getByRole("textbox", { name: "View name", exact: true }).fill("Missing submitted résumés");
   await page.getByRole("button", { name: "Save current view" }).click();
   await expect(page.getByRole("status").filter({ hasText: "View saved." })).toBeVisible();
 
   await page.goto(`${HARNESS}&alternateViewer=1`);
   await page.getByText("Saved views", { exact: true }).click();
-  await expect(page.getByLabel("Saved view", { exact: true })).toHaveText("No saved views");
+  await expect(page.getByRole("combobox", { name: "Saved view", exact: true })).toHaveText("No saved views");
 
   await page.goto(`${HARNESS}&query=Final`);
   await page.getByText("Saved views", { exact: true }).click();
-  const view = page.getByLabel("Saved view", { exact: true });
+  const view = page.getByRole("combobox", { name: "Saved view", exact: true });
   await view.selectOption("Missing submitted résumés");
   await page.getByRole("button", { name: "Apply view" }).click();
   await expect(page.getByRole("searchbox")).toHaveValue("");
@@ -185,5 +185,5 @@ test("saved roster views restore filters and sort for the same viewer", async ({
   await expect(view).toBeFocused();
   await expect(table.getByText("Submitted Example")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Resume", { exact: true })).toHaveValue("MISSING");
+  await expect(page.getByRole("combobox", { name: "Resume", exact: true })).toHaveValue("MISSING");
 });
