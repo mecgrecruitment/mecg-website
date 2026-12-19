@@ -3,6 +3,18 @@ export const MECG_STAGING_PROJECT_REF = "pvyrzwxivtngguvopuiz";
 const stagingDatabase = `https://${MECG_STAGING_PROJECT_REF}.supabase.co`;
 const placeholder = value => /(?:^your-|placeholder|ci\.invalid|your-project-ref|your-instance)/iu.test(value);
 
+function deployedRuntimeIssues(env) {
+  const issues = [];
+  for (const name of ["CLERK_WEBHOOK_SIGNING_SECRET", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "CONTACT_TO_EMAIL", "CRON_SECRET"]) {
+    const value = env[name]?.trim();
+    if (!value || placeholder(value)) issues.push(`${name}: missing or placeholder configuration`);
+  }
+  for (const name of ["E2E_LOCAL_HTTP", "PLAYWRIGHT_APPLICATION_HARNESS"]) {
+    if (env[name] === "1") issues.push(`${name}: must not be enabled in a hosted deployment`);
+  }
+  return issues;
+}
+
 /** Configuration checks only. This never reads account data or calls a provider. */
 export function releaseConfigurationIssues(env, { production = true } = {}) {
   const issues = [];
@@ -17,11 +29,6 @@ export function releaseConfigurationIssues(env, { production = true } = {}) {
   const publishable = required("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY");
   const secret = required("CLERK_SECRET_KEY");
   const issuer = required("CLERK_ISSUER");
-  required("CLERK_WEBHOOK_SIGNING_SECRET");
-  required("RESEND_API_KEY");
-  required("RESEND_FROM_EMAIL");
-  required("CONTACT_TO_EMAIL");
-  required("CRON_SECRET");
 
   for (const [name, value] of [["Supabase URL", databaseUrl], ["CLERK_ISSUER", issuer]]) {
     if (!value) continue;
@@ -33,10 +40,11 @@ export function releaseConfigurationIssues(env, { production = true } = {}) {
   }
   if (production && publishable && !publishable.startsWith("pk_live_")) issues.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: production requires a live Clerk key");
   if (production && secret && !secret.startsWith("sk_live_")) issues.push("CLERK_SECRET_KEY: production requires a live Clerk key");
-  for (const name of ["E2E_LOCAL_HTTP", "PLAYWRIGHT_APPLICATION_HARNESS"]) {
-    if (env[name] === "1") issues.push(`${name}: must not be enabled in a hosted deployment`);
-  }
-  return issues;
+  return [...issues, ...deployedRuntimeIssues(env)];
+}
+
+export function stagingDeploymentConfigurationIssues(env) {
+  return [...stagingClerkConfigurationIssues(env), ...deployedRuntimeIssues(env)];
 }
 
 /** Preflight for browser tests that can create test accounts and application profiles. */

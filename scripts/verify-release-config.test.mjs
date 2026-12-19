@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { releaseConfigurationIssues, stagingClerkConfigurationIssues } from "./release-config.mjs";
+import { releaseConfigurationIssues, stagingClerkConfigurationIssues, stagingDeploymentConfigurationIssues } from "./release-config.mjs";
 
 // Deliberately synthetic strings; this pure check never contacts a service.
 const configured = {
@@ -94,4 +94,35 @@ test("staging fails closed without a server key for first-session provisioning",
   assert.deepEqual(stagingClerkConfigurationIssues({
     ...staging, MECG_SUPABASE_SERVICE_ROLE_KEY: undefined, SUPABASE_SERVICE_ROLE_KEY: staging.MECG_SUPABASE_SERVICE_ROLE_KEY,
   }), []);
+});
+
+test("a deployed staging release also needs the webhook, mail, and drain settings", () => {
+  const issues = stagingDeploymentConfigurationIssues(staging);
+  assert.deepEqual(issues.map(issue => issue.split(":")[0]), [
+    "CLERK_WEBHOOK_SIGNING_SECRET", "RESEND_API_KEY", "RESEND_FROM_EMAIL", "CONTACT_TO_EMAIL", "CRON_SECRET",
+  ]);
+  assert.deepEqual(stagingClerkConfigurationIssues(staging), []);
+});
+
+const stagingDeployment = {
+  ...staging,
+  CLERK_WEBHOOK_SIGNING_SECRET: "whsec_synthetic-staging-value",
+  RESEND_API_KEY: "re_synthetic-staging-value",
+  RESEND_FROM_EMAIL: "Synthetic Staging <sender@example.test>",
+  CONTACT_TO_EMAIL: "recipient@example.test",
+  CRON_SECRET: "synthetic-staging-drain-value",
+};
+
+test("deployment settings do not permit a production database or test flags in staging", () => {
+  assert.deepEqual(stagingDeploymentConfigurationIssues(stagingDeployment), []);
+  const issues = stagingDeploymentConfigurationIssues({
+    ...stagingDeployment,
+    NEXT_PUBLIC_MECG_SUPABASE_URL: configured.NEXT_PUBLIC_MECG_SUPABASE_URL,
+    E2E_LOCAL_HTTP: "1",
+    PLAYWRIGHT_APPLICATION_HARNESS: "1",
+  });
+  assert.equal(issues.length, 3);
+  assert.match(issues[0], /dedicated MECG staging project/u);
+  assert.match(issues[1], /E2E_LOCAL_HTTP/u);
+  assert.match(issues[2], /PLAYWRIGHT_APPLICATION_HARNESS/u);
 });
