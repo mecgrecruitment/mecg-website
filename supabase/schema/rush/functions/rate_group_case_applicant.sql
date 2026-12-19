@@ -125,13 +125,14 @@ begin
     )
     returning * into evaluation_row;
   elsif evaluation_row.status in ('DRAFT', 'SUBMITTED') then
-    update rush.evaluations evaluation
+    -- The compatibility view masks evidence for readers without identity access.
+    update rush.assessments assessment
     set status = 'SUBMITTED',
         evidence = clean_note,
-        submitted_at = coalesce(evaluation.submitted_at, saved_at),
+        submitted_at = coalesce(assessment.submitted_at, saved_at),
         updated_at = saved_at
-    where evaluation.id = evaluation_row.id
-    returning * into evaluation_row;
+    where assessment.source = 'evaluation' and assessment.source_id = evaluation_row.id
+    returning assessment.updated_at into evaluation_row.updated_at;
   else
     raise exception 'round is frozen' using errcode = '55000';
   end if;

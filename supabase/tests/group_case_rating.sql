@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(43);
+select extensions.plan(45);
 
 -- Exercise the revision-safe public surface with the original synthetic caller.
 -- Each fixture action is a deliberate fresh edit based on the latest own roster.
@@ -271,6 +271,23 @@ select extensions.ok(
          or applicant->>'groupName' is not null or applicant->'evaluations' <> '[]'::jsonb
     ) from report),
   'panel-only Group Case results keep aggregate progress without identities or evaluation rows'
+);
+
+set local role postgres;
+select extensions.is(
+  rush.rate_group_case_applicant(
+    '30000000-0000-4000-8000-000000000051',
+    '30000000-0000-4000-8000-000000000031',
+    '{}'::jsonb, 'Synthetic legacy edit'
+  ) ->> 'note',
+  'Synthetic legacy edit', 'the legacy writer still returns an edited note'
+);
+select extensions.is(
+  (select evidence from rush.assessments
+   where source = 'evaluation' and round_id = '30000000-0000-4000-8000-000000000051'
+     and application_id = '30000000-0000-4000-8000-000000000031'
+     and reviewer_id = '30000000-0000-4000-8000-000000000002'::uuid),
+  'Synthetic legacy edit', 'a legacy edit persists in the existing assessment'
 );
 
 select * from extensions.finish();
