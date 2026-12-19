@@ -9,11 +9,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { DragStart, DropResult } from "@hello-pangea/dnd";
 import { advancementReceipt, canSelectForAdvancement, snapshotAdvancement } from "./pipeline-selection";
-import PipelineStatusForm from "./pipeline-status-form";
 import { matchesApplicant } from "./recruitment-roster-search";
 import {
   canMoveApplication,
-  kanbanDropStatuses,
+  applicationDestinations,
   moveApplicationInBoard,
   moveApplicationRequest,
 } from "./pipeline-kanban";
@@ -39,6 +38,7 @@ import {
 } from "@/lib/workflow";
 import { RequestTimeoutError } from "@/lib/client-fetch";
 import { postCommand } from "@/lib/command-client";
+import type { TransitionRow } from "@/lib/transitions";
 
 const PipelineStageColumns = dynamic(() => import("./pipeline-stage-columns"), {
   loading: () => <p role="status" className="p-4 text-sm text-muted">Loading stages…</p>,
@@ -284,25 +284,23 @@ function ApplicantRoster({
   );
 }
 
-function PipelineBoardInner({
-  applications,
-  canOperate,
-  canAdvance,
-  cycleId,
-  referralCount,
-  blind = false,
-  showEvaluations = false,
-}: {
+type PipelineBoardProps = {
   applications: PipelineApplication[];
   canOperate: boolean;
   canAdvance: boolean;
+  transitionHints: readonly TransitionRow[] | null;
   cycleId: string;
   referralCount: number;
   /** Panel-only viewers: names are already codes; hide contact, resume and access details. */
   blind?: boolean;
   /** Viewer may read scores (Hash panel). Gates evaluation counts everywhere in the roster. */
   showEvaluations?: boolean;
-}) {
+};
+
+function PipelineBoardInner({
+  applications, canOperate, canAdvance, transitionHints, cycleId, referralCount,
+  blind = false, showEvaluations = false,
+}: PipelineBoardProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const location = rosterLocation(searchParams);
@@ -428,7 +426,8 @@ function PipelineBoardInner({
     if (!destinationStatus || result.source.droppableId === destinationStatus) return;
 
     const application = boardApplications.find((candidate) => candidate.id === result.draggableId);
-    if (!application || movingIds.has(application.id) || !canMoveApplication(application.status, destinationStatus, canAdvance)) return;
+    if (!application || movingIds.has(application.id)
+      || !canMoveApplication(transitionHints, application.status, destinationStatus, canAdvance)) return;
 
     const previousStatus = application.status;
     setMoveNotice(null);
@@ -624,7 +623,7 @@ function PipelineBoardInner({
     ? boardApplications.find((application) => application.id === draggingApplicationId) ?? null
     : null;
   const legalDropStatuses = draggingApplication
-    ? new Set(kanbanDropStatuses(draggingApplication.status, canAdvance))
+    ? new Set([draggingApplication.status, ...applicationDestinations(transitionHints, draggingApplication.status, canAdvance)])
     : null;
   const sortParam = formatRosterSort(sort);
   const returnTo = (() => {
@@ -759,6 +758,9 @@ function PipelineBoardInner({
         </div>
       ) : (
         <div key="pipeline" className="panel-seat">
+          {canOperate && !transitionHints && (
+            <p role="status" className="mt-3 text-sm text-muted">Stage moves are unavailable. Reload to try again.</p>
+          )}
           {moveNotice && (
             <p
               role={moveNotice.kind === "error" ? "alert" : "status"}
@@ -775,6 +777,7 @@ function PipelineBoardInner({
             onColumnQuery={(status, value) => setColumnQueries((current) => ({ ...current, [status]: value }))}
             dragging={Boolean(draggingApplication)}
             legalDropStatuses={legalDropStatuses}
+            transitionHints={transitionHints}
             canAdvance={canAdvance}
             canOperate={canOperate}
             advancePending={advancePending}
@@ -820,15 +823,6 @@ function PipelineBoardInner({
                             <Link href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} className="inline-flex min-h-10 items-center font-semibold text-mecg-navy hover:underline">
                               {application.name}
                             </Link>
-                            {canOperate && (
-                              <PipelineStatusForm
-                                applicationId={application.id}
-                                cycleId={cycleId}
-                                status={application.status}
-                                controlId={`decided-${application.id}`}
-                                canAdvance={canAdvance}
-                              />
-                            )}
                           </div>
                         ))}
                         {!column.length && <p className="text-xs text-muted">None</p>}
@@ -856,7 +850,7 @@ function PipelineBoardInner({
   );
 }
 
-export default function PipelineBoard(props: { applications: PipelineApplication[]; canOperate: boolean; canAdvance: boolean; cycleId: string; referralCount: number; blind?: boolean; showEvaluations?: boolean }) {
+export default function PipelineBoard(props: PipelineBoardProps) {
   return (
     <Suspense fallback={null}>
       <PipelineBoardInner {...props} />

@@ -96,3 +96,23 @@ for (const outcome of ["malformed", "lost", "stalled"] as const) {
     finish();
   });
 }
+
+test("roster stage moves use only the supplied catalogue", async ({ page }) => {
+  const requests: unknown[] = [];
+  await page.route("**/api/cmd/application.set_status", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill(commandOk());
+  });
+  await page.goto("/apply/test-harness/pipeline?view=PIPELINE&manual=catalogue");
+  const status = page.getByRole("combobox", { name: "Application status" });
+  await expect(status.locator("option")).toHaveCount(1);
+  await expect(status).toHaveValue("ELIGIBLE");
+  await page.getByRole("button", { name: "Move", exact: true }).click();
+  await expect(page.getByText("Application status updated.")).toBeVisible();
+  expect(requests).toEqual([{ cycleId: "synthetic-pipeline-cycle", applicationId: "synthetic-applicant", status: "ELIGIBLE" }]);
+
+  await page.goto("/apply/test-harness/pipeline?view=PIPELINE&manual=unavailable");
+  await expect(page.getByText("Stage moves are unavailable. Reload to try again.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Synthetic Applicant" })).toBeVisible();
+  await expect(status).toHaveCount(0);
+});

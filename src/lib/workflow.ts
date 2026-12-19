@@ -1,30 +1,3 @@
-// Cycle and round transitions are data, not code: rush.state_transitions is the
-// only list, enforced by rush.transition_cycle / rush.transition_round and read for
-// UI hints through src/lib/transitions.ts.
-
-const APPLICATION_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ["SUBMITTED"],
-  SUBMITTED: ["NEEDS_INFO", "ELIGIBLE"],
-  NEEDS_INFO: ["SUBMITTED", "ELIGIBLE"],
-  ELIGIBLE: ["INVITED"],
-  INVITED: ["GROUP_CASE"],
-  GROUP_CASE: ["IN_PROCESS"],
-  IN_PROCESS: ["FINAL_REVIEW"],
-  FINAL_REVIEW: [],
-  OFFERED: [],
-  WAITLISTED: [],
-  REJECTED: [],
-  WITHDRAWN: [],
-};
-
-export function canTransitionApplication(from: string, to: string) {
-  return from === to || (APPLICATION_TRANSITIONS[from]?.includes(to) ?? false);
-}
-
-export function legalManualApplicationStatuses(status: string) {
-  return [status, ...(APPLICATION_TRANSITIONS[status] ?? [])];
-}
-
 export const CLASS_YEARS = ["FIRST_YEAR", "SOPHOMORE", "JUNIOR", "SENIOR", "GRADUATE"] as const;
 export type ClassYear = (typeof CLASS_YEARS)[number];
 

@@ -1,13 +1,12 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { parseReadiness, parseTransitionRows, type Readiness, type TransitionRow } from "@/lib/transitions";
+import { parseReadiness, parseTransitionRows, type Machine, type Readiness, type TransitionRow } from "@/lib/transitions";
 
-// Both return null when the read fails so the page degrades to "offer every status
-// and let the database refuse", never to a wrong hint.
-export async function loadTransitionHints(): Promise<TransitionRow[] | null> {
+export async function loadTransitionHints(...machines: Machine[]): Promise<TransitionRow[] | null> {
   try {
     const client = await createClient();
-    const { data, error } = await client.from("state_transitions").select("machine,from_state,to_state,capability,readiness_check").in("machine", ["cycle", "round"]);
+    const { data, error } = await client.from("state_transitions").select("machine,from_state,to_state,capability,readiness_check")
+      .in("machine", machines.length ? machines : ["cycle", "round"]);
     if (error) throw error;
     return parseTransitionRows(data);
   } catch (error) {

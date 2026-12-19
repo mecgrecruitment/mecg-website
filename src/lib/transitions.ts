@@ -1,13 +1,9 @@
 import { withWorkspaceCycle } from "./workspace-cycle-url.ts";
 
-// UI hints for the cycle and round state machines. The authority is the database:
-// rush.state_transitions lists the legal moves and rush.transition_cycle /
-// rush.transition_round enforce them with readiness in the same transaction. Nothing
-// here decides anything; it only shapes what the page offers. When the table could not
-// be read, `hints` is null and the page offers every status, leaving refusal to the
-// server.
+// The database enforces the state transitions and readiness checks. These rows
+// shape the choices shown in the UI.
 
-export type Machine = "cycle" | "round";
+export type Machine = "cycle" | "round" | "application";
 
 export type TransitionRow = {
   machine: Machine;
@@ -36,7 +32,7 @@ export function parseTransitionRows(value: unknown): TransitionRow[] | null {
     const machine = row.machine;
     // The table also holds the screening machine, which only the database reads.
     if (machine === "screening_round") continue;
-    if (machine !== "cycle" && machine !== "round") return null;
+    if (machine !== "cycle" && machine !== "round" && machine !== "application") return null;
     if (typeof row.from_state !== "string" || typeof row.to_state !== "string" || typeof row.capability !== "string") return null;
     if (row.readiness_check !== null && row.readiness_check !== undefined && typeof row.readiness_check !== "string") return null;
     rows.push({ machine, from: row.from_state, to: row.to_state, capability: row.capability, readinessCheck: row.readiness_check ?? null });
@@ -44,16 +40,17 @@ export function parseTransitionRows(value: unknown): TransitionRow[] | null {
   return rows.length ? rows : null;
 }
 
-/** The states a record in `from` may move to. Without hints, every other status. */
+/** Without hints, list cycle and round statuses. Manual application moves need hints. */
 export function nextStates(hints: TransitionHints, machine: Machine, from: string): string[] {
+  if (!hints && machine === "application") return [];
   if (!hints) return (machine === "cycle" ? CYCLE_STATUSES : ROUND_STATUSES).filter((status) => status !== from);
   return hints.filter((row) => row.machine === machine && row.from === from).map((row) => row.to);
 }
 
-/** True when moving from `from` to `to` is a legal move, or a no-op. Without hints, true. */
+/** True for a listed move or no-op. Cycle and round checks allow a server attempt without hints. */
 export function canTransition(hints: TransitionHints, machine: Machine, from: string, to: string): boolean {
   if (from === to) return true;
-  if (!hints) return true;
+  if (!hints) return machine !== "application";
   return hints.some((row) => row.machine === machine && row.from === from && row.to === to);
 }
 

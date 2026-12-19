@@ -13,8 +13,9 @@ import {
 import { initials } from "@/lib/initials";
 import { applicationStatusLabel } from "@/lib/labels";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
+import type { TransitionHints } from "@/lib/transitions";
 import { DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES, type PipelineStatus } from "@/lib/workflow";
-import { KANBAN_TRACK_CLASS_NAME, kanbanDropStatuses } from "./pipeline-kanban";
+import { KANBAN_TRACK_CLASS_NAME, applicationDestinations } from "./pipeline-kanban";
 import PipelineStatusForm from "./pipeline-status-form";
 import { matchesApplicant } from "./recruitment-roster-search";
 import type { PipelineApplication } from "./pipeline-board";
@@ -25,7 +26,7 @@ const COLUMN_SEARCH_THRESHOLD = 8;
 function ApplicantCard({
   application,
   canOperate,
-  canAdvance,
+  destinations,
   cycleId,
   controlId,
   returnTo,
@@ -38,7 +39,7 @@ function ApplicantCard({
   blind?: boolean;
   application: PipelineApplication;
   canOperate: boolean;
-  canAdvance: boolean;
+  destinations: readonly PipelineStatus[];
   cycleId: string;
   controlId: string;
   returnTo: string;
@@ -111,7 +112,7 @@ function ApplicantCard({
           controlId={controlId}
           compact
           disabled={isMoving}
-          canAdvance={canAdvance}
+          destinations={destinations}
         />
       )}
     </div>
@@ -125,6 +126,7 @@ type StageColumnsProps = {
   onColumnQuery: (status: PipelineStatus, value: string) => void;
   dragging: boolean;
   legalDropStatuses: ReadonlySet<PipelineStatus> | null;
+  transitionHints: TransitionHints;
   canAdvance: boolean;
   canOperate: boolean;
   advancePending: boolean;
@@ -139,7 +141,7 @@ type StageColumnsProps = {
 };
 
 export default function PipelineStageColumns({
-  searchResults, query, columnQueries, onColumnQuery, dragging, legalDropStatuses,
+  searchResults, query, columnQueries, onColumnQuery, dragging, legalDropStatuses, transitionHints,
   canAdvance, canOperate, advancePending, reviewAdvancement, movingIds,
   cycleId, returnTo, blind = false, rememberDragHandle, onDragStart, onDragEnd,
 }: StageColumnsProps) {
@@ -210,15 +212,13 @@ export default function PipelineStageColumns({
                     )}
                     {column.map((application, index) => {
                       const isMoving = movingIds.has(application.id);
-                      const hasDestination = kanbanDropStatuses(application.status, canAdvance).some(
-                        (candidate) => candidate !== application.status,
-                      );
+                      const destinations = applicationDestinations(transitionHints, application.status, canAdvance);
                       return (
                         <Draggable
                           key={application.id}
                           draggableId={application.id}
                           index={index}
-                          isDragDisabled={!canOperate || isMoving || !hasDestination}
+                          isDragDisabled={!canOperate || isMoving || destinations.length === 0}
                         >
                           {(draggableProvided, draggableSnapshot) => (
                             <div
@@ -229,7 +229,7 @@ export default function PipelineStageColumns({
                               <ApplicantCard
                                 application={application}
                                 canOperate={canOperate}
-                                canAdvance={canAdvance}
+                                destinations={destinations}
                                 cycleId={cycleId}
                                 controlId={application.id}
                                 returnTo={returnTo}

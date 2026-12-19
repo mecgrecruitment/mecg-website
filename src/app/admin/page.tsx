@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
+import { loadTransitionHints } from "@/lib/transitions-server";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import SetupForm from "./setup-form";
 import { AddApplicantForm } from "./rush-controls";
@@ -62,7 +63,7 @@ export default async function AdminDashboard() {
   });
   const membership = user.memberships.find((candidate) => candidate.active && candidate.cycleId === cycleId);
   const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
-  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts] = await Promise.all([
+  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts, transitionHints] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
     loadRecruitmentRoster(supabase, cycleId, canOperate),
     eventsQuery,
@@ -72,6 +73,7 @@ export default async function AdminDashboard() {
     membership ? loadMemberWork({ supabase, user, membership, full: false }).catch((error) => { console.error("member work unavailable", error); return null; }) : null,
     // Scores are Hash-panel material, so counts are only read for viewers the dossier lets see them.
     canPanel ? loadEvaluationCounts(supabase, cycleId) : null,
+    canOperate ? loadTransitionHints("application") : null,
   ]);
   const boardNeeds = await loadBoardNeeds({
     supabase, cycleId, isBoard, canOperate,
@@ -202,6 +204,7 @@ export default async function AdminDashboard() {
             showEvaluations={canPanel && evaluationCounts !== null}
             canOperate={canOperate}
             canAdvance={canManage}
+            transitionHints={transitionHints}
             cycleId={cycle.id}
             referralCount={referralCount}
           />

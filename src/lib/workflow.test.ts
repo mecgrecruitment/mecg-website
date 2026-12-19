@@ -2,14 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   APPLICATION_FIELD_LIMITS,
-  canTransitionApplication,
   countWords,
   hasExactCriterionSet,
   isPipelineStatus,
   isValidOptionalPhone,
   isValidOptionalUrl,
   isValidUniqname,
-  legalManualApplicationStatuses,
   normalizePersonInput,
   parseApplicationDraft,
   parseApplicationIntake,
@@ -36,16 +34,6 @@ const validIntake = {
   resumeStoragePath: "11111111-1111-1111-1111-111111111111/cycle/22222222-2222-2222-2222-222222222222.pdf",
   answers: { why_mecg: "Projects" },
 };
-
-test("application transitions expose only legal manual next statuses", () => {
-  assert.equal(canTransitionApplication("SUBMITTED", "NEEDS_INFO"), true);
-  assert.equal(canTransitionApplication("SUBMITTED", "ELIGIBLE"), true);
-  assert.equal(canTransitionApplication("SUBMITTED", "IN_PROCESS"), false);
-  assert.equal(canTransitionApplication("FINAL_REVIEW", "OFFERED"), false);
-  assert.equal(canTransitionApplication("ELIGIBLE", "ELIGIBLE"), true);
-  assert.deepEqual(legalManualApplicationStatuses("INVITED"), ["INVITED", "GROUP_CASE"]);
-  assert.deepEqual(legalManualApplicationStatuses("OFFERED"), ["OFFERED"]);
-});
 
 test("pipeline status excludes application drafts", () => {
   assert.equal(isPipelineStatus("SUBMITTED"), true);

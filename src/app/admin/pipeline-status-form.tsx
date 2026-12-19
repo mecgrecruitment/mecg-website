@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { isPipelineStatus, legalManualApplicationStatuses } from "@/lib/workflow";
+import type { PipelineStatus } from "@/lib/workflow";
 import { moveApplicationRequest } from "./pipeline-kanban";
 import OperationNotice from "@/components/operation-notice";
 import { applicationStatusLabel } from "@/lib/labels";
@@ -12,27 +12,23 @@ export default function PipelineStatusForm({
   applicationId,
   cycleId,
   status,
+  destinations,
   controlId,
   compact = false,
   disabled = false,
-  canAdvance = true,
 }: {
   applicationId: string;
   cycleId: string;
   status: string;
+  destinations: readonly PipelineStatus[];
   controlId?: string;
   compact?: boolean;
   disabled?: boolean;
-  canAdvance?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  // INVITED goes through ADVANCE_SPEED_DATING, which needs MANAGE_CYCLE.
-  const destinations = legalManualApplicationStatuses(status).filter(
-    (item) => item !== status && (canAdvance || item !== "INVITED"),
-  );
   const busy = pending || disabled;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -42,8 +38,9 @@ export default function PipelineStatusForm({
     setSuccess("");
     try {
       const data = new FormData(event.currentTarget);
-      const next = data.get("status");
-      if (typeof next !== "string" || !isPipelineStatus(next)) {
+      const target = data.get("status");
+      const next = destinations.find((status) => status === target);
+      if (!next) {
         setError("Pick a stage first.");
         return;
       }

@@ -11,8 +11,8 @@ CREATE TABLE rush.state_transitions (
     readiness_check text,
     CONSTRAINT state_transitions_capability_check CHECK ((capability ~ '^[A-Z][A-Z_]*$'::text)),
     CONSTRAINT state_transitions_check CHECK ((from_state <> to_state)),
-    CONSTRAINT state_transitions_machine_check CHECK ((machine = ANY (ARRAY['cycle'::text, 'round'::text, 'screening_round'::text]))),
-    CONSTRAINT state_transitions_readiness_check_check CHECK (((readiness_check IS NULL) OR (readiness_check = ANY (ARRAY['cycle_open'::text, 'cycle_rounds_closed'::text, 'round_open'::text, 'round_close'::text]))))
+    CONSTRAINT state_transitions_machine_check CHECK ((machine = ANY (ARRAY['cycle'::text, 'round'::text, 'screening_round'::text, 'application'::text]))),
+    CONSTRAINT state_transitions_readiness_check_check CHECK ((readiness_check = ANY (ARRAY['cycle_open'::text, 'cycle_rounds_closed'::text, 'round_open'::text, 'round_close'::text, 'speed_dating_enrolled'::text, 'group_case_setup'::text])))
 );
 
 ALTER TABLE ONLY rush.state_transitions FORCE ROW LEVEL SECURITY;

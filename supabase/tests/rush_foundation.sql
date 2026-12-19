@@ -113,7 +113,12 @@ select extensions.ok(position('proposal contains an ineligible assignment' in pg
 select extensions.ok(position('reviewer capacity exceeded' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0, 'screening capacity validation exists');
 select extensions.ok(position('three submitted reviews are required' in pg_get_functiondef('rush.freeze_screening_batch(text)'::regprocedure)) > 0, 'screening freeze completeness validation exists');
 select extensions.ok(position('jsonb_build_object(''assignments'',inserted_count)' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0, 'distribution audit includes assignment count');
-select extensions.ok(position('FINAL_REVIEW' in pg_get_functiondef('rush.set_application_status(text,rush.application_status)'::regprocedure)) > 0 and position('next_status=''DRAFT''' in pg_get_functiondef('rush.set_application_status(text,rush.application_status)'::regprocedure)) = 0, 'application transition graph is forward-only');
+select extensions.results_eq(
+  $$select from_state, to_state from rush.state_transitions where machine = 'application' order by from_state, to_state$$,
+  $$values ('DRAFT'::text, 'SUBMITTED'::text), ('ELIGIBLE', 'INVITED'), ('GROUP_CASE', 'IN_PROCESS'),
+    ('IN_PROCESS', 'FINAL_REVIEW'), ('INVITED', 'GROUP_CASE'), ('NEEDS_INFO', 'ELIGIBLE'),
+    ('NEEDS_INFO', 'SUBMITTED'), ('SUBMITTED', 'ELIGIBLE'), ('SUBMITTED', 'NEEDS_INFO')$$,
+  'the catalogue includes each manual move and keeps decisions and withdrawal outside the roster controls');
 select extensions.ok(position('is_active_screening_reviewer' in pg_get_functiondef('rush.member_applicants(text)'::regprocedure)) > 0, 'active screening reviewers are excluded from applicants');
 select extensions.ok(position('NOT COALESCE((cycle_id IN ( SELECT rush.actor_active_screening_reviewer_cycles()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0, 'application access excludes active reviewers');
 select extensions.ok(position('NOT COALESCE((cycle_id IN ( SELECT rush.actor_active_screening_reviewer_cycles()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0 and position('NOT COALESCE((id IN ( SELECT rush.actor_conflicted_application_ids()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0, 'evaluator access preserves reviewer and conflict guards');

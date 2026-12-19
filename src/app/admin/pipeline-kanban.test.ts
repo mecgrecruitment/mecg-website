@@ -1,35 +1,54 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { parseTransitionRows } from "../../lib/transitions.ts";
 import {
   KANBAN_TRACK_CLASS_NAME,
+  applicationDestinations,
   canMoveApplication,
-  kanbanDropStatuses,
   moveApplicationInBoard,
   moveApplicationRequest,
 } from "./pipeline-kanban.ts";
+
+const migration = readFileSync(
+  new URL("../../../supabase/migrations/20261219030000_catalogue_manual_application_transitions.sql", import.meta.url),
+  "utf8",
+);
+const transitions = parseTransitionRows(Array.from(
+  migration.matchAll(/\('application',\s+'(\w+)',\s+'(\w+)',\s+'(\w+)',\s+(null|'\w+')\)/g),
+  ([, from_state, to_state, capability, readiness]) => ({
+    machine: "application", from_state, to_state, capability,
+    readiness_check: readiness === "null" ? null : readiness.slice(1, -1),
+  }),
+));
 
 test("Kanban removes the single-column template before desktop column flow", () => {
   assert.match(KANBAN_TRACK_CLASS_NAME, /sm:grid-cols-none/);
   assert.match(KANBAN_TRACK_CLASS_NAME, /sm:grid-flow-col/);
 });
 
-test("Kanban destinations contain the current and legal active stages", () => {
-  assert.deepEqual(kanbanDropStatuses("SUBMITTED"), ["SUBMITTED", "NEEDS_INFO", "ELIGIBLE"]);
-  assert.deepEqual(kanbanDropStatuses("INVITED"), ["INVITED", "GROUP_CASE"]);
-  assert.deepEqual(kanbanDropStatuses("FINAL_REVIEW"), ["FINAL_REVIEW"]);
+test("board destinations follow the manual stages seeded in the database", () => {
+  assert.deepEqual(applicationDestinations(transitions, "SUBMITTED", true), ["NEEDS_INFO", "ELIGIBLE"]);
+  assert.deepEqual(applicationDestinations(transitions, "INVITED", true), ["GROUP_CASE"]);
+  assert.deepEqual(applicationDestinations(transitions, "FINAL_REVIEW", true), []);
 });
 
 test("Kanban hides Speed Dating from users who cannot advance", () => {
-  assert.deepEqual(kanbanDropStatuses("ELIGIBLE", false), ["ELIGIBLE"]);
-  assert.equal(canMoveApplication("ELIGIBLE", "INVITED", false), false);
-  assert.equal(canMoveApplication("ELIGIBLE", "INVITED", true), true);
+  assert.deepEqual(applicationDestinations(transitions, "ELIGIBLE", false), []);
+  assert.equal(canMoveApplication(transitions, "ELIGIBLE", "INVITED", false), false);
+  assert.equal(canMoveApplication(transitions, "ELIGIBLE", "INVITED", true), true);
 });
 
 test("Kanban moves reject the source, skipped stages, and decided stages", () => {
-  assert.equal(canMoveApplication("SUBMITTED", "SUBMITTED"), false);
-  assert.equal(canMoveApplication("SUBMITTED", "ELIGIBLE"), true);
-  assert.equal(canMoveApplication("SUBMITTED", "IN_PROCESS"), false);
-  assert.equal(canMoveApplication("FINAL_REVIEW", "OFFERED"), false);
+  assert.equal(canMoveApplication(transitions, "SUBMITTED", "SUBMITTED", true), false);
+  assert.equal(canMoveApplication(transitions, "SUBMITTED", "ELIGIBLE", true), true);
+  assert.equal(canMoveApplication(transitions, "SUBMITTED", "IN_PROCESS", true), false);
+  assert.equal(canMoveApplication(transitions, "FINAL_REVIEW", "OFFERED", true), false);
+});
+
+test("manual moves are unavailable when the transition catalogue cannot be loaded", () => {
+  assert.deepEqual(applicationDestinations(null, "SUBMITTED", true), []);
+  assert.equal(canMoveApplication(null, "SUBMITTED", "ELIGIBLE", true), false);
 });
 
 test("optimistic moves change only the selected application", () => {
