@@ -5,6 +5,7 @@ import { parseApplicationDraftSnapshot } from "../../application-server-draft";
 import HarnessReady from "../harness-ready";
 import CalibrationForm from "@/app/member/calibration/[roundId]/calibration-form";
 import EvaluationForm from "@/app/member/evaluation-form";
+import TakeHomeSubmissionFiles from "@/app/review/take-home-submission-files";
 import DecisionForm, { ApprovalButton, ReleaseButton } from "@/app/admin/decision-form";
 import { OfferButtons } from "@/app/applicant/actions";
 import { CycleArchivePanel } from "@/components/cycle-records";
@@ -21,7 +22,10 @@ const fixtureSchema = z.discriminatedUnion("stage", [
       options: z.array(z.string()), maxWords: z.number().nullable(),
     })),
   }),
-  z.object({ stage: z.literal("evaluation"), assignmentId: id, criterionId: id, roundId: id, rubricId: id, calibrated: z.boolean() }),
+  z.object({
+    stage: z.literal("evaluation"), assignmentId: id, criterionId: id, roundId: id, rubricId: id, calibrated: z.boolean(),
+    submissionFiles: z.array(z.object({ document_id: id, file_name: id })).optional(),
+  }),
   z.object({ stage: z.literal("decision"), applicationId: id }),
   z.object({ stage: z.literal("approval"), decisionId: id }),
   z.object({ stage: z.literal("release"), decisionId: id }),
@@ -57,9 +61,12 @@ export default async function ReleaseCycleHarness({ searchParams }: { searchPara
     case "evaluation": {
       const query = new URLSearchParams({ fixture: JSON.stringify({ ...fixture, calibrated: true }) });
       work = fixture.calibrated
-        ? <EvaluationForm assignmentId={fixture.assignmentId} minimumObservedCriteria={1} criteria={[
-          { id: fixture.criterionId, name: "Evidence", description: "Use observed evidence.", required: true, weight: 100 },
-        ]} />
+        ? <>
+          {fixture.submissionFiles && <TakeHomeSubmissionFiles assignmentId={fixture.assignmentId} files={fixture.submissionFiles} />}
+          <EvaluationForm assignmentId={fixture.assignmentId} minimumObservedCriteria={1} criteria={[
+            { id: fixture.criterionId, name: "Evidence", description: "Use observed evidence.", required: true, weight: 100 },
+          ]} />
+        </>
         : <CalibrationForm roundId={fixture.roundId} rubricId={fixture.rubricId}
           returnTo={`/apply/test-harness/release-cycle?${query}`} continueReview />;
       break;

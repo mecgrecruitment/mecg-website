@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { readFile } from "node:fs/promises";
 import { mock } from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { NextRequest } from "next/server";
@@ -10,7 +11,7 @@ const harness = "/apply/test-harness/release-cycle";
 // Exercise the real route handlers in this process using real Supabase clients.
 // The browser only receives synthetic fixture data and route responses. Session
 // substitution is scoped to this runner and never reaches the Next.js server.
-export async function createLocalReleaseBrowser(value) {
+export async function createLocalReleaseBrowser(value, service) {
   const origin = localRehearsalUrl(value).origin;
   const actor = new AsyncLocalStorage();
   const contextUser = () => {
@@ -30,6 +31,7 @@ export async function createLocalReleaseBrowser(value) {
       return { id: appId, email };
     } });
     replace("lib/supabase/server", { createClient: async () => contextUser().client });
+    replace("lib/supabase/admin", { createAdminClient: () => service });
     replace("lib/rate-limit", { checkRateLimitStatus: async () => "allowed", clientIp: () => "127.0.0.1" });
     replace("lib/kernel/drain-soon", { drainSoon: () => {} });
     routes = await Promise.all([
@@ -38,13 +40,14 @@ export async function createLocalReleaseBrowser(value) {
       import("../../src/app/api/member/evaluations/[assignmentId]/route.ts"),
       import("../../src/app/api/member/evaluations/[assignmentId]/draft/route.ts"),
       import("../../src/app/member/calibration/acknowledge/route.ts"),
+      import("../../src/app/api/member/evaluations/[assignmentId]/documents/[documentId]/route.ts"),
     ]);
     browser = await chromium.launch();
   } catch (error) {
     for (const stub of stubs.reverse()) stub.restore();
     throw error;
   }
-  const [apply, draft, status, command, evaluation, evaluationDraft, calibration] = routes;
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument] = routes;
 
   function dispatch(request) {
     const url = new URL(request.url);
@@ -56,6 +59,12 @@ export async function createLocalReleaseBrowser(value) {
     if (url.pathname === "/member/calibration/acknowledge" && method === "POST") return calibration.POST(request);
     const cmd = /^\/api\/cmd\/([a-z_.]+)$/.exec(url.pathname);
     if (cmd && method === "POST") return command.POST(request, { params: Promise.resolve({ name: cmd[1] }) });
+    const document = /^\/api\/member\/evaluations\/([^/]+)\/documents\/([^/]+)$/.exec(url.pathname);
+    if (document && method === "GET") {
+      return evaluationDocument.GET(request, { params: Promise.resolve({
+        assignmentId: decodeURIComponent(document[1]), documentId: decodeURIComponent(document[2]),
+      }) });
+    }
     const assignment = /^\/api\/member\/evaluations\/([^/]+)(\/draft)?$/.exec(url.pathname);
     if (assignment) {
       const params = { params: Promise.resolve({ assignmentId: assignment[1] }) };
@@ -94,8 +103,8 @@ export async function createLocalReleaseBrowser(value) {
         }
         if (url.pathname.startsWith("/api/") || url.pathname === "/member/calibration/acknowledge") {
           const response = await actor.run(user, () => dispatch(requestFrom(request)));
-          const body = await response.text();
-          if (!response.ok) refused.push(`${request.method()} ${url.pathname}: ${response.status} ${body.slice(0, 300)}`);
+          const body = Buffer.from(await response.arrayBuffer());
+          if (!response.ok) refused.push(`${request.method()} ${url.pathname}: ${response.status} ${body.toString("utf8", 0, 300)}`);
           return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body });
         }
         return route.continue();
@@ -145,10 +154,24 @@ export async function createLocalReleaseBrowser(value) {
         return body.applicationId;
       });
     },
-    async evaluate(user, fixture) {
+    async takeHomeDownloadStatus(user, assignmentId, documentId) {
+      const path = `/api/member/evaluations/${encodeURIComponent(assignmentId)}/documents/${encodeURIComponent(documentId)}`;
+      const response = await actor.run(user, () => dispatch(new NextRequest(new URL(path, origin))));
+      await response.arrayBuffer();
+      return response.status;
+    },
+    async evaluate(user, fixture, expectedFile) {
       return withPage(user, { ...fixture, stage: "evaluation", calibrated: false }, async (page) => {
         await page.getByRole("checkbox").check();
         await receipt(page, "/member/calibration/acknowledge", () => click(page, "Acknowledge and continue reviewing"));
+        if (expectedFile) {
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("link", { name: `Download ${expectedFile.name}`, exact: true }).click(),
+          ]);
+          assert.equal(download.suggestedFilename(), expectedFile.name);
+          assert.deepEqual(new Uint8Array(await readFile(await download.path())), expectedFile.bytes);
+        }
         await page.locator("label").filter({ has: page.getByRole("radio", { name: /^Score 4:/ }) }).click();
         await page.getByLabel("Overall observable evidence").fill("Observed a clear recommendation explained with synthetic evidence.");
         await expect(page.getByText("Draft saved across devices.", { exact: true })).toBeVisible();

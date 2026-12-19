@@ -1,6 +1,7 @@
 // Synthetic release rehearsal against a disposable Supabase CLI project.
 // Run with Node 24, passing the directory of the local rehearsal project.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { validateResumePdf } from "../src/lib/pdf-validation.ts";
 
@@ -8,8 +9,9 @@ import { localReleaseClient, localReleaseTarget, result } from "./lib/local-rele
 import "./esm-loader.mjs";
 
 const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
+const service = localReleaseClient(apiUrl, serviceKey);
 await using browser = process.env.MECG_RELEASE_BROWSER_URL
-  ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL)
+  ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL, service)
   : null;
 
 function rpc(actor, name, args) {
@@ -21,7 +23,6 @@ async function expectCode(name, args, actor, code) {
   assert.equal(error?.code, code, `Expected ${name} to fail with ${code}`);
 }
 
-const service = localReleaseClient(apiUrl, serviceKey);
 const { users } = await result("confirm empty local Auth", service.auth.admin.listUsers({ page: 1, perPage: 1 }));
 assert.equal(users.length, 0, "Start a fresh local rehearsal project for each run");
 const existing = await result("confirm empty local applications", service.from("applications").select("id").limit(1));
@@ -314,6 +315,63 @@ await grade(reviewer, assignments[1]);
 await transition("transition_round", { p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN" });
 assert.deepEqual(await readPeer(), [{ score: 4 }]);
 console.log("Two authenticated graders submitted independent reviews. The peer rating became visible after close.");
+
+if (browser) {
+  const takeHome = { roundId: randomUUID(), rubricId: randomUUID(), criterionId: randomUUID() };
+  const enrollmentId = randomUUID();
+  const documentId = randomUUID();
+  const objectPath = `synthetic/take-home/${documentId}.pdf`;
+  const filename = "Synthetic take-home.pdf";
+  await result("seed synthetic take-home stage", service.from("rounds").insert({
+    id: takeHome.roundId, cycle_id: cycleId, name: "Synthetic take-home", kind: "TAKE_HOME", status: "DRAFT", weight: 0,
+  }));
+  await result("seed synthetic take-home rubric", service.from("rubrics").insert({
+    id: takeHome.rubricId, round_id: takeHome.roundId, version: 1, minimum_observed_criteria: 1,
+  }));
+  await result("seed synthetic take-home criterion", service.from("rubric_criteria").insert({
+    id: takeHome.criterionId, rubric_id: takeHome.rubricId, key: "evidence", name: "Synthetic evidence",
+    weight: 100, required: true, position: 1,
+  }));
+  await result("seed an explicit synthetic enrollment", service.from("round_participations").insert({
+    id: enrollmentId, round_id: takeHome.roundId, application_id: applicationId, rubric_id: takeHome.rubricId,
+    required_evaluators: 2, assignment_policy: {}, advanced_by: officer.appId,
+  }));
+  await result("place a synthetic PDF in private Storage", service.storage.from("take-home").upload(objectPath, bytes, {
+    contentType: "application/pdf",
+  }));
+  // Seed the policy-dependent attachment in the disposable database. The
+  // service client retains read-only access to the shared document catalog.
+  execFileSync("docker", ["exec", "-i", "supabase_db_mecg-authenticated-release", "psql", "-X", "-U", "postgres",
+    "-v", "ON_ERROR_STOP=1", "-v", `document=${documentId}`, "-v", `object=${objectPath}`, "-v", `cycle=${cycleId}`,
+    "-v", `application=${applicationId}`, "-v", `enrollment=${enrollmentId}`, "-v", `filename=${filename}`], {
+    input: `insert into rush.documents (id,kind,object_path,cycle_id,application_id,stage_enrollment_id,file_name,state)
+            values (:'document','TAKE_HOME',:'object',:'cycle',:'application',:'enrollment',:'filename','ATTACHED');`,
+  });
+  await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "DRAFT", p_to: "PUBLISHED" });
+  const assignTakeHome = (evaluator) => rpc(officer.client, "assign_evaluator", {
+    target_cycle_id: cycleId, target_round_id: takeHome.roundId,
+    target_application_id: applicationId, target_evaluator_id: evaluator.appId,
+  });
+  const takeHomeAssignment = await assignTakeHome(reviewer);
+  const officerTakeHomeAssignment = await assignTakeHome(officer);
+  await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "PUBLISHED", p_to: "ACTIVE" });
+  const assignmentArgs = { target_assignment_id: takeHomeAssignment };
+  const files = await rpc(reviewer.client, "list_take_home_review_files", assignmentArgs);
+  assert.deepEqual(files, [{ document_id: documentId, file_name: filename }]);
+  assert.equal(await browser.takeHomeDownloadStatus(officer, takeHomeAssignment, documentId), 404);
+  const direct = await reviewer.client.storage.from("take-home").download(objectPath);
+  assert.ok(direct.error, "An assigned reviewer cannot fetch the PDF directly from Storage");
+  const evaluationId = await browser.evaluate(reviewer, {
+    ...takeHome, assignmentId: takeHomeAssignment, submissionFiles: files,
+  }, { name: filename, bytes });
+  const assessment = await result("read the canonical take-home assessment", service.from("assessments")
+    .select("source_id,status,rubric_id").eq("source", "evaluation").eq("assignment_id", takeHomeAssignment).single());
+  assert.deepEqual(assessment, { source_id: evaluationId, status: "SUBMITTED", rubric_id: takeHome.rubricId });
+  assert.equal(await browser.takeHomeDownloadStatus(reviewer, takeHomeAssignment, documentId), 404);
+  await browser.evaluate(officer, { ...takeHome, assignmentId: officerTakeHomeAssignment });
+  await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "ACTIVE", p_to: "FROZEN" });
+  console.log("An assigned reviewer downloaded the exact synthetic take-home PDF through the production route and submitted it to the shared assessment store. Direct Storage and downloads through another reviewer's assignment were denied.");
+}
 
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });
 const decision = browser ? await browser.recommend(officer, applicationId) : await transition("cmd_decision_record", {
