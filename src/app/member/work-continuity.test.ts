@@ -233,6 +233,21 @@ test("the Speed Dating task counts the member's own ratings", async (t) => {
   assert.match(html, /data-state="done"[^]*data-state="empty"/);
 });
 
+test("a fully rated Speed Dating round leaves the queue and remains available for edits", async (t) => {
+  setup(t, {
+    round: null,
+    speedDating: { id: "speed", status: "ACTIVE", closes_at: null },
+    speedRoster: {
+      roundId: "speed", roundName: "Speed Dating", roundStatus: "ACTIVE", criterion: null, rubricReady: true,
+      progress: { scored: 1, total: 1 },
+      applicants: [{ applicationId: "synthetic-applicant", name: "Synthetic Applicant", score: 4, note: "", session: 1, savedAt: null }],
+    },
+  });
+  const html = await memberMarkup("speed-round-complete");
+  assert.doesNotMatch(html, /Grade Speed Dating|Start reviewing/);
+  assert.match(html, /<a[^>]*href="\/member\/speed-dating\?cycleId=cycle"[^>]*>Edit Speed Dating ratings<\/a>/);
+});
+
 test("members do not receive the committee-only application Hash task", async (t) => {
   setup(t, { round: null, hashStage: "APPLICATION" });
   assert.doesNotMatch(await memberMarkup("ineligible-hash"), /Review your Hash ballot|Join Hash/);

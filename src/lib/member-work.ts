@@ -7,7 +7,7 @@ import { openBallotIds, pollHashLive } from "@/lib/hash-live";
 import { screeningRpc, type ScreeningQueueItem } from "@/lib/screening-rpc";
 import { loadWorkspaceContext } from "@/lib/workspace-context";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
-import { isSpeedDatingRoster, speedDatingRatingsConfirmed, type SpeedDatingRoster } from "@/lib/speed-dating-roster";
+import { isSpeedDatingRoster, type SpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { groupCaseReviewsQualified, isGroupCaseRoster } from "@/lib/group-case-roster";
 import type { TallyItem } from "@/components/tally-strip";
 import { loadCalibrationStates } from "@/app/member/calibration/load";
@@ -109,11 +109,11 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   // An unavailable roster cannot prove the grader has completed the round.
   const speedDatingRoster: SpeedDatingRoster | null = isSpeedDatingRoster(speedRoster?.data) && !speedRoster?.error ? speedRoster.data : null;
   const speedApplicants = speedDatingRoster?.applicants ?? [];
-  const speedDatingComplete = speedDatingRatingsConfirmed(speedApplicants);
   const groupCaseRoster = isGroupCaseRoster(groupRoster?.data) && !groupRoster?.error ? groupRoster.data : null;
   const groupCaseComplete = groupCaseReviewsQualified(groupCaseRoster?.groups.flatMap((group) => group.applicants) ?? []);
-  const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null || !applicant.savedAt ? "empty" : "done" }));
+  const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null ? "empty" : "done" }));
   const speedRated = speedProgress.filter((item) => item.state === "done").length;
+  const speedDatingComplete = speedApplicants.length > 0 && speedRated === speedApplicants.length;
   // Speed Dating creates assignments when ratings are saved. The roster owns
   // this workflow, including rating changes until close.
   // Inline Group Case observations use SUBMITTED as a persistence state, not
