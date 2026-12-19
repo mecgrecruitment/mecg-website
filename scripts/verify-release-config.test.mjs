@@ -34,13 +34,15 @@ test("release provider URLs reject cleartext and embedded credentials", () => {
   assert.ok(releaseConfigurationIssues({ ...configured, CLERK_ISSUER: "https://user:pass@clerk.mecgmichigan.com" }).some(issue => issue.includes("HTTPS")));
 });
 
+const stagingClerkHost = "mecg-staging-synthetic.clerk.accounts.dev";
+const developmentKey = host => `pk_test_${Buffer.from(`${host}$`).toString("base64")}`;
 const staging = {
   NEXT_PUBLIC_SUPABASE_URL: "https://pvyrzwxivtngguvopuiz.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "synthetic-staging-public-value",
   MECG_SUPABASE_SERVICE_ROLE_KEY: "synthetic-staging-server-value",
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_synthetic-public-value",
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: developmentKey(stagingClerkHost),
   CLERK_SECRET_KEY: "sk_test_synthetic-private-value",
-  CLERK_ISSUER: "https://mecg-staging-synthetic.clerk.accounts.dev",
+  CLERK_ISSUER: `https://${stagingClerkHost}`,
 };
 
 test("authenticated Clerk tests accept the dedicated staging configuration", () => {
@@ -81,6 +83,25 @@ test("authenticated Clerk tests reject mixed and live Clerk settings without exp
   });
   assert.equal(issues.length, 4);
   assert.doesNotMatch(issues.join(" "), /synthetic-value|do-not-print/u);
+});
+
+test("Clerk test signup requires the same development instance as the server issuer", () => {
+  const differentHost = "different-clerk-test.clerk.accounts.dev";
+  const issues = stagingClerkConfigurationIssues({
+    ...staging,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: developmentKey(differentHost),
+  });
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /CLERK_ISSUER.*instance/u);
+  assert.doesNotMatch(issues[0], new RegExp(differentHost));
+  assert.deepEqual(stagingClerkConfigurationIssues({ ...staging, CLERK_ISSUER: `${staging.CLERK_ISSUER}/` }), []);
+});
+
+test("the Clerk preflight rejects malformed development keys and issuer paths", () => {
+  for (const key of ["pk_test_invalid!!", `pk_test_${Buffer.from(stagingClerkHost).toString("base64")}`]) {
+    assert.match(stagingClerkConfigurationIssues({ ...staging, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: key })[0], /valid development key/u);
+  }
+  assert.match(stagingClerkConfigurationIssues({ ...staging, CLERK_ISSUER: `${staging.CLERK_ISSUER}/path` })[0], /clean HTTPS development issuer URL/u);
 });
 
 

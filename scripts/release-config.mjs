@@ -47,6 +47,17 @@ export function stagingDeploymentConfigurationIssues(env) {
   return [...stagingClerkConfigurationIssues(env), ...deployedRuntimeIssues(env)];
 }
 
+function developmentClerkOrigin(publishable) {
+  if (!publishable?.startsWith("pk_test_") || placeholder(publishable)) return null;
+  try {
+    // Clerk publishes its Frontend API hostname in the public key.
+    const hostname = atob(publishable.slice("pk_test_".length)).match(/^([a-z0-9.-]+)\$$/u)?.[1];
+    return hostname ? `https://${hostname}` : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Preflight for browser tests that can create test accounts and application profiles. */
 export function stagingClerkConfigurationIssues(env) {
   const issues = [];
@@ -67,8 +78,9 @@ export function stagingClerkConfigurationIssues(env) {
   }
 
   const { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publishable, CLERK_SECRET_KEY: secret, CLERK_ISSUER: issuer } = env;
-  if (!publishable?.startsWith("pk_test_") || placeholder(publishable)) {
-    issues.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: authenticated Clerk tests require a development key");
+  const clerkOrigin = developmentClerkOrigin(publishable);
+  if (!clerkOrigin) {
+    issues.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: authenticated Clerk tests require a valid development key");
   }
   if (!secret?.startsWith("sk_test_") || placeholder(secret)) {
     issues.push("CLERK_SECRET_KEY: authenticated Clerk tests require a development key");
@@ -76,9 +88,12 @@ export function stagingClerkConfigurationIssues(env) {
   if (env.CLERK_PUBLISHABLE_KEY !== undefined && env.CLERK_PUBLISHABLE_KEY !== publishable) {
     issues.push("CLERK_PUBLISHABLE_KEY: must match NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY when supplied");
   }
-  const issuerUrl = URL.parse(issuer ?? "");
-  if (!issuerUrl || issuerUrl.protocol !== "https:" || issuerUrl.username || issuerUrl.password || issuerUrl.search || issuerUrl.hash || placeholder(issuer)) {
+  const issuerUrl = URL.parse(issuer?.trim() ?? "");
+  if (!issuerUrl || issuerUrl.protocol !== "https:" || issuerUrl.pathname !== "/" || issuerUrl.username ||
+    issuerUrl.password || issuerUrl.search || issuerUrl.hash || placeholder(issuer)) {
     issues.push("CLERK_ISSUER: use a clean HTTPS development issuer URL");
+  } else if (clerkOrigin && issuerUrl.origin !== clerkOrigin) {
+    issues.push("CLERK_ISSUER: use the Clerk instance identified by NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY");
   }
   return issues;
 }
