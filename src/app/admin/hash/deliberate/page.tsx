@@ -90,7 +90,10 @@ export default async function DeliberationPage() {
   }
   const resultOf = (status: string) =>
     stage !== "FINAL" && [HASH_STAGE_RULES[stage].pass, "REJECTED"].includes(status) ? status : null;
-  const applications = (appsResult.data ?? []).filter((application) =>
+  const applicationRows: (NonNullable<typeof appsResult.data>[number] & {
+    pnms?: { name: string; major: string | null; class_year: string | null };
+  })[] = appsResult.data ?? [];
+  const applications = applicationRows.filter((application) =>
     stage === "FINAL"
       ? !["DRAFT", "WITHDRAWN"].includes(application.status)
       : HASH_STAGE_RULES[stage].ballot.includes(application.status) || (resultOf(application.status) !== null && voted.has(application.id)));
@@ -120,10 +123,10 @@ export default async function DeliberationPage() {
     const rounded = groupCase?.mean == null ? null : Math.round(groupCase.mean);
     return {
       id: application.id,
-      name: "pnms" in application ? application.pnms.name : applicantCode(application.id),
+      name: application.pnms?.name ?? applicantCode(application.id),
       // Major plus year identifies someone in a small cohort, so a blind viewer gets neither.
-      major: "pnms" in application ? canonicalMajor(application.pnms.major ?? "") || null : null,
-      classYear: "pnms" in application ? CLASS_YEAR_LABELS[application.pnms.class_year as ClassYear] ?? application.pnms.class_year : null,
+      major: application.pnms?.major ? canonicalMajor(application.pnms.major) || null : null,
+      classYear: CLASS_YEAR_LABELS[application.pnms?.class_year as ClassYear] ?? application.pnms?.class_year ?? null,
       status: application.status,
       result: resultOf(application.status),
       groupName: groupCase?.groupName ?? null,

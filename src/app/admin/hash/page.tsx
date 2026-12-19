@@ -140,11 +140,12 @@ export default async function HashBoard() {
       speedDating: speedDating?.count ? `${formatStars(speedDating.adjusted)} · ${speedDating.count} grader${speedDating.count === 1 ? "" : "s"}` : "—",
     };
   }
-  const applications = (appsResult.data ?? [])
+  const applicationRows: (NonNullable<typeof appsResult.data>[number] & { pnms?: { name: string } })[] = appsResult.data ?? [];
+  const applications = applicationRows
     .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
     .map((application) => ({
       ...application,
-      displayName: "pnms" in application ? application.pnms.name : applicantCode(application.id),
+      displayName: application.pnms?.name ?? applicantCode(application.id),
     }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
   // The voter count, per-applicant readiness and recusal counts come from one
