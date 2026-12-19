@@ -51,6 +51,9 @@ CREATE POLICY rubric_criteria_read_cycle_participant ON rush.rubric_criteria FOR
      JOIN rush.rounds r ON ((r.id = ru.round_id)))
   WHERE ((ru.id = rubric_criteria.rubric_id) AND ((r.cycle_id IN ( SELECT rush.actor_cycles_with_capability('CANDIDATE_ACCESS'::text) AS actor_cycles_with_capability)) OR (r.cycle_id IN ( SELECT rush.actor_application_cycle_ids() AS actor_application_cycle_ids)))))));
 
+-- TRIGGER: rubric_criteria protect_screening_assessment_criterion
+CREATE TRIGGER protect_screening_assessment_criterion BEFORE DELETE OR UPDATE OF id ON rush.rubric_criteria FOR EACH ROW EXECUTE FUNCTION rush.protect_screening_assessment_criterion();
+
 -- ACL: TABLE rubric_criteria
 GRANT SELECT ON TABLE rush.rubric_criteria TO authenticated;
 GRANT ALL ON TABLE rush.rubric_criteria TO service_role;

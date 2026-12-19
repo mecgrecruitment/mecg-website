@@ -7,11 +7,16 @@ CREATE FUNCTION rush.sync_screening_assessment_state() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare
-  review_id text;
 begin
-  select id into review_id from rush.screening_reviews where assignment_id = new.id;
-  if found then perform rush.refresh_assessment_record('screening_review', review_id); end if;
+  if tg_op = 'DELETE' then
+    delete from rush.assessments where source = 'screening_review' and assignment_id = old.id;
+  else
+    update rush.assessments
+    set status = (case new.status when 'LOCKED' then 'LOCKED' when 'RECUSED' then 'VOID' else 'SUBMITTED' end)::rush.evaluation_status,
+        updated_at = greatest(submitted_at, new.updated_at),
+        voided_at = case when new.status = 'RECUSED' then new.updated_at end
+    where source = 'screening_review' and assignment_id = new.id;
+  end if;
   return null;
 end;
 $$;

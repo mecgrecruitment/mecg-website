@@ -36,7 +36,8 @@ CASE source
 END))),
     CONSTRAINT assessments_ratings_check CHECK ((jsonb_typeof(ratings) = 'array'::text)),
     CONSTRAINT assessments_source_check CHECK ((source = ANY (ARRAY['evaluation'::text, 'evaluation_draft'::text, 'screening_review'::text, 'screening_draft'::text]))),
-    CONSTRAINT assessments_version_check CHECK ((version > 0))
+    CONSTRAINT assessments_version_check CHECK ((version > 0)),
+    CONSTRAINT screening_assessment_shape CHECK (((source <> 'screening_review'::text) OR ((evidence IS NOT NULL) AND ((char_length(TRIM(BOTH FROM evidence)) >= 20) AND (char_length(TRIM(BOTH FROM evidence)) <= 6000)) AND (recommendation IS NOT NULL) AND (recommendation = ANY (ARRAY['ADVANCE'::text, 'HOLD'::text, 'DECLINE'::text])) AND (score IS NOT NULL) AND ((score >= (0)::numeric) AND (score <= (100)::numeric)) AND (submitted_at IS NOT NULL) AND (NOT (version IS DISTINCT FROM 1)) AND (status = ANY (ARRAY['SUBMITTED'::rush.evaluation_status, 'LOCKED'::rush.evaluation_status, 'VOID'::rush.evaluation_status])))))
 );
 
 ALTER TABLE ONLY rush.assessments FORCE ROW LEVEL SECURITY;
@@ -74,11 +75,26 @@ CREATE INDEX assessments_by_reviewer_cycle ON rush.assessments USING btree (revi
 -- INDEX: assessments_by_round_application
 CREATE INDEX assessments_by_round_application ON rush.assessments USING btree (round_id, application_id, status);
 
+-- INDEX: assessments_one_screening_review_per_assignment
+CREATE UNIQUE INDEX assessments_one_screening_review_per_assignment ON rush.assessments USING btree (assignment_id) WHERE (source = 'screening_review'::text);
+
+-- INDEX: assessments_screening_ratings
+CREATE INDEX assessments_screening_ratings ON rush.assessments USING gin (ratings jsonb_path_ops) WHERE (source = 'screening_review'::text);
+
 -- ROW SECURITY: assessments
 ALTER TABLE rush.assessments ENABLE ROW LEVEL SECURITY;
 
 -- TRIGGER: assessments scope_assessment_draft
 CREATE TRIGGER scope_assessment_draft BEFORE INSERT OR UPDATE OF source, source_id, assignment_id, rubric_id ON rush.assessments FOR EACH ROW EXECUTE FUNCTION rush.scope_assessment_draft();
+
+-- TRIGGER: assessments scope_screening_assessment
+CREATE TRIGGER scope_screening_assessment BEFORE INSERT OR UPDATE OF assignment_id, submitted_at ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.scope_screening_assessment();
+
+-- TRIGGER: assessments screening_assessment_clear_draft
+CREATE TRIGGER screening_assessment_clear_draft AFTER INSERT ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.clear_screening_review_draft();
+
+-- TRIGGER: assessments validate_screening_assessment_ratings
+CREATE TRIGGER validate_screening_assessment_ratings BEFORE INSERT OR UPDATE OF ratings ON rush.assessments FOR EACH ROW WHEN ((new.source = 'screening_review'::text)) EXECUTE FUNCTION rush.validate_screening_assessment_ratings();
 
 -- ACL: TABLE assessments
 GRANT SELECT ON TABLE rush.assessments TO service_role;

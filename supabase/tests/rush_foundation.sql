@@ -140,11 +140,11 @@ select extensions.ok(position('is_eligible_screening_reviewer' in pg_get_functio
 select extensions.ok(position('is_eligible_screening_reviewer' in pg_get_functiondef('rush.submit_screening_review(text,jsonb,text,text)'::regprocedure)) > 0, 'review submission rechecks current role eligibility');
 select extensions.ok(
   exists(
-    select 1 from pg_constraint
-    where conrelid = 'rush.screening_ratings'::regclass
-      and conname = 'screening_ratings_extreme_score_note_check'
+    select 1 from pg_trigger
+    where tgrelid = 'rush.assessments'::regclass
+      and tgname = 'validate_screening_assessment_ratings'
   ),
-  'screening ratings enforce evidence notes for scores 1 and 5'
+  'canonical screening ratings have a database validator'
 );
 select extensions.ok(position('is_eligible_screening_reviewer' in pg_get_functiondef('rush.recuse_screening_assignment(text,text)'::regprocedure)) > 0, 'reviewer recusal rechecks current role eligibility');
 select extensions.ok(position('is_eligible_screening_reviewer' in pg_get_functiondef('rush.screening_assignment_inputs(text)'::regprocedure)) > 0, 'assignment inputs exclude reviewers whose roles changed');

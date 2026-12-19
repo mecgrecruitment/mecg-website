@@ -39,3 +39,9 @@ ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN revision SET DEFAULT 
 
 -- DEFAULT: screening_review_drafts updated_at
 ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN updated_at SET DEFAULT now();
+
+-- DEFAULT: screening_reviews id
+ALTER TABLE ONLY rush.screening_reviews ALTER COLUMN id SET DEFAULT (gen_random_uuid())::text;
+
+-- DEFAULT: screening_reviews submitted_at
+ALTER TABLE ONLY rush.screening_reviews ALTER COLUMN submitted_at SET DEFAULT now();

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(22);
+select extensions.plan(25);
 
 -- Synthetic draft, submitted, and corrected work in both legacy stores.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -74,6 +74,19 @@ select extensions.ok((select relkind = 'v' from pg_class where oid = 'rush.evalu
 select extensions.is((select ratings #>> '{0,score}' from rush.assessments where source = 'evaluation_draft' and source_id = 'assessment-writing'), '', 'unscored draft input is preserved');
 select extensions.is((select supersedes_id from rush.assessments where source = 'evaluation' and source_id = 'assessment-interview-v2'), 'assessment-interview-v1', 'an amended evaluation keeps its history');
 select extensions.is((select recommendation from rush.assessments where source = 'screening_review' and source_id = 'assessment-screen-v1'), 'ADVANCE', 'screening recommendations survive along with the numeric results');
+select extensions.throws_ok(
+  $$update rush.screening_ratings set score = 5, note = null where review_id = 'assessment-screen-v1'$$,
+  '23514', 'screening ratings of 1 or 5 require a note', 'compatibility rating writes still enforce required extreme score notes'
+);
+select extensions.throws_ok(
+  $$delete from rush.rubric_criteria where id = 'assessment-application'$$,
+  '23503', 'criterion is referenced by a screening rating', 'rated criteria cannot be removed'
+);
+update rush.screening_ratings set score = 5 where review_id = 'assessment-screen-v1';
+select extensions.is(
+  (select ratings #>> '{0,score}' from rush.assessments where source = 'screening_review' and source_id = 'assessment-screen-v1'),
+  '5', 'compatibility writes store the rating in the assessment'
+);
 select extensions.is((select weighted from rush.evaluation_observation_quality('assessment-interview-v2')), 32::numeric, 'round quality reads the canonical observation');
 
 select extensions.ok(not has_table_privilege('authenticated', 'rush.stage_enrollments', 'SELECT'), 'cohort records are private to guarded readers');

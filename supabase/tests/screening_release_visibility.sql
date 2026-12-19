@@ -3,7 +3,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(12);
+select extensions.plan(15);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('89000000-0000-4000-8000-000000000001','sv-owner@example.invalid','{"display_name":"Visibility owner"}'),
  ('89000000-0000-4000-8000-000000000002','sv-board@example.invalid','{"display_name":"Visibility board"}'),
@@ -31,6 +31,8 @@ set local "request.jwt.claim.sub"='89000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims"='{"iss":"http://127.0.0.1:54321/auth/v1","sub":"89000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role authenticated;
 select extensions.is(jsonb_array_length(rush.screening_admin_overview('sv-cycle')->'results'),1,'owner can inspect frozen results before release');
+select extensions.is((select count(*) from rush.screening_reviews where id = 'sv-review'), 0::bigint, 'direct review view stays private even for an owner');
+select extensions.is((select count(*) from rush.screening_ratings where review_id = 'sv-review'), 0::bigint, 'direct rating view stays private even for an owner');
 set local "request.jwt.claim.sub"='89000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims"='{"iss":"http://127.0.0.1:54321/auth/v1","sub":"89000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.is(rush.screening_admin_overview('sv-cycle')->'results','[]'::jsonb,'board cannot inspect unreleased results');
@@ -50,6 +52,7 @@ set local "request.jwt.claim.sub"='89000000-0000-4000-8000-000000000003';
 set local "request.jwt.claims"='{"iss":"http://127.0.0.1:54321/auth/v1","sub":"89000000-0000-4000-8000-000000000003","role":"authenticated"}';
 select extensions.is(rush.screening_admin_overview('sv-cycle')->'results'->0->>'evidence','Synthetic review evidence sufficient for a test.','committee receives evidence only after explicit release');
 select extensions.is(rush.screening_admin_overview('sv-cycle')->'results'->0->'ratings'->0->>'note','Synthetic private rating note','committee receives notes after explicit release');
+select extensions.is((select count(*) from rush.screening_ratings where review_id = 'sv-review'), 0::bigint, 'release does not enable direct rating access');
 set local "request.jwt.claim.sub"='89000000-0000-4000-8000-000000000004';
 set local "request.jwt.claims"='{"iss":"http://127.0.0.1:54321/auth/v1","sub":"89000000-0000-4000-8000-000000000004","role":"authenticated"}';
 select extensions.ok(rush.screening_admin_overview('sv-cycle') is null,'ordinary members cannot inspect the admin overview after release');

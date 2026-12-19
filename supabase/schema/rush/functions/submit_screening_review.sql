@@ -20,8 +20,18 @@ begin
     or exists(select 1 from jsonb_array_elements(ratings)x where (x->>'score')!~'^[1-5]$' or not exists(select 1 from rush.rubric_criteria c where c.id=x->>'criterionId' and c.rubric_id=v_rubric_id))
   then raise exception 'every criterion needs one score' using errcode='22023'; end if;
   select 100*sum(c.weight*(((x->>'score')::numeric-1)/4))/sum(c.weight) into weighted from jsonb_array_elements(ratings)x join rush.rubric_criteria c on c.id=x->>'criterionId';
-  insert into rush.screening_reviews(assignment_id,reviewer_id,recommendation,evidence,score) values(target_assignment_id,actor,review_recommendation,trim(review_evidence),weighted) returning id into v_review_id;
-  insert into rush.screening_ratings(review_id,criterion_id,score,note) select v_review_id,x->>'criterionId',(x->>'score')::integer,left(nullif(trim(x->>'note'),''),2000) from jsonb_array_elements(ratings)x;
+  insert into rush.assessments (
+    source, source_id, assignment_id, reviewer_id, version, ratings,
+    recommendation, evidence, score, submitted_at
+  )
+  select 'screening_review', gen_random_uuid()::text, target_assignment_id, actor, 1,
+    jsonb_agg(jsonb_build_object(
+      'criterionId', item->>'criterionId', 'score', (item->>'score')::integer,
+      'note', left(nullif(trim(item->>'note'), ''), 2000)
+    ) order by item->>'criterionId'),
+    review_recommendation, trim(review_evidence), weighted, now()
+  from jsonb_array_elements(ratings) item
+  returning source_id into v_review_id;
   update rush.screening_assignments set status='SUBMITTED',updated_at=now() where id=target_assignment_id;
   insert into rush.audit_events(actor_id,cycle_id,action,resource,resource_id) values(actor,target_cycle,'SCREENING_REVIEW_SUBMITTED','ScreeningReview',v_review_id);
   return weighted;
