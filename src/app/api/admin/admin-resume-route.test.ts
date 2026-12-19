@@ -62,7 +62,7 @@ test("admin resume route streams an authorized PDF without exposing the storage 
       createSignedUrl: async (path: string, seconds: number) => {
         assert.equal(bucket, "resumes");
         assert.equal(path, PATH);
-        assert.equal(seconds, 300);
+        assert.equal(seconds, 60);
         return { data: { signedUrl: SIGNED_URL }, error: null };
       },
     }) },

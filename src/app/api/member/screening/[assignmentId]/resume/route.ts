@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
-import { streamResume } from "@/lib/resume-stream";
+import { streamResume } from "@/lib/document-stream";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
   const { assignmentId } = await params;
