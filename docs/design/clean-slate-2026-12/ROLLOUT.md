@@ -90,6 +90,25 @@ Use a dedicated loopback Supabase project with the release migrations available,
 
 This rehearsal substitutes request session resolution and rate limits in the test process. Repeat the protected browser flows against the two builds in staging.
 
+## Preview the hosted migration plan
+
+Use Supabase CLI 2.116.0, the version pinned in CI, from the exact release checkout. Target each project explicitly. These previews leave migration, seed, and Vault changes unapplied.
+
+For the dedicated staging project with the preceding release's migration ledger:
+
+```sh
+supabase db push --project-ref pvyrzwxivtngguvopuiz --skip-vault --dry-run
+```
+
+For production only when the preflight recognizes the order with Tech Chair already applied:
+
+```sh
+npm run verify:production-cutover -- --rehearsed-order
+supabase db push --project-ref chrxtsohxazngabdcpzb --skip-vault --include-all --dry-run
+```
+
+The preflight can list the expected migration plan while refusing cutover because recruitment is active or a legacy delivery is in flight. A successful CLI preview does not clear either gate. Verify that the preview lists the preflight's pending versions in order and skips the already applied Tech Chair migration. Keep `--include-all` scoped to this rehearsed production ledger. [Supabase CLI reference](https://supabase.com/docs/reference/cli/supabase-db-push).
+
 ## Promote
 
 Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.
@@ -98,7 +117,7 @@ From the exact release checkout, run `npm run verify:production-cutover` with au
 
 If production has a migration that is missing from the release, identify the source change and reconcile the release against that exact production schema in staging. Do not mark migrations applied to make the ledger match. If production already has a later migration from this release, rehearse the exact production order in an isolated database and have the release reviewer approve the cutover sequence before proceeding. For the production-first order already exercised by this redesign, run `npm run verify:production-cutover -- --rehearsed-order`. It recognizes the exact preceding ledger plus the already applied Tech Chair migration and requires the migration files to match the successful rehearsal at `cdcf9416`. [Rollback rehearsal on GitHub Actions](https://github.com/mecgrecruitment/mecg-website/actions/runs/50498282436). It lists the remaining versions and still fails if recruitment is active or legacy mail is in flight. If a migration file changes, rehearse the updated sequence and record the new reference. Record the versions that ran out of order and verify the resulting schema and ledger against a clean reset. A passing preflight covers the database conditions at the time of the query. Use the reviewed PR, verified staging rehearsal, and backup and rollback approvals before proceeding.
 
-Apply the migrations and reload the PostgREST schema cache before promoting the new application build. If merging to main triggers the production deployment, hold the merge until the database cutover and preceding-build smoke checks pass. From the preceding build, verify that the member queue loads and the officer applicant page shows embedded evaluations, ratings, and reviewer profiles. After promotion, smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
+After the preflight passes and the authorized release reviewer approves the migration plan, rerun the verified production command without `--dry-run`. Keep `--skip-vault` and check the prompt against the approved plan before confirming. Verify that the applied ledger contains every release version, then reload the PostgREST schema cache before promoting the new application build. If merging to main triggers the production deployment, hold the merge until the database cutover and preceding-build smoke checks pass. From the preceding build, verify that the member queue loads and the officer applicant page shows embedded evaluations, ratings, and reviewer profiles. After promotion, smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
 
 ## Recover
 
