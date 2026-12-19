@@ -14,7 +14,7 @@ import PillNav from "@/components/pill-nav";
 import { loadMemberWork, formatDeadline, isReady, isSubmitted } from "@/lib/member-work";
 import { TallySegments } from "@/components/tally-strip";
 import { evaluationTaskHref } from "./assignment-navigation";
-import { reviewWorkTasks, roundWorkOpen } from "./work-tasks";
+import { reviewTaskHref, reviewWorkTasks, roundWorkOpen } from "./work-tasks";
 import WorkspaceHeader from "@/components/workspace-header";
 import SectionLabel from "@/components/section-label";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
@@ -143,7 +143,9 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
                   </details>
                 ) : ready && rubric && calibrated ? (
                   <Link
-                    href={withWorkspaceCycle(evaluationTaskHref(assignment.id, activeRoundFilter ?? undefined), cycleId)}
+                    href={assignment.rounds.kind === "TAKE_HOME"
+                      ? reviewTaskHref({ kind: "evaluation", id: assignment.id }, cycleMembership.cycleId)
+                      : withWorkspaceCycle(evaluationTaskHref(assignment.id, activeRoundFilter ?? undefined), cycleId)}
                     className="button-secondary mt-3 inline-flex min-h-11 items-center justify-center text-sm"
                   >
                     Grade this applicant

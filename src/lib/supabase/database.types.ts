@@ -1106,9 +1106,11 @@ export type Database = {
           application_id: string | null
           bucket: string | null
           cycle_id: string
+          file_name: string | null
           id: string
           kind: string
           object_path: string
+          stage_enrollment_id: string | null
           state: string
           uploader_id: string | null
         }
@@ -1116,9 +1118,11 @@ export type Database = {
           application_id?: string | null
           bucket?: never
           cycle_id: string
+          file_name?: string | null
           id: string
           kind: string
           object_path: string
+          stage_enrollment_id?: string | null
           state: string
           uploader_id?: string | null
         }
@@ -1126,9 +1130,11 @@ export type Database = {
           application_id?: string | null
           bucket?: never
           cycle_id?: string
+          file_name?: string | null
           id?: string
           kind?: string
           object_path?: string
+          stage_enrollment_id?: string | null
           state?: string
           uploader_id?: string | null
         }
@@ -1145,6 +1151,13 @@ export type Database = {
             columns: ["cycle_id"]
             isOneToOne: false
             referencedRelation: "rush_cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_stage_enrollment_id_fkey"
+            columns: ["stage_enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "round_participations"
             referencedColumns: ["id"]
           },
           {
@@ -3572,6 +3585,14 @@ export type Database = {
       authorize_resume_access: {
         Args: { target_application_id: string }
         Returns: string
+      }
+      authorize_take_home_review_file: {
+        Args: { target_assignment_id: string; target_document_id: string }
+        Returns: { object_path: string; file_name: string }[]
+      }
+      list_take_home_review_files: {
+        Args: { target_assignment_id: string }
+        Returns: { document_id: string; file_name: string }[]
       }
       begin_headshot_upload: { Args: { upload_extension?: string }; Returns: Json }
       begin_resume_upload: {

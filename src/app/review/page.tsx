@@ -11,6 +11,7 @@ import EvaluationForm from "../member/evaluation-form";
 import GroupCaseWorkspace from "../member/group-case/workspace";
 import ScreeningAssignmentDesk from "../member/screening/[assignmentId]/assignment-desk";
 import SpeedDatingWorkspace from "../member/speed-dating/workspace";
+import TakeHomeSubmissionFiles from "./take-home-submission-files";
 import { reviewTaskHref, reviewTaskKey, reviewWorkTasks } from "../member/work-tasks";
 
 export const metadata: Metadata = { title: "Review" };
@@ -51,9 +52,15 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     case "evaluation": {
       const assignment = visible.find((item) => item.id === selected.review.id);
       const rubric = assignment && [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
+      const submission = assignment?.rounds.kind === "TAKE_HOME"
+        ? await supabase.rpc("list_take_home_review_files", { target_assignment_id: assignment.id })
+        : null;
       work = rubric && assignment ? (
         <main className="workspace-private workspace-stack mx-auto max-w-3xl">
           <WorkspaceHeader eyebrow={assignment.rounds.name} title={assignment.applications.pnms.name} description={selected.detail} />
+          {submission && (
+            <TakeHomeSubmissionFiles assignmentId={assignment.id} files={submission.error ? null : submission.data} />
+          )}
           <EvaluationForm
             key={assignment.id}
             assignmentId={assignment.id}

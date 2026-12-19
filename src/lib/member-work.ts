@@ -13,7 +13,7 @@ import { loadCalibrationStates } from "@/app/member/calibration/load";
 import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "@/app/member/group-case/workspace-state";
 import { evaluationTaskHref, selectedEvaluationAssignment } from "@/app/member/assignment-navigation";
 import { parseScreeningProgress, screeningDeadlineLabel } from "@/app/member/screening/screening-draft";
-import { orderedWorkTasks, roundWorkOpen, taskDeadline, type MemberWorkTask } from "@/app/member/work-tasks";
+import { orderedWorkTasks, reviewTaskHref, roundWorkOpen, taskDeadline, type MemberWorkTask } from "@/app/member/work-tasks";
 
 // The member's own work: what is assigned, what is open and what is still to
 // prepare. /member renders all of it and /admin shows the same "Needs you" list
@@ -124,7 +124,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
       return deadlineA - deadlineB || a.applications.pnms.name.localeCompare(b.applications.pnms.name);
     });
   const eligibleAssignmentIds = visible.flatMap((assignment) => {
-    if (!isReady(assignment)) return [];
+    if (!isReady(assignment) || assignment.rounds.kind === "TAKE_HOME") return [];
     const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
     return rubric && acknowledgedRubrics.has(rubric.id) ? [assignment.id] : [];
   });
@@ -153,9 +153,10 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
     ...openAssignments.filter((assignment) => assignment.rounds.kind !== "GROUP_CASE").flatMap((assignment) => {
       const rubric = [...assignment.rounds.rubrics].sort((a, b) => b.version - a.version)[0];
       if (!rubric || !acknowledgedRubrics.has(rubric.id)) return [];
+      const review = { kind: "evaluation" as const, id: assignment.id };
       return [{
-        href: evaluationTaskHref(assignment.id),
-        review: { kind: "evaluation" as const, id: assignment.id },
+        href: assignment.rounds.kind === "TAKE_HOME" ? reviewTaskHref(review, cycleId) : evaluationTaskHref(assignment.id),
+        review,
         label: `Evaluate ${assignment.applications.pnms.name}`,
         detail: assignment.rounds.closes_at ? `${assignment.rounds.name} · closes ${formatDeadline(assignment.rounds.closes_at)}` : assignment.rounds.name,
         dueAt: assignment.rounds.closes_at ? new Date(assignment.rounds.closes_at).getTime() : Number.POSITIVE_INFINITY,
