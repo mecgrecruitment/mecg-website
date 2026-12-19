@@ -1,25 +1,10 @@
 import type { createClient } from "@/lib/supabase/server";
 import { statusLabel } from "@/lib/labels";
-import type { Json } from "@/lib/supabase/database.types";
+import type { Tables } from "@/lib/supabase/database.types";
 
 type Activity = { id: string; at: string; actorId: string | null; label: string };
-type AuditRow = {
-  id: string | number;
-  actor_id: string | null;
-  action: string;
-  resource: string;
-  resource_id: string;
-  created_at: string;
-};
-type EventRow = {
-  id: number;
-  actor_id: string | null;
-  event_type: string;
-  aggregate_type: string;
-  aggregate_id: string;
-  occurred_at: string;
-  data: Json;
-};
+type AuditRow = Pick<Tables<"audit_events">, "id" | "actor_id" | "action" | "resource" | "resource_id" | "created_at">;
+type EventRow = Pick<Tables<"event_log">, "id" | "actor_id" | "event_type" | "aggregate_type" | "aggregate_id" | "occurred_at" | "data">;
 
 const eventTypes = new Map([
   ["applicant.added", { auditAction: "APPLICATION_ADDED", label: "Applicant added" }],
@@ -39,7 +24,7 @@ const eventTypes = new Map([
 const auditColumns = "id,actor_id,action,resource,resource_id,created_at";
 const eventColumns = "id,actor_id,event_type,aggregate_type,aggregate_id,occurred_at,data";
 
-function activityKey(resource: string, id: string, action: string, actor: string | null) {
+function activityKey(resource: string, id: string | null, action: string, actor: string | null) {
   return JSON.stringify([resource.toLowerCase(), id, action, actor]);
 }
 
