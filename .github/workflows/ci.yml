@@ -302,6 +302,46 @@ jobs:
             node scripts/verify-local-mail-drain.mjs "$sandbox"
           fi
 
+  staging-clerk-pr:
+    # This test creates a synthetic user. Only an explicitly enabled, same-repo
+    # redesign PR may request access to the dedicated staging environment.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'revamp/clean-slate' && github.base_ref == 'main' &&
+      vars.MECG_STAGING_CLERK_PR_ENABLED == 'true'
+    needs: checks
+    environment: MECG staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify applicant sign-in against the isolated staging database
+        shell: bash
+        env:
+          CLERK_E2E_ENABLED: '1'
+          E2E_LOCAL_HTTP: '1'
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_E2E_PUBLISHABLE_KEY }}
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_E2E_SECRET_KEY }}
+          CLERK_ISSUER: ${{ vars.CLERK_E2E_ISSUER }}
+          NEXT_PUBLIC_MECG_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          MECG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npm run verify:release-config -- --staging-clerk
+          npm run build
+          npm run test:e2e:clerk
+
   authenticated-clerk:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLERK_E2E_ENABLED == 'true'
     runs-on: ubuntu-latest
@@ -313,6 +353,7 @@ jobs:
       CLERK_ISSUER: ${{ vars.CLERK_E2E_ISSUER }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      MECG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

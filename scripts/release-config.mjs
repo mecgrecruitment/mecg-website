@@ -50,6 +50,13 @@ export function stagingClerkConfigurationIssues(env) {
     issues.push("Supabase anon key: staging configuration is missing or a placeholder");
   }
 
+  const serviceKey = first(env.MECG_SUPABASE_SERVICE_ROLE_KEY, env.SUPABASE_SERVICE_ROLE_KEY);
+  if (!serviceKey || placeholder(serviceKey)) {
+    issues.push("Supabase service key: staging identity provisioning requires a server credential");
+  } else if (serviceKey === databaseKey) {
+    issues.push("Supabase service key: staging requires a server credential distinct from the anon key");
+  }
+
   const { NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: publishable, CLERK_SECRET_KEY: secret, CLERK_ISSUER: issuer } = env;
   if (!publishable?.startsWith("pk_test_") || placeholder(publishable)) {
     issues.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: authenticated Clerk tests require a development key");

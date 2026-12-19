@@ -37,6 +37,7 @@ test("release provider URLs reject cleartext and embedded credentials", () => {
 const staging = {
   NEXT_PUBLIC_SUPABASE_URL: "https://pvyrzwxivtngguvopuiz.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "synthetic-staging-public-value",
+  MECG_SUPABASE_SERVICE_ROLE_KEY: "synthetic-staging-server-value",
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_synthetic-public-value",
   CLERK_SECRET_KEY: "sk_test_synthetic-private-value",
   CLERK_ISSUER: "https://mecg-staging-synthetic.clerk.accounts.dev",
@@ -80,4 +81,17 @@ test("authenticated Clerk tests reject mixed and live Clerk settings without exp
   });
   assert.equal(issues.length, 4);
   assert.doesNotMatch(issues.join(" "), /synthetic-value|do-not-print/u);
+});
+
+
+test("staging fails closed without a server key for first-session provisioning", () => {
+  for (const value of [undefined, "ci-placeholder", staging.NEXT_PUBLIC_SUPABASE_ANON_KEY]) {
+    const issues = stagingClerkConfigurationIssues({ ...staging, MECG_SUPABASE_SERVICE_ROLE_KEY: value });
+    assert.equal(issues.length, 1);
+    assert.match(issues[0], /Supabase service key/u);
+    assert.doesNotMatch(issues[0], /synthetic|placeholder/u);
+  }
+  assert.deepEqual(stagingClerkConfigurationIssues({
+    ...staging, MECG_SUPABASE_SERVICE_ROLE_KEY: undefined, SUPABASE_SERVICE_ROLE_KEY: staging.MECG_SUPABASE_SERVICE_ROLE_KEY,
+  }), []);
 });
