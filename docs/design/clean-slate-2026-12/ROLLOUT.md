@@ -60,6 +60,16 @@ select (select count(*) from extra) as extra,
 
 Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare draft and submitted records against the pre-cutover backup. Verify assessment and rating IDs, scores, notes, recommendations, version links, and freeze state. Verify draft ratings, revisions, mutation IDs, and saved responses, then replay a saved mutation and submit with its saved revision. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
 
+### Rehearse document rollback locally
+
+Use a dedicated loopback Supabase project with the release migrations available, a checkout of the preceding release, and the release checkout. Install dependencies for both. Start with an empty project reset to the latest migration in the preceding checkout and record both commit SHAs. Run the same script against the two checkouts in this order.
+
+1. From the preceding checkout, run the release checkout’s `scripts/verify-local-rollback-documents.mjs <local-project-directory> baseline` with `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs`. It creates synthetic files and records their application and object IDs in the disposable project directory.
+2. Apply the pending migrations with `supabase --workdir <local-project-directory> migration up --local`. Keep the same database, Storage, and recorded fixture.
+3. From the preceding checkout, rerun the script with `rollback`. From the release checkout, rerun it with `release`, using the loader in that checkout. The production route handlers in each checkout verify and preview a new résumé, replace and stream a headshot, and make a valid eligibility move. Each post-upgrade run checks that the catalogue preserves the original two objects and their bytes.
+
+This rehearsal substitutes request session resolution and rate limits in the test process. Repeat the protected browser flows against the two builds in staging.
+
 ## Promote
 
 Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.

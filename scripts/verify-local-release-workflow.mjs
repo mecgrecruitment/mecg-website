@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { validateResumePdf } from "../src/lib/pdf-validation.ts";
 
 import { localReleaseClient, localReleaseTarget, result } from "./lib/local-release-target.mjs";
+import { photoBytes, syntheticPdf } from "./lib/local-release-documents.mjs";
 import "./esm-loader.mjs";
 
 const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
@@ -54,26 +55,6 @@ async function signIn(role) {
   });
   assert.equal(await rpc(sessionClient, "actor_id"), appId, "Supabase mapped the authenticated subject to its profile");
   return { client: sessionClient, appId, email };
-}
-
-function syntheticPdf() {
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-    "<< /Length 0 >>\nstream\n\nendstream",
-  ];
-  let source = "%PDF-1.7\n";
-  const offsets = [];
-  for (const [index, body] of objects.entries()) {
-    offsets.push(Buffer.byteLength(source));
-    source += `${index + 1} 0 obj\n${body}\nendobj\n`;
-  }
-  const xref = Buffer.byteLength(source);
-  source += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  source += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
-  source += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return new TextEncoder().encode(source);
 }
 
 const [applicant, officer, reviewer, outsider] = await Promise.all([
@@ -192,8 +173,6 @@ assert.equal(await rpc(officer.client, "authorize_resume_access", { target_appli
 console.log("Résumé cleanup waited for the upload grace period and recovered from a Storage failure. The submitted résumé remained attached.");
 
 const photoStorage = service.storage.from("candidate-photos");
-// Synthetic 1×1 gray WebP, generated with sharp using #aaaaaa as the background.
-const photoBytes = Buffer.from("UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/vAJQAA=", "base64");
 async function attachPhoto() {
   const { path } = await rpc(applicantClient, "begin_headshot_upload", { upload_extension: "webp" });
   await result("upload synthetic headshot bytes", photoStorage.upload(path, photoBytes, { contentType: "image/webp" }));
