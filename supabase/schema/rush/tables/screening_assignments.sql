@@ -37,6 +37,9 @@ CREATE INDEX screening_assignments_reviewer_status_idx ON rush.screening_assignm
 -- ROW SECURITY: screening_assignments
 ALTER TABLE rush.screening_assignments ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: screening_assignments delete_assessment_draft
+CREATE TRIGGER delete_assessment_draft AFTER DELETE ON rush.screening_assignments FOR EACH ROW EXECUTE FUNCTION rush.delete_assignment_assessment_draft('screening_draft');
+
 -- TRIGGER: screening_assignments screening_assignments_clear_inactive_draft
 CREATE TRIGGER screening_assignments_clear_inactive_draft AFTER UPDATE OF status ON rush.screening_assignments FOR EACH ROW EXECUTE FUNCTION rush.clear_inactive_screening_draft();
 

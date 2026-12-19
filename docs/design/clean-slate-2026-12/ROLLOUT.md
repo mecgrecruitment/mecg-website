@@ -14,7 +14,7 @@ The private document catalog backfills existing resumes and current headshots. F
 
 ### Reconcile assessments
 
-The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. Legacy write procedures update the canonical record in the same transaction. Evaluate the parity query from a database maintenance session. A successful run returns zero differences.
+The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. The draft cutover checks parity before replacing both draft tables with compatibility views. Draft RPCs keep their existing response and revision contracts. Submitted reviews and ratings still synchronize from their legacy tables in the same transaction. Evaluate the parity query from a database maintenance session. A successful run returns zero differences.
 
 ```sql
 with extra as (
@@ -30,7 +30,7 @@ select (select count(*) from extra) as extra,
        (select count(*) from missing) as missing;
 ```
 
-Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
+Run this immediately after the backfill and again after synthetic draft save, discard, submit, correction, and close. For the draft cutover, also compare draft rows against the pre-cutover backup. Verify ratings, revisions, mutation IDs, and saved responses, then replay a saved mutation and submit with its saved revision. Compare the legacy and release builds on the same migrated staging database. Keep application writes paused during production backfill and reconciliation.
 
 ## Promote
 

@@ -36,7 +36,7 @@ select extensions.has_function('rush','assert_decision_ready',array['text'],'sha
 -- calls it directly, and the release core reaches it through decision_release_blocker.
 select extensions.ok(position('is_decision_ready' in pg_get_functiondef('rush.decision_apply_record(uuid,text,text,text,text,boolean)'::regprocedure)) > 0 and position('assert_decision_ready' in pg_get_functiondef('rush.apply_hash_result(text)'::regprocedure)) > 0 and position('decision_release_blocker' in pg_get_functiondef('rush.decision_apply_release(uuid,text,text,text)'::regprocedure)) > 0 and position('is_decision_ready' in pg_get_functiondef('rush.decision_release_blocker(text)'::regprocedure)) > 0 and position('decision_apply_record' in pg_get_functiondef('rush.create_decision(text,text,rush.decision_outcome,text)'::regprocedure)) > 0 and position('decision_apply_release' in pg_get_functiondef('rush.release_decision(text)'::regprocedure)) > 0, 'manual, vote-derived, and release decision paths share one evidence gate');
 select extensions.ok(position('EVALUATOR_REPLACED_AFTER_CONFLICT' in pg_get_functiondef('rush.declare_conflict(text,text)'::regprocedure)) > 0 and position('EVALUATOR_REPLACEMENT_REQUIRED' in pg_get_functiondef('rush.declare_conflict(text,text)'::regprocedure)) > 0, 'formal evaluator conflicts create or visibly request a replacement');
-select extensions.has_table('rush','evaluation_drafts','private cross-device evaluation drafts exist');
+select extensions.has_view('rush','evaluation_drafts','private cross-device drafts retain their compatibility view');
 select extensions.has_function('rush','get_evaluation_draft',array['text'],'evaluator draft retrieval exists');
 select extensions.has_function('rush','save_evaluation_draft',array['text','jsonb','text'],'evaluator draft autosave exists');
 select extensions.has_function('rush','discard_evaluation_draft',array['text'],'evaluator draft cleanup exists');
@@ -50,7 +50,7 @@ select extensions.has_function('rush','my_member_onboarding',array[]::text[],'ap
 select extensions.has_function('rush','set_member_onboarding_completion',array['text','text','boolean'],'audited Board onboarding completion exists');
 select extensions.has_function('rush','event_observation_roster',array['text'],'qualitative event observation roster exists');
 select extensions.has_function('rush','submit_event_observation',array['text','text','text[]','text'],'qualitative event observation submission exists');
-select extensions.has_table('rush','screening_review_drafts','private anonymous-screening drafts exist');
+select extensions.has_view('rush','screening_review_drafts','private anonymous-screening drafts retain their compatibility view');
 select extensions.has_function('rush','save_screening_review_draft',array['text','jsonb','text','text'],'anonymous-screening draft autosave exists');
 select extensions.has_function('rush','next_screening_assignment',array['text'],'reviewers can continue to their next anonymous assignment');
 select extensions.has_function('rush','cancel_my_event_rsvp',array['text'],'applicant event cancellation exists');

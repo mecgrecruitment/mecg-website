@@ -14,3 +14,28 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA rush GRANT ALL ON FUNCTIONS
 -- DEFAULT ACL: DEFAULT PRIVILEGES FOR TABLES
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA rush GRANT SELECT ON TABLES TO authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA rush GRANT ALL ON TABLES TO service_role;
+
+
+-- DEFAULT: evaluation_drafts created_at
+ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN created_at SET DEFAULT now();
+
+-- DEFAULT: evaluation_drafts revision
+ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN revision SET DEFAULT gen_random_uuid();
+
+-- DEFAULT: evaluation_drafts updated_at
+ALTER TABLE ONLY rush.evaluation_drafts ALTER COLUMN updated_at SET DEFAULT now();
+
+-- DEFAULT: screening_review_drafts created_at
+ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN created_at SET DEFAULT now();
+
+-- DEFAULT: screening_review_drafts evidence
+ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN evidence SET DEFAULT ''::text;
+
+-- DEFAULT: screening_review_drafts recommendation
+ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN recommendation SET DEFAULT ''::text;
+
+-- DEFAULT: screening_review_drafts revision
+ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN revision SET DEFAULT gen_random_uuid();
+
+-- DEFAULT: screening_review_drafts updated_at
+ALTER TABLE ONLY rush.screening_review_drafts ALTER COLUMN updated_at SET DEFAULT now();

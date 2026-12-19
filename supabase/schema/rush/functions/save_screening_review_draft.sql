@@ -57,15 +57,20 @@ begin
           )
      ) then raise exception 'invalid screening draft ratings' using errcode = '22023'; end if;
 
-  insert into rush.screening_review_drafts(assignment_id, reviewer_id, rubric_id, ratings, evidence, recommendation)
-  values (target_assignment_id, actor, target_rubric_id, draft_ratings, coalesce(draft_evidence, ''), coalesce(draft_recommendation, ''))
-  on conflict (assignment_id) do update
+  insert into rush.assessments (
+    source, source_id, assignment_id, reviewer_id, rubric_id, status,
+    ratings, evidence, recommendation, created_at, updated_at, revision
+  ) values (
+    'screening_draft', target_assignment_id, target_assignment_id, actor, target_rubric_id, 'DRAFT',
+    draft_ratings, coalesce(draft_evidence, ''), coalesce(draft_recommendation, ''), now(), now(), gen_random_uuid()
+  )
+  on conflict (source, source_id) do update
     set reviewer_id = excluded.reviewer_id,
         rubric_id = excluded.rubric_id,
         ratings = excluded.ratings,
         evidence = excluded.evidence,
         recommendation = excluded.recommendation,
-        updated_at = now()
+        updated_at = excluded.updated_at
   returning updated_at into saved_at;
   return saved_at;
 end;

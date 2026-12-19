@@ -28,6 +28,12 @@ CREATE TABLE rush.assessments (
     updated_at timestamp with time zone NOT NULL,
     submitted_at timestamp with time zone,
     voided_at timestamp with time zone,
+    CONSTRAINT assessment_draft_shape CHECK (((source <> ALL (ARRAY['evaluation_draft'::text, 'screening_draft'::text])) OR ((assignment_id = source_id) AND (status = 'DRAFT'::rush.evaluation_status) AND (version IS NULL) AND (revision IS NOT NULL) AND
+CASE source
+    WHEN 'evaluation_draft'::text THEN ((evidence IS NULL) OR (char_length(evidence) <= 4000))
+    WHEN 'screening_draft'::text THEN ((evidence IS NOT NULL) AND (char_length(evidence) <= 6000) AND (recommendation IS NOT NULL) AND (recommendation = ANY (ARRAY[''::text, 'ADVANCE'::text, 'HOLD'::text, 'DECLINE'::text])))
+    ELSE NULL::boolean
+END))),
     CONSTRAINT assessments_ratings_check CHECK ((jsonb_typeof(ratings) = 'array'::text)),
     CONSTRAINT assessments_source_check CHECK ((source = ANY (ARRAY['evaluation'::text, 'evaluation_draft'::text, 'screening_review'::text, 'screening_draft'::text]))),
     CONSTRAINT assessments_version_check CHECK ((version > 0))
@@ -70,6 +76,9 @@ CREATE INDEX assessments_by_round_application ON rush.assessments USING btree (r
 
 -- ROW SECURITY: assessments
 ALTER TABLE rush.assessments ENABLE ROW LEVEL SECURITY;
+
+-- TRIGGER: assessments scope_assessment_draft
+CREATE TRIGGER scope_assessment_draft BEFORE INSERT OR UPDATE OF source, source_id, assignment_id, rubric_id ON rush.assessments FOR EACH ROW EXECUTE FUNCTION rush.scope_assessment_draft();
 
 -- ACL: TABLE assessments
 GRANT SELECT ON TABLE rush.assessments TO service_role;

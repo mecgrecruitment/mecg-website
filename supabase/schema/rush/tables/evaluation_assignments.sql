@@ -49,6 +49,9 @@ CREATE POLICY assignments_read_evaluator_or_manager ON rush.evaluation_assignmen
 -- TRIGGER: evaluation_assignments assignments_set_updated_at
 CREATE TRIGGER assignments_set_updated_at BEFORE UPDATE ON rush.evaluation_assignments FOR EACH ROW EXECUTE FUNCTION rush.set_updated_at();
 
+-- TRIGGER: evaluation_assignments delete_assessment_draft
+CREATE TRIGGER delete_assessment_draft AFTER DELETE ON rush.evaluation_assignments FOR EACH ROW EXECUTE FUNCTION rush.delete_assignment_assessment_draft('evaluation_draft');
+
 -- ACL: TABLE evaluation_assignments
 GRANT SELECT ON TABLE rush.evaluation_assignments TO authenticated;
 GRANT ALL ON TABLE rush.evaluation_assignments TO service_role;

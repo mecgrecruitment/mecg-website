@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(20);
+select extensions.plan(22);
 
 -- Synthetic draft, submitted, and corrected work in both legacy stores.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -70,6 +70,7 @@ select extensions.is(
   0::bigint, 'canonical rows match the legacy projection field for field'
 );
 select extensions.is((select confirmed_result->>'kind' from rush.assessments where source = 'evaluation_draft' and source_id = 'assessment-writing'), 'saved', 'draft replay receipts survive');
+select extensions.ok((select relkind = 'v' from pg_class where oid = 'rush.evaluation_drafts'::regclass), 'interview drafts have a compatibility view');
 select extensions.is((select ratings #>> '{0,score}' from rush.assessments where source = 'evaluation_draft' and source_id = 'assessment-writing'), '', 'unscored draft input is preserved');
 select extensions.is((select supersedes_id from rush.assessments where source = 'evaluation' and source_id = 'assessment-interview-v2'), 'assessment-interview-v1', 'an amended evaluation keeps its history');
 select extensions.is((select recommendation from rush.assessments where source = 'screening_review' and source_id = 'assessment-screen-v1'), 'ADVANCE', 'screening recommendations survive along with the numeric results');
@@ -103,6 +104,8 @@ delete from rush.screening_review_drafts where assignment_id = 'assessment-scree
 select extensions.is((select count(*) from rush.assessments where source = 'screening_draft' and source_id = 'assessment-screening'), 0::bigint, 'removing a legacy draft removes its canonical copy');
 update rush.evaluations set status = 'VOID', voided_at = now() where id = 'assessment-interview-v2';
 select extensions.ok((select voided_at is not null and status = 'VOID' from rush.assessments where source = 'evaluation' and source_id = 'assessment-interview-v2'), 'voided evidence stays auditable in its original version');
+delete from rush.evaluation_assignments where id = 'assessment-writing';
+select extensions.is((select count(*) from rush.assessments where source = 'evaluation_draft' and source_id = 'assessment-writing'), 0::bigint, 'deleting an assignment removes its draft');
 delete from rush.applications where id = 'assessment-applicant';
 select extensions.is((select count(*) from rush.assessments where cycle_id = 'assessment-fixture'), 0::bigint, 'removing an application clears its assessment records');
 

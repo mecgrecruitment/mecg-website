@@ -75,20 +75,19 @@ begin
           )
      ) then raise exception 'invalid draft ratings' using errcode = '22023'; end if;
 
-  insert into rush.evaluation_drafts (assignment_id, evaluator_id, rubric_id, ratings, evidence)
-  values (
-    target_assignment_id,
-    actor,
-    active_rubric_id,
-    submitted_ratings,
-    nullif(submitted_evidence, '')
+  insert into rush.assessments (
+    source, source_id, assignment_id, reviewer_id, rubric_id, status,
+    ratings, evidence, created_at, updated_at, revision
+  ) values (
+    'evaluation_draft', target_assignment_id, target_assignment_id, actor, active_rubric_id, 'DRAFT',
+    submitted_ratings, nullif(submitted_evidence, ''), now(), now(), gen_random_uuid()
   )
-  on conflict (assignment_id) do update
-    set evaluator_id = excluded.evaluator_id,
+  on conflict (source, source_id) do update
+    set reviewer_id = excluded.reviewer_id,
         rubric_id = excluded.rubric_id,
         ratings = excluded.ratings,
         evidence = excluded.evidence,
-        updated_at = now()
+        updated_at = excluded.updated_at
   returning updated_at into saved_at;
 
   return saved_at;
