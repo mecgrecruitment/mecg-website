@@ -3,4 +3,3 @@ export function sortTimeline<T extends { at: string }>(entries: readonly T[], or
   const sign = order === "newest" ? -1 : 1;
   return [...entries].sort((a, b) => sign * (Date.parse(a.at) - Date.parse(b.at)));
 }
-

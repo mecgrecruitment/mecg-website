@@ -9,7 +9,7 @@ const dump = `
 --
 
 CREATE TABLE rush.t (
-    id bigint NOT NULL   
+    id bigint NOT NULL${"   "}
 );
 
 
@@ -78,4 +78,23 @@ test("output is independent of dump order", () => {
   const shuffled = [blocks[0], ...blocks.slice(1, -1).reverse(), blocks.at(-1)].join("\n");
   const sorted = (text) => [...buildFiles(text)].sort(([a], [b]) => (a < b ? -1 : 1));
   assert.deepEqual(sorted(shuffled), sorted(dump));
+});
+
+test("view grants are rendered with their definition and one final newline", () => {
+  const files = buildFiles(`
+--
+-- Name: visible_t; Type: VIEW; Schema: rush; Owner: -
+--
+
+CREATE VIEW rush.visible_t AS SELECT id FROM rush.t;
+
+--
+-- Name: TABLE visible_t; Type: ACL; Schema: rush; Owner: -
+--
+
+GRANT SELECT ON TABLE rush.visible_t TO service_role;
+--
+`);
+  assert.deepEqual([...files.keys()], ["views/visible_t.sql"]);
+  assert.match(files.get("views/visible_t.sql"), /CREATE VIEW[\s\S]+GRANT SELECT ON TABLE rush.visible_t TO service_role;\n$/);
 });

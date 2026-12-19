@@ -86,7 +86,7 @@ const alterTable = new RegExp(String.raw`ALTER TABLE (?:ONLY )?${SCHEMA}\.${iden
 const ownedBy = new RegExp(String.raw`OWNED BY ${SCHEMA}\.${ident}\.`);
 
 const RANK = {
-  TYPE: 0, TABLE: 0, VIEW: 0, FUNCTION: 0, SEQUENCE: 1, CONSTRAINT: 2, "CHECK CONSTRAINT": 3,
+  TYPE: 0, TABLE: 0, VIEW: 0, "MATERIALIZED VIEW": 0, FUNCTION: 0, SEQUENCE: 1, CONSTRAINT: 2, "CHECK CONSTRAINT": 3,
   "FK CONSTRAINT": 4, INDEX: 5, "ROW SECURITY": 6, POLICY: 7, TRIGGER: 8, ACL: 9,
 };
 
@@ -136,7 +136,7 @@ function render(label, blocks) {
     `-- ${label}`,
   ];
   for (const block of sorted) parts.push(`\n-- ${block.type}: ${block.name}\n${block.sql}`);
-  return `${parts.join("\n")}\n`;
+  return `${parts.join("\n").trimEnd()}\n`;
 }
 
 function safeFile(name) {
@@ -145,6 +145,7 @@ function safeFile(name) {
 
 export function buildFiles(dump) {
   const blocks = parseBlocks(dump).filter((block) => block.type !== "SCHEMA");
+  const views = new Set(blocks.filter((block) => block.type === "VIEW" || block.type === "MATERIALIZED VIEW").map((block) => block.name));
   // Sequence ACLs follow their sequence's table.
   const seqTable = new Map();
   for (const block of blocks) {
@@ -155,6 +156,8 @@ export function buildFiles(dump) {
   const groups = new Map();
   for (const block of blocks) {
     let [family, name] = place(block);
+    // pg_dump labels a view's grants as TABLE or COLUMN ACLs.
+    if (family === "tables" && views.has(name)) family = "views";
     if (block.type === "ACL" && block.name.startsWith("SEQUENCE ")) {
       const table = seqTable.get(block.name.slice("SEQUENCE ".length));
       if (table) [family, name] = ["tables", table];

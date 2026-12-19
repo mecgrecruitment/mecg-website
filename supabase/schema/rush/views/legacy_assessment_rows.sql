@@ -131,3 +131,6 @@ UNION ALL
      JOIN rush.screening_packets p ON ((p.id = a.packet_id)))
      JOIN rush.screening_batches b ON ((b.id = p.batch_id)))
      JOIN rush.rubrics rubric ON ((rubric.id = d.rubric_id)));
+
+-- ACL: TABLE legacy_assessment_rows
+GRANT SELECT ON TABLE rush.legacy_assessment_rows TO service_role;
