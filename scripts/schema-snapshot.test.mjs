@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildFiles } from "./schema-snapshot.mjs";
+import { buildFiles, snapshotDifferences } from "./schema-snapshot.mjs";
 
 const dump = `
 --
@@ -97,4 +97,19 @@ GRANT SELECT ON TABLE rush.visible_t TO service_role;
 `);
   assert.deepEqual([...files.keys()], ["views/visible_t.sql"]);
   assert.match(files.get("views/visible_t.sql"), /CREATE VIEW[\s\S]+GRANT SELECT ON TABLE rush.visible_t TO service_role;\n$/);
+});
+
+
+test("checks the complete snapshot without overlooking changed, missing, or extra objects", () => {
+  const original = buildFiles(dump);
+  assert.deepEqual(snapshotDifferences(original, new Map([...original].reverse())), []);
+  const altered = new Map(original);
+  altered.set("tables/t.sql", altered.get("tables/t.sql").replace("bigint", "integer"));
+  altered.delete("misc/grants.sql");
+  altered.set("tables/u.sql", "CREATE TABLE rush.u ();");
+  assert.deepEqual(snapshotDifferences(original, altered), [
+    "Missing in database: misc/grants.sql",
+    "Changed in database: tables/t.sql",
+    "Added in database: tables/u.sql",
+  ]);
 });

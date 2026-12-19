@@ -4,6 +4,7 @@
 // `supabase db reset`.
 //
 //   npm run schema:snapshot
+//   npm run schema:snapshot -- --check  # compare without rewriting files
 //
 // The migrations stay the deploy mechanism. This directory is generated, never
 // hand-edited, and CI fails when it differs from what the migrations produce.
@@ -19,8 +20,8 @@
 // supabase/config.toml. Override with SCHEMA_SNAPSHOT_CONTAINER.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -171,9 +172,39 @@ export function buildFiles(dump) {
   return files;
 }
 
+export function snapshotDifferences(expected, actual) {
+  const paths = [...new Set([...expected.keys(), ...actual.keys()])].sort();
+  return paths.flatMap((path) => {
+    if (!expected.has(path)) return [`Added in database: ${path}`];
+    if (!actual.has(path)) return [`Missing in database: ${path}`];
+    if (expected.get(path) !== actual.get(path)) return [`Changed in database: ${path}`];
+    return [];
+  });
+}
+
+function readSnapshot() {
+  return new Map(readdirSync(OUT, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const path = join(entry.parentPath, entry.name);
+      return [relative(OUT, path).split(sep).join("/"), readFileSync(path, "utf8")];
+    }));
+}
+
 function main() {
   const container = containerName();
   const files = buildFiles(dumpSchema(container));
+  if (process.argv.includes("--check")) {
+    const differences = snapshotDifferences(readSnapshot(), files);
+    if (differences.length) {
+      console.error(differences.join("\n"));
+      console.error("The database schema differs from the checked-in clean-reset snapshot.");
+      process.exitCode = 1;
+    } else {
+      console.log(`All ${files.size} schema files from ${container} match the checked-in clean-reset snapshot.`);
+    }
+    return;
+  }
   rmSync(OUT, { recursive: true, force: true });
   for (const [path, content] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const target = join(OUT, path);

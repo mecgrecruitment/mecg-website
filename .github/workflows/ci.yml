@@ -178,14 +178,7 @@ jobs:
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase db reset --local --no-seed
       - name: Check supabase/schema matches the migrations
-        run: |
-          node scripts/schema-snapshot.mjs
-          if [ -n "$(git status --porcelain -- supabase/schema)" ]; then
-            git status --short -- supabase/schema
-            git diff --stat -- supabase/schema
-            echo "::error::supabase/schema is out of date with supabase/migrations. Run 'npm run schema:snapshot' after a local 'supabase db reset' and commit the result."
-            exit 1
-          fi
+        run: npm run schema:snapshot -- --check
       - name: Check declarative schema matches migration history
         run: |
           pip3 install --quiet pglast==7.21
