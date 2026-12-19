@@ -51,7 +51,7 @@ begin
           'Decision', d.id, jsonb_build_object('validApprovals', v_valid));
   perform rush.kernel_emit(p_command_id, p_command, 'decision', d.id,
     case when v_locked then 'decision.locked' else 'decision.approved' end,
-    jsonb_build_object('applicationId', d.application_id, 'fromStatus', d.status, 'validApprovals', v_valid), d.cycle_id);
+    jsonb_build_object('applicationId', d.application_id), d.cycle_id);
   v_result := rush.decision_snapshot(d.id) || jsonb_build_object('locked', v_locked);
   return v_result;
 end;

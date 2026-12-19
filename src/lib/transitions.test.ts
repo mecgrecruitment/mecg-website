@@ -62,6 +62,15 @@ test("without hints every other status is offered and the server decides", () =>
   assert.equal(canTransition(undefined, "cycle", "DRAFT", "CLOSED"), true);
 });
 
+test("the database's screening machine is skipped, never offered and never a parse failure", () => {
+  const rows = parseTransitionRows([
+    { machine: "round", from_state: "DRAFT", to_state: "PUBLISHED", capability: "MANAGE_CYCLE", readiness_check: null },
+    { machine: "screening_round", from_state: "FROZEN", to_state: "PUBLISHED", capability: "SCREENING_ADMINISTRATION", readiness_check: null },
+  ]);
+  assert.deepEqual(rows, [{ machine: "round", from: "DRAFT", to: "PUBLISHED", capability: "MANAGE_CYCLE", readinessCheck: null }]);
+  assert.deepEqual(nextStates(rows, "round", "FROZEN"), []);
+});
+
 test("table rows are parsed strictly", () => {
   assert.equal(parseTransitionRows(null), null);
   assert.equal(parseTransitionRows([]), null);

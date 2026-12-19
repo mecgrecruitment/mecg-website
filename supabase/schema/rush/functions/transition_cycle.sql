@@ -17,7 +17,7 @@ declare
   v_result jsonb;
   v_reason text := nullif(btrim(coalesce(p_override_reason, '')), '');
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'cycle.transition');
+  v_replay := rush.kernel_begin(p_command_id, 'cycle.transition', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_to, p_expected_status, p_override_reason)));
   if v_replay is not null then
     return v_replay;
   end if;
@@ -61,11 +61,15 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id, metadata)
   values (rush.actor_id(), v_cycle, 'CYCLE_STATUS_CHANGED', 'RushCycle', v_cycle,
     jsonb_build_object('from', v_from, 'to', p_to, 'via', 'transition_cycle')
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end);
+      || case when jsonb_array_length(v_overridden) > 0
+              then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden, 'overrideReason', v_reason)
+              else '{}'::jsonb end);
   perform rush.kernel_emit(p_command_id, 'cycle.transition', 'cycle', v_cycle,
     case when jsonb_array_length(v_overridden) > 0 then 'cycle.transition_overridden' else 'cycle.transitioned' end,
+    -- The free-text reason is NOT stored here: event_log is immutable and has no
+    -- retention. It lives in the audit_events row above.
     jsonb_build_object('from', v_from, 'to', p_to)
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('overriddenBlockers', v_overridden, 'overrideReason', v_reason) else '{}'::jsonb end,
+      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end,
     v_cycle);
   v_result := jsonb_build_object('id', v_cycle, 'from', v_from, 'to', p_to, 'status', p_to, 'changed', true,
     'override', jsonb_array_length(v_overridden) > 0);

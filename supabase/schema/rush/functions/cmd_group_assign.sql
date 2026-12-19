@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_group_assign(p_command_id uuid, p_cycle_id text, p_grou
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.assign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.assign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_id, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin

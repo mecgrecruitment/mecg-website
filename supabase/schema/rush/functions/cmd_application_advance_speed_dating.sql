@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_application_advance_speed_dating(p_command_id uuid, p_c
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.advance_speed_dating');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.advance_speed_dating', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_ids)));
   v_cycle text;
   v_receipt jsonb;
   v_result jsonb;

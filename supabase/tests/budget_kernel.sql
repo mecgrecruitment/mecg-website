@@ -163,9 +163,9 @@ select extensions.is(
   'SUBMITTED/1/8450', 'the new request is SUBMITTED at revision 1'
 );
 select extensions.is(
-  (select to_jsonb(r) - 'id' - 'createdAt' - 'updatedAt' from (select rush.cmd_budget_submit('bc100000-0000-4000-8000-000000000001', 0, null, pg_temp.form('different title', 100)) as r) q),
+  (select to_jsonb(r) - 'id' - 'createdAt' - 'updatedAt' from (select rush.cmd_budget_submit('bc100000-0000-4000-8000-000000000001', 0, null, pg_temp.form()) as r) q),
   (select to_jsonb(r2) - 'id' - 'createdAt' - 'updatedAt' from (select rush.budget_request_json(b) as r2 from rush.budget_requests b where b.id = (select id from reqs where name = 'a')) q2),
-  'replaying the same command id returns the first result, even with a different body'
+  'replaying the same command id with the same input returns the first result'
 );
 select extensions.is((select count(*)::int from rush.budget_requests), 1, 'the replay did not create a second request');
 select extensions.is(

@@ -29,6 +29,8 @@ export function parseTransitionRows(value: unknown): TransitionRow[] | null {
     if (!entry || typeof entry !== "object") return null;
     const row = entry as Record<string, unknown>;
     const machine = row.machine;
+    // The table also holds the screening machine, which only the database reads.
+    if (machine === "screening_round") continue;
     if (machine !== "cycle" && machine !== "round") return null;
     if (typeof row.from_state !== "string" || typeof row.to_state !== "string" || typeof row.capability !== "string") return null;
     if (row.readiness_check !== null && row.readiness_check !== undefined && typeof row.readiness_check !== "string") return null;

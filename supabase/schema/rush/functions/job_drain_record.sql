@@ -23,6 +23,18 @@ begin
   end if;
   if v_pruned is null or v_pruned < now() - interval '1 day' then
     delete from rush.job where status = 'DONE' and finished_at < now() - interval '30 days';
+    -- A DEAD job's payload can hold recipient addresses and message text. After 30
+    -- days keep the row (id, kind, attempts, timestamps, a redacted error summary,
+    -- and the ids a mail job needs to be re-queued from its ledger row) and drop the
+    -- rest. A scrubbed board message or reminder can no longer be retried.
+    update rush.job
+    set payload = jsonb_build_object('scrubbed', true)
+        || case when payload ? 'cycle_id' then jsonb_build_object('cycle_id', payload -> 'cycle_id') else '{}'::jsonb end
+        || case when payload ? 'notification_id' then jsonb_build_object('notification_id', payload -> 'notification_id') else '{}'::jsonb end,
+        last_error = rush.job_error_summary(last_error)
+    where status = 'DEAD' and finished_at < now() - interval '30 days' and not (payload ? 'scrubbed');
+    -- Command receipts only exist to replay a retry. Nothing replays after 30 days.
+    delete from rush.command_receipts where created_at < now() - interval '30 days';
     delete from rush.job_drain_run where finished_at < now() - interval '14 days';
     update rush.job_drain_state set last_pruned_at = now() where singleton;
   end if;

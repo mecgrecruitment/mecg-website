@@ -52,7 +52,10 @@ CREATE INDEX event_log_cycle_idx ON rush.event_log USING btree (cycle_id, occurr
 ALTER TABLE rush.event_log ENABLE ROW LEVEL SECURITY;
 
 -- POLICY: event_log event_log_read_board
-CREATE POLICY event_log_read_board ON rush.event_log FOR SELECT TO authenticated USING ((cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)));
+CREATE POLICY event_log_read_board ON rush.event_log FOR SELECT TO authenticated USING (((NOT rush.event_is_restricted(aggregate_type, event_type)) AND (cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role))));
+
+-- POLICY: event_log event_log_read_decisions
+CREATE POLICY event_log_read_decisions ON rush.event_log FOR SELECT TO authenticated USING ((rush.event_is_restricted(aggregate_type, event_type) AND (cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)) AND (NOT COALESCE((rush.event_application_id(aggregate_type, aggregate_id, data) IN ( SELECT rush.actor_conflicted_application_ids() AS actor_conflicted_application_ids)), false))));
 
 -- POLICY: event_log event_log_read_org_board
 CREATE POLICY event_log_read_org_board ON rush.event_log FOR SELECT TO authenticated USING (((cycle_id IS NULL) AND rush.org_role_has(ARRAY['BOARD'::text, 'OWNER'::text])));

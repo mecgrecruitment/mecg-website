@@ -221,7 +221,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     .order("submitted_at", { ascending: true })
     .order("id", { ascending: true });
   if (navigationError) console.error("applicant dossier navigation lookup failed", navigationError);
-  const filteredNavigationRows = filterDossierNavigationRows((navigationRows ?? []) as unknown as DossierNavigationRow[], returnTo);
+  const filteredNavigationRows = filterDossierNavigationRows((navigationRows ?? []) as unknown as DossierNavigationRow[], returnTo, { blind: panelOnly });
   const navigationIndex = filteredNavigationRows.findIndex((row) => row.id === application.id);
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;

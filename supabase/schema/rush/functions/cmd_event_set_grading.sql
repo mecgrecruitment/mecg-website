@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_event_set_grading(p_command_id uuid, p_cycle_id text, p
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'event.set_grading');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'event.set_grading', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_event_id, p_enabled)));
   v_cycle text;
   v_result jsonb;
 begin

@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_offer_respond(p_command_id uuid, p_application_id text,
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'offer.respond');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'offer.respond', rush.kernel_input_hash(jsonb_build_array(p_application_id, p_accept, p_expected_response)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;

@@ -7,7 +7,7 @@ import { parseReadiness, parseTransitionRows, type Readiness, type TransitionRow
 export async function loadTransitionHints(): Promise<TransitionRow[] | null> {
   try {
     const client = await createClient();
-    const { data, error } = await client.from("state_transitions").select("machine,from_state,to_state,capability,readiness_check");
+    const { data, error } = await client.from("state_transitions").select("machine,from_state,to_state,capability,readiness_check").in("machine", ["cycle", "round"]);
     if (error) throw error;
     return parseTransitionRows(data);
   } catch (error) {

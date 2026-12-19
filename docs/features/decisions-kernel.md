@@ -24,6 +24,12 @@ Errors: `42501` not allowed (a missing resource looks the same), `40001` stale (
 - Tally-derived decisions (`hash_derived`) are created already locked and release without approvals, as before.
 - Release queues exactly one mail job per decision: the ledger row is keyed by (decision, template, version) and its trigger enqueues the job in the same transaction.
 
+## What the event log says about decisions
+
+Events carry ids and event types only: `decision.recorded` and `decision.released` hold the `applicationId`; `decision.approved` and `decision.locked` the `applicationId`; `offer.accepted` / `offer.declined` hold the count of onboarding items created. No outcome, status, response or score is in `event_log.data`, because the log is immutable and the Board can read parts of it.
+
+Who can read decision events follows who can read `rush.decisions`. `rush.event_is_restricted(aggregate_type, event_type)` marks `decision.*`, `offer.*` and `hash.*` events (and the decision, offer, hash, ballot aggregates). Restricted events are readable only through the policy `event_log_read_decisions`: PANEL or OWNER of the cycle, and never someone recused from the applicant the event names. The Board policy (`event_log_read_board`) excludes restricted events. So a BOARD-only member sees none, and an Owner who has declared a conflict on an applicant sees none for that applicant. All other cycle events stay readable by Board and Owner.
+
 ## Release readiness
 
 `rush.decision_release_readiness(cycle, application_ids default null)` is the preflight. The UI (`RELEASE_PREFLIGHT` on `/api/admin/decisions`) and the batch command read the same function. It returns `{cycleId, total, eligible, blocked, awaitingApproval, canRelease, blockers:[{code,message,count}], items:[{decisionId, applicationId, outcome, reasonCode}]}`. `items` is the cohort a reviewed release names: every `LOCKED` decision with the blocker, if any, for the caller. Blocker codes: `ACTOR_CONFLICT`, `APPLICATION_WITHDRAWN`, `EVIDENCE_NOT_READY`, `APPROVALS_REQUIRED`, `DECISION_NOT_LOCKED`, `DECISION_MISSING`, `RELEASE_FORBIDDEN`. `decision_release_preflight(cycle)` is the same answer under its old name.

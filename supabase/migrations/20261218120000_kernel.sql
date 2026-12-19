@@ -46,8 +46,51 @@ alter table rush.event_log force row level security;
 revoke all on table rush.event_log from public, anon, authenticated, service_role;
 grant select on table rush.event_log to authenticated, service_role;
 grant insert on table rush.event_log to service_role;
+
+-- Who may read an event follows who may read the object it describes. Decision,
+-- offer and Hash-room events (event types decision.*, offer.*, hash.*, or an
+-- aggregate of those kinds) are readable only by the roles that can read
+-- rush.decisions (PANEL, OWNER of the cycle), and never by someone recused from
+-- the applicant the event is about. Every other cycle event stays readable by the
+-- Board and Owner. A BOARD-only member therefore sees no decision events, and a
+-- recused Owner sees none for the applicant they stepped back from.
+create function rush.event_is_restricted(p_aggregate_type text, p_event_type text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select p_aggregate_type in ('decision', 'offer', 'hash', 'ballot', 'hash_vote')
+      or p_event_type ~ '^(decision|offer|hash)\.';
+$$;
+
+-- The applicant an event is about, when it names one: an application aggregate,
+-- or an applicationId in the (ids-only) event data.
+create function rush.event_application_id(p_aggregate_type text, p_aggregate_id text, p_data jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case when p_aggregate_type = 'application' then p_aggregate_id else p_data ->> 'applicationId' end;
+$$;
+revoke all on function rush.event_is_restricted(text, text) from public, anon;
+revoke all on function rush.event_application_id(text, text, jsonb) from public, anon;
+grant execute on function rush.event_is_restricted(text, text) to authenticated, service_role;
+grant execute on function rush.event_application_id(text, text, jsonb) to authenticated, service_role;
+
 create policy event_log_read_board on rush.event_log for select to authenticated
-using (cycle_id in (select rush.actor_cycles_with_role(array['BOARD', 'OWNER']::rush.member_role[])));
+using (
+  not rush.event_is_restricted(aggregate_type, event_type)
+  and cycle_id in (select rush.actor_cycles_with_role(array['BOARD', 'OWNER']::rush.member_role[]))
+);
+create policy event_log_read_decisions on rush.event_log for select to authenticated
+using (
+  rush.event_is_restricted(aggregate_type, event_type)
+  and cycle_id in (select rush.actor_cycles_with_role(array['PANEL', 'OWNER']::rush.member_role[]))
+  and not coalesce(rush.event_application_id(aggregate_type, aggregate_id, data)
+        in (select rush.actor_conflicted_application_ids()), false)
+);
 
 -- ---------------------------------------------------------- command receipts
 
@@ -56,6 +99,9 @@ create table rush.command_receipts (
   command_id uuid not null,
   command text not null check (char_length(command) between 1 and 120),
   result jsonb not null default '{}'::jsonb,
+  -- Hash of the command's input. A repeat of the same command id with a different
+  -- input is refused instead of replaying the first result.
+  input_hash text check (input_hash is null or char_length(input_hash) = 64),
   created_at timestamptz not null default now(),
   primary key (actor_id, command_id)
 );
@@ -63,11 +109,24 @@ alter table rush.command_receipts enable row level security;
 alter table rush.command_receipts force row level security;
 revoke all on table rush.command_receipts from public, anon, authenticated;
 
+-- Hash of a command's input, taken by each cmd_* function over its own arguments
+-- (everything except the command id).
+create function rush.kernel_input_hash(p_input jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select encode(sha256(convert_to(coalesce(p_input, 'null'::jsonb)::text, 'UTF8')), 'hex');
+$$;
+
 -- Returns null when the command is new (a receipt is reserved in the caller's
 -- transaction). Returns the stored result when the same actor repeats the same
 -- command id. A concurrent duplicate blocks on the unique key until the first
 -- transaction ends, then replays its result; if the first rolls back, it runs.
-create function rush.kernel_begin(p_command_id uuid, p_command text)
+-- When both the stored receipt and this call carry an input hash and they differ,
+-- the id is being reused for a different request: 22023, nothing replayed.
+create function rush.kernel_begin(p_command_id uuid, p_command text, p_input_hash text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -85,19 +144,22 @@ begin
     raise exception 'command id and name are required' using errcode = '22023';
   end if;
 
-  insert into rush.command_receipts (actor_id, command_id, command)
-  values (v_actor, p_command_id, p_command)
+  insert into rush.command_receipts (actor_id, command_id, command, input_hash)
+  values (v_actor, p_command_id, p_command, p_input_hash)
   on conflict (actor_id, command_id) do nothing;
   get diagnostics v_inserted = row_count;
   if v_inserted = 1 then
     return null;
   end if;
 
-  select r.command, r.result into v_existing
+  select r.command, r.result, r.input_hash into v_existing
   from rush.command_receipts r
   where r.actor_id = v_actor and r.command_id = p_command_id;
   if v_existing.command <> p_command then
     raise exception 'command id already used for a different command' using errcode = '22023';
+  end if;
+  if v_existing.input_hash is not null and p_input_hash is not null and v_existing.input_hash <> p_input_hash then
+    raise exception 'idempotency key reused with a different request' using errcode = '22023';
   end if;
   return v_existing.result;
 end;
@@ -466,14 +528,15 @@ $$;
 -- them directly. Signed-in users reach them only through cmd_* functions.
 
 revoke all on function rush.kernel_prevent_event_log_change() from public, anon, authenticated;
-revoke all on function rush.kernel_begin(uuid, text) from public, anon, authenticated;
+revoke all on function rush.kernel_begin(uuid, text, text) from public, anon, authenticated;
+revoke all on function rush.kernel_input_hash(jsonb) from public, anon, authenticated;
 revoke all on function rush.kernel_finish(uuid, jsonb) from public, anon, authenticated;
 revoke all on function rush.kernel_emit(uuid, text, text, text, text, jsonb, text, text) from public, anon, authenticated;
 revoke all on function rush.job_enqueue(text, jsonb, timestamptz, text, integer, bigint) from public, anon, authenticated;
 revoke all on function rush.job_claim(text[], integer, integer) from public, anon, authenticated;
 revoke all on function rush.job_complete(uuid, uuid) from public, anon, authenticated;
 revoke all on function rush.job_fail(uuid, text, interval, uuid) from public, anon, authenticated;
-grant execute on function rush.kernel_begin(uuid, text) to service_role;
+grant execute on function rush.kernel_begin(uuid, text, text) to service_role;
 grant execute on function rush.kernel_finish(uuid, jsonb) to service_role;
 grant execute on function rush.kernel_emit(uuid, text, text, text, text, jsonb, text, text) to service_role;
 grant execute on function rush.job_enqueue(text, jsonb, timestamptz, text, integer, bigint) to service_role;

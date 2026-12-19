@@ -44,7 +44,7 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
   values (v_actor, d.cycle_id, 'DECISION_RELEASED', 'Decision', d.id);
   perform rush.kernel_emit(p_command_id, p_command, 'decision', d.id, 'decision.released',
-    jsonb_build_object('applicationId', d.application_id, 'outcome', d.outcome), d.cycle_id);
+    jsonb_build_object('applicationId', d.application_id), d.cycle_id);
   return jsonb_build_object('decisionId', d.id, 'applicationId', d.application_id, 'cycleId', d.cycle_id,
     'outcome', d.outcome, 'status', 'RELEASED', 'released', true,
     'queued', exists (select 1 from rush.notification_outbox o where o.decision_id = d.id and o.template_key = 'DECISION_RELEASED'));

@@ -3064,7 +3064,7 @@ export type Database = {
         Returns: undefined
       }
       kernel_begin: {
-        Args: { p_command: string; p_command_id: string }
+        Args: { p_command: string; p_command_id: string; p_input_hash?: string }
         Returns: Json
       }
       member_tool_workspace: { Args: { c: string; k: string }; Returns: Json }

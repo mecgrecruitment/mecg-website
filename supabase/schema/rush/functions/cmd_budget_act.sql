@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_budget_act(p_command_id uuid, p_expected_revision integ
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.act');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.act', rush.kernel_input_hash(jsonb_build_array(p_expected_revision, p_request_id, p_action, p_payload)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;

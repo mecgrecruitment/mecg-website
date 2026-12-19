@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(79);
+select extensions.plan(80);
 
 -- Fixtures: one user per role plus an outsider and an inactive Board member.
 insert into auth.users(id, email, raw_user_meta_data) values
@@ -82,7 +82,7 @@ select extensions.is(
   'every kernel function is a hardened definer closed to anon'
 );
 select extensions.ok(
-  not has_function_privilege('authenticated', 'rush.kernel_begin(uuid,text)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'rush.kernel_begin(uuid,text,text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'rush.kernel_emit(uuid,text,text,text,text,jsonb,text,text)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'rush.job_claim(text[],integer,integer)', 'EXECUTE')
     and not has_function_privilege('authenticated', 'rush.job_complete(uuid,uuid)', 'EXECUTE')
@@ -341,7 +341,13 @@ set local role postgres;
 set local "request.jwt.claim.sub" = 'ee000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"ee000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
-select extensions.is((select dead from rush.job_health()), 2::bigint, 'a Board member reads job health');
+select extensions.is((select dead from rush.job_health()), 0::bigint, 'a Board member reads job health, but not cycle-less jobs');
+set local role postgres;
+
+set local "request.jwt.claim.sub" = 'ee000000-0000-4000-8000-000000000001';
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"ee000000-0000-4000-8000-000000000001","role":"authenticated"}';
+set local role authenticated;
+select extensions.is((select dead from rush.job_health()), 2::bigint, 'a current Owner also counts cycle-less jobs');
 set local role postgres;
 
 set local "request.jwt.claim.sub" = 'ee000000-0000-4000-8000-000000000007';

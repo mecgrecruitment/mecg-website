@@ -126,3 +126,7 @@ The [release checklist](release-checklist.md) names the required commands.
 ## Target design
 
 The current architecture remains the production truth. The proposed product and system changes are sequenced in `docs/design/application-system-redesign-plan.md`.
+
+## Command idempotency
+
+Every `rush.cmd_*` function starts with `rush.kernel_begin(command_id, name, input_hash)`. The receipt is keyed by (actor, command id). A repeat of the same id with the same input returns the first result without running again. A repeat with a different input is refused with `22023` ("idempotency key reused with a different request"), so a reused key cannot silently replay the wrong answer or skip a new request. The input hash is `rush.kernel_input_hash(jsonb_build_array(<the command's arguments>))`, computed inside each command from its own parameters, so a client cannot choose or omit it. A caller that passes no hash (direct `kernel_begin` use) is not checked. Receipts older than 30 days are pruned by the job drain.

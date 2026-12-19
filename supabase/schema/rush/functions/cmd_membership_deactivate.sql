@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_membership_deactivate(p_command_id uuid, p_cycle_id tex
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.deactivate');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.deactivate', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id, p_reason)));
   v_cycle text;
   v_done boolean;
   v_result jsonb;

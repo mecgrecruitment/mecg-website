@@ -29,6 +29,7 @@ begin
     when 'interest' then 10
     when 'link-visit' then 120
     when 'site-event' then 900
+    when 'board-message' then 10
     else 5
   end;
   v_window_seconds := case v_prefix
@@ -47,6 +48,7 @@ begin
     when 'interest' then 3600
     when 'link-visit' then 3600
     when 'site-event' then 3600
+    when 'board-message' then 3600
     else 300
   end;
 

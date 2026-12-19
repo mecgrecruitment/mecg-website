@@ -48,7 +48,7 @@ begin
   values (v_actor, v_app.cycle_id, 'OFFER_RESPONSE', 'Application', v_app.id, jsonb_build_object('response', v_response));
   perform rush.kernel_emit(p_command_id, p_command, 'application', v_app.id,
     case when p_accept then 'offer.accepted' else 'offer.declined' end,
-    jsonb_build_object('response', v_response, 'onboardingItemsCreated', v_created), v_app.cycle_id);
+    jsonb_build_object('onboardingItemsCreated', v_created), v_app.cycle_id);
   return jsonb_build_object('applicationId', v_app.id, 'response', v_response, 'respondedAt', now(),
     'expiresAt', v_app.offer_expires_at, 'expired', false, 'onboardingItemsCreated', v_created);
 end;

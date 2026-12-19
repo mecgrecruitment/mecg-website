@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_hash_set_presenting(p_command_id uuid, p_cycle_id text,
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_presenting');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_presenting', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin

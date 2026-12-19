@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(129);
+select extensions.plan(130);
 
 -- State machines (clean-slate step 4). One cycle walks the whole life cycle in the
 -- order a real cycle does (only one non-terminal cycle may exist at a time), so
@@ -89,7 +89,7 @@ language sql as
 -- ------------------------------------------------------------- table and shape
 select extensions.is(
   (select string_agg(machine || ':' || from_state || '>' || to_state || ':' || capability || ':' || coalesce(readiness_check, '-'), ' ' order by machine, from_state, to_state)
-   from rush.state_transitions),
+   from rush.state_transitions where machine in ('cycle', 'round')),
   'cycle:CLOSED>ARCHIVED:MANAGE_MEMBERSHIPS:export_since_close cycle:DECISION_LOCK>CLOSED:MANAGE_CYCLE:- cycle:DRAFT>OPEN:MANAGE_CYCLE:cycle_open cycle:IN_PROCESS>DECISION_LOCK:MANAGE_CYCLE:cycle_rounds_closed cycle:OPEN>IN_PROCESS:MANAGE_CYCLE:- round:ACTIVE>FROZEN:MANAGE_CYCLE:round_close round:DRAFT>PUBLISHED:MANAGE_CYCLE:- round:FINALIZED>ARCHIVED:MANAGE_CYCLE:- round:FROZEN>FINALIZED:MANAGE_CYCLE:- round:PUBLISHED>ACTIVE:MANAGE_CYCLE:round_open',
   'the transition table seeds exactly the moves, capabilities and readiness checks the legacy functions allowed');
 select extensions.ok(
@@ -114,7 +114,7 @@ select extensions.ok(
   and not has_function_privilege('authenticated', 'rush.transition_blockers(text,text,text)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'rush.transition_enforce(jsonb,text,text,text)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'rush.transition_override_allowed(text)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'rush.kernel_begin(uuid,text)', 'EXECUTE'),
+  and not has_function_privilege('authenticated', 'rush.kernel_begin(uuid,text,text)', 'EXECUTE'),
   'the writers are callable by signed-in users, the internals and kernel primitives are not');
 
 -- ---------------------------------------------- the status guard (service role)
@@ -288,14 +288,16 @@ select extensions.is((select status::text from rush.rounds where id = 'tr-r-inc'
 select extensions.is(pg_temp.try(pg_temp.round_cmd(59, 'tr-r-none', 'FROZEN', 'ACTIVE', 'Round was never used; closing it')), 'ok', 'an empty round can be closed with a reason');
 select extensions.is(pg_temp.try(pg_temp.round_cmd(60, 'tr-r-open', 'FROZEN', 'ACTIVE', 'Extra assignment abandoned; closing it')), 'ok', 'a round with an unfinished assignment can be closed with a reason');
 select extensions.is(
-  (select event_type || ':' || (data->>'overrideReason') || ':' || (data->'overriddenBlockers')::text from rush.event_log where command_id = pg_temp.cid(58)),
-  'round.transition_overridden:Applicant withdrew mid-round; closing for the deadline:["INCOMPLETE_COVERAGE"]',
-  'the override, its reason and the bypassed blocker codes are recorded in event_log');
+  (select event_type || ':' || (data->>'override') || ':' || (data->'overriddenBlockers')::text from rush.event_log where command_id = pg_temp.cid(58)),
+  'round.transition_overridden:true:["INCOMPLETE_COVERAGE"]',
+  'the override and the bypassed blocker codes are recorded in event_log, without the free-text reason');
 select extensions.is((select actor_id from rush.event_log where command_id = pg_temp.cid(58)), 'f0000000-0000-4000-8000-000000000001'::uuid, 'attributed to the Owner');
+select extensions.ok((select not bool_or(data::text ilike '%closing for the deadline%' or data ? 'overrideReason') from rush.event_log where command_id = pg_temp.cid(58)),
+  'the immutable event holds no free text: the override reason is not in event_log at all');
 reset role;
 select extensions.is((select metadata - 'via' from rush.audit_events where resource_id = 'tr-r-inc' and action = 'ROUND_STATUS_CHANGED'),
-  '{"to": "FROZEN", "from": "ACTIVE", "override": true, "overriddenBlockers": ["INCOMPLETE_COVERAGE"]}'::jsonb,
-  'the legacy audit row marks the override without the free-text reason');
+  '{"to": "FROZEN", "from": "ACTIVE", "override": true, "overrideReason": "Applicant withdrew mid-round; closing for the deadline", "overriddenBlockers": ["INCOMPLETE_COVERAGE"]}'::jsonb,
+  'the audit row (which has retention) carries the override reason');
 set local role authenticated;
 select pg_temp.act(2);
 -- A clean close needs no reason, locks submitted work, and ignores a spare reason.

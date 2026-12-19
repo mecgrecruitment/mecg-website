@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(126);
+select extensions.plan(138);
 
 -- ----------------------------------------------------------------- fixtures
 -- dd...01 owner, 02 panel A, 03 panel B, 04 panel C (recused from app5),
@@ -289,7 +289,7 @@ select extensions.is((select status::text from rush.decisions where id = 'dk-dec
 select extensions.is((select status::text from rush.applications where id = 'dk-app7'), 'FINAL_REVIEW', 'and so did their application');
 select extensions.is((select count(*) from rush.event_log where aggregate_id = 'dk-dec7'), 0::bigint, 'and their event');
 select extensions.ok((select r::text not like '%provider secret%' and r::text not like '%email@example.invalid%' from batch1), 'the result exposes no provider or SQL text');
-select extensions.is(rush.cmd_decision_release_batch(pg_temp.cid(43), 'dk-cycle', '[]'::jsonb), (select r from batch1), 'the same command id returns the same per-applicant results');
+select extensions.is(rush.cmd_decision_release_batch(pg_temp.cid(43), 'dk-cycle', (select r -> 'items' from ready1)), (select r from batch1), 'the same command id returns the same per-applicant results');
 select extensions.is((select count(*) from rush.job where kind = 'mail.decision'), 3::bigint, 'one mail job per released applicant (three) after the retry');
 select extensions.is((select count(*) from rush.job where kind = 'mail.decision'), (select count(*) from rush.decisions where cycle_id = 'dk-cycle' and status = 'RELEASED'), 'mail jobs and released outcomes match one to one');
 drop trigger fail_outbox on rush.notification_outbox;
@@ -370,6 +370,55 @@ select extensions.is((pg_temp.err($q$select rush.q_hash_board('dk-cycle')$q$))[1
 select extensions.is((pg_temp.err($q$select rush.q_hash_deliberation('dk-cycle', 'SPEED_DATING')$q$))[1], '42501', 'or the deliberation query');
 select pg_temp.act_as(pg_temp.u(7));
 select extensions.is((pg_temp.err($q$select rush.q_hash_board('dk-cycle')$q$))[1], '42501', 'an outsider cannot read the board query');
+
+-- ------------------------------------------------- event log: who reads what
+-- Security finding 1: outcomes must not travel in event_log, and decision events
+-- are readable only by roles that can read rush.decisions, minus the recused.
+select extensions.is(
+  (select count(*) from rush.event_log where (event_type like 'decision.%' or event_type like 'offer.%' or event_type like 'hash.%')
+     and (data ? 'outcome' or data ? 'status' or data ? 'response' or data ? 'fromStatus' or data ? 'score')),
+  0::bigint, 'decision, offer and hash events carry no outcome, status or response');
+select extensions.ok(
+  (select bool_and(data::text !~* '(OFFER|WAITLIST|REJECT|ACCEPTED|DECLINED)') from rush.event_log where event_type in ('decision.recorded', 'decision.released', 'offer.accepted', 'offer.declined')),
+  'and no outcome word appears anywhere in their data');
+select extensions.ok((select count(*) > 0 from rush.event_log where event_type = 'decision.recorded'), 'decision events exist to be read');
+insert into rush.event_log (aggregate_type, aggregate_id, cycle_id, event_type) values ('round', 'dk-round', 'dk-cycle', 'round.transitioned');
+create temp table dec_events as
+  select e.id, e.data ->> 'applicationId' as app from rush.event_log e where e.cycle_id = 'dk-cycle' and e.event_type like 'decision.%';
+grant select on dec_events to authenticated;
+-- A BOARD-only member (no DECIDE / RELEASE) sees no decision or offer events, but still sees the others.
+select pg_temp.act_as(pg_temp.u(5));
+set local role authenticated;
+select extensions.is((select count(*) from rush.event_log where event_type like 'decision.%' or event_type like 'offer.%' or event_type like 'hash.%'),
+  0::bigint, 'a BOARD-only member reads no decision, offer or hash events');
+select extensions.is((select count(*) from rush.event_log where event_type = 'round.transitioned' and cycle_id = 'dk-cycle'),
+  1::bigint, 'but still reads the cycle''s other events');
+-- A panel member reads decision events (like rush.decisions), not the Board's other events.
+select pg_temp.act_as(pg_temp.u(2));
+select extensions.is((select count(*) from rush.event_log e where e.id in (select id from dec_events)),
+  (select count(*) from dec_events),
+  'a panel member who is not recused reads every decision event');
+select extensions.is((select count(*) from rush.event_log where event_type = 'round.transitioned' and cycle_id = 'dk-cycle'), 0::bigint,
+  'a panel-only member does not read the Board''s event stream');
+-- A recused panel member (04, recused from app5) sees nothing about that applicant.
+select pg_temp.act_as(pg_temp.u(4));
+select extensions.is((select count(*) from rush.event_log e where e.id in (select id from dec_events) and e.data ->> 'applicationId' = 'dk-app5'), 0::bigint,
+  'a recused panel member reads no event for the applicant they are recused from');
+select extensions.ok((select count(*) from rush.event_log e where e.id in (select id from dec_events) and e.data ->> 'applicationId' <> 'dk-app5') > 0,
+  'but reads the other applicants''');
+reset role;
+-- An Owner who recuses from an applicant loses that applicant's decision events only.
+insert into rush.conflict_declarations(application_id, declarer_id, reason) values ('dk-app1', pg_temp.u(1), 'Synthetic owner recusal');
+select pg_temp.act_as(pg_temp.u(1));
+set local role authenticated;
+select extensions.is((select count(*) from rush.event_log e where e.id in (select id from dec_events) and e.data ->> 'applicationId' = 'dk-app1'), 0::bigint,
+  'a recused Owner reads no decision event for that applicant');
+select extensions.is((select count(*) from rush.event_log e where e.id in (select id from dec_events) and e.data ->> 'applicationId' is distinct from 'dk-app1'),
+  (select count(*) from dec_events where app is distinct from 'dk-app1'),
+  'but reads the decision events of every other applicant');
+select extensions.is((select count(*) from rush.event_log where event_type = 'round.transitioned' and cycle_id = 'dk-cycle'), 1::bigint,
+  'and the Owner still reads the cycle''s other events');
+reset role;
 
 select * from extensions.finish();
 rollback;

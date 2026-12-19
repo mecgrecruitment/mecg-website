@@ -16,7 +16,7 @@ declare
   v_event bigint;
 begin
   if v_actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
-  v_replay := rush.kernel_begin(p_command_id, 'application.submit');
+  v_replay := rush.kernel_begin(p_command_id, 'application.submit', rush.kernel_input_hash(jsonb_build_array(p_expected_revision, p_cycle_id, p_applicant_name, p_applicant_contact, p_preferred_name, p_phone, p_class_year, p_major, p_linkedin_url, p_resume_storage_path, p_answers, p_consent, p_uniqname, p_college, p_grad_term, p_accessibility_notes)));
   if v_replay is not null then return v_replay; end if;
   if p_cycle_id is null then raise exception 'draft precondition required' using errcode = '22023'; end if;
 

@@ -6,7 +6,13 @@
 --                                reads this table for its hints (src/lib/workflow.ts
 --                                no longer carries a copy).
 --   rush.transition_cycle(...)   the ONLY writer of rush_cycles.status
---   rush.transition_round(...)   the ONLY writer of rounds.status
+--   rush.transition_round(...)   the writer of rounds.status for the Board/Owner flow
+--   rush.transition_round_internal(...)  the second, internal writer: the three screening
+--                                functions (commit / freeze / reset) move their APPLICATION_SCREEN
+--                                round through it, checked against the 'screening_round'
+--                                machine below, each move leaving an event and an audit row.
+--                                Not callable by any API role. There are exactly these two
+--                                writers of rounds.status; nothing else updates it.
 --   rush.cycle_readiness / round_readiness   the same blocker report the writers
 --                                evaluate, for the UI to show before anyone clicks.
 --
@@ -39,7 +45,7 @@
 -- ------------------------------------------------------------------ table
 
 create table rush.state_transitions (
-  machine text not null check (machine in ('cycle', 'round')),
+  machine text not null check (machine in ('cycle', 'round', 'screening_round')),
   from_state text not null,
   to_state text not null,
   capability text not null check (capability ~ '^[A-Z][A-Z_]*$'),
@@ -71,6 +77,20 @@ insert into rush.state_transitions (machine, from_state, to_state, capability, r
   ('round', 'ACTIVE',        'FROZEN',        'MANAGE_CYCLE',       'round_close'),          -- coverage is now enforced
   ('round', 'FROZEN',        'FINALIZED',     'MANAGE_CYCLE',       null),
   ('round', 'FINALIZED',     'ARCHIVED',      'MANAGE_CYCLE',       null);
+
+-- Moves the screening functions make on an APPLICATION_SCREEN round. They are
+-- checked by rush.transition_round_internal, never offered to the UI (the Board
+-- flow reads only the 'cycle' and 'round' machines) and authorized by the calling
+-- function's own SCREENING_ADMINISTRATION check. Each row is one the old direct
+-- UPDATEs already made: commit opens the round, freeze closes it, reset reopens it
+-- for a fresh batch (reset also reaches a round the Board flow froze).
+insert into rush.state_transitions (machine, from_state, to_state, capability, readiness_check) values
+  ('screening_round', 'DRAFT',     'ACTIVE',    'SCREENING_ADMINISTRATION', null),  -- commit_screening_assignments
+  ('screening_round', 'PUBLISHED', 'ACTIVE',    'SCREENING_ADMINISTRATION', null),  -- commit_screening_assignments
+  ('screening_round', 'ACTIVE',    'FROZEN',    'SCREENING_ADMINISTRATION', null),  -- freeze_screening_batch
+  ('screening_round', 'DRAFT',     'PUBLISHED', 'SCREENING_ADMINISTRATION', null),  -- reset_screening_batch
+  ('screening_round', 'ACTIVE',    'PUBLISHED', 'SCREENING_ADMINISTRATION', null),  -- reset_screening_batch
+  ('screening_round', 'FROZEN',    'PUBLISHED', 'SCREENING_ADMINISTRATION', null);  -- reset_screening_batch
 
 -- Only the transition functions may change a status. The API roles have no
 -- UPDATE grant except service_role (grant all), so refuse status changes made
@@ -369,7 +389,7 @@ declare
   v_result jsonb;
   v_reason text := nullif(btrim(coalesce(p_override_reason, '')), '');
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'cycle.transition');
+  v_replay := rush.kernel_begin(p_command_id, 'cycle.transition', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_to, p_expected_status, p_override_reason)));
   if v_replay is not null then
     return v_replay;
   end if;
@@ -413,11 +433,15 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id, metadata)
   values (rush.actor_id(), v_cycle, 'CYCLE_STATUS_CHANGED', 'RushCycle', v_cycle,
     jsonb_build_object('from', v_from, 'to', p_to, 'via', 'transition_cycle')
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end);
+      || case when jsonb_array_length(v_overridden) > 0
+              then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden, 'overrideReason', v_reason)
+              else '{}'::jsonb end);
   perform rush.kernel_emit(p_command_id, 'cycle.transition', 'cycle', v_cycle,
     case when jsonb_array_length(v_overridden) > 0 then 'cycle.transition_overridden' else 'cycle.transitioned' end,
+    -- The free-text reason is NOT stored here: event_log is immutable and has no
+    -- retention. It lives in the audit_events row above.
     jsonb_build_object('from', v_from, 'to', p_to)
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('overriddenBlockers', v_overridden, 'overrideReason', v_reason) else '{}'::jsonb end,
+      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end,
     v_cycle);
   v_result := jsonb_build_object('id', v_cycle, 'from', v_from, 'to', p_to, 'status', p_to, 'changed', true,
     'override', jsonb_array_length(v_overridden) > 0);
@@ -448,7 +472,7 @@ declare
   v_result jsonb;
   v_reason text := nullif(btrim(coalesce(p_override_reason, '')), '');
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'round.transition');
+  v_replay := rush.kernel_begin(p_command_id, 'round.transition', rush.kernel_input_hash(jsonb_build_array(p_round_id, p_to, p_expected_status, p_override_reason)));
   if v_replay is not null then
     return v_replay;
   end if;
@@ -499,11 +523,15 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id, metadata)
   values (rush.actor_id(), v_cycle, 'ROUND_STATUS_CHANGED', 'Round', p_round_id,
     jsonb_build_object('from', v_from, 'to', p_to, 'via', 'transition_round')
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end);
+      || case when jsonb_array_length(v_overridden) > 0
+              then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden, 'overrideReason', v_reason)
+              else '{}'::jsonb end);
   perform rush.kernel_emit(p_command_id, 'round.transition', 'round', p_round_id,
     case when jsonb_array_length(v_overridden) > 0 then 'round.transition_overridden' else 'round.transitioned' end,
+    -- The free-text reason is NOT stored here: event_log is immutable and has no
+    -- retention. It lives in the audit_events row above.
     jsonb_build_object('from', v_from, 'to', p_to)
-      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('overriddenBlockers', v_overridden, 'overrideReason', v_reason) else '{}'::jsonb end,
+      || case when jsonb_array_length(v_overridden) > 0 then jsonb_build_object('override', true, 'overriddenBlockers', v_overridden) else '{}'::jsonb end,
     v_cycle);
   v_result := jsonb_build_object('id', p_round_id, 'from', v_from, 'to', p_to, 'status', p_to, 'changed', true,
     'override', jsonb_array_length(v_overridden) > 0);
@@ -582,6 +610,150 @@ begin
 end;
 $$;
 
+-- ------------------------------------------------- screening: internal writer
+-- The only way, besides transition_round, to change rounds.status. Internal: no API
+-- role may call it (the screening functions are security definer and do). It does
+-- not authorize; the caller has already checked SCREENING_ADMINISTRATION on the
+-- round's cycle. Returns true when the status moved, false for a no-op (already
+-- there). A move not in the 'screening_round' machine raises 55000.
+create function rush.transition_round_internal(p_round_id text, p_to text, p_reason_code text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_round rush.rounds%rowtype;
+  v_to rush.round_status;
+begin
+  if p_reason_code is null or p_reason_code !~ '^[A-Z][A-Z_]{1,59}$' then
+    raise exception 'reason code required' using errcode = '22023';
+  end if;
+  v_to := p_to::rush.round_status;
+  select * into v_round from rush.rounds where id = p_round_id for update;
+  if v_round.id is null then
+    raise exception 'round missing' using errcode = 'P0002';
+  end if;
+  if v_round.status = v_to then
+    return false;
+  end if;
+  if v_round.kind <> 'APPLICATION_SCREEN' then
+    raise exception 'internal round moves are for screening rounds only' using errcode = '55000';
+  end if;
+  if not exists (select 1 from rush.state_transitions t
+                 where t.machine = 'screening_round' and t.from_state = v_round.status::text and t.to_state = p_to) then
+    raise exception 'Cannot move a screening round from % to %.', v_round.status, p_to using errcode = '55000';
+  end if;
+  update rush.rounds set status = v_to, updated_at = now() where id = p_round_id;
+  insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id, metadata)
+  values (rush.actor_id(), v_round.cycle_id, 'ROUND_STATUS_CHANGED', 'Round', p_round_id,
+    jsonb_build_object('from', v_round.status, 'to', p_to, 'via', 'transition_round_internal', 'reason', p_reason_code));
+  perform rush.kernel_emit(null, null, 'round', p_round_id, 'round.transitioned',
+    jsonb_build_object('from', v_round.status, 'to', p_to, 'via', 'screening', 'reason', p_reason_code), v_round.cycle_id);
+  return true;
+end;
+$$;
+
+-- The screening flow, unchanged in behavior: the same checks, writes and audit rows
+-- as before. The only difference is that the round's status now moves through
+-- transition_round_internal instead of a direct UPDATE. reset_screening_batch
+-- previously set EVERY screening round of the cycle to PUBLISHED, whatever it was;
+-- it now moves only those with a legal move to PUBLISHED, so a FINALIZED or
+-- ARCHIVED round is left alone instead of being reopened.
+create or replace function rush.freeze_screening_batch(target_batch_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare actor uuid:=rush.actor_id(); target_cycle text; required_count integer; v_round text;
+begin
+  select cycle_id,reviews_per_application into target_cycle,required_count from rush.screening_batches where id=target_batch_id and status='PUBLISHED' for update;
+  if target_cycle is null or not rush.has_cycle_capability(target_cycle,'SCREENING_ADMINISTRATION') then raise exception 'forbidden' using errcode='42501'; end if;
+  if exists(select 1 from rush.screening_assignments a join rush.screening_packets p on p.id=a.packet_id where p.batch_id=target_batch_id and a.status not in ('SUBMITTED','RECUSED')) or exists(select 1 from rush.screening_packets p where p.batch_id=target_batch_id and (select count(*) from rush.screening_assignments a where a.packet_id=p.id and a.status='SUBMITTED')<>required_count) then raise exception 'three submitted reviews are required for every packet' using errcode='55000'; end if;
+  update rush.screening_assignments set status='LOCKED',updated_at=now() where packet_id in(select id from rush.screening_packets where batch_id=target_batch_id) and status='SUBMITTED';
+  update rush.screening_batches set status='FROZEN',frozen_at=now() where id=target_batch_id;
+  select r.round_id into v_round from rush.rubrics r join rush.screening_batches b on b.rubric_id=r.id where b.id=target_batch_id;
+  if v_round is not null then perform rush.transition_round_internal(v_round, 'FROZEN', 'SCREENING_FROZEN'); end if;
+  insert into rush.audit_events(actor_id,cycle_id,action,resource,resource_id) values(actor,target_cycle,'SCREENING_FROZEN','ScreeningBatch',target_batch_id);
+end $$;
+
+create or replace function rush.commit_screening_assignments(target_batch_id text, proposal jsonb, commitment text, summary jsonb) returns integer
+language plpgsql security definer set search_path = '' as $_$
+declare actor uuid:=rush.actor_id(); target_cycle text; required_count integer; inserted_count integer; v_round text;
+begin
+  select cycle_id,reviews_per_application into target_cycle,required_count from rush.screening_batches where id=target_batch_id and status='DRAFT' for update;
+  if target_cycle is null or not rush.has_cycle_capability(target_cycle,'SCREENING_ADMINISTRATION') then raise exception 'forbidden' using errcode='42501'; end if;
+  if jsonb_typeof(proposal)<>'array' or char_length(commitment)<>64 then raise exception 'invalid proposal' using errcode='22023'; end if;
+  if exists(select 1 from jsonb_array_elements(proposal) x where jsonb_typeof(x)<>'object' or jsonb_typeof(x->'packetId')<>'string' or jsonb_typeof(x->'reviewerId')<>'string' or (x->>'packetId') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$' or (x->>'reviewerId') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$') then raise exception 'invalid assignment identifiers' using errcode='22023'; end if;
+  if exists(select 1 from jsonb_array_elements(proposal) x group by x->>'packetId',x->>'reviewerId' having count(*)>1) then raise exception 'duplicate assignment proposal' using errcode='22023'; end if;
+  if exists(select 1 from rush.screening_packets where batch_id=target_batch_id and redaction_status<>'APPROVED') then raise exception 'every packet requires approval' using errcode='55000'; end if;
+  if exists(select 1 from jsonb_array_elements(proposal) x where not exists(select 1 from rush.screening_packets p where p.id=x->>'packetId' and p.batch_id=target_batch_id and p.redaction_status='APPROVED') or not exists(select 1 from rush.screening_reviewers r where r.batch_id=target_batch_id and r.reviewer_id=(x->>'reviewerId')::uuid and r.active) or not rush.is_eligible_screening_reviewer(target_cycle,(x->>'reviewerId')::uuid) or exists(select 1 from rush.screening_packets p join rush.conflict_declarations c on c.application_id=p.application_id where p.id=x->>'packetId' and c.declarer_id=(x->>'reviewerId')::uuid)) then raise exception 'proposal contains an ineligible assignment' using errcode='42501'; end if;
+  if exists(select 1 from rush.screening_packets p where p.batch_id=target_batch_id and (select count(*) from jsonb_array_elements(proposal) x where x->>'packetId'=p.id)<>required_count) then raise exception 'every packet needs distinct reviewers' using errcode='22023'; end if;
+  if exists(select 1 from rush.screening_reviewers r where r.batch_id=target_batch_id and (select count(*) from jsonb_array_elements(proposal) x where x->>'reviewerId'=r.reviewer_id::text)>r.capacity) then raise exception 'reviewer capacity exceeded' using errcode='22023'; end if;
+  insert into rush.screening_assignments(packet_id,reviewer_id) select x->>'packetId',(x->>'reviewerId')::uuid from jsonb_array_elements(proposal) x;
+  get diagnostics inserted_count=row_count;
+  update rush.screening_batches set status='PUBLISHED',seed_commitment=commitment,published_at=now() where id=target_batch_id;
+  select r.round_id into v_round from rush.rubrics r join rush.screening_batches b on b.rubric_id=r.id where b.id=target_batch_id;
+  if v_round is not null then perform rush.transition_round_internal(v_round, 'ACTIVE', 'SCREENING_DISTRIBUTED'); end if;
+  update rush.rubrics set frozen_at=now() where id=(select rubric_id from rush.screening_batches where id=target_batch_id);
+  insert into rush.screening_distribution_runs(batch_id,seed_commitment,assignment_count,summary,created_by) values(target_batch_id,commitment,inserted_count,summary,actor);
+  insert into rush.audit_events(actor_id,cycle_id,action,resource,resource_id,metadata) values(actor,target_cycle,'SCREENING_DISTRIBUTED','ScreeningBatch',target_batch_id,jsonb_build_object('assignments',inserted_count));
+  return inserted_count;
+end $_$;
+
+create or replace function rush.reset_screening_batch(target_batch_id text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  actor uuid := rush.actor_id();
+  target_cycle text;
+  batch_status text;
+  n_packets integer;
+  n_assignments integer;
+  v_round record;
+begin
+  select b.cycle_id, b.status into target_cycle, batch_status
+  from rush.screening_batches b
+  where b.id = target_batch_id
+  for update;
+  if actor is null or target_cycle is null or not rush.has_cycle_capability(target_cycle, 'SCREENING_ADMINISTRATION') then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if batch_status <> 'DRAFT' and (
+    batch_status <> 'PUBLISHED'
+    or exists (
+      select 1
+      from rush.screening_reviews r
+      join rush.screening_assignments a on a.id = r.assignment_id
+      join rush.screening_packets p on p.id = a.packet_id
+      where p.batch_id = target_batch_id
+    )
+  ) then
+    raise exception 'reviews already submitted; the batch cannot be reset' using errcode = '55000';
+  end if;
+
+  select count(*) into n_packets from rush.screening_packets where batch_id = target_batch_id;
+  select count(*) into n_assignments
+  from rush.screening_assignments a
+  join rush.screening_packets p on p.id = a.packet_id
+  where p.batch_id = target_batch_id;
+
+  insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id, metadata)
+  values (actor, target_cycle, 'SCREENING_BATCH_RESET', 'ScreeningBatch', target_batch_id,
+    jsonb_build_object('status', batch_status, 'packets', n_packets, 'assignments', n_assignments));
+
+  delete from rush.screening_batches where id = target_batch_id;
+
+  for v_round in
+    select r.id from rush.rounds r
+    where r.cycle_id = target_cycle and r.kind = 'APPLICATION_SCREEN' and r.status <> 'PUBLISHED'
+      and exists (select 1 from rush.state_transitions t
+                  where t.machine = 'screening_round' and t.from_state = r.status::text and t.to_state = 'PUBLISHED')
+    order by r.id
+  loop
+    perform rush.transition_round_internal(v_round.id, 'PUBLISHED', 'SCREENING_BATCH_RESET');
+  end loop;
+  update rush.rubrics set frozen_at = null
+  where round_id in (select id from rush.rounds where cycle_id = target_cycle and kind = 'APPLICATION_SCREEN');
+end;
+$$;
+
 -- -------------------------------------------------------------------- grants
 
 revoke all on function rush.transition_override_allowed(text), rush.transition_blockers(text, text, text),
@@ -590,3 +762,4 @@ revoke all on function rush.cycle_readiness(text, text), rush.round_readiness(te
   rush.transition_cycle(uuid, text, text, text, text), rush.transition_round(uuid, text, text, text, text) from public, anon;
 grant execute on function rush.cycle_readiness(text, text), rush.round_readiness(text, text),
   rush.transition_cycle(uuid, text, text, text, text), rush.transition_round(uuid, text, text, text, text) to authenticated, service_role;
+revoke all on function rush.transition_round_internal(text, text, text) from public, anon, authenticated, service_role;

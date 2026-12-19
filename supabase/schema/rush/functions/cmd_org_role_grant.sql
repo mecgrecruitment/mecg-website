@@ -8,14 +8,14 @@ CREATE FUNCTION rush.cmd_org_role_grant(p_command_id uuid, p_person_id uuid, p_r
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.grant');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.grant', rush.kernel_input_hash(jsonb_build_array(p_person_id, p_role, p_term_start, p_term_end)));
   v_actor uuid := rush.actor_id();
   v_start date := coalesce(p_term_start, current_date);
   v_row rush.org_roles%rowtype;
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
-  if not rush.org_role_has(array['OWNER']) then
+  if not rush.is_current_owner() then
     raise exception 'Owner access required' using errcode = '42501';
   end if;
   if p_role is null or p_role not in ('BOARD', 'OFFICER', 'OWNER') then

@@ -2,8 +2,8 @@
 -- Do not edit. To change this object, add a migration, reset, run `npm run schema:snapshot`.
 -- function kernel_begin
 
--- FUNCTION: kernel_begin(uuid, text)
-CREATE FUNCTION rush.kernel_begin(p_command_id uuid, p_command text) RETURNS jsonb
+-- FUNCTION: kernel_begin(uuid, text, text)
+CREATE FUNCTION rush.kernel_begin(p_command_id uuid, p_command text, p_input_hash text DEFAULT NULL::text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
@@ -19,24 +19,27 @@ begin
     raise exception 'command id and name are required' using errcode = '22023';
   end if;
 
-  insert into rush.command_receipts (actor_id, command_id, command)
-  values (v_actor, p_command_id, p_command)
+  insert into rush.command_receipts (actor_id, command_id, command, input_hash)
+  values (v_actor, p_command_id, p_command, p_input_hash)
   on conflict (actor_id, command_id) do nothing;
   get diagnostics v_inserted = row_count;
   if v_inserted = 1 then
     return null;
   end if;
 
-  select r.command, r.result into v_existing
+  select r.command, r.result, r.input_hash into v_existing
   from rush.command_receipts r
   where r.actor_id = v_actor and r.command_id = p_command_id;
   if v_existing.command <> p_command then
     raise exception 'command id already used for a different command' using errcode = '22023';
   end if;
+  if v_existing.input_hash is not null and p_input_hash is not null and v_existing.input_hash <> p_input_hash then
+    raise exception 'idempotency key reused with a different request' using errcode = '22023';
+  end if;
   return v_existing.result;
 end;
 $$;
 
--- ACL: FUNCTION kernel_begin(p_command_id uuid, p_command text)
-REVOKE ALL ON FUNCTION rush.kernel_begin(p_command_id uuid, p_command text) FROM PUBLIC;
-GRANT ALL ON FUNCTION rush.kernel_begin(p_command_id uuid, p_command text) TO service_role;
+-- ACL: FUNCTION kernel_begin(p_command_id uuid, p_command text, p_input_hash text)
+REVOKE ALL ON FUNCTION rush.kernel_begin(p_command_id uuid, p_command text, p_input_hash text) FROM PUBLIC;
+GRANT ALL ON FUNCTION rush.kernel_begin(p_command_id uuid, p_command text, p_input_hash text) TO service_role;

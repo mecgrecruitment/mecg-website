@@ -99,6 +99,44 @@ as $$
   );
 $$;
 
+-- Strict "current Owner": the predicate for actions that change who holds org-wide
+-- power (grant/end an org role) or that reach org-level queue items. Unlike
+-- org_role_has's compat rule, it does NOT count an Owner membership in a CLOSED or
+-- ARCHIVED cycle, so a former Owner cannot use a finished cycle to grant themselves
+-- durable org access. True for an active profile that has either
+--   * an explicit GRANT org role OWNER whose term covers today, or
+--   * an active OWNER membership in a cycle that is not CLOSED or ARCHIVED.
+-- The budget rule (org_role_has / budget_is_board) is unchanged; see the BOARD
+-- DECISION note above and docs/features/budget-log.md.
+create function rush.is_current_owner()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from rush.profiles p
+    where p.id = rush.actor_id()
+      and p.active
+      and (
+        exists (
+          select 1 from rush.org_roles o
+          where o.person_id = p.id and o.role = 'OWNER' and o.source = 'GRANT'
+            and o.term_start <= current_date
+            and (o.term_end is null or o.term_end >= current_date)
+        )
+        or exists (
+          select 1 from rush.memberships m
+          join rush.rush_cycles c on c.id = m.cycle_id
+          where m.user_id = p.id and m.active and m.role = 'OWNER'
+            and c.status not in ('CLOSED', 'ARCHIVED')
+        )
+      )
+  );
+$$;
+
 create policy org_roles_read on rush.org_roles for select to authenticated
 using (person_id = rush.actor_id() or rush.org_role_has(array['OWNER']));
 
@@ -126,14 +164,14 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.grant');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.grant', rush.kernel_input_hash(jsonb_build_array(p_person_id, p_role, p_term_start, p_term_end)));
   v_actor uuid := rush.actor_id();
   v_start date := coalesce(p_term_start, current_date);
   v_row rush.org_roles%rowtype;
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
-  if not rush.org_role_has(array['OWNER']) then
+  if not rush.is_current_owner() then
     raise exception 'Owner access required' using errcode = '42501';
   end if;
   if p_role is null or p_role not in ('BOARD', 'OFFICER', 'OWNER') then
@@ -171,13 +209,13 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.end');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'org_role.end', rush.kernel_input_hash(jsonb_build_array(p_org_role_id, p_term_end)));
   v_old rush.org_roles%rowtype;
   v_end date := coalesce(p_term_end, current_date);
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
-  if not rush.org_role_has(array['OWNER']) then
+  if not rush.is_current_owner() then
     raise exception 'Owner access required' using errcode = '42501';
   end if;
   select * into v_old from rush.org_roles where id = p_org_role_id for update;
@@ -187,6 +225,20 @@ begin
   end if;
   if v_old.term_end is not null and v_old.term_end <= v_end then
     raise exception 'That role already ends on or before that day.' using errcode = 'P0001';
+  end if;
+  -- The last current Owner grant cannot be ended: nobody could grant roles again.
+  -- Serialize with other ends so two Owners cannot each end the other's grant.
+  if v_old.role = 'OWNER' and v_old.source = 'GRANT' then
+    perform pg_advisory_xact_lock(hashtextextended('org-role-owner-guard', 0));
+    if not exists (
+      select 1 from rush.org_roles o
+      where o.id <> v_old.id and o.role = 'OWNER' and o.source = 'GRANT'
+        and o.term_start <= v_end + 1
+        and (o.term_end is null or o.term_end >= v_end + 1)
+        and exists (select 1 from rush.profiles q where q.id = o.person_id and q.active)
+    ) then
+      raise exception 'This is the last current Owner grant. Grant another Owner first.' using errcode = 'P0001';
+    end if;
   end if;
   update rush.org_roles set term_end = v_end where id = p_org_role_id;
   v_result := jsonb_build_object('id', v_old.id, 'personId', v_old.person_id, 'role', v_old.role,
@@ -376,7 +428,7 @@ create function rush.cmd_budget_submit(p_command_id uuid, p_expected_revision in
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.submit');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.submit', rush.kernel_input_hash(jsonb_build_array(p_expected_revision, p_request_id, p_payload)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -391,7 +443,7 @@ create function rush.cmd_budget_act(p_command_id uuid, p_expected_revision integ
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.act');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'budget.act', rush.kernel_input_hash(jsonb_build_array(p_expected_revision, p_request_id, p_action, p_payload)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -426,6 +478,7 @@ end; $$;
 -- --------------------------------------------------------------------- grants
 revoke all on function rush.org_roles_use_membership_compat() from public, anon, authenticated;
 revoke all on function rush.org_role_has(text[]) from public, anon;
+revoke all on function rush.is_current_owner() from public, anon;
 revoke all on function rush.cmd_org_role_grant(uuid, uuid, text, date, date) from public, anon, authenticated;
 revoke all on function rush.cmd_org_role_end(uuid, uuid, date) from public, anon, authenticated;
 revoke all on function rush.budget_apply_save(uuid, text, uuid, integer, jsonb) from public, anon, authenticated;
@@ -435,6 +488,7 @@ revoke all on function rush.cmd_budget_act(uuid, integer, uuid, text, jsonb) fro
 -- org_role_has is evaluated inside RLS policies, so signed-in users need execute.
 grant execute on function rush.org_roles_use_membership_compat() to service_role;
 grant execute on function rush.org_role_has(text[]) to authenticated, service_role;
+grant execute on function rush.is_current_owner() to authenticated, service_role;
 grant execute on function rush.cmd_org_role_grant(uuid, uuid, text, date, date) to authenticated;
 grant execute on function rush.cmd_org_role_end(uuid, uuid, date) to authenticated;
 grant execute on function rush.cmd_budget_submit(uuid, integer, uuid, jsonb) to authenticated;

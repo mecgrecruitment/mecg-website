@@ -7,7 +7,7 @@ CREATE FUNCTION rush.commit_screening_assignments(target_batch_id text, proposal
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $_$
-declare actor uuid:=rush.actor_id(); target_cycle text; required_count integer; inserted_count integer;
+declare actor uuid:=rush.actor_id(); target_cycle text; required_count integer; inserted_count integer; v_round text;
 begin
   select cycle_id,reviews_per_application into target_cycle,required_count from rush.screening_batches where id=target_batch_id and status='DRAFT' for update;
   if target_cycle is null or not rush.has_cycle_capability(target_cycle,'SCREENING_ADMINISTRATION') then raise exception 'forbidden' using errcode='42501'; end if;
@@ -21,7 +21,8 @@ begin
   insert into rush.screening_assignments(packet_id,reviewer_id) select x->>'packetId',(x->>'reviewerId')::uuid from jsonb_array_elements(proposal) x;
   get diagnostics inserted_count=row_count;
   update rush.screening_batches set status='PUBLISHED',seed_commitment=commitment,published_at=now() where id=target_batch_id;
-  update rush.rounds set status='ACTIVE' where id=(select r.round_id from rush.rubrics r join rush.screening_batches b on b.rubric_id=r.id where b.id=target_batch_id);
+  select r.round_id into v_round from rush.rubrics r join rush.screening_batches b on b.rubric_id=r.id where b.id=target_batch_id;
+  if v_round is not null then perform rush.transition_round_internal(v_round, 'ACTIVE', 'SCREENING_DISTRIBUTED'); end if;
   update rush.rubrics set frozen_at=now() where id=(select rubric_id from rush.screening_batches where id=target_batch_id);
   insert into rush.screening_distribution_runs(batch_id,seed_commitment,assignment_count,summary,created_by) values(target_batch_id,commitment,inserted_count,summary,actor);
   insert into rush.audit_events(actor_id,cycle_id,action,resource,resource_id,metadata) values(actor,target_cycle,'SCREENING_DISTRIBUTED','ScreeningBatch',target_batch_id,jsonb_build_object('assignments',inserted_count));

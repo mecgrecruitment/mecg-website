@@ -210,8 +210,61 @@ as $$
 $$;
 
 -- The leased claim/complete pair is replaced by job_claim/job_complete.
-drop function rush.claim_notification(text);
-drop function rush.complete_notification(text, boolean, text, text, boolean);
+--
+-- Compatibility shims, kept for the rollout window only: the build that is deployed
+-- when this migration runs (origin/main, src/lib/notifications.ts) still calls both.
+-- They are safe no-ops that never send or change a row:
+--   * claim_notification answers null, which that build reads as "not due" and
+--     sends nothing. The job queue delivers the mail, so nothing is sent twice.
+--   * complete_notification is only reached after a claim returned a payload, which
+--     the shim never does; if called anyway it reports the ledger's current status
+--     and writes nothing.
+-- Both stay service_role-only, as before.
+-- Drop after the release that removes the callers (docs/runbooks/job-drain-schedule.md).
+create or replace function rush.claim_notification(target_notification_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  return null;
+end;
+$$;
+
+create or replace function rush.complete_notification(
+  target_notification_id text,
+  was_delivered boolean,
+  provider_id text default null,
+  error_category text default null,
+  should_retry boolean default false
+)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+begin
+  if auth.role() is distinct from 'service_role' then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  select case o.status when 'SENT' then 'SENT' when 'FAILED' then 'FAILED' else 'PENDING' end into v_status
+  from rush.notification_outbox o where o.id = target_notification_id;
+  if v_status is null then raise exception 'notification missing' using errcode = 'P0002'; end if;
+  return v_status;
+end;
+$$;
+revoke all on function rush.claim_notification(text) from public, anon, authenticated;
+revoke all on function rush.complete_notification(text, boolean, text, text, boolean) from public, anon, authenticated;
+grant execute on function rush.claim_notification(text) to service_role;
+grant execute on function rush.complete_notification(text, boolean, text, text, boolean) to service_role;
 
 -- ------------------------------------------------------------ job primitives
 
@@ -241,10 +294,13 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- A DEAD job whose payload was scrubbed (see job_drain_record) has nothing left to
+  -- run, unless it is a mail job that rebuilds from its ledger row.
   update rush.job
   set status = 'QUEUED', run_at = now(), lease_until = null, lease_token = null, finished_at = null,
       attempts = least(attempts, 22), max_attempts = least(attempts, 22) + 3
-  where id = p_job_id and status = 'DEAD';
+  where id = p_job_id and status = 'DEAD'
+    and (not (payload ? 'scrubbed') or payload ? 'notification_id');
   return found;
 end;
 $$;
@@ -308,6 +364,18 @@ begin
   end if;
   if v_pruned is null or v_pruned < now() - interval '1 day' then
     delete from rush.job where status = 'DONE' and finished_at < now() - interval '30 days';
+    -- A DEAD job's payload can hold recipient addresses and message text. After 30
+    -- days keep the row (id, kind, attempts, timestamps, a redacted error summary,
+    -- and the ids a mail job needs to be re-queued from its ledger row) and drop the
+    -- rest. A scrubbed board message or reminder can no longer be retried.
+    update rush.job
+    set payload = jsonb_build_object('scrubbed', true)
+        || case when payload ? 'cycle_id' then jsonb_build_object('cycle_id', payload -> 'cycle_id') else '{}'::jsonb end
+        || case when payload ? 'notification_id' then jsonb_build_object('notification_id', payload -> 'notification_id') else '{}'::jsonb end,
+        last_error = rush.job_error_summary(last_error)
+    where status = 'DEAD' and finished_at < now() - interval '30 days' and not (payload ? 'scrubbed');
+    -- Command receipts only exist to replay a retry. Nothing replays after 30 days.
+    delete from rush.command_receipts where created_at < now() - interval '30 days';
     delete from rush.job_drain_run where finished_at < now() - interval '14 days';
     update rush.job_drain_state set last_pruned_at = now() where singleton;
   end if;
@@ -330,7 +398,16 @@ begin
   if not (coalesce(auth.role(), '') = 'service_role' or rush.authz_has_any('MANAGE_CYCLE')) then
     raise exception 'board access required' using errcode = '42501';
   end if;
+  -- A signed-in caller counts jobs of the cycles they hold MANAGE_CYCLE in, plus
+  -- cycle-less jobs only when they are a current Owner (the same scope as
+  -- job_dead_list and cmd_job_retry). The service role sees everything.
   return query
+  with scope as (
+    select j.* from rush.job j
+    where coalesce(auth.role(), '') = 'service_role'
+      or (j.payload ->> 'cycle_id' is not null and rush.authz_has('MANAGE_CYCLE', j.payload ->> 'cycle_id'))
+      or (j.payload ->> 'cycle_id' is null and rush.is_current_owner())
+  )
   select
     count(*) filter (where j.status = 'QUEUED'),
     count(*) filter (where j.status = 'RUNNING'),
@@ -343,12 +420,12 @@ begin
     (select s.last_success_at from rush.job_drain_state s where s.singleton),
     (select s.last_error from rush.job_drain_state s where s.singleton),
     (select now() - s.last_success_at from rush.job_drain_state s where s.singleton)
-  from rush.job j;
+  from scope j;
 end;
 $$;
 
 -- DEAD jobs the caller may act on: jobs of a cycle they hold MANAGE_CYCLE in, and
--- cycle-less jobs (contact form, check-in thanks, reminders) for Owners only.
+-- cycle-less jobs (contact form, check-in thanks, reminders) for current Owners only.
 -- Payloads are never returned; the error is a redacted one-line summary.
 create function rush.job_dead_list(p_limit integer default 50)
 returns table (
@@ -373,7 +450,7 @@ begin
   where j.status = 'DEAD'
     and (v_service
       or (j.payload->>'cycle_id' is not null and rush.authz_has('MANAGE_CYCLE', j.payload->>'cycle_id'))
-      or (j.payload->>'cycle_id' is null and rush.authz_has_any('MANAGE_MEMBERSHIPS')))
+      or (j.payload->>'cycle_id' is null and rush.is_current_owner()))
   order by j.finished_at desc nulls last, j.id
   limit least(greatest(coalesce(p_limit, 50), 1), 200);
 end;
@@ -381,7 +458,7 @@ $$;
 
 -- Retry a DEAD job. A job tied to a cycle needs MANAGE_CYCLE in that cycle (Board
 -- or Owner, what the notification retry already required). A job with no cycle
--- needs MANAGE_MEMBERSHIPS, which only Owners hold. Forbidden and missing look
+-- needs a CURRENT Owner (rush.is_current_owner: not an Owner of a closed cycle). Forbidden and missing look
 -- the same.
 create function rush.cmd_job_retry(p_command_id uuid, p_job_id uuid)
 returns jsonb
@@ -396,21 +473,22 @@ declare
   v_event bigint;
   v_result jsonb;
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'job.retry');
+  v_replay := rush.kernel_begin(p_command_id, 'job.retry', rush.kernel_input_hash(jsonb_build_array(p_job_id)));
   if v_replay is not null then return v_replay; end if;
 
   select * into v_job from rush.job where id = p_job_id for update;
   v_cycle := v_job.payload->>'cycle_id';
   if v_job.id is null
      or (v_cycle is not null and not rush.authz_has('MANAGE_CYCLE', v_cycle))
-     or (v_cycle is null and not rush.authz_has_any('MANAGE_MEMBERSHIPS')) then
+     or (v_cycle is null and not rush.is_current_owner()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if v_job.status <> 'DEAD' then
     raise exception 'Only failed jobs can be retried.' using errcode = 'P0001';
   end if;
-
-  perform rush.job_requeue(v_job.id);
+  if not rush.job_requeue(v_job.id) then
+    raise exception 'This job is too old to retry: its data was removed.' using errcode = 'P0001';
+  end if;
   v_event := rush.kernel_emit(p_command_id, 'job.retry', 'job', v_job.id::text, 'job.retried',
     jsonb_build_object('kind', v_job.kind, 'attempts', v_job.attempts,
                        'error', rush.job_error_category(v_job.last_error)),
@@ -467,6 +545,69 @@ select rush.job_enqueue(
 from rush.notification_outbox o
 where o.status = 'PENDING';
 
+-- ----------------------------------------------------------------- rate limits
+-- Adds the 'board-message' bucket (cmd_send_board_message). Same function and the
+-- same behavior for every other bucket; only the two CASE tables gain a row.
+create or replace function rush.check_rate_limit(p_bucket text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_count int;
+  v_max int;
+  v_window_seconds int;
+  v_prefix text := split_part(p_bucket, ':', 1);
+begin
+  v_max := case v_prefix
+    when 'login' then 10
+    when 'login-email' then 10
+    when 'signup' then 5
+    when 'forgot-password' then 5
+    when 'forgot-password-email' then 5
+    when 'apply' then 10
+    when 'apply-ip' then 500
+    when 'apply-draft' then 1200
+    when 'apply-draft-ip' then 60000
+    when 'resume-upload' then 15
+    when 'resume-finalize' then 30
+    when 'headshot-upload' then 15
+    when 'interest' then 10
+    when 'link-visit' then 120
+    when 'site-event' then 900
+    when 'board-message' then 10
+    else 5
+  end;
+  v_window_seconds := case v_prefix
+    when 'login' then 900
+    when 'login-email' then 900
+    when 'signup' then 3600
+    when 'forgot-password' then 3600
+    when 'forgot-password-email' then 3600
+    when 'apply' then 3600
+    when 'apply-ip' then 3600
+    when 'apply-draft' then 3600
+    when 'apply-draft-ip' then 3600
+    when 'resume-upload' then 900
+    when 'resume-finalize' then 900
+    when 'headshot-upload' then 900
+    when 'interest' then 3600
+    when 'link-visit' then 3600
+    when 'site-event' then 3600
+    when 'board-message' then 3600
+    else 300
+  end;
+
+  insert into rush.rate_limits (bucket, count, window_start)
+  values (p_bucket, 1, now())
+  on conflict (bucket) do update
+    set count = case when rush.rate_limits.window_start < now() - (v_window_seconds || ' seconds')::interval
+                 then 1 else rush.rate_limits.count + 1 end,
+        window_start = case when rush.rate_limits.window_start < now() - (v_window_seconds || ' seconds')::interval
+                        then now() else rush.rate_limits.window_start end
+  returning count into v_count;
+  return v_count <= v_max;
+end;
+$$;
+
+
 -- ------------------------------------------------------ board message (bulk)
 alter table rush.messages add column source_job_id uuid unique;
 
@@ -492,7 +633,7 @@ declare
   v_event bigint;
   v_result jsonb;
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'board.message.send');
+  v_replay := rush.kernel_begin(p_command_id, 'board.message.send', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_statuses, p_subject, p_body)));
   if v_replay is not null then return v_replay; end if;
   if p_cycle_id is null or not rush.authz_has('RECRUITMENT_OPERATIONS', p_cycle_id) then
     raise exception 'forbidden' using errcode = '42501';
@@ -500,11 +641,26 @@ begin
   if coalesce(array_length(p_statuses, 1), 0) = 0 then
     raise exception 'pick at least one pipeline status' using errcode = '22023';
   end if;
+  -- The same allowlist as the route (PIPELINE_STATUSES in src/lib/workflow.ts): every
+  -- application status except DRAFT. A draft was never submitted and must not be mailed.
+  if exists (
+    select 1 from unnest(p_statuses) s
+    where s is null or s not in ('SUBMITTED', 'NEEDS_INFO', 'ELIGIBLE', 'INVITED', 'GROUP_CASE', 'IN_PROCESS',
+                                 'FINAL_REVIEW', 'OFFERED', 'WAITLISTED', 'REJECTED', 'WITHDRAWN')
+  ) then
+    raise exception 'unknown pipeline status' using errcode = '22023';
+  end if;
   if v_subject = '' or char_length(v_subject) > 200 then
     raise exception 'a subject of up to 200 characters is required' using errcode = '22023';
   end if;
   if v_body = '' or char_length(v_body) > 5000 then
     raise exception 'a message of up to 5000 characters is required' using errcode = '22023';
+  end if;
+
+  -- At most ten bulk sends an hour per person, whatever route they came by.
+  if not rush.check_rate_limit('board-message:' || rush.actor_id()::text) then
+    raise exception 'You have sent several bulk messages recently. Wait a while and try again.'
+      using errcode = 'P0001', hint = 'RATE_LIMITED';
   end if;
 
   select array_agg(a.id order by a.id) into v_ids
@@ -637,7 +793,7 @@ declare
   v_event bigint;
 begin
   if v_actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
-  v_replay := rush.kernel_begin(p_command_id, 'application.submit');
+  v_replay := rush.kernel_begin(p_command_id, 'application.submit', rush.kernel_input_hash(jsonb_build_array(p_expected_revision, p_cycle_id, p_applicant_name, p_applicant_contact, p_preferred_name, p_phone, p_class_year, p_major, p_linkedin_url, p_resume_storage_path, p_answers, p_consent, p_uniqname, p_college, p_grad_term, p_accessibility_notes)));
   if v_replay is not null then return v_replay; end if;
   if p_cycle_id is null then raise exception 'draft precondition required' using errcode = '22023'; end if;
 

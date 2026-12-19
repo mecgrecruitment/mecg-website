@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_decision_release_batch(p_command_id uuid, p_cycle_id te
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release_batch');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release_batch', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_items)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;

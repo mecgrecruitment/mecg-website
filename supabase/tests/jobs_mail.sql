@@ -408,7 +408,7 @@ set local role authenticated;
 insert into jm_results values ('bulk', rush.cmd_send_board_message('ef500000-0000-4000-8000-000000000001', 'ef000000-0000-4000-8000-000000000011', array['SUBMITTED'], '  Next steps ', 'Hello there'));
 select extensions.is((select (value->>'queued')::int from jm_results where key = 'bulk'), 2, 'every applicant in the chosen statuses gets a job');
 select extensions.is(
-  rush.cmd_send_board_message('ef500000-0000-4000-8000-000000000001', 'ef000000-0000-4000-8000-000000000011', array['SUBMITTED'], 'Next steps', 'Hello there'),
+  rush.cmd_send_board_message('ef500000-0000-4000-8000-000000000001', 'ef000000-0000-4000-8000-000000000011', array['SUBMITTED'], '  Next steps ', 'Hello there'),
   (select value from jm_results where key = 'bulk'), 'a replay returns the stored result');
 select extensions.throws_ok($$select rush.cmd_send_board_message('ef500000-0000-4000-8000-000000000002', 'ef000000-0000-4000-8000-000000000012', array['SUBMITTED'], 's', 'b')$$,
   '42501', 'forbidden', 'a Board member of another cycle cannot message this one');

@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_application_set_status(p_command_id uuid, p_cycle_id te
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.set_status');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.set_status', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_id, p_status)));
   v_cycle text;
   v_from text;
   v_result jsonb;

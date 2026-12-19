@@ -58,6 +58,14 @@ test("an over-large selection surfaces the database rule, not a 500", async (t) 
   assert.match((await response.json()).error, /More than 300/);
 });
 
+test("the database throttle is a 429 with its own message", async (t) => {
+  mock(t, "BOARD", () => ({ data: null, error: { code: "P0001", hint: "RATE_LIMITED", message: "You have sent several bulk messages recently. Wait a while and try again." } }));
+  const { POST } = await importRoute("throttled");
+  const response = await POST(request());
+  assert.equal(response.status, 429);
+  assert.match((await response.json()).error, /several bulk messages/);
+});
+
 test("a malformed Idempotency-Key is rejected before the database", async (t) => {
   const calls = mock(t, "BOARD", () => ({ data: { queued: 1 }, error: null }));
   const { POST } = await importRoute("bad-key");

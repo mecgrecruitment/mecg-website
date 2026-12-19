@@ -17,7 +17,7 @@ begin
   if p_operation is null or p_operation not in ('open', 'seal', 'reveal') then
     raise exception 'unknown ballot action' using errcode = '22023';
   end if;
-  v_replay := rush.kernel_begin(p_command_id, v_command);
+  v_replay := rush.kernel_begin(p_command_id, v_command, rush.kernel_input_hash(jsonb_build_array(p_operation, p_cycle_id, p_application_id, p_stage)));
   if v_replay is not null then return v_replay; end if;
   v_cycle := rush.router_require('MANAGE_CYCLE', 'application', p_application_id, p_cycle_id,
     case when p_stage = 'FINAL' then 'DECIDE' else null end);

@@ -19,6 +19,8 @@ Clean-slate step 4 (`supabase/migrations/20261218140000_state_transitions.sql`).
 | round | FROZEN → FINALIZED | MANAGE_CYCLE | none |
 | round | FINALIZED → ARCHIVED | MANAGE_CYCLE | none |
 
+The table also holds a third machine, `screening_round`, used only inside the database (see "Screening rounds" below). The UI reads the `cycle` and `round` machines only.
+
 MANAGE_CYCLE is Board and Owner. These are exactly the moves the old `set_cycle_status` / `set_round_status` allowed, and `src/lib/workflow.ts` agreed with them.
 
 ## Writers
@@ -32,7 +34,19 @@ Reachable as the `cycle.transition` and `round.transition` commands through `POS
 
 Direct status writes are refused for `anon`, `authenticated` and `service_role` by a trigger (`rush.guard_status_write`). Migrations, tests and the definer functions run as the table owner and are unaffected.
 
-Not covered, by design: the screening-batch functions (`commit_screening_assignments`, `freeze_screening_batch`, recovery) still move the APPLICATION_SCREEN round's status themselves under the separate three-review batch contract.
+## Screening rounds
+
+`commit_screening_assignments`, `freeze_screening_batch` and `reset_screening_batch` move the APPLICATION_SCREEN round's status under the separate three-review batch contract. They no longer update `rounds.status` directly. Each calls `rush.transition_round_internal(round_id, to, reason_code)`, which no API role can execute. It checks the move against the `screening_round` rows of `state_transitions`, writes the status, and leaves a `round.transitioned` event (`from`, `to`, `via: "screening"`, `reason`) and a `ROUND_STATUS_CHANGED` audit row (`via: "transition_round_internal"`). It does not authorize: the caller has already checked SCREENING_ADMINISTRATION.
+
+| Move | Made by | Reason code |
+|---|---|---|
+| DRAFT or PUBLISHED → ACTIVE | commit (distribution) | `SCREENING_DISTRIBUTED` |
+| ACTIVE → FROZEN | freeze | `SCREENING_FROZEN` |
+| DRAFT, ACTIVE or FROZEN → PUBLISHED | reset | `SCREENING_BATCH_RESET` |
+
+The flow behaves as before, with one tightening: reset used to set every screening round of the cycle to PUBLISHED whatever its state. It now moves only rounds that have a legal move to PUBLISHED, so a FINALIZED or ARCHIVED screening round is left alone. A commit on a round in some other state (for example FINALIZED) now fails with 55000 instead of silently reopening it.
+
+So there are exactly two writers of `rounds.status`: `transition_round` (the Board and Owner flow) and `transition_round_internal` (screening). A test fails if any other function body updates it.
 
 ## Readiness
 
@@ -48,7 +62,7 @@ Not covered, by design: the screening-batch functions (`commit_screening_assignm
 
 ## Override
 
-Only coverage blockers on round close can be overridden, with a reason of 10 to 500 characters. The predicate is `rush.transition_override_allowed(cycle)`: Owner only (the most conservative authority that exists today). Widen it in that one function if the Board decides Board may override. An override is recorded as an `event_log` row of type `round.transition_overridden` carrying the reason and the blocker codes, attributed to the actor, and as a legacy `audit_events` row marked `override: true` (without the reason, so the wider activity log does not carry free text). A Board member who supplies a reason is refused with 42501.
+Only coverage blockers on round close can be overridden, with a reason of 10 to 500 characters. The predicate is `rush.transition_override_allowed(cycle)`: Owner only (the most conservative authority that exists today). Widen it in that one function if the Board decides Board may override. An override is recorded as an `event_log` row of type `round.transition_overridden` (or `cycle.transition_overridden`) carrying `override: true` and the blocker codes, attributed to the actor, and as an `audit_events` row with the same fields plus the free-text `overrideReason`. The reason is deliberately not in `event_log`: that table is immutable and has no retention, so free text typed by a person must not go there. `audit_events` has a retention path. A Board member who supplies a reason is refused with 42501.
 
 ## Legacy audit rows
 

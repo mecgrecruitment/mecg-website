@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_hash_apply_stage(p_command_id uuid, p_cycle_id text, p_
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.apply_stage');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.apply_stage', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_stage, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -22,7 +22,7 @@ begin
     v_cycle := rush.router_require('MANAGE_CYCLE', 'application', p_application_id, p_cycle_id);
     v_result := jsonb_build_object('id', rush.apply_stage_hash_result(p_application_id, v_cycle, p_stage));
     perform rush.kernel_emit(p_command_id, 'hash.apply_stage', 'application', p_application_id, 'hash.stage_result_applied',
-      jsonb_build_object('stage', p_stage, 'status', v_result->>'id'), v_cycle);
+      jsonb_build_object('stage', p_stage), v_cycle);
   end if;
   perform rush.kernel_finish(p_command_id, v_result);
   return v_result;

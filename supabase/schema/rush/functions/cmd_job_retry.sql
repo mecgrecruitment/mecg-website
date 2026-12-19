@@ -14,21 +14,22 @@ declare
   v_event bigint;
   v_result jsonb;
 begin
-  v_replay := rush.kernel_begin(p_command_id, 'job.retry');
+  v_replay := rush.kernel_begin(p_command_id, 'job.retry', rush.kernel_input_hash(jsonb_build_array(p_job_id)));
   if v_replay is not null then return v_replay; end if;
 
   select * into v_job from rush.job where id = p_job_id for update;
   v_cycle := v_job.payload->>'cycle_id';
   if v_job.id is null
      or (v_cycle is not null and not rush.authz_has('MANAGE_CYCLE', v_cycle))
-     or (v_cycle is null and not rush.authz_has_any('MANAGE_MEMBERSHIPS')) then
+     or (v_cycle is null and not rush.is_current_owner()) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if v_job.status <> 'DEAD' then
     raise exception 'Only failed jobs can be retried.' using errcode = 'P0001';
   end if;
-
-  perform rush.job_requeue(v_job.id);
+  if not rush.job_requeue(v_job.id) then
+    raise exception 'This job is too old to retry: its data was removed.' using errcode = 'P0001';
+  end if;
   v_event := rush.kernel_emit(p_command_id, 'job.retry', 'job', v_job.id::text, 'job.retried',
     jsonb_build_object('kind', v_job.kind, 'attempts', v_job.attempts,
                        'error', rush.job_error_category(v_job.last_error)),

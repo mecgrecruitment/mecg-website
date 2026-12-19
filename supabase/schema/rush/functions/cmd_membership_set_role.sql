@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_membership_set_role(p_command_id uuid, p_cycle_id text,
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.set_role');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.set_role', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id, p_role)));
   v_cycle text;
   v_id text;
   v_result jsonb;

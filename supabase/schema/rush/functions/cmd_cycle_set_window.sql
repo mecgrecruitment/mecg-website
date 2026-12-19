@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_cycle_set_window(p_command_id uuid, p_cycle_id text, p_
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_window');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_window', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_opens_at, p_closes_at)));
   v_cycle text;
   v_receipt jsonb;
   v_result jsonb;

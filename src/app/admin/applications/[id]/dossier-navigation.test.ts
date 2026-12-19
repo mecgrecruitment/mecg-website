@@ -55,3 +55,17 @@ test("previous and next navigation stays inside the originating roster filters",
     [rows[0], rows[2], withDecided[3]],
   );
 });
+
+test("a blind viewer's search in the return link cannot probe names, contact or resumes", async () => {
+  const { applicantCode } = await import("@/lib/applicant-code");
+  const rows: DossierNavigationRow[] = [
+    { id: "one", submitted_at: "2026-01-01", status: "ELIGIBLE", resume_storage_path: "one.pdf", pnms: { name: "Ada Lovelace", contact: "ada@example.com" } },
+    { id: "two", submitted_at: "2026-01-02", status: "ELIGIBLE", resume_storage_path: null, pnms: { name: "Grace Hopper", contact: "grace@example.com" } },
+  ];
+  const ids = (returnTo: string, blind: boolean) => filterDossierNavigationRows(rows, returnTo, { blind }).map((row) => row.id);
+  assert.deepEqual(ids("/admin?query=ada", false), ["one"]);
+  assert.deepEqual(ids("/admin?query=ada", true), [], "a name search matches nothing for a blind viewer");
+  assert.deepEqual(ids("/admin?query=example.com", true), [], "nor does a contact search");
+  assert.deepEqual(ids("/admin?resume=MISSING", true), ["one", "two"], "the resume filter is ignored, so presence is not revealed");
+  assert.deepEqual(ids(`/admin?query=${encodeURIComponent(applicantCode("two").toLowerCase())}`, true), ["two"], "the applicant code still matches");
+});

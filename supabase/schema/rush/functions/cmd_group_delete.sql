@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_group_delete(p_command_id uuid, p_cycle_id text, p_grou
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.delete');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.delete', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_id)));
   v_cycle text;
   v_result jsonb;
 begin

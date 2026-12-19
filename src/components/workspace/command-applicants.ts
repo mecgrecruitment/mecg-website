@@ -14,7 +14,16 @@ export function commandApplicantsFor(
   blind: boolean,
   limit: number,
 ): CommandApplicantsPayload {
-  const applicants = rows.slice(0, limit).map((row): CommandApplicant => blind
+  // The rows arrive sorted by real name. A blind viewer must not learn that order from the
+  // sequence of codes (or from which rows survive the cut), so a blind list is re-sorted by
+  // code, with the id as the tie-break, before it is sliced. Nothing about the name order
+  // reaches the response.
+  const ordered = blind
+    ? rows.map((row) => ({ row, code: applicantCode(row.id) }))
+        .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0))
+        .map(({ row }) => row)
+    : rows;
+  const applicants = ordered.slice(0, limit).map((row): CommandApplicant => blind
     ? { id: row.id, label: applicantCode(row.id), hint: applicationStatusLabel(row.status) }
     : { id: row.id, label: row.name, contact: row.contact, hint: applicationStatusLabel(row.status) });
   return { blind, applicants, truncated: rows.length > limit };

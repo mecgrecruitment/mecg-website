@@ -8,8 +8,10 @@ CREATE TABLE rush.command_receipts (
     command_id uuid NOT NULL,
     command text NOT NULL,
     result jsonb DEFAULT '{}'::jsonb NOT NULL,
+    input_hash text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT command_receipts_command_check CHECK (((char_length(command) >= 1) AND (char_length(command) <= 120)))
+    CONSTRAINT command_receipts_command_check CHECK (((char_length(command) >= 1) AND (char_length(command) <= 120))),
+    CONSTRAINT command_receipts_input_hash_check CHECK (((input_hash IS NULL) OR (char_length(input_hash) = 64)))
 );
 
 ALTER TABLE ONLY rush.command_receipts FORCE ROW LEVEL SECURITY;

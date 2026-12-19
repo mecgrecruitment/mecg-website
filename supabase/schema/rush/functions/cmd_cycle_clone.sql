@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_cycle_clone(p_command_id uuid, p_cycle_id text, p_name 
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.clone');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.clone', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_name)));
   v_cycle text;
   v_id text;
   v_result jsonb;

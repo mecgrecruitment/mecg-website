@@ -19,6 +19,33 @@ The migration `20261218150000_mail_jobs.sql` creates the schedule
 when either is missing, so applying the migration changes nothing in
 production by itself.
 
+## Deploy order
+
+The old app still calls `rush.claim_notification` and
+`rush.complete_notification`. The migration keeps both as compatibility shims.
+Before applying it, wait for any delivery already claimed by the old worker to
+settle, and reconcile any unresolved delivery with the mail provider. The
+shims prevent new claims by the old worker. They cannot stop a send it has
+already started.
+
+1. **Migrate.** `20261218150000_mail_jobs.sql` and the rest of the batch. From
+   this moment every ledger row also queues a job, and the shims make the old
+   build's delivery path a no-op: `claim_notification` answers "not due" (null),
+   so the old build starts no new sends. Mail raised during this window waits
+   in `rush.job`.
+2. **Deploy the app.** The new build sends through the job drain
+   (`/api/jobs/drain`, the `after()` nudge and the daily Vercel cron). Queued
+   mail goes out on the first drain.
+3. **Configure the Vault drain** (next section). Until then the daily cron and
+   the nudge are the only drains.
+4. **Drop the shims** in a later migration, once the release that no longer calls
+   them is the only one live: `drop function rush.claim_notification(text)` and
+   `drop function rush.complete_notification(text, boolean, text, text, boolean)`.
+   The shims carry a comment saying the same.
+
+Rolling back the app after step 2 is safe for the same reason: the old build's
+calls are no-ops, and the jobs stay queued for the drain.
+
 ## One-time setup (operator)
 
 Prerequisites: the app is deployed with this change, `CRON_SECRET` is set in
@@ -78,20 +105,32 @@ nothing. The daily Vercel cron and the `after()` nudge keep working.
   with addresses removed. **Retry** (`job.retry`) queues the job again with
   three more attempts. A job that belongs to a cycle needs Board or Owner in
   that cycle; a job with no cycle (contact form, check-in thanks, reminders)
-  needs Owner.
+  needs a **current** Owner: an Owner of a cycle that is not closed or archived,
+  or someone with an explicit Owner org role. Counts and the failed list show
+  the same scope, so a Board member sees the jobs of their own cycles only.
 - **Last drain**: the last time a drain finished claiming. It is written even
   when nothing was due.
 
-A retry never double-sends: the Resend `Idempotency-Key` is the job's stable key
-(for ledger mail, the original `application-received:<id>`-style key) or the
-job id, and Resend rejects a repeat within 24 hours.
+A retry reuses the Resend `Idempotency-Key`, using the original ledger key
+(for example, `application-received:<id>`) or the job ID. For an old failure
+with an uncertain delivery outcome, reconcile it with the provider before
+retrying. The provider's deduplication window can expire.
 
 ## Data kept
 
-Finished (`DONE`) jobs are deleted after 30 days and drain history after 14
-days, once a day, by the drain itself. DEAD jobs are kept until retried or
-removed by hand. A contact-form job holds the visitor's message in its payload
-until it is pruned.
+Once a day the drain itself prunes:
+
+- Finished (`DONE`) jobs after 30 days and drain history after 14 days.
+- The payload of `DEAD` jobs after 30 days. The row stays (id, kind, attempts,
+  timestamps, a one-line error summary with addresses removed) so the Board can
+  still see that it failed. Recipients, subjects, message bodies and reminder
+  details are removed, so a scrubbed board message or reminder can no longer be
+  retried (**Retry** says its data was removed). A mail job keeps only the ledger
+  id and cycle id, so it can still be rebuilt from its delivery row and retried.
+- Command receipts older than 30 days (the replay window of an Idempotency-Key).
+
+A contact-form job holds the visitor's message in its payload until it succeeds
+or, if it dies, until the 30-day scrub.
 
 ## Local development
 

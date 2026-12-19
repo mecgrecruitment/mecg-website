@@ -11,7 +11,16 @@ begin
   if not (coalesce(auth.role(), '') = 'service_role' or rush.authz_has_any('MANAGE_CYCLE')) then
     raise exception 'board access required' using errcode = '42501';
   end if;
+  -- A signed-in caller counts jobs of the cycles they hold MANAGE_CYCLE in, plus
+  -- cycle-less jobs only when they are a current Owner (the same scope as
+  -- job_dead_list and cmd_job_retry). The service role sees everything.
   return query
+  with scope as (
+    select j.* from rush.job j
+    where coalesce(auth.role(), '') = 'service_role'
+      or (j.payload ->> 'cycle_id' is not null and rush.authz_has('MANAGE_CYCLE', j.payload ->> 'cycle_id'))
+      or (j.payload ->> 'cycle_id' is null and rush.is_current_owner())
+  )
   select
     count(*) filter (where j.status = 'QUEUED'),
     count(*) filter (where j.status = 'RUNNING'),
@@ -24,7 +33,7 @@ begin
     (select s.last_success_at from rush.job_drain_state s where s.singleton),
     (select s.last_error from rush.job_drain_state s where s.singleton),
     (select now() - s.last_success_at from rush.job_drain_state s where s.singleton)
-  from rush.job j;
+  from scope j;
 end;
 $$;
 

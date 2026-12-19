@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_slot_create(p_command_id uuid, p_cycle_id text, p_event
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'slot.create');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'slot.create', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_event_id, p_starts_at, p_ends_at, p_capacity)));
   v_cycle text;
   v_id text;
   v_result jsonb;

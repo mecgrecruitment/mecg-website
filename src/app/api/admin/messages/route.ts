@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     p_body: message,
   });
   if (error) {
+    if (error.code === "P0001" && error.hint === "RATE_LIMITED") return NextResponse.json({ error: error.message }, { status: 429 });
     if (error.code === "P0001" || error.code === "22023") return NextResponse.json({ error: error.message }, { status: 400 });
     if (error.code === "42501") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     console.error("bulk message enqueue failed", error);

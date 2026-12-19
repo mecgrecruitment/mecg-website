@@ -8,7 +8,7 @@ CREATE FUNCTION rush.cmd_decision_approve(p_command_id uuid, p_decision_id text,
     SET search_path TO ''
     AS $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.approve');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.approve', rush.kernel_input_hash(jsonb_build_array(p_decision_id, p_expected_status)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;

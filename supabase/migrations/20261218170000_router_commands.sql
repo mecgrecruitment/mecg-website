@@ -100,7 +100,7 @@ create function rush.cmd_membership_grant(p_command_id uuid, p_cycle_id text, p_
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.grant');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.grant', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id, p_role)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -119,7 +119,7 @@ create function rush.cmd_membership_set_role(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.set_role');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.set_role', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id, p_role)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -138,7 +138,7 @@ create function rush.cmd_membership_deactivate(p_command_id uuid, p_cycle_id tex
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.deactivate');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.deactivate', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id, p_reason)));
   v_cycle text;
   v_done boolean;
   v_result jsonb;
@@ -158,7 +158,7 @@ create function rush.cmd_membership_restore(p_command_id uuid, p_cycle_id text, 
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.restore');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'membership.restore', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_user_id)));
   v_cycle text;
   v_done boolean;
   v_result jsonb;
@@ -179,7 +179,7 @@ create function rush.cmd_applicant_add(p_command_id uuid, p_cycle_id text, p_nam
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'applicant.add');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'applicant.add', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_name, p_contact)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -197,7 +197,7 @@ create function rush.cmd_application_set_status(p_command_id uuid, p_cycle_id te
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.set_status');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.set_status', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_id, p_status)));
   v_cycle text;
   v_from text;
   v_result jsonb;
@@ -221,7 +221,7 @@ create function rush.cmd_application_advance_speed_dating(p_command_id uuid, p_c
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.advance_speed_dating');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'application.advance_speed_dating', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_ids)));
   v_cycle text;
   v_receipt jsonb;
   v_result jsonb;
@@ -246,7 +246,7 @@ create function rush.cmd_assignment_assign(p_command_id uuid, p_cycle_id text, p
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.assign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.assign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_round_id, p_application_id, p_evaluator_id)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -266,7 +266,7 @@ create function rush.cmd_assignment_unassign(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.unassign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.unassign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_assignment_id)));
   v_cycle text;
   v_done boolean;
   v_result jsonb;
@@ -284,7 +284,7 @@ create function rush.cmd_assignment_reassign(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.reassign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'assignment.reassign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_assignment_id, p_evaluator_id)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -305,7 +305,7 @@ create function rush.cmd_slot_create(p_command_id uuid, p_cycle_id text, p_event
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'slot.create');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'slot.create', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_event_id, p_starts_at, p_ends_at, p_capacity)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -324,7 +324,7 @@ create function rush.cmd_event_set_grading(p_command_id uuid, p_cycle_id text, p
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'event.set_grading');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'event.set_grading', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_event_id, p_enabled)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -344,7 +344,7 @@ create function rush.cmd_group_create(p_command_id uuid, p_cycle_id text, p_name
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.create');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.create', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_name, p_prompt)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -362,7 +362,7 @@ create function rush.cmd_group_form(p_command_id uuid, p_cycle_id text, p_group_
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.form');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.form', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_size)));
   v_cycle text;
   v_count integer;
   v_result jsonb;
@@ -381,7 +381,7 @@ create function rush.cmd_group_assign(p_command_id uuid, p_cycle_id text, p_grou
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.assign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.assign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_id, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -400,7 +400,7 @@ create function rush.cmd_group_unassign(p_command_id uuid, p_cycle_id text, p_gr
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.unassign');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.unassign', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_id, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -418,7 +418,7 @@ create function rush.cmd_group_delete(p_command_id uuid, p_cycle_id text, p_grou
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.delete');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'group.delete', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_group_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -439,7 +439,7 @@ create function rush.cmd_hash_set_stage(p_command_id uuid, p_cycle_id text, p_st
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_stage');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_stage', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_stage, p_quorum)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -474,7 +474,7 @@ begin
   if p_operation is null or p_operation not in ('open', 'seal', 'reveal') then
     raise exception 'unknown ballot action' using errcode = '22023';
   end if;
-  v_replay := rush.kernel_begin(p_command_id, v_command);
+  v_replay := rush.kernel_begin(p_command_id, v_command, rush.kernel_input_hash(jsonb_build_array(p_operation, p_cycle_id, p_application_id, p_stage)));
   if v_replay is not null then return v_replay; end if;
   v_cycle := rush.router_require('MANAGE_CYCLE', 'application', p_application_id, p_cycle_id,
     case when p_stage = 'FINAL' then 'DECIDE' else null end);
@@ -498,7 +498,7 @@ create function rush.cmd_hash_apply_stage(p_command_id uuid, p_cycle_id text, p_
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.apply_stage');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.apply_stage', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_stage, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -512,7 +512,7 @@ begin
     v_cycle := rush.router_require('MANAGE_CYCLE', 'application', p_application_id, p_cycle_id);
     v_result := jsonb_build_object('id', rush.apply_stage_hash_result(p_application_id, v_cycle, p_stage));
     perform rush.kernel_emit(p_command_id, 'hash.apply_stage', 'application', p_application_id, 'hash.stage_result_applied',
-      jsonb_build_object('stage', p_stage, 'status', v_result->>'id'), v_cycle);
+      jsonb_build_object('stage', p_stage), v_cycle);
   end if;
   perform rush.kernel_finish(p_command_id, v_result);
   return v_result;
@@ -523,7 +523,7 @@ create function rush.cmd_hash_set_presenting(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_presenting');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'hash.set_presenting', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_application_id)));
   v_cycle text;
   v_result jsonb;
 begin
@@ -547,7 +547,7 @@ create function rush.cmd_cycle_set_window(p_command_id uuid, p_cycle_id text, p_
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_window');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_window', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_opens_at, p_closes_at)));
   v_cycle text;
   v_receipt jsonb;
   v_result jsonb;
@@ -566,7 +566,7 @@ create function rush.cmd_cycle_set_questions(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_questions');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.set_questions', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_questions)));
   v_cycle text;
   v_count integer;
   v_result jsonb;
@@ -585,7 +585,7 @@ create function rush.cmd_rubric_set_criteria(p_command_id uuid, p_cycle_id text,
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'rubric.set_criteria');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'rubric.set_criteria', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_round_id, p_criteria)));
   v_cycle text;
   v_id text;
   v_result jsonb;
@@ -605,7 +605,7 @@ create function rush.cmd_cycle_clone(p_command_id uuid, p_cycle_id text, p_name 
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.clone');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'cycle.clone', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_name)));
   v_cycle text;
   v_id text;
   v_result jsonb;

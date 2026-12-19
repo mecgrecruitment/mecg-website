@@ -54,9 +54,12 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
   values (v_actor, v_app.cycle_id, 'DECISION_CREATED', 'Decision', v_id);
   v_result := rush.decision_snapshot(v_id);
-  -- Ids and state only: never the reason text.
+  -- Ids only: never the reason text, and never the outcome or status. The event log
+  -- is readable beyond the people who may see a decision (and cannot be edited), so
+  -- an outcome must not travel in it. Who may read decision events: see
+  -- rush.event_is_restricted.
   perform rush.kernel_emit(p_command_id, p_command, 'decision', v_id, 'decision.recorded',
-    jsonb_build_object('applicationId', v_app.id, 'outcome', v_outcome, 'status', 'APPROVED', 'validApprovals', 1), v_app.cycle_id);
+    jsonb_build_object('applicationId', v_app.id), v_app.cycle_id);
   return v_result;
 end;
 $$;

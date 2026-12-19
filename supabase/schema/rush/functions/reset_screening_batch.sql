@@ -13,6 +13,7 @@ declare
   batch_status text;
   n_packets integer;
   n_assignments integer;
+  v_round record;
 begin
   select b.cycle_id, b.status into target_cycle, batch_status
   from rush.screening_batches b
@@ -46,8 +47,15 @@ begin
 
   delete from rush.screening_batches where id = target_batch_id;
 
-  update rush.rounds set status = 'PUBLISHED', updated_at = now()
-  where cycle_id = target_cycle and kind = 'APPLICATION_SCREEN';
+  for v_round in
+    select r.id from rush.rounds r
+    where r.cycle_id = target_cycle and r.kind = 'APPLICATION_SCREEN' and r.status <> 'PUBLISHED'
+      and exists (select 1 from rush.state_transitions t
+                  where t.machine = 'screening_round' and t.from_state = r.status::text and t.to_state = 'PUBLISHED')
+    order by r.id
+  loop
+    perform rush.transition_round_internal(v_round.id, 'PUBLISHED', 'SCREENING_BATCH_RESET');
+  end loop;
   update rush.rubrics set frozen_at = null
   where round_id in (select id from rush.rounds where cycle_id = target_cycle and kind = 'APPLICATION_SCREEN');
 end;

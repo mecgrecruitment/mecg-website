@@ -20,7 +20,7 @@ import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/
 import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import { loadEvaluationCounts, loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
-import { applicantCode } from "@/lib/applicant-code";
+import { blindRoster } from "./blind-roster";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -80,10 +80,8 @@ export default async function AdminDashboard() {
   });
   // Blind review: the roster carries applicant codes instead of names and no contact,
   // resume or access details, exactly as the dossier withholds them from panel-only viewers.
-  const applications = rosterRows.map((application) => panelOnly
-    // hasResume stays true on purpose: it must not raise "missing resume" queues for a viewer who cannot see resumes.
-    ? { ...application, name: applicantCode(application.id), contact: "", hasResume: true, hasHeadshot: false, hasAccessibilityRequest: false }
-    : application);
+  // The blind roster is also ordered by code, not by name (see blind-roster.ts).
+  const applications = panelOnly ? blindRoster(rosterRows) : rosterRows;
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");

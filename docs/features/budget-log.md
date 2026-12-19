@@ -38,6 +38,10 @@ Members ask the board for money, and the board records what it decided and when 
 - To adopt term-based roles: have an Owner review the copied rows (end or replace them), then change one line in a new migration, the body of `rush.org_roles_use_membership_compat()`, from `select true` to `select false`. After that, memberships no longer grant budget access and the copied rows count.
 - To keep the "any cycle" rule, do nothing.
 
+**Observation for the Board's decision: archived cycles still count.** Under the compat rule, `org_role_has` counts any active BOARD or OWNER membership, including one in a CLOSED or ARCHIVED cycle. A person who was Owner of a long-finished cycle, and whose membership was never deactivated, still passes `budget_is_board()` today (as they did before the kernel). This is unchanged on purpose, because it is the existing rule and a Board decision. Choosing option (b) above, or ending old memberships, removes it. Until then, treat "any cycle" as including cycles that are over.
+
+What is not left open: actions that change who holds org-wide power use the strict `rush.is_current_owner()` instead. It is true for an explicit, in-term `GRANT` Owner role, or an active OWNER membership in a cycle that is not CLOSED or ARCHIVED. `cmd_org_role_grant`, `cmd_org_role_end`, the cycle-less branch of `cmd_job_retry` and the cycle-less scope of `job_dead_list` / `job_health` require it. So a former Owner of an archived cycle cannot grant themselves a durable org role or retry org-level jobs. `cmd_org_role_end` also refuses to end the last current Owner grant (P0001), so the organisation cannot lock itself out of granting roles.
+
 ## Rollout
 
 1. Review and merge the PR.

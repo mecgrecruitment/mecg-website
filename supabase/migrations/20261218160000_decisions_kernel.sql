@@ -289,9 +289,12 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
   values (v_actor, v_app.cycle_id, 'DECISION_CREATED', 'Decision', v_id);
   v_result := rush.decision_snapshot(v_id);
-  -- Ids and state only: never the reason text.
+  -- Ids only: never the reason text, and never the outcome or status. The event log
+  -- is readable beyond the people who may see a decision (and cannot be edited), so
+  -- an outcome must not travel in it. Who may read decision events: see
+  -- rush.event_is_restricted.
   perform rush.kernel_emit(p_command_id, p_command, 'decision', v_id, 'decision.recorded',
-    jsonb_build_object('applicationId', v_app.id, 'outcome', v_outcome, 'status', 'APPROVED', 'validApprovals', 1), v_app.cycle_id);
+    jsonb_build_object('applicationId', v_app.id), v_app.cycle_id);
   return v_result;
 end;
 $$;
@@ -348,7 +351,7 @@ begin
           'Decision', d.id, jsonb_build_object('validApprovals', v_valid));
   perform rush.kernel_emit(p_command_id, p_command, 'decision', d.id,
     case when v_locked then 'decision.locked' else 'decision.approved' end,
-    jsonb_build_object('applicationId', d.application_id, 'fromStatus', d.status, 'validApprovals', v_valid), d.cycle_id);
+    jsonb_build_object('applicationId', d.application_id), d.cycle_id);
   v_result := rush.decision_snapshot(d.id) || jsonb_build_object('locked', v_locked);
   return v_result;
 end;
@@ -399,7 +402,7 @@ begin
   insert into rush.audit_events (actor_id, cycle_id, action, resource, resource_id)
   values (v_actor, d.cycle_id, 'DECISION_RELEASED', 'Decision', d.id);
   perform rush.kernel_emit(p_command_id, p_command, 'decision', d.id, 'decision.released',
-    jsonb_build_object('applicationId', d.application_id, 'outcome', d.outcome), d.cycle_id);
+    jsonb_build_object('applicationId', d.application_id), d.cycle_id);
   return jsonb_build_object('decisionId', d.id, 'applicationId', d.application_id, 'cycleId', d.cycle_id,
     'outcome', d.outcome, 'status', 'RELEASED', 'released', true,
     'queued', exists (select 1 from rush.notification_outbox o where o.decision_id = d.id and o.template_key = 'DECISION_RELEASED'));
@@ -534,7 +537,7 @@ begin
   values (v_actor, v_app.cycle_id, 'OFFER_RESPONSE', 'Application', v_app.id, jsonb_build_object('response', v_response));
   perform rush.kernel_emit(p_command_id, p_command, 'application', v_app.id,
     case when p_accept then 'offer.accepted' else 'offer.declined' end,
-    jsonb_build_object('response', v_response, 'onboardingItemsCreated', v_created), v_app.cycle_id);
+    jsonb_build_object('onboardingItemsCreated', v_created), v_app.cycle_id);
   return jsonb_build_object('applicationId', v_app.id, 'response', v_response, 'respondedAt', now(),
     'expiresAt', v_app.offer_expires_at, 'expired', false, 'onboardingItemsCreated', v_created);
 end;
@@ -551,7 +554,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.record');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.record', rush.kernel_input_hash(jsonb_build_array(p_application_id, p_outcome, p_reason)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -571,7 +574,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.approve');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.approve', rush.kernel_input_hash(jsonb_build_array(p_decision_id, p_expected_status)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -591,7 +594,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release', rush.kernel_input_hash(jsonb_build_array(p_decision_id, p_expected_status)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -611,7 +614,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release_batch');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'decision.release_batch', rush.kernel_input_hash(jsonb_build_array(p_cycle_id, p_items)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;
@@ -631,7 +634,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_replay jsonb := rush.kernel_begin(p_command_id, 'offer.respond');
+  v_replay jsonb := rush.kernel_begin(p_command_id, 'offer.respond', rush.kernel_input_hash(jsonb_build_array(p_application_id, p_accept, p_expected_response)));
   v_result jsonb;
 begin
   if v_replay is not null then return v_replay; end if;

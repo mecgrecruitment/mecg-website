@@ -20,7 +20,7 @@ begin
   where j.status = 'DEAD'
     and (v_service
       or (j.payload->>'cycle_id' is not null and rush.authz_has('MANAGE_CYCLE', j.payload->>'cycle_id'))
-      or (j.payload->>'cycle_id' is null and rush.authz_has_any('MANAGE_MEMBERSHIPS')))
+      or (j.payload->>'cycle_id' is null and rush.is_current_owner()))
   order by j.finished_at desc nulls last, j.id
   limit least(greatest(coalesce(p_limit, 50), 1), 200);
 end;
