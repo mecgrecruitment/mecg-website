@@ -71,10 +71,11 @@ export default function CommandMenu({
   const [active, setActive] = useState(0);
   const listId = useId();
   const optionId = (index: number) => `${listId}-option-${index}`;
-  const [remote, setRemote] = useState<{ key: string; at: number; payload: CommandApplicantsPayload } | null>(null);
+  const [remote, setRemote] = useState<{ key: string; payload: CommandApplicantsPayload } | null>(null);
   const [loadState, setLoadState] = useState<"idle" | "loading" | "error">("idle");
   const loadToken = useRef(0);
   const pendingKey = useRef<string | null>(null);
+  const completedRead = useRef<{ key: string; at: number } | null>(null);
   const remoteForKey = remote && remote.key === applicantsKey ? remote.payload : null;
   const applicants = loadApplicants ? remoteForKey?.applicants ?? NO_APPLICANTS : suppliedApplicants;
   const blind = loadApplicants ? remoteForKey?.blind ?? true : suppliedBlind;
@@ -94,7 +95,8 @@ export default function CommandMenu({
     setOpen(true);
     dialog.showModal();
     inputRef.current?.focus();
-    const fresh = remote && remote.key === applicantsKey && Date.now() - remote.at < APPLICANTS_FRESH_MS;
+    const cached = completedRead.current;
+    const fresh = cached && cached.key === applicantsKey && Date.now() - cached.at < APPLICANTS_FRESH_MS;
     // Reopening while the first read is still in flight must not start a second one.
     if (loadApplicants && !fresh && pendingKey.current !== applicantsKey) {
       const token = ++loadToken.current;
@@ -102,7 +104,14 @@ export default function CommandMenu({
       pendingKey.current = key;
       setLoadState("loading");
       loadApplicants().then(
-        (payload) => { if (token === loadToken.current) { pendingKey.current = null; setRemote({ key, at: Date.now(), payload }); setLoadState("idle"); } },
+        (payload) => {
+          if (token !== loadToken.current) return;
+          // A shortcut can reopen the dialog before React renders the response.
+          completedRead.current = { key, at: Date.now() };
+          pendingKey.current = null;
+          setRemote({ key, payload });
+          setLoadState("idle");
+        },
         () => { if (token === loadToken.current) { pendingKey.current = null; setLoadState("error"); } },
       );
     }
