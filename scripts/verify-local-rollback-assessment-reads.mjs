@@ -57,6 +57,9 @@ if (phase === "before") {
       insert into rush.evaluation_assignments(id,round_id,application_id,evaluator_id,status) values
         ('rollback-reads-owner','rollback-reads-round','rollback-reads-app','${actors.owner.id}','LOCKED'),
         ('rollback-reads-member','rollback-reads-round','rollback-reads-app','${actors.member.id}','LOCKED');
+      insert into rush.round_calibration_acknowledgements(round_id,rubric_id,evaluator_id) values
+        ('rollback-reads-round','rollback-reads-rubric','${actors.owner.id}'),
+        ('rollback-reads-round','rollback-reads-rubric','${actors.member.id}');
       insert into rush.evaluations(id,assignment_id,evaluator_id,rubric_id,version,status,evidence,submitted_at) values
         ('rollback-reads-owner-eval','rollback-reads-owner','${actors.owner.id}','rollback-reads-rubric',1,'LOCKED','Synthetic evidence',now()),
         ('rollback-reads-member-eval','rollback-reads-member','${actors.member.id}','rollback-reads-rubric',1,'LOCKED','Synthetic member evidence',now());
