@@ -69,7 +69,7 @@ test("student and client pages keep one contextual ending and a complete footer 
 
 test("resting inquiry fields have a visible boundary on their actual fill", async ({ page }) => {
   await page.goto("/contact");
-  for (const name of ["Name", "Email", "Subject", "Message"]) {
+  for (const name of ["Name", "Email", "Project subject", "Project details"]) {
     const ratio = await page.getByLabel(name, { exact: true }).evaluate(element => {
       const style = getComputedStyle(element);
       const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);

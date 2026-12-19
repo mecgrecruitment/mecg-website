@@ -102,7 +102,7 @@ export default async function WorkPage() {
         </div>
       </section>
 
-      <RushCloser title="Have a decision coming up?" status="A team of 6–8 Michigan students works on it for a semester and hands you a recommendation." action={{ href: "/contact#message", label: "Discuss A Project" }} secondary={{ href: "mailto:mecg-board@umich.edu", label: "Email the board" }} />
+      <RushCloser title="Have a decision coming up?" status="A team of 6–8 Michigan students works on it for a semester and hands you a recommendation." action={{ href: "/contact#message", label: "Discuss A Project" }} />
     </main>
   );
 }

@@ -28,7 +28,7 @@ export default function TeamPage() {
       <section id="the-board" className="rush-board" aria-labelledby="board-title">
         <div className="rush-board-head">
           <h2 id="board-title" className="rush-display">2027 Board</h2>
-          <Link href="/contact" className="rush-link">Contact the board</Link>
+          <Link href="/contact?topic=general" className="rush-link">Contact the board</Link>
         </div>
         <ul role="list">
           {BOARD.map(({ name, role, portrait, linkedin }) => (
@@ -78,7 +78,7 @@ export default function TeamPage() {
 
       <MemberPlacements />
 
-      <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
+      <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact?topic=general", label: "Contact the board" }} />
     </main>
   );
 }
