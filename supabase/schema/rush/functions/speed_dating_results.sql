@@ -11,6 +11,7 @@ declare
   actor uuid := rush.actor_id();
   round_row rush.rounds%rowtype;
   result jsonb;
+  scores_visible boolean;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
   select * into round_row from rush.rounds where id = target_round_id;
@@ -21,6 +22,8 @@ begin
   if round_row.kind <> 'SPEED_DATING' then
     raise exception 'not a Speed Dating round' using errcode = '55000';
   end if;
+
+  scores_visible := rush.peer_scores_released(round_row.status);
 
   with applicant as (
     select application.id, pnm.name, application.status::text status
@@ -114,15 +117,15 @@ begin
       applicant.id,
       applicant.name,
       applicant.status,
-      stats.mean,
-      stats.median,
+      case when scores_visible then stats.mean end mean,
+      case when scores_visible then stats.median end median,
       coalesce(stats.score_count, 0) score_count,
-      stats.sd,
-      stats.adjusted,
-      coalesce(stats.histogram, '[0, 0, 0, 0, 0]'::jsonb) histogram,
+      case when scores_visible then stats.sd end sd,
+      case when scores_visible then stats.adjusted end adjusted,
+      case when scores_visible then coalesce(stats.histogram, '[0, 0, 0, 0, 0]'::jsonb) else '[]'::jsonb end histogram,
       coalesce(stats.score_count, 0) < 8 thin,
-      coalesce(stats.sd >= 1.0, false) split,
-      coalesce(stats.scores, '[]'::jsonb) scores
+      scores_visible and coalesce(stats.sd >= 1.0, false) split,
+      case when scores_visible then coalesce(stats.scores, '[]'::jsonb) else '[]'::jsonb end scores
     from applicant
     left join stats on stats.application_id = applicant.id
   )
@@ -130,6 +133,7 @@ begin
     'roundId', round_row.id,
     'roundName', round_row.name,
     'roundStatus', round_row.status::text,
+    'scoresVisible', scores_visible,
     'summary', (
       select jsonb_build_object(
         'applicants', count(*),
@@ -163,8 +167,8 @@ begin
         'evaluatorId', evaluator_id,
         'evaluatorName', evaluator_name,
         'count', score_count,
-        'mean', round(mean, 2),
-        'stddev', case when score_count >= 2 then round(sd, 2) end,
+        'mean', case when scores_visible then round(mean, 2) end,
+        'stddev', case when scores_visible and score_count >= 2 then round(sd, 2) end,
         'notes', note_count
       ) order by score_count desc, evaluator_name, evaluator_id)
       from grader

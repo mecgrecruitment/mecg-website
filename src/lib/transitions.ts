@@ -20,6 +20,11 @@ export type TransitionRow = {
 export const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"] as const;
 export const ROUND_STATUSES = ["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"] as const;
 
+// Display state. The database applies the same release rule to reads.
+export function roundScoresReleased(status: string) {
+  return status === "FROZEN" || status === "FINALIZED" || status === "ARCHIVED";
+}
+
 export type TransitionHints = readonly TransitionRow[] | null | undefined;
 
 export function parseTransitionRows(value: unknown): TransitionRow[] | null {

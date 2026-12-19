@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import { combineRoundScores } from "@/lib/evaluation.js";
+import { roundScoresReleased } from "@/lib/transitions";
 import { roundEvidence } from "@/lib/round-evidence";
 import { CLASS_YEAR_LABELS, PIPELINE_STATUSES, countWords, type ClassYear } from "@/lib/workflow";
 import { applicantCode } from "@/lib/applicant-code";
@@ -314,7 +315,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     const { aggregate } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments });
     return { round, criteria, aggregate, evaluations };
   });
-  const finalScore = combineRoundScores(evaluationRounds.map(({ round, aggregate }) => ({ score: aggregate.score, weight: round.weight })));
+  const finalScore = combineRoundScores(evaluationRounds.map(({ round, aggregate }) => ({
+    score: roundScoresReleased(round.status) ? aggregate.score : null,
+    weight: round.weight,
+  })));
 
   const decisionIds = decisions.map((decision) => decision.id);
   const [applicationAuditResult, decisionAuditResult, messagesResult, priorCyclesResult] = await Promise.all([
@@ -506,34 +510,40 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                     <section key={round.id} className="rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-semibold text-mecg-navy">{round.name}</h2>
-                        <p className="tabular text-xs text-muted">
-                          {aggregate.score === null ? (aggregate.status === "PENDING" ? "Pending" : "—") : aggregate.score.toFixed(1)}
-                          <span className="ml-2 text-muted">
-                            {aggregate.count} ratings{aggregate.spread != null ? ` · spread ${aggregate.spread.toFixed(0)}` : ""}
-                            {aggregate.status === "REVIEW" ? " · review" : ""}
-                          </span>
-                        </p>
+                        {roundScoresReleased(round.status) && (
+                          <p className="tabular text-xs text-muted">
+                            {aggregate.score === null ? (aggregate.status === "PENDING" ? "Pending" : "—") : aggregate.score.toFixed(1)}
+                            <span className="ml-2 text-muted">
+                              {aggregate.count} ratings{aggregate.spread != null ? ` · spread ${aggregate.spread.toFixed(0)}` : ""}
+                              {aggregate.status === "REVIEW" ? " · review" : ""}
+                            </span>
+                          </p>
+                        )}
                       </div>
-                      <div className="mt-4 flex flex-col gap-3">
-                        {evaluations.length === 0 && <p className="text-sm text-muted">No evaluations submitted yet.</p>}
-                        {evaluations.map((evaluation) => (
-                          <div key={evaluation.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-sm font-medium text-mecg-navy">{panelOnly ? "Evaluator" : (evaluation.evaluator?.display_name ?? "Evaluator")}</p>
-                              <span className="text-sm font-semibold text-muted">{evaluationStatusLabel(evaluation.status)}</span>
+                      {!roundScoresReleased(round.status) ? (
+                        <p className="mt-4 text-sm text-muted">Peer scores are available after grading closes.</p>
+                      ) : (
+                        <div className="mt-4 flex flex-col gap-3">
+                          {evaluations.length === 0 && <p className="text-sm text-muted">No evaluations submitted yet.</p>}
+                          {evaluations.map((evaluation) => (
+                            <div key={evaluation.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-sm font-medium text-mecg-navy">{panelOnly ? "Evaluator" : (evaluation.evaluator?.display_name ?? "Evaluator")}</p>
+                                <span className="text-sm font-semibold text-muted">{evaluationStatusLabel(evaluation.status)}</span>
+                              </div>
+                              <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
+                                {evaluation.criterion_ratings.map((rating) => (
+                                  <li key={rating.criterion_id}>
+                                    <span className="font-medium text-mecg-navy">{criteria.find((c) => c.id === rating.criterion_id)?.name ?? rating.criterion_id}:</span>{" "}
+                                    {rating.score ?? "—"}
+                                    {rating.note && <span className="text-muted"> — {rating.note}</span>}
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                            <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
-                              {evaluation.criterion_ratings.map((rating) => (
-                                <li key={rating.criterion_id}>
-                                  <span className="font-medium text-mecg-navy">{criteria.find((c) => c.id === rating.criterion_id)?.name ?? rating.criterion_id}:</span>{" "}
-                                  {rating.score ?? "—"}
-                                  {rating.note && <span className="text-muted"> — {rating.note}</span>}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
+                      )}
                     </section>
                   ))}
                   {evaluationRounds.length === 0 && <p className="text-sm text-muted">No evaluation rounds configured.</p>}

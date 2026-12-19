@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(32);
+select extensions.plan(33);
 
 -- member votes; stranger has no membership; resting has an inactive profile;
 -- committee sits on a CLOSED cycle's Recruitment Committee only.
@@ -102,7 +102,11 @@ select extensions.ok(
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'presenting' ->> 'id', 'mhl-app-a', 'a voter sees the presented applicant');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'presenting' ->> 'major', 'Economics', 'the presented row carries the ballot metadata');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') ->> 'applicationId', 'mhl-app-a', 'with no request the notes follow the presenter');
-select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[{"note": "Pulled a quiet teammate in.", "source": "GROUP_CASE"}]'::jsonb, 'the presenter''s grader notes come back');
+select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[]'::jsonb, 'an opened ballot does not disclose notes from an active round');
+set local role postgres;
+update rush.rounds set status = 'FROZEN' where id = 'mhl-round';
+set local role authenticated;
+select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[{"note": "Pulled a quiet teammate in.", "source": "GROUP_CASE"}]'::jsonb, 'closed-round notes are available to the ballot');
 select extensions.is(
   rush.member_hash_live('mhl-cycle', '') -> 'notes',
   (select coalesce(jsonb_agg(jsonb_build_object('source', n.source, 'note', n.note)), '[]'::jsonb) from rush.hash_applicant_notes('mhl-app-a') n),

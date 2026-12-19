@@ -48,6 +48,10 @@ The flow behaves as before, with one tightening: reset used to set every screeni
 
 So there are exactly two writers of `rounds.status`: `transition_round` (the Board and Owner flow) and `transition_round_internal` (screening). A test fails if any other function body updates it.
 
+## Peer-score release
+
+Closing grading moves the round to `FROZEN` and releases peer scores to viewers with existing results access. Frozen, finalized, and archived rounds count as closed. Reviewers can read their own work during grading. Live result reports show progress and coverage. Peer ratings, notes, rankings, and score exports become available after close. Screening results also follow the screening batch’s release permissions.
+
 ## Readiness
 
 `rush.cycle_readiness(cycle_id, to default next)` and `rush.round_readiness(round_id, to default next)` return the same blocker report the writers evaluate: `{from,to,legal,ready,canOverride,capability,blockers:[{code,message,severity,overridable,fix,fixId,count}]}`. `fix` is a stable key the UI maps to a page (`src/lib/transitions.ts`); the SQL knows no URLs. Severity `warning` is shown and never stops a move.

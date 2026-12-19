@@ -17,6 +17,7 @@ import GroupForms from "./groups/group-forms";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
 import { countsTowardCoverage, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel } from "./group-case-coverage";
 import { screeningRpc } from "@/lib/screening-rpc";
+import { roundScoresReleased } from "@/lib/transitions";
 import { loadTransitionHints } from "@/lib/transitions-server";
 import SpeedDatingResultsTable, { type SpeedDatingResults } from "./speed-dating-results";
 import GroupCaseResultsTable, { type GroupCaseResults } from "./group-case-results";
@@ -180,6 +181,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   const speedDating = round.kind === "SPEED_DATING";
   const speedDatingResults = speedDating ? speedDatingResultsResult.data : null;
   const groupCaseResults = round.kind === "GROUP_CASE" ? groupCaseResultsResult.data : null;
+  const scoresReleased = roundScoresReleased(round.status);
   // Results carry group names; GroupForms keys teams by id.
   const groupIdByName = new Map((groupsResult.data ?? []).map((group) => [group.name, group.id]));
   const graderSetsByGroup = new Map<string, Set<string>>();
@@ -390,7 +392,13 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
         </section>
       )}
 
-      {round.kind === "GROUP_CASE" && canManage && groupCaseResults && (
+      {canManage && (groupCaseResults || speedDatingResults) && !scoresReleased && (
+        <section id="round-results">
+          <SectionLabel>Results</SectionLabel>
+          <p className="mt-1 text-sm text-muted">Peer scores are available after grading closes.</p>
+        </section>
+      )}
+      {round.kind === "GROUP_CASE" && canManage && groupCaseResults && scoresReleased && (
         <section id="round-results">
           <SectionLabel>Results</SectionLabel>
           <p className="mt-1 text-sm text-muted">Valid mean out of 40: two independent evaluations must each meet required criteria, the rubric minimum, and 75% weighted coverage. Partial observations remain evidence.</p>
@@ -398,14 +406,12 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
             <GroupCaseResultsTable
               results={groupCaseResults}
               canViewNotes={canOperate || canManage}
-              canExport={canExport}
-              exportHref={`/api/admin/export?kind=group-case&format=xlsx&cycleId=${encodeURIComponent(cycleId)}&roundId=${encodeURIComponent(round.id)}`}
             />
           </div>
         </section>
       )}
 
-      {speedDating && canManage && speedDatingResults && (
+      {speedDating && canManage && speedDatingResults && scoresReleased && (
         <section id="round-results">
           <SectionLabel>Results</SectionLabel>
           <p className="mt-1 text-sm text-muted">Every member present grades every applicant they meet. Adjusted corrects for lenient and harsh graders; stars are the raw mean.</p>

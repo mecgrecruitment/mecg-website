@@ -119,6 +119,7 @@ test("Group Case backup rejects a missing round before querying", async (t) => {
 });
 
 const speedDatingPayload = {
+  scoresVisible: true,
   roundId: "round-sd",
   roundName: "Speed Dating",
   roundStatus: "OPEN",
@@ -141,12 +142,12 @@ const speedDatingPayload = {
   graders: [],
 };
 
-function speedDatingClient(round: { id: string; cycle_id: string; kind: string } | null, rpcCalls: Array<{ name: string; args: unknown }> = []) {
+function speedDatingClient(round: { id: string; cycle_id: string; kind: string } | null, rpcCalls: Array<{ name: string; args: unknown }> = [], scoresVisible = true) {
   return async () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: round, error: null }) }) }) }),
     rpc: async (name: string, args: unknown) => {
       rpcCalls.push({ name, args });
-      return { data: speedDatingPayload, error: null };
+      return { data: { ...speedDatingPayload, scoresVisible }, error: null };
     },
   });
 }
@@ -194,6 +195,19 @@ test("Speed Dating summary exports one ranked row per applicant", async (t) => {
     "",
   ]);
   assert.deepEqual(rpcCalls, [{ name: "speed_dating_results", args: { target_round_id: "round-sd" } }]);
+});
+
+test("Speed Dating score exports stay unavailable before grading closes", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => boardUser } });
+  t.mock.module("@/lib/supabase/server", {
+    namedExports: { createClient: speedDatingClient({ id: "round-sd", cycle_id: cycleId, kind: "SPEED_DATING" }, [], false) },
+  });
+  const { GET } = await importRoute("speed-dating-scores-withheld");
+  for (const kind of ["speed-dating-summary", "speed-dating-scores"]) {
+    const response = await GET(new Request(`http://localhost/api/admin/export?kind=${kind}&cycleId=${cycleId}&roundId=round-sd`));
+    assert.equal(response.status, 409);
+    assert.equal(response.headers.get("content-disposition"), null);
+  }
 });
 
 test("Speed Dating scores export escapes notes with commas and quotes", async (t) => {

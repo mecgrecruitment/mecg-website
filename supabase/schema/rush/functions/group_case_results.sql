@@ -12,6 +12,7 @@ declare
   round_row rush.rounds%rowtype;
   active_rubric_id text;
   result jsonb;
+  scores_visible boolean;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
   select * into round_row from rush.rounds where id = target_round_id;
@@ -22,6 +23,8 @@ begin
   if round_row.kind <> 'GROUP_CASE' then
     raise exception 'not a Group Case round' using errcode = '55000';
   end if;
+
+  scores_visible := rush.peer_scores_released(round_row.status);
 
   select rubric.id into active_rubric_id
   from rush.rubrics rubric where rubric.round_id = target_round_id
@@ -120,6 +123,7 @@ begin
     from (
       select rated.application_id, rated.criterion_id, avg(rated.score) mean
       from rated
+      where scores_visible
       group by rated.application_id, rated.criterion_id
     ) per_criterion
     group by application_id
@@ -130,22 +134,22 @@ begin
       count(*) filter (where valid)::integer evaluation_count,
       count(*)::integer saved_count,
       case when count(distinct evaluator_id) filter (where valid) >= 2
-        then round(avg(weighted) filter (where valid), 1) end mean,
+        and scores_visible then round(avg(weighted) filter (where valid), 1) end mean,
       case when count(distinct evaluator_id) filter (where valid) < 2 then 'PENDING'
-        when (max(weighted) filter (where valid) - min(weighted) filter (where valid)) * 100 / 32 >= 25 then 'REVIEW'
+        when scores_visible and (max(weighted) filter (where valid) - min(weighted) filter (where valid)) * 100 / 32 >= 25 then 'REVIEW'
         else 'COMPLETE' end completion_status,
       jsonb_agg(jsonb_build_object(
         'evaluatorId', evaluator_id,
         'evaluatorName', evaluator_name,
-        'weighted', round(weighted, 1),
+        'weighted', case when scores_visible then round(weighted, 1) end,
         'valid', valid,
         'coverage', coverage,
         'minimumObserved', minimum_observed,
         'missingRequired', to_jsonb(missing_required),
         'scoredCount', scored_count,
         'criteriaCount', criteria_count,
-        'scores', scores,
-        'note', coalesce(note, ''),
+        'scores', case when scores_visible then scores else '{}'::jsonb end,
+        'note', case when scores_visible then coalesce(note, '') else '' end,
         'submittedAt', submitted_at
       ) order by updated_at desc, evaluator_name) evaluations
     from scored
@@ -157,7 +161,7 @@ begin
       evaluator_name,
       count(*) filter (where valid)::integer evaluation_count,
       count(*)::integer saved_count,
-      round(avg(weighted) filter (where valid), 1) mean,
+      case when scores_visible then round(avg(weighted) filter (where valid), 1) end mean,
       count(note)::integer note_count
     from scored
     group by evaluator_id, evaluator_name
@@ -182,6 +186,7 @@ begin
     'roundId', round_row.id,
     'roundName', round_row.name,
     'roundStatus', round_row.status::text,
+    'scoresVisible', scores_visible,
     'criteria', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', criterion.id, 'key', criterion.key, 'name', criterion.name,

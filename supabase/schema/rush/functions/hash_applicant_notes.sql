@@ -47,6 +47,7 @@ begin
     on round.id = assignment.round_id
    and round.cycle_id = app_row.cycle_id
    and round.kind in ('SPEED_DATING', 'GROUP_CASE')
+   and rush.peer_scores_released(round.status)
   join lateral (
     select evaluation.id, evaluation.evidence
     from rush.evaluations evaluation

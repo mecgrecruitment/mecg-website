@@ -3727,6 +3727,7 @@ export type Database = {
         Args: { target_application_id: string }
         Returns: boolean
       }
+      peer_scores_released: { Args: { p_status: Database["rush"]["Enums"]["round_status"] }; Returns: boolean }
       pending_reminders: { Args: never; Returns: Json }
       pending_resume_upload: {
         Args: { target_document_id: string }

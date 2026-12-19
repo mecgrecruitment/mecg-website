@@ -13,6 +13,7 @@ function csvEscape(value: string) {
 
 // Shape of the speed_dating_results RPC, limited to what the exports read.
 type SpeedDatingResultsPayload = {
+  scoresVisible: boolean;
   applicants: Array<{
     name: string;
     status: string;
@@ -100,6 +101,9 @@ export async function GET(req: Request) {
       console.error("speed_dating_results failed", error);
       const { body, status } = mapRpcError(error ?? {}, "Speed Dating results could not be exported");
       return NextResponse.json(body, { status });
+    }
+    if (data.scoresVisible !== true) {
+      return NextResponse.json({ error: "Score exports are available after grading closes" }, { status: 409 });
     }
     if (kind === "speed-dating-summary") {
       const rows = data.applicants.map((a, index) => [

@@ -133,7 +133,7 @@ begin
     join rush.evaluation_assignments ea on ea.id = e.assignment_id
     join rush.rounds r on r.id = ea.round_id
     join rush.rubric_criteria rc on rc.id = cr.criterion_id
-    where r.cycle_id = target_cycle_id and cr.score is not null
+    where r.cycle_id = target_cycle_id and rush.peer_scores_released(r.status) and cr.score is not null
     union all
     select r.id, r.name, rc.key, rc.name, srating.score::numeric
     from rush.screening_ratings srating
@@ -144,7 +144,7 @@ begin
     join rush.rubrics rubric on rubric.id = sb.rubric_id
     join rush.rounds r on r.id = rubric.round_id
     join rush.rubric_criteria rc on rc.id = srating.criterion_id
-    where sb.cycle_id = target_cycle_id
+    where sb.cycle_id = target_cycle_id and sb.status = 'FROZEN'
   ), aggregates as (
     select round_id, round_name, criterion_key, criterion_name,
       count(*)::integer as rating_count,
@@ -171,7 +171,8 @@ begin
     join rush.rounds r on r.id = ea.round_id
     join rush.criterion_ratings cr on cr.evaluation_id = e.id
     join rush.rubric_criteria rc on rc.id = cr.criterion_id
-    where r.cycle_id = target_cycle_id and e.status = 'LOCKED' and cr.score is not null
+    where r.cycle_id = target_cycle_id and rush.peer_scores_released(r.status)
+      and e.status = 'LOCKED' and cr.score is not null
     group by e.id, e.evaluator_id, e.submitted_at, e.updated_at
     union all
     select sreview.id, sreview.reviewer_id, sreview.submitted_at,
@@ -182,7 +183,7 @@ begin
     join rush.screening_batches sb on sb.id = sp.batch_id
     join rush.screening_ratings srating on srating.review_id = sreview.id
     join rush.rubric_criteria rc on rc.id = srating.criterion_id
-    where sb.cycle_id = target_cycle_id
+    where sb.cycle_id = target_cycle_id and sb.status = 'FROZEN'
     group by sreview.id, sreview.reviewer_id, sreview.submitted_at
   ), sequenced as (
     select *,

@@ -52,6 +52,12 @@ ALTER TABLE ONLY rush.evaluations
 -- ROW SECURITY: evaluations
 ALTER TABLE rush.evaluations ENABLE ROW LEVEL SECURITY;
 
+-- POLICY: evaluations evaluations_peer_scores_after_close
+CREATE POLICY evaluations_peer_scores_after_close ON rush.evaluations AS RESTRICTIVE FOR SELECT TO authenticated USING (((evaluator_id = ( SELECT rush.actor_id() AS actor_id)) OR (EXISTS ( SELECT 1
+   FROM (rush.evaluation_assignments a
+     JOIN rush.rounds r ON ((r.id = a.round_id)))
+  WHERE ((a.id = evaluations.assignment_id) AND rush.peer_scores_released(r.status))))));
+
 -- POLICY: evaluations evaluations_read_author_or_locked_panel
 CREATE POLICY evaluations_read_author_or_locked_panel ON rush.evaluations FOR SELECT TO authenticated USING (((evaluator_id = ( SELECT rush.actor_id() AS actor_id)) OR (EXISTS ( SELECT 1
    FROM (rush.evaluation_assignments ea
