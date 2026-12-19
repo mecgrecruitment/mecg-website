@@ -71,7 +71,7 @@ begin
     where m.cycle_id = v_cycle.id and m.role = 'MEMBER' and m.active and p.active;
     if v_count < 2 then
       v_out := v_out || jsonb_build_object('code', 'FEW_EVALUATORS', 'severity', 'warning', 'overridable', false,
-        'message', format('Only %s active %s to evaluate. Rounds need two independent evaluators per applicant.', v_count, case when v_count = 1 then 'member' else 'members' end),
+        'message', format('Only %s active %s to evaluate. Check staffing before grading opens.', v_count, case when v_count = 1 then 'member' else 'members' end),
         'fix', 'people', 'fixId', null, 'count', v_count);
     end if;
 
@@ -106,7 +106,7 @@ begin
       if (v_summary->>'applicantsIncomplete')::integer > 0 then
         v_count := (v_summary->>'applicantsIncomplete')::integer;
         v_out := v_out || jsonb_build_object('code', 'INCOMPLETE_COVERAGE', 'severity', 'blocker', 'overridable', true,
-          'message', format('%s %s still need two valid independent evaluations.', v_count, case when v_count = 1 then 'applicant' else 'applicants' end),
+          'message', format('%s %s still need valid evaluations to meet their review requirements.', v_count, case when v_count = 1 then 'applicant' else 'applicants' end),
           'fix', 'round.coverage', 'fixId', p_id, 'count', v_count);
       end if;
       if (v_summary->>'openAssignments')::integer > 0 then

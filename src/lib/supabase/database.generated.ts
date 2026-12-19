@@ -6212,6 +6212,10 @@ export type Database = {
         Returns: Json
       }
       round_close_summary: { Args: { target_round_id: string }; Returns: Json }
+      round_evaluation_requirement: {
+        Args: { p_application_id: string; p_round_id: string }
+        Returns: number
+      }
       round_readiness: {
         Args: { p_round_id: string; p_to?: string }
         Returns: Json

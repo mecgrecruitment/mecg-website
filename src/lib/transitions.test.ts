@@ -78,7 +78,7 @@ test("table rows are parsed strictly", () => {
     [{ machine: "round", from: "DRAFT", to: "PUBLISHED", capability: "MANAGE_CYCLE", readinessCheck: null }]);
 });
 
-const blocker = { code: "INCOMPLETE_COVERAGE", message: "3 applicants still need two valid independent evaluations.", severity: "blocker", overridable: true, fix: "round.coverage", fixId: "r1", count: 3 };
+const blocker = { code: "INCOMPLETE_COVERAGE", message: "3 applicants still need valid evaluations to meet their review requirements.", severity: "blocker", overridable: true, fix: "round.coverage", fixId: "r1", count: 3 };
 
 test("readiness is parsed strictly and warnings never stop a move", () => {
   const value = { from: "ACTIVE", to: "FROZEN", legal: true, ready: false, canOverride: true, blockers: [blocker, { ...blocker, code: "FEW", severity: "warning", overridable: false }] };

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(34);
+select extensions.plan(40);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('53000000-0000-4000-8000-000000000001','release-owner@example.invalid','{"display_name":"Release owner"}'::jsonb),
  ('53000000-0000-4000-8000-000000000002','release-reviewer@example.invalid','{"display_name":"Release reviewer"}'::jsonb);
@@ -125,6 +125,16 @@ select extensions.throws_ok($$select rush.decision_evidence_diagnostics('ed-othe
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"53000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.is(rush.decision_evidence_diagnostics('ed-app5')->>'ready','true','nonrecused current-cycle PANEL member can read diagnostics');
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"53000000-0000-4000-8000-000000000001","role":"authenticated"}';
+insert into rush.round_participations (round_id, application_id, rubric_id, required_evaluators, assignment_policy, advanced_by) values
+  ('ed-round', 'ed-app2', 'ed-rubric', 1, '{}', '53000000-0000-4000-8000-000000000001'),
+  ('ed-round', 'ed-app5', 'ed-rubric', 3, '{}', '53000000-0000-4000-8000-000000000001');
+select extensions.is(rush.decision_evidence_diagnostics('ed-app2')#>>'{rounds,0,requiredEvaluations}','2','Group Case keeps its two-review minimum in the release gate');
+update rush.rounds set kind='OTHER' where id='ed-round';
+select extensions.is(rush.decision_evidence_diagnostics('ed-app2')#>>'{rounds,0,requiredEvaluations}','1','decision diagnostics expose the one-review enrollment');
+select extensions.is(rush.decision_evidence_diagnostics('ed-app2')#>'{rounds,0,blockers}','[]'::jsonb,'one valid locked reviewer covers the one-review enrollment');
+select extensions.is(rush.decision_evidence_diagnostics('ed-app2')->>'ready','true','the release gate accepts the same one-review evidence');
+select extensions.is(rush.decision_evidence_diagnostics('ed-app5')#>>'{rounds,0,requiredEvaluations}','3','a three-review enrollment is visible in diagnostics');
+select extensions.is(rush.decision_evidence_diagnostics('ed-app5')->>'ready','false','two valid locked reviews cannot satisfy a three-review enrollment');
 update rush.rounds set weight=0 where id='ed-round';
 select extensions.is(rush.decision_evidence_diagnostics('ed-app2')->'blockers','["NO_REQUIRED_ROUNDS"]'::jsonb,'zero-weight rounds are not required');
 select extensions.is(rush.is_decision_ready('ed-app2'),pg_temp.previous_readiness('ed-app2'),'no required round parity');

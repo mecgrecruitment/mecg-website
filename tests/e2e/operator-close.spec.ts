@@ -29,11 +29,12 @@ test("closing waits for actual coverage and Escape restores focus without a writ
 test("coverage distinguishes partial submissions and only explicit confirmation closes", async ({ page }) => {
   const writes: unknown[] = [];
   const keys: string[] = [];
-  await page.route("**/api/admin/round-close?**", async (route) => { await route.fulfill({ json: { ...summary, roundStatus: writes.length ? "FROZEN" : "ACTIVE" } }); });
+  await page.route("**/api/admin/round-close?**", async (route) => { await route.fulfill({ json: { ...summary, validEvaluations: 1, roundStatus: writes.length ? "FROZEN" : "ACTIVE" } }); });
   await page.route("**/api/cmd/round.transition", async (route) => { writes.push(route.request().postDataJSON()); keys.push(route.request().headers()["idempotency-key"] ?? ""); await route.fulfill({ json: { ok: true, result: { changed: true, status: "FROZEN" } } }); });
   const dialog = await openClose(page);
   await expect(dialog.getByRole("row", { name: "Submitted evaluations 5", exact: true })).toBeVisible();
-  await expect(dialog.getByRole("row", { name: "Valid independent evaluations 3", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Valid independent evaluations 1", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("row", { name: "Meeting review requirements 1", exact: true })).toBeVisible();
   await expect(dialog.getByRole("row", { name: "Still need valid evaluations 2", exact: true })).toBeVisible();
   await expect(dialog.getByText("Unfinished work remains.", { exact: false })).toBeVisible();
   expect(writes).toHaveLength(0);
@@ -207,7 +208,7 @@ test("an unknown close survives page reload and only an authoritative closed rea
 
 const blocker = (code: string, message: string, overridable: boolean, fix = "round.coverage") => ({ code, message, severity: "blocker", overridable, fix, fixId: "synthetic-group-case", count: 2 });
 const readiness = (blockers: unknown[], canOverride: boolean) => ({ from: "ACTIVE", to: "FROZEN", legal: true, ready: blockers.length === 0, canOverride, capability: null, blockers });
-const coverageBlockers = [blocker("INCOMPLETE_COVERAGE", "2 applicants still need two valid independent evaluations.", true), blocker("OPEN_ASSIGNMENTS", "2 assignments are unfinished. Closing locks them.", true)];
+const coverageBlockers = [blocker("INCOMPLETE_COVERAGE", "2 applicants still need valid evaluations to meet their review requirements.", true), blocker("OPEN_ASSIGNMENTS", "2 assignments are unfinished. Closing locks them.", true)];
 
 test("blockers are listed inline with a link to the fix, and a Board member has no override path", async ({ page }) => {
   let writes = 0;
@@ -215,7 +216,7 @@ test("blockers are listed inline with a link to the fix, and a Board member has 
   await page.route("**/api/cmd/round.transition", async (route) => { writes += 1; await route.fulfill({ json: { ok: true } }); });
   const dialog = await openClose(page);
   await expect(dialog.getByRole("heading", { name: "These checks stop grading from closing" })).toBeVisible();
-  await expect(dialog.getByText("2 applicants still need two valid independent evaluations.")).toBeVisible();
+  await expect(dialog.getByText("2 applicants still need valid evaluations to meet their review requirements.")).toBeVisible();
   await expect(dialog.getByText("2 assignments are unfinished. Closing locks them.")).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Fix this" }).first()).toHaveAttribute("href", "/admin/rounds/synthetic-group-case");
   await expect(dialog.getByText("Only an Owner can close grading with unfinished work.")).toBeVisible();
@@ -262,7 +263,7 @@ test("a refused close is shown as rejected and reloads the blockers instead of c
   const dialog = await openClose(page);
   await dialog.getByRole("button", { name: "Close grading and lock submissions" }).click();
   await expect(dialog.getByRole("status")).toContainText("The close request was rejected: Cannot move the round to FROZEN");
-  await expect(dialog.getByText("2 applicants still need two valid independent evaluations.")).toBeVisible();
+  await expect(dialog.getByText("2 applicants still need valid evaluations to meet their review requirements.")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Close grading and lock submissions" })).toHaveCount(0);
   expect(writes).toBe(1);
 });

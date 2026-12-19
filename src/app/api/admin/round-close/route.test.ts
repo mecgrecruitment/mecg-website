@@ -92,7 +92,7 @@ test("board gets validated live coverage via the caller client and no-store resp
 });
 
 test("the dialog gets the close command's blockers when readiness is available, and still works without it", async (t) => {
-  const blocker = { code: "INCOMPLETE_COVERAGE", message: "2 applicants still need two valid independent evaluations.", severity: "blocker", overridable: true, fix: "round.coverage", fixId: ROUND, count: 2 };
+  const blocker = { code: "INCOMPLETE_COVERAGE", message: "2 applicants still need valid evaluations to meet their review requirements.", severity: "blocker", overridable: true, fix: "round.coverage", fixId: ROUND, count: 2 };
   const readiness = { roundId: ROUND, from: "ACTIVE", to: "FROZEN", legal: true, ready: false, canOverride: false, blockers: [blocker] };
   const fake = client({ readinessData: readiness });
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("OWNER") } });

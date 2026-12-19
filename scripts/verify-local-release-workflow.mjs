@@ -334,7 +334,7 @@ if (browser) {
   }));
   await result("seed an explicit synthetic enrollment", service.from("round_participations").insert({
     id: enrollmentId, round_id: takeHome.roundId, application_id: applicationId, rubric_id: takeHome.rubricId,
-    required_evaluators: 2, assignment_policy: {}, advanced_by: officer.appId,
+    required_evaluators: 1, assignment_policy: {}, advanced_by: officer.appId,
   }));
   await result("place a synthetic PDF in private Storage", service.storage.from("take-home").upload(objectPath, bytes, {
     contentType: "application/pdf",
@@ -348,12 +348,10 @@ if (browser) {
             values (:'document','TAKE_HOME',:'object',:'cycle',:'application',:'enrollment',:'filename','ATTACHED');`,
   });
   await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "DRAFT", p_to: "PUBLISHED" });
-  const assignTakeHome = (evaluator) => rpc(officer.client, "assign_evaluator", {
+  const takeHomeAssignment = await rpc(officer.client, "assign_evaluator", {
     target_cycle_id: cycleId, target_round_id: takeHome.roundId,
-    target_application_id: applicationId, target_evaluator_id: evaluator.appId,
+    target_application_id: applicationId, target_evaluator_id: reviewer.appId,
   });
-  const takeHomeAssignment = await assignTakeHome(reviewer);
-  const officerTakeHomeAssignment = await assignTakeHome(officer);
   await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "PUBLISHED", p_to: "ACTIVE" });
   const assignmentArgs = { target_assignment_id: takeHomeAssignment };
   const files = await rpc(reviewer.client, "list_take_home_review_files", assignmentArgs);
@@ -368,9 +366,8 @@ if (browser) {
     .select("source_id,status,rubric_id").eq("source", "evaluation").eq("assignment_id", takeHomeAssignment).single());
   assert.deepEqual(assessment, { source_id: evaluationId, status: "SUBMITTED", rubric_id: takeHome.rubricId });
   assert.equal(await browser.takeHomeDownloadStatus(reviewer, takeHomeAssignment, documentId), 404);
-  await browser.evaluate(officer, { ...takeHome, assignmentId: officerTakeHomeAssignment });
   await transition("transition_round", { p_round_id: takeHome.roundId, p_expected_status: "ACTIVE", p_to: "FROZEN" });
-  console.log("An assigned reviewer downloaded the exact synthetic take-home PDF through the production route and submitted it to the shared assessment store. Direct Storage and downloads through another reviewer's assignment were denied.");
+  console.log("An assigned reviewer downloaded the exact synthetic take-home PDF through the production route and submitted it to the shared assessment store. Direct Storage and downloads through another reviewer's assignment were denied. The round closed after meeting its synthetic one-review requirement.");
 }
 
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });

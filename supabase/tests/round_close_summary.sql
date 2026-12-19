@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(34);
+select extensions.plan(39);
 -- Completely synthetic identity mapping; no provider-auth relaxation.
 insert into auth.users(id,email,raw_user_meta_data)
  select ('42000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -110,6 +110,27 @@ select extensions.is(rush.round_close_summary('close-gc')->>'applicantsIncomplet
 select extensions.throws_ok($$select rush.round_close_summary('close-screen')$$,'55000','use screening batch coverage','screening does not fabricate interview coverage under its different review policy');
 select extensions.throws_ok($$select rush.round_close_summary('missing-round')$$,'42501','forbidden','unknown rounds reveal no state');
 select extensions.throws_ok($$select rush.round_close_summary('close-empty')$$,'42501','forbidden','an owner of another cycle cannot inspect the snapshot');
+-- Enrollment thresholds can vary within one round. Only the scoring rule
+-- changes here; the applicant, evaluator and conflict records stay put.
+savepoint mixed_coverage;
+set local role postgres;
+update rush.round_participations set required_evaluators = 3
+where round_id = 'close-sd' and application_id = 'close-app-1';
+set local role authenticated;
+select extensions.is(rush.round_close_summary('close-sd')->>'applicantsReady','0','two valid reviews are insufficient for a three-review enrollment');
+set local role postgres;
+update rush.round_participations set required_evaluators = 1
+where round_id = 'close-sd' and application_id = 'close-app-2';
+update rush.criterion_ratings set score = 4 where evaluation_id = 'close-eval-2-2';
+set local role authenticated;
+select extensions.is(rush.round_close_summary('close-sd')->>'applicantsReady','0','Speed Dating retains its two-review minimum when enrollment data contains one');
+set local role postgres;
+update rush.rounds set kind = 'OTHER' where id = 'close-sd';
+set local role authenticated;
+select extensions.is(rush.round_close_summary('close-sd')->>'applicantsReady','1','one valid review fulfills a one-review enrollment even when the other evaluator is recused');
+select extensions.is(rush.round_close_summary('close-sd')->>'validEvaluations','3','mixed requirements do not change which reviews qualify as independent evidence');
+select extensions.throws_ok($$select rush.round_evaluation_requirement('close-sd','close-app-2')$$,'42501','permission denied for function round_evaluation_requirement','enrollment requirements remain scoped to guarded RPCs');
+rollback to mixed_coverage;
 -- An actual read never changes the round, assignment, evaluation or audit state.
 select extensions.is((select count(*) from rush.audit_events where action='ROUND_STATUS_CHANGED' and resource_id='close-sd'),0::bigint,'reading coverage creates no round transition audit event');
 -- Step 4 (state_transitions): readiness is enforced at the write. The legacy wrapper has no override

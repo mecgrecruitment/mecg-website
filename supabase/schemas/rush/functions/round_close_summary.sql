@@ -65,7 +65,7 @@ begin
           and conflict.declarer_id = submitted.evaluator_id
       )
   ), coverage as (
-    select cohort.id, count(valid.evaluator_id) >= 2 ready
+    select cohort.id, count(valid.evaluator_id) >= rush.round_evaluation_requirement(target_round_id, cohort.id) ready
     from cohort left join valid on valid.application_id = cohort.id
     group by cohort.id
   )

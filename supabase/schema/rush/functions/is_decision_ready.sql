@@ -12,7 +12,7 @@ CREATE FUNCTION rush.is_decision_ready(target_application_id text) RETURNS boole
     where a.id = target_application_id and a.status not in ('DRAFT', 'WITHDRAWN')
   ) and not exists (
     select 1 from rush.decision_evidence_rounds(target_application_id) r
-    where r.status not in ('FROZEN', 'FINALIZED') or r.valid_locked_evaluations < 2
+    where r.status not in ('FROZEN', 'FINALIZED') or r.valid_locked_evaluations < rush.round_evaluation_requirement(r.round_id, target_application_id)
   );
 $$;
 

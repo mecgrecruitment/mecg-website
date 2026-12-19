@@ -21,7 +21,7 @@ registerHooks({ load(url, context, next) {
 
 let requestSelection: string[] = [];
 type Filter = { table: string; key: string; value: unknown };
-function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; memberOnlyDraft?: boolean; boardOnlyOld?: boolean } = {}) {
+function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; takeHome?: boolean; memberOnlyDraft?: boolean; boardOnlyOld?: boolean } = {}) {
   requestSelection = selection;
   const filters: Filter[] = [];
   const reads: { table: string; fields: string }[] = [];
@@ -43,8 +43,13 @@ function setup(t: test.TestContext, selection: string[] = [], options: { roundCy
     const result = () => {
       const cycleId = conditions.get("id");
       const cycle = user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle;
-      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: "GROUP_CASE", weight: 40, evaluation_assignments: [] };
+      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: options.takeHome ? "TAKE_HOME" : "GROUP_CASE", weight: 40, evaluation_assignments: [] };
       const data = table === "rush_cycles" ? cycle ?? [] : table === "rounds" && conditions.has("id") ? fields === "cycle_id" ? { cycle_id: oldRound.cycle_id } : oldRound : [];
+      if (options.takeHome && table === "round_participations") return { data: [{ application_id: "enrolled", required_evaluators: 3 }], error: null };
+      if (options.takeHome && table === "applications") return { data: [
+        { id: "enrolled", status: "SUBMITTED", pnms: { name: "Enrolled synthetic applicant" } },
+        { id: "outside", status: "SUBMITTED", pnms: { name: "Other synthetic applicant" } },
+      ], error: null };
       return { data, count: table === "rush_cycles" ? 3 : 0, error: null };
     };
     const query = {
@@ -122,6 +127,16 @@ test("an explicit older round derives its own authorized context despite a diffe
   assert.ok(filters.some((filter) => filter.key === "id" && filter.value === "old-round"));
   assert.ok(filters.some((filter) => filter.table === "rush_cycles" && filter.value === "old-cycle"));
   assert.ok(!filters.some((filter) => filter.table === "rush_cycles" && filter.value === "live-cycle"));
+});
+
+test("take-home staffing uses the explicit cohort and each enrollment’s requirement", async (t) => {
+  const { filters } = setup(t, [], { takeHome: true });
+  const specifier = "./round-board.tsx?case=take-home-coverage";
+  const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
+  const html = renderToStaticMarkup(await RoundBoard({ roundId: "old-round" }));
+  assert.ok(filters.some((filter) => filter.table === "round_participations" && filter.key === "round_id" && filter.value === "old-round"));
+  assert.match(html, /Enrolled synthetic applicant · 0\/3/);
+  assert.doesNotMatch(html, /Other synthetic applicant/);
 });
 
 test("a foreign round cannot turn a valid default membership into access", async (t) => {

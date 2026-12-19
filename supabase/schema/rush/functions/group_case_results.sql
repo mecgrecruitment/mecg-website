@@ -40,6 +40,7 @@ begin
       application.id,
       pnm.name,
       application.status::text status,
+      rush.round_evaluation_requirement(target_round_id, application.id) required_evaluators,
       (
         select case_group.name
         from rush.case_group_members membership
@@ -130,12 +131,12 @@ begin
   ),
   stats as (
     select
-      application_id,
+      scored.application_id,
       count(*) filter (where valid)::integer evaluation_count,
       count(*)::integer saved_count,
-      case when count(distinct evaluator_id) filter (where valid) >= 2
+      case when count(distinct evaluator_id) filter (where valid) >= applicant.required_evaluators
         and scores_visible then round(avg(weighted) filter (where valid), 1) end mean,
-      case when count(distinct evaluator_id) filter (where valid) < 2 then 'PENDING'
+      case when count(distinct evaluator_id) filter (where valid) < applicant.required_evaluators then 'PENDING'
         when scores_visible and (max(weighted) filter (where valid) - min(weighted) filter (where valid)) * 100 / 32 >= 25 then 'REVIEW'
         else 'COMPLETE' end completion_status,
       jsonb_agg(jsonb_build_object(
@@ -153,7 +154,8 @@ begin
         'submittedAt', submitted_at
       ) order by updated_at desc, evaluator_name) evaluations
     from scored
-    group by application_id
+    join applicant on applicant.id = scored.application_id
+    group by scored.application_id, applicant.required_evaluators
   ),
   grader as (
     select
@@ -172,6 +174,7 @@ begin
       applicant.name,
       applicant.status,
       applicant.group_name,
+      applicant.required_evaluators,
       coalesce(stats.evaluation_count, 0) evaluation_count,
       coalesce(stats.saved_count, 0) saved_count,
       coalesce(stats.completion_status, 'PENDING') completion_status,
@@ -197,7 +200,7 @@ begin
     'summary', (
       select jsonb_build_object(
         'applicants', count(*),
-        'graded', count(*) filter (where evaluation_count >= 2),
+        'graded', count(*) filter (where evaluation_count >= required_evaluators),
         'saved', count(*) filter (where saved_count > 0),
         'savedEvaluations', coalesce(sum(saved_count), 0),
         'graders', (select count(*) from grader),
@@ -212,6 +215,7 @@ begin
         'status', status,
         'groupName', group_name,
         'count', evaluation_count,
+        'requiredEvaluations', required_evaluators,
         'savedCount', saved_count,
         'completionStatus', completion_status,
         'mean', mean,

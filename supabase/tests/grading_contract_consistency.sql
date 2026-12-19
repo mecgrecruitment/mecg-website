@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(49);
+select extensions.plan(53);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -210,6 +210,15 @@ update rush.rounds set status='FROZEN' where id='31000000-0000-4000-8000-0000000
 set local role authenticated;
 select extensions.is((select a #>> '{mean}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '36.0', 'closed-round scores retain the 8 through 40 scale');
 select extensions.is((select a #>> '{completionStatus}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'REVIEW', 'after close a 25-point disagreement enters score review');
+savepoint case_enrollment_threshold;
+set local role postgres;
+update rush.round_participations set required_evaluators = 3 where application_id = '31000000-0000-4000-8000-000000000031' and round_id = '31000000-0000-4000-8000-000000000051';
+set local role authenticated;
+select extensions.is((select a->>'requiredEvaluations' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '3', 'Group Case reports the enrollment requirement');
+select extensions.is((select a->>'completionStatus' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'PENDING', 'two valid reports cannot complete a three-review enrollment');
+select extensions.is((select a->>'mean' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), null::text, 'a closed but uncovered enrollment has no combined mean');
+select extensions.is(rush.group_case_results('31000000-0000-4000-8000-000000000051')#>>'{summary,graded}', '0', 'the Group Case summary uses the same coverage threshold as the applicant rows');
+rollback to case_enrollment_threshold;
 select extensions.ok(exists (select 1 from rush.criterion_ratings c join rush.evaluations e on e.id=c.evaluation_id join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see locked criteria after close');
 select extensions.ok(exists (select 1 from rush.evaluation_assignments a cross join lateral rush.evaluations(a) e cross join lateral rush.criterion_ratings(e) c where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see embedded criteria after close');
 set local role postgres;

@@ -15,7 +15,7 @@ import { memberAccountsFor } from "./member-accounts";
 import RubricEditor, { type Criterion, type RoundRubric } from "./rounds/rubric-editor";
 import GroupForms from "./groups/group-forms";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
-import { countsTowardCoverage, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel } from "./group-case-coverage";
+import { countsTowardCoverage, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel, REQUIRED_GROUP_CASE_EVALUATORS } from "./group-case-coverage";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { roundScoresReleased } from "@/lib/transitions";
 import { loadTransitionHints } from "@/lib/transitions-server";
@@ -84,7 +84,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   // Application screening has its own stepper page; the coverage board is for interview rounds.
   if (round.kind === "APPLICATION_SCREEN") redirect(withWorkspaceCycle("/admin/screening", cycleId));
   const canManageGroups = round.kind === "GROUP_CASE" && (canOperate || canManage);
-  const [applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult, transitionHints] = await Promise.all([
+  const [applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult, enrollmentsResult, transitionHints] = await Promise.all([
     supabase.from("applications").select("id,status,pnms!inner(name)").eq("cycle_id", cycleId),
     supabase.from("memberships").select("user_id,role,active,profiles!inner(display_name)").eq("cycle_id", cycleId).eq("active", true),
     round.kind === "GROUP_CASE"
@@ -102,9 +102,10 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
     round.kind === "GROUP_CASE" && canManage
       ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: round.id })
       : Promise.resolve({ data: null, error: null }),
+    supabase.from("round_participations").select("application_id,required_evaluators").eq("round_id", round.id),
     canManage ? loadTransitionHints() : Promise.resolve(null),
   ]);
-  for (const result of [applicationsResult, membersResult, groupMembersResult, groupsResult]) if (result.error) throw result.error;
+  for (const result of [applicationsResult, membersResult, groupMembersResult, groupsResult, enrollmentsResult]) if (result.error) throw result.error;
   if (rubricsResult.error) console.error("cycle_rubrics failed", rubricsResult.error);
   if (speedDatingResultsResult.error) throw new Error(speedDatingResultsResult.error.message);
   if (groupCaseResultsResult.error) throw new Error(groupCaseResultsResult.error.message);
@@ -113,10 +114,16 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   const allApplications = (applicationsResult.data ?? [])
     .map((application) => ({ id: application.id, status: application.status, name: application.pnms.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  // Speed Dating and Group Case coverage describe their enrolled cohorts, not every open application in the cycle.
+  const requirementsByApplication = new Map((enrollmentsResult.data ?? []).map((enrollment) => [enrollment.application_id, enrollment.required_evaluators]));
+  const staffingMinimum = ["SPEED_DATING", "GROUP_CASE"].includes(round.kind) ? REQUIRED_GROUP_CASE_EVALUATORS : 1;
   const activeApplications = allApplications
-    .filter((application) => isInRoundCohort(round.kind, application.status))
-    .map((application) => ({ id: application.id, label: application.name }));
+    .filter((application) => round.kind === "TAKE_HOME"
+      ? requirementsByApplication.has(application.id) && !["DRAFT", "WITHDRAWN"].includes(application.status)
+      : isInRoundCohort(round.kind, application.status))
+    .map((application) => ({
+      id: application.id, label: application.name,
+      requiredEvaluators: Math.max(staffingMinimum, requirementsByApplication.get(application.id) ?? REQUIRED_GROUP_CASE_EVALUATORS),
+    }));
   const accounts = memberAccountsFor(membersResult.data ?? []);
   const memberNameById = new Map(accounts.map((account) => [account.id, account.name]));
   const untouchedAssignments = assignments
@@ -146,12 +153,12 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   }
   const coverageByApplication = new Map(activeApplications.map((application) => [
     application.id,
-    groupCaseCoverageState((assignmentsByApplication.get(application.id) ?? []).map((assignment) => assignment.status)),
+    groupCaseCoverageState((assignmentsByApplication.get(application.id) ?? []).map((assignment) => assignment.status), application.requiredEvaluators),
   ]));
-  const coveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) >= 2).length;
+  const coveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) >= application.requiredEvaluators).length;
   const submittedAssignments = assignments.filter((assignment) => ["SUBMITTED", "LOCKED"].includes(assignment.status)).length;
   const openAssignments = assignments.filter((assignment) => ["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)).length;
-  const undercoveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) < 2);
+  const undercoveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) < application.requiredEvaluators);
   const evaluatorLoad = new Map<string, { name: string; open: number; total: number }>();
   for (const assignment of assignments) {
     if (!countsTowardCoverage(assignment.status)) continue;
@@ -168,7 +175,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
       ...application,
       groupName: groupByApplication.get(application.id) ?? "Unassigned group",
       assignments: (assignmentsByApplication.get(application.id) ?? []).filter((assignment) => countsTowardCoverage(assignment.status)),
-      coverage: coverageByApplication.get(application.id) ?? groupCaseCoverageState([]),
+      coverage: coverageByApplication.get(application.id) ?? groupCaseCoverageState([], application.requiredEvaluators),
       evidence: groupCaseEvidenceState(canonicalGroupCaseEvidence.get(application.id)),
     })).sort((a, b) =>
       a.evidence.rank - b.evidence.rank
@@ -236,7 +243,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                   [String(activeApplications.length), "applicants"],
                   speedDating
                     ? [`${speedDatingGraded}/${activeApplications.length}`, "graded"]
-                    : [`${coveredApplicants}/${activeApplications.length}`, "with 2+ assigned"],
+                    : [`${coveredApplicants}/${activeApplications.length}`, "meeting staffing requirements"],
                   speedDating ? [String(speedDatingGraders), "graders"] : [String(openAssignments), "open forms"],
                   [String(submittedAssignments), "forms submitted"],
                 ].map(([value, label]) => (
@@ -256,7 +263,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                             href={withWorkspaceCycle(`/admin/applications/${application.id}`, cycleId)}
                             className="inline-flex min-h-8 items-center rounded-[2px] bg-white px-3 py-1 text-xs font-medium text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10"
                           >
-                            {application.label} · {coverageByApplication.get(application.id)?.assigned ?? 0}/2
+                            {application.label} · {coverageByApplication.get(application.id)?.assigned ?? 0}/{application.requiredEvaluators}
                           </Link>
                         ))}
                       </div>
@@ -346,7 +353,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                     <div className="min-w-0 text-xs leading-5">
                       <StatusPill tone={row.evidence.state === "complete" ? "navy" : "orange"}>{stateLabel}</StatusPill>
                       <p className="mt-2 text-muted">{row.evidence.detail}</p>
-                      <p className="mt-2 text-muted">Staffing: {groupCaseStaffingLabel(row.coverage)}</p>
+                      <p className="mt-2 text-muted">Staffing: {groupCaseStaffingLabel(row.coverage, row.requiredEvaluators)}</p>
                     </div>
                   </article>
                 );
@@ -401,7 +408,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
       {round.kind === "GROUP_CASE" && canManage && groupCaseResults && scoresReleased && (
         <section id="round-results">
           <SectionLabel>Results</SectionLabel>
-          <p className="mt-1 text-sm text-muted">Valid mean out of 40: two independent evaluations must each meet required criteria, the rubric minimum, and 75% weighted coverage. Partial observations remain evidence.</p>
+          <p className="mt-1 text-sm text-muted">The mean uses valid independent evaluations once the enrollment’s review requirement is met. Each evaluation must meet the rubric minimum, required criteria, and 75% weighted coverage.</p>
           <div className="mt-4">
             <GroupCaseResultsTable
               results={groupCaseResults}

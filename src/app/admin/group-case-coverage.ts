@@ -41,8 +41,8 @@ export function groupCaseEvidenceState(applicant: GroupCaseResults["applicants"]
   return { state: "incomplete", label: "Evidence incomplete", detail: roundPrerequisites(applicant), needsAttention: true, rank: 1 } as const;
 }
 
-export function groupCaseStaffingLabel(coverage: ReturnType<typeof groupCaseCoverageState>) {
+export function groupCaseStaffingLabel(coverage: ReturnType<typeof groupCaseCoverageState>, requiredEvaluators = REQUIRED_GROUP_CASE_EVALUATORS) {
   return coverage.state === "SUBMITTED"
     ? "All assigned forms submitted"
-    : `${coverage.submitted}/${coverage.assigned} forms submitted · ${coverage.assigned}/${REQUIRED_GROUP_CASE_EVALUATORS} evaluators assigned`;
+    : `${coverage.submitted}/${coverage.assigned} forms submitted · ${coverage.assigned}/${requiredEvaluators} evaluators assigned`;
 }
