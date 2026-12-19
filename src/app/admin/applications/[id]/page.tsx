@@ -17,6 +17,7 @@ import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, decisionOutcomeLabel, decisionStatusLabel, evaluationStatusLabel, statusLabel } from "@/lib/labels";
 import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
+import { loadDossierActivity } from "@/lib/dossier-activity";
 import Timeline from "@/components/workspace/timeline";
 import EmptyState from "@/components/workspace/empty-state";
 
@@ -329,23 +330,13 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     weight: round.weight,
   })));
 
-  const decisionIds = decisions.map((decision) => decision.id);
-  const [applicationAuditResult, decisionAuditResult, messagesResult, priorCyclesResult] = await Promise.all([
-    supabase.from("audit_events").select("id,actor_id,action,resource,resource_id,metadata,created_at").eq("resource", "Application").eq("resource_id", id),
-    decisionIds.length
-      ? supabase.from("audit_events").select("id,actor_id,action,resource,resource_id,metadata,created_at").eq("resource", "Decision").in("resource_id", decisionIds)
-      : Promise.resolve({ data: [], error: null }),
+  const [activity, messagesResult, priorCyclesResult] = await Promise.all([
+    loadDossierActivity(supabase, { cycleId, applicationId: id, decisionIds: decisions.map((decision) => decision.id), canSeeDecisions: canPanel }),
     panelOnly
       ? Promise.resolve({ data: [], error: null })
       : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
     supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
   ]);
-  const auditEvents = [...(applicationAuditResult.data ?? []), ...(decisionAuditResult.data ?? [])].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-  );
-  if (applicationAuditResult.error) console.error("application audit lookup failed", applicationAuditResult.error);
-  if (decisionAuditResult.error) console.error("decision audit lookup failed", decisionAuditResult.error);
-  const auditUnavailable = Boolean(applicationAuditResult.error || decisionAuditResult.error);
   if (messagesResult.error) console.error("message log lookup failed", messagesResult.error);
   const messages = messagesResult.data ?? [];
   if (priorCyclesResult.error) console.error("prior cycle lookup failed", priorCyclesResult.error);
@@ -357,9 +348,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
       return [{ cycleName: row.cycleName, status: row.status, submittedAt: typeof row.submittedAt === "string" ? row.submittedAt : null }];
     })
     : [];
-  const actorIds = [...new Set(auditEvents.map((event) => event.actor_id).filter((actorId): actorId is string => Boolean(actorId)))];
+  const actorIds = panelOnly ? [] : [...new Set(activity.entries.flatMap((entry) => entry.actorId ? [entry.actorId] : []))];
   const { data: actorProfiles, error: actorProfilesError } = actorIds.length ? await supabase.from("profiles").select("id,display_name").in("id", actorIds) : { data: [], error: null };
-  if (actorProfilesError) console.error("audit actor lookup failed", actorProfilesError);
+  if (actorProfilesError) console.error("dossier activity actor lookup failed", actorProfilesError);
   const actorNameById = new Map((actorProfiles ?? []).map((profile) => [profile.id, profile.display_name]));
 
   return (
@@ -614,8 +605,8 @@ export default async function ApplicantDossier({ params, searchParams }: { param
               ),
               history: (
                 <div className="flex flex-col gap-2">
-                  {auditUnavailable && <p className="text-sm text-mecg-orange-ink">Activity could not be loaded. What is shown here may be incomplete.</p>}
-                  {!auditUnavailable && auditEvents.length === 0 && <EmptyState title="No activity to show" headingLevel={3}>Nothing is recorded yet, or you do not have permission to view activity for this cycle.</EmptyState>}
+                  {activity.unavailable && <p className="text-sm text-mecg-orange-ink">Activity could not be loaded. What is shown here may be incomplete.</p>}
+                  {!activity.unavailable && activity.entries.length === 0 && <EmptyState title="No activity to show" headingLevel={3}>Nothing is recorded yet, or you do not have permission to view activity for this cycle.</EmptyState>}
                   {priorCycles.length > 0 && (
                     <div className="mt-6">
                       <p className="text-sm font-semibold text-muted">Earlier applications</p>
@@ -632,14 +623,14 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                       </div>
                     </div>
                   )}
-                  {auditEvents.length > 0 && <Timeline
+                  {activity.entries.length > 0 && <Timeline
                     label="Activity history"
                     order="newest"
-                    entries={auditEvents.map((event) => ({
-                      id: String(event.id),
-                      at: event.created_at,
-                      label: statusLabel(event.action),
-                      actor: event.actor_id ? (actorNameById.get(event.actor_id) ?? "Unknown board member") : "System",
+                    entries={activity.entries.map(({ id, at, label, actorId }) => ({
+                      id,
+                      at,
+                      label,
+                      actor: actorId ? (panelOnly ? "Name hidden" : actorNameById.get(actorId) ?? "Unknown actor") : "System",
                     }))}
                   />}
                 </div>

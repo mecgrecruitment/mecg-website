@@ -8,6 +8,7 @@ import { validateResumePdf } from "../src/lib/pdf-validation.ts";
 import { localReleaseClient, localReleaseTarget, result } from "./lib/local-release-target.mjs";
 import { photoBytes, syntheticPdf } from "./lib/local-release-documents.mjs";
 import "./esm-loader.mjs";
+import { loadDossierActivity } from "../src/lib/dossier-activity.ts";
 
 const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
 const service = localReleaseClient(apiUrl, serviceKey);
@@ -464,6 +465,15 @@ const offer = browser ? await browser.accept(applicant, applicationId) : await t
   p_application_id: applicationId, p_accept: true, p_expected_response: null,
 }, applicantClient);
 assert.equal(offer.response, "ACCEPTED");
+const activityScope = { cycleId, applicationId, decisionIds: [decisionId] };
+const ownerActivity = await loadDossierActivity(officer.client, { ...activityScope, canSeeDecisions: true });
+assert.equal(ownerActivity.unavailable, false);
+const releaseEntries = ownerActivity.entries.filter(({ label }) => label === "Decision released");
+assert.equal(releaseEntries.length, 1);
+assert.match(releaseEntries[0].id, /^event:/);
+assert.ok(ownerActivity.entries.some(({ id, label }) => id.startsWith("audit:") && label === "Resume viewed"));
+const outsiderActivity = await loadDossierActivity(outsider.client, { ...activityScope, canSeeDecisions: false });
+assert.deepEqual(outsiderActivity, { entries: [], unavailable: false });
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "DECISION_LOCK", p_to: "CLOSED" });
 await expectCode("archive_cycle_records", { c: cycleId }, reviewer.client, "42501");
 if (rehearseBackup) {
@@ -471,6 +481,11 @@ if (rehearseBackup) {
   await result("grant the synthetic Board member access to the closed cycle", service.from("memberships").insert({
     cycle_id: cycleId, user_id: board.appId, role: "BOARD",
   }));
+  const boardActivity = await loadDossierActivity(board.client, { ...activityScope, canSeeDecisions: false });
+  assert.equal(boardActivity.unavailable, false);
+  assert.ok(boardActivity.entries.some(({ label }) => label === "Application submitted"));
+  assert.ok(boardActivity.entries.every(({ label }) => !/^(Decision|Offer|Hash)/.test(label)));
+  console.log("The dossier timeline used one command event for release and kept older document reads. Board and unrelated sessions kept their respective activity scope.");
   const exports = await result("verify that archiving does not require an export", service.from("audit_events")
     .select("id").eq("cycle_id", cycleId).eq("action", "CYCLE_RECORDS_EXPORTED"));
   assert.deepEqual(exports, []);
