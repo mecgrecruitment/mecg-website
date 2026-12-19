@@ -8,7 +8,7 @@ test("an unconfirmed segment send retries the reviewed message with the same key
     return calls.length === 1 ? route.abort("failed") : route.fulfill({ json: { queued: 1 } });
   });
   await page.goto("/apply/test-harness/operator-writes?view=compose");
-  await page.getByRole("checkbox", { name: "Application in · 1" }).check();
+  await page.getByRole("checkbox", { name: "Application in · 1" }).press("Space");
   await page.getByRole("textbox", { name: "Subject" }).fill("Synthetic subject");
   await page.getByRole("textbox", { name: "Message" }).fill("Synthetic message");
   await page.getByRole("button", { name: "Review message" }).click();
