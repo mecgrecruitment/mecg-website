@@ -18,5 +18,5 @@ export default async function GroupCaseTestHarness({ searchParams }: { searchPar
     ],
     progress: { scored: 0, total: 1 },
     groups: [{ groupId: null, groupName: "Applicants", applicants: [{ revision: null, applicationId: "synthetic-applicant", name: "Synthetic Applicant", scores: { collaboration: null, presentation: null }, note: "", savedAt: null, quality: null, speedDating: null }] }],
-  }} readOnlyReason={availability.kind === "read-only" ? availability.detail : undefined} calibrationHref={focused === "1" ? null : undefined} /><Link href="/apply/test-harness">Leave Group Case</Link><HarnessReady /></main>;
+  }} readOnlyReason={availability.kind === "read-only" ? availability.detail : undefined} calibrationHref={focused === "1" ? null : undefined} focusedReview={focused === "1"} /><Link href="/apply/test-harness">Leave Group Case</Link><HarnessReady /></main>;
 }

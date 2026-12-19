@@ -10,7 +10,10 @@ import { createClient } from "@/lib/supabase/server";
 import GroupCaseRoster from "./group-case-roster";
 import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "./workspace-state";
 
-export default async function GroupCaseWorkspace({ focusedReview = false }: { focusedReview?: boolean }) {
+export default async function GroupCaseWorkspace({ focusedReview = false, rosterFromQueue }: {
+  focusedReview?: boolean;
+  rosterFromQueue?: Roster | null;
+}) {
   const user = await requireMember();
   const membership = await selectWorkspaceMembership(user, ["MEMBER", "BOARD", "PANEL", "OWNER"]);
   const cycleId = membership?.cycleId ?? await requestedWorkspaceCycleId();
@@ -40,8 +43,8 @@ export default async function GroupCaseWorkspace({ focusedReview = false }: { fo
     .maybeSingle();
   if (roundError) throw roundError;
 
-  let roster: Roster | null = null;
-  if (round) {
+  let roster = rosterFromQueue?.roundId === round?.id ? rosterFromQueue ?? null : null;
+  if (round && !roster) {
     const result = await screeningRpc<unknown>(supabase, "group_case_roster_v2", { target_round_id: round.id });
     if (result.error) throw new Error(result.error.message);
     if (!isGroupCaseRoster(result.data)) throw new Error("The Group Case workspace could not be loaded. Try again shortly.");
@@ -59,7 +62,9 @@ export default async function GroupCaseWorkspace({ focusedReview = false }: { fo
       />
       {roster ? (
         <GroupCaseRoster
+          key={roster.roundId}
           initial={roster}
+          focusedReview={focusedReview}
           readOnlyReason={workspaceState?.kind === "read-only" ? workspaceState.detail : undefined}
           calibrationHref={focusedReview ? null : withWorkspaceCycle(
             `/member/calibration/${encodeURIComponent(roster.roundId)}?return=/member/group-case`, cycleId)}

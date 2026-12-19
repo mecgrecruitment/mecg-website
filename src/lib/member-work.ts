@@ -7,7 +7,8 @@ import { openBallotIds, pollHashLive } from "@/lib/hash-live";
 import { screeningRpc, type ScreeningQueueItem } from "@/lib/screening-rpc";
 import { loadWorkspaceContext } from "@/lib/workspace-context";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
-import type { SpeedDatingRoster } from "@/lib/speed-dating-roster";
+import { isSpeedDatingRoster, speedDatingRatingsConfirmed, type SpeedDatingRoster } from "@/lib/speed-dating-roster";
+import { groupCaseReviewsQualified, isGroupCaseRoster } from "@/lib/group-case-roster";
 import type { TallyItem } from "@/components/tally-strip";
 import { loadCalibrationStates } from "@/app/member/calibration/load";
 import { GROUP_CASE_VISIBLE_STATUSES, groupCaseWorkspaceState } from "@/app/member/group-case/workspace-state";
@@ -88,11 +89,14 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   const canVote = hashStage !== null && user.memberships.some((membership) => membership.active && membership.cycleId === cycleId && canVoteInStage(membership.role, hashStage));
   const speedDating = speedDatingRound?.kind === "SPEED_DATING" ? speedDatingRound : null;
   const speedDatingOpen = speedDating && roundWorkOpen(speedDating);
+  const groupCaseState = groupCaseRound ? groupCaseWorkspaceState(groupCaseRound) : null;
   const activeRoundFilter = roundFilter === "SPEED_DATING" ? ("SPEED_DATING" as const) : null;
-  const [ballot, ownVotes, speedRoster] = await Promise.all([
+  const [ballot, ownVotes, speedRoster, groupRoster] = await Promise.all([
     canVote ? pollHashLive(supabase, cycleId) : null,
     canVote ? supabase.from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("voter_id", user.id).eq("stage", hashStage) : null,
-    speedDatingOpen && canGradeRoundWork ? screeningRpc<SpeedDatingRoster>(supabase, "my_speed_dating_roster", { target_round_id: speedDating.id }) : null,
+    speedDatingOpen && canGradeRoundWork ? screeningRpc<unknown>(supabase, "my_speed_dating_roster", { target_round_id: speedDating.id }) : null,
+    groupCaseRound && groupCaseState?.kind === "active" && canGradeRoundWork
+      ? screeningRpc<unknown>(supabase, "group_case_roster_v2", { target_round_id: groupCaseRound.id }) : null,
   ]);
   if (ownVotes?.error) throw ownVotes.error;
   // My work only needs completion for open ballots. Never fetch a vote's
@@ -102,16 +106,19 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
   const ballotProgress: TallyItem[] = [...openBallotIds(liveBallot, hashStage)]
     .map((id) => ({ id, state: voted.has(id) ? "done" : "empty" }));
   const ballotVoted = ballotProgress.filter((item) => item.state === "done").length;
-  // The roster only feeds the progress strip; if it fails, the task shows without counts.
-  const speedApplicants = speedRoster?.error ? [] : speedRoster?.data?.applicants ?? [];
-  const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null ? "empty" : "done" }));
+  // An unavailable roster cannot prove the grader has completed the round.
+  const speedDatingRoster: SpeedDatingRoster | null = isSpeedDatingRoster(speedRoster?.data) && !speedRoster?.error ? speedRoster.data : null;
+  const speedApplicants = speedDatingRoster?.applicants ?? [];
+  const speedDatingComplete = speedDatingRatingsConfirmed(speedApplicants);
+  const groupCaseRoster = isGroupCaseRoster(groupRoster?.data) && !groupRoster?.error ? groupRoster.data : null;
+  const groupCaseComplete = groupCaseReviewsQualified(groupCaseRoster?.groups.flatMap((group) => group.applicants) ?? []);
+  const speedProgress: TallyItem[] = speedApplicants.map((applicant) => ({ id: applicant.applicationId, state: applicant.score === null || !applicant.savedAt ? "empty" : "done" }));
   const speedRated = speedProgress.filter((item) => item.state === "done").length;
   // Speed Dating creates assignments when ratings are saved. The roster owns
   // this workflow, including rating changes until close.
   // Inline Group Case observations use SUBMITTED as a persistence state, not
   // immutable completion. Their own workspace owns quality and editability.
   const assignmentRows = (assignments ?? []).filter((assignment) => !["SPEED_DATING", "GROUP_CASE"].includes(assignment.rounds.kind));
-  const groupCaseState = groupCaseRound ? groupCaseWorkspaceState(groupCaseRound) : null;
   const openAssignments = assignmentRows.filter(isReady);
   const acknowledgedRubrics = new Set(calibrationStates.filter((state) => state.acknowledgedAt).map((state) => state.rubricId));
   const visible = assignmentRows
@@ -180,7 +187,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
         dueAt: Number.POSITIVE_INFINITY,
       }]
       : []),
-    ...(speedDatingOpen && canGradeRoundWork
+    ...(speedDatingOpen && canGradeRoundWork && !speedDatingComplete
       ? [{
           href: "/member/speed-dating",
           review: { kind: "speed-dating" as const, id: speedDating.id },
@@ -193,7 +200,7 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
           progress: speedProgress.length ? speedProgress : undefined,
         }]
       : []),
-    ...(groupCaseRound && groupCaseState?.kind === "active" && canGradeRoundWork
+    ...(groupCaseRound && groupCaseState?.kind === "active" && canGradeRoundWork && !groupCaseComplete
       ? [{
           href: withWorkspaceCycle("/member/group-case", cycleId),
           review: { kind: "group-case" as const, id: groupCaseRound.id },
@@ -232,6 +239,6 @@ export async function loadMemberWork({ supabase, user, membership, roundFilter =
     tasks, availableWork, preparation, groupCaseState, canGradeRoundWork, isScreeningReviewer,
     visible, unfinishedAssignments, recentCompletions, selectedAssignmentId, acknowledgedRubrics,
     activeRoundFilter, currentWorkspace, applications, buddySlots, profile, assignmentHeading,
-    ballotProgress,
+    ballotProgress, speedDatingRoster, groupCaseRoster,
   };
 }

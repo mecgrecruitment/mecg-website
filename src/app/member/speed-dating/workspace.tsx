@@ -9,7 +9,10 @@ import type { SpeedDatingRoster as Roster } from "@/lib/speed-dating-roster";
 import { createClient } from "@/lib/supabase/server";
 import SpeedDatingRoster from "./speed-dating-roster";
 
-export default async function SpeedDatingWorkspace() {
+export default async function SpeedDatingWorkspace({ focusedReview = false, rosterFromQueue }: {
+  focusedReview?: boolean;
+  rosterFromQueue?: Roster | null;
+} = {}) {
   const user = await requireMember();
   const membership = await selectWorkspaceMembership(user, ["MEMBER", "BOARD", "PANEL", "OWNER"]);
   const cycleId = membership?.cycleId ?? await requestedWorkspaceCycleId();
@@ -39,8 +42,8 @@ export default async function SpeedDatingWorkspace() {
     .maybeSingle();
   if (roundError) throw roundError;
 
-  let roster: Roster | null = null;
-  if (round) {
+  let roster = rosterFromQueue?.roundId === round?.id ? rosterFromQueue ?? null : null;
+  if (round && !roster) {
     const result = await screeningRpc<Roster>(supabase, "my_speed_dating_roster", { target_round_id: round.id });
     if (result.error) throw new Error(result.error.message);
     roster = result.data;
@@ -54,7 +57,7 @@ export default async function SpeedDatingWorkspace() {
         description="Find each applicant as they reach your table and tap a star. Every rating saves on its own."
       />
       {roster ? (
-        <SpeedDatingRoster initial={roster} />
+        <SpeedDatingRoster key={roster.roundId} initial={roster} focusedReview={focusedReview} />
       ) : (
         <section className="rounded-xl bg-white p-6 inset-ring inset-ring-line">
           <h2 className="text-xl font-semibold text-mecg-navy">No Speed Dating round is ready</h2>

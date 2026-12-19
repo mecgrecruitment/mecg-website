@@ -86,7 +86,7 @@ export default async function ReleaseCycleHarness({ searchParams }: { searchPara
     case "screening":
       work = <ScreeningReviewForm assignmentId={fixture.assignmentId} cycleId={fixture.cycleId} criteria={fixture.criteria} returnToReview />;
       break;
-    case "speed-dating": work = <SpeedDatingRoster initial={fixture.roster} />; break;
+    case "speed-dating": work = <SpeedDatingRoster initial={fixture.roster} focusedReview />; break;
     case "final-hash":
       work = <DeliberationDeck
         cycleId={fixture.cycleId} stage="FINAL" canOperate canDecide showIdentity={false}

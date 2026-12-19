@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "@/components/workspace-link";
+import ContinueReviewing from "@/app/review/continue-reviewing";
 import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
@@ -12,7 +13,7 @@ import { createRetryBackoff } from "@/lib/retry-backoff";
 import type { GroupCaseApplicant, GroupCaseRoster, GroupCaseScores } from "@/lib/group-case-roster";
 import { GROUP_CASE_GREEN_FLAGS, GROUP_CASE_RED_FLAGS, groupCaseAnchors } from "@/lib/rubrics";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
-import { groupCaseQualityMessage } from "@/lib/group-case-roster";
+import { groupCaseQualityMessage, groupCaseReviewsQualified } from "@/lib/group-case-roster";
 
 import { parseGroupCaseWriteResult, type GroupCaseWriteRequest, type GroupCaseWriteSnapshot } from "@/lib/group-case-write";
 import { firstToRate, holdsOpenRow, isUnstarted, keyRating, nextApplicantId, showsWhenUnstartedOnly, unstartedIds } from "./grading-flow";
@@ -53,10 +54,11 @@ function roveStars(event: ReactKeyboardEvent<HTMLDivElement>) {
   stars[to].focus();
 }
 
-export default function GroupCaseRoster({ initial, readOnlyReason, calibrationHref }: {
+export default function GroupCaseRoster({ initial, readOnlyReason, calibrationHref, focusedReview = false }: {
   initial: GroupCaseRoster;
   readOnlyReason?: string;
   calibrationHref?: string | null;
+  focusedReview?: boolean;
 }) {
   const tableKey = `mecg:group-case-table:${initial.roundId}`;
   const [query, setQuery] = useState("");
@@ -418,6 +420,12 @@ export default function GroupCaseRoster({ initial, readOnlyReason, calibrationHr
         const row = rows[applicationId];
         return { id: applicationId, state: row.quality?.valid ? "done" : countScored(row.scores) > 0 || row.savedAt ? "partial" : "empty" };
       })} />
+      {focusedReview && !readOnly && !observationsUnconfirmed && groupCaseReviewsQualified(Object.values(rows)) && (
+        <div className="mt-3">
+          <p role="status" className="mb-2 text-sm text-muted">All reviews in this round qualify.</p>
+          <ContinueReviewing />
+        </div>
+      )}
       {showTables && (
         <div className="scroll-cue -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-7 sm:px-7" role="group" aria-label="Table">
           {[{ groupId: null, groupName: "All tables", count: everyone.length }, ...tables.map((group) => ({ groupId: group.groupId, groupName: group.groupName, count: group.applicants.length }))].map((chip) => {

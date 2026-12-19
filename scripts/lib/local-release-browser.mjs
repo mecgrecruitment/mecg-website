@@ -176,6 +176,26 @@ export async function createLocalReleaseBrowser(value, service) {
     return { ...user, memberships: grants.map(({ cycle_id: cycleId, role, active }) => ({ cycleId, role, active })) };
   }
 
+  async function reviewProjection(user, cycleId) {
+    const { loadMemberWork } = await import("../../src/lib/member-work.ts");
+    const cycle = await result("read the selected cycle as the reviewer", user.client.from("rush_cycles")
+      .select("id,name,status,hash_stage").eq("id", cycleId).single());
+    const viewer = await withMemberships(user, cycleId);
+    const membership = { ...viewer.memberships[0], cycle };
+    viewer.memberships = [membership];
+    const { tasks, visible, speedDatingRoster } = await loadMemberWork({
+      supabase: user.client, user: { ...viewer, id: viewer.appId }, membership, full: false,
+    });
+    const rubrics = Object.fromEntries(visible.map(({ rounds }) => {
+      const rubric = [...rounds.rubrics].sort((a, b) => b.version - a.version)[0];
+      return [rounds.id, {
+        id: rubric.id, minimumObservedCriteria: rubric.minimum_observed_criteria,
+        criteria: [...rubric.rubric_criteria].sort((a, b) => a.position - b.position),
+      }];
+    }));
+    return { tasks: tasks.filter((task) => task.review), rubrics, speedDatingRoster };
+  }
+
   const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
   const confirm = (page, label) => page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
 
@@ -211,12 +231,38 @@ export async function createLocalReleaseBrowser(value, service) {
     },
     async rateSpeedDating(user, roster, score) {
       return withPage(user, { stage: "speed-dating", roster }, async (page) => {
+        const continueReviewing = page.getByRole("button", { name: "Continue reviewing" });
+        await expect(continueReviewing).toHaveCount(0);
         const { body } = await receipt(page, speedDatingRatingsPath, () =>
           page.getByRole("button", { name: new RegExp(`^${score},`) }).click());
         await expect(page.getByText("Saved", { exact: true })).toBeVisible();
         assert.equal(body.applicationId, roster.applicants[0].applicationId);
         assert.equal(body.score, score);
+        await expect(continueReviewing).toBeEnabled();
       });
+    },
+    async finishSpeedDatingInQueue(user, cycleId, applicationId, score) {
+      const marker = mock.module("server-only", { exports: {} });
+      try {
+        await withPage(user, { stage: "review-queue", cycleId }, async (page) => {
+          await expect(page.getByRole("heading", { name: "Rate your conversations" })).toBeVisible();
+          const next = page.getByRole("button", { name: "Continue reviewing" });
+          await expect(next).toHaveCount(0);
+          const { body } = await receipt(page, speedDatingRatingsPath, () =>
+            page.getByRole("button", { name: new RegExp(`^${score},`) }).click());
+          assert.equal(body.applicationId, applicationId);
+          assert.equal(body.score, score);
+          await expect(next).toBeEnabled();
+          await next.click();
+          await expect(page.getByRole("heading", { name: "No reviews waiting" })).toBeVisible();
+          await expect(page.getByRole("button", { name: "Continue reviewing" })).toHaveCount(0);
+        }, (url) => {
+          assert.equal(url.searchParams.get("cycleId"), cycleId);
+          return reviewProjection(user, cycleId);
+        });
+      } finally {
+        marker.restore();
+      }
     },
     async screeningResumeStatus(user, assignmentId) {
       const url = new URL(screeningResumePath(assignmentId), origin);
@@ -300,24 +346,10 @@ export async function createLocalReleaseBrowser(value, service) {
     async reviewQueue(user, { cycleId, alternateCycleId, roundId, firstAssignmentId }) {
       const marker = mock.module("server-only", { exports: {} });
       try {
-        const { loadMemberWork } = await import("../../src/lib/member-work.ts");
         async function snapshot(url) {
           const selectedCycle = url.searchParams.get("cycleId");
           assert.ok([cycleId, alternateCycleId].includes(selectedCycle));
-          const cycle = await result("read the selected cycle as the reviewer", user.client.from("rush_cycles")
-            .select("id,name,status,hash_stage").eq("id", selectedCycle).single());
-          const viewer = await withMemberships(user, selectedCycle);
-          const membership = { ...viewer.memberships[0], cycle };
-          viewer.memberships = [membership];
-          const { tasks, visible } = await loadMemberWork({ supabase: user.client, user: { ...viewer, id: viewer.appId }, membership, full: false });
-          const rubrics = Object.fromEntries(visible.map(({ rounds }) => {
-            const rubric = [...rounds.rubrics].sort((a, b) => b.version - a.version)[0];
-            return [rounds.id, {
-              id: rubric.id, minimumObservedCriteria: rubric.minimum_observed_criteria,
-              criteria: [...rubric.rubric_criteria].sort((a, b) => a.position - b.position),
-            }];
-          }));
-          return { tasks: tasks.filter((task) => task.review), rubrics, alternateCycleId };
+          return { ...await reviewProjection(user, selectedCycle), alternateCycleId };
         }
 
         await withPage(user, { stage: "review-queue", cycleId }, async (page) => {

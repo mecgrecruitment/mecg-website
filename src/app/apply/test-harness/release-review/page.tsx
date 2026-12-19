@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import NeedsYou from "@/app/admin/needs-you";
 import CalibrationForm from "@/app/member/calibration/[roundId]/calibration-form";
+import SpeedDatingRoster from "@/app/member/speed-dating/speed-dating-roster";
+import { isSpeedDatingRoster, type SpeedDatingRoster as SpeedRoster } from "@/lib/speed-dating-roster";
 import EvaluationForm from "@/app/member/evaluation-form";
 import { memberTaskHref, reviewRoundPath, reviewWorkTasks, selectReviewTask } from "@/app/member/work-tasks";
 import { switchedWorkspaceHref, withWorkspaceCycle } from "@/lib/workspace-cycle-url";
@@ -19,12 +21,14 @@ const rubric = z.object({
   })),
 });
 const fixture = z.object({
-  alternateCycleId: id,
+  alternateCycleId: id.optional(),
+  speedDatingRoster: z.custom<SpeedRoster>(isSpeedDatingRoster).nullable().optional(),
   tasks: z.array(z.object({
     href: z.string().startsWith("/member"), label: id, detail: z.string(), dueAt: z.number().nullable(),
     review: z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("calibration"), id }),
       z.object({ kind: z.literal("evaluation"), id, roundId: id }),
+      z.object({ kind: z.literal("speed-dating"), id }),
     ]),
   })),
   rubrics: z.record(id, rubric),
@@ -53,12 +57,14 @@ export default async function ReleaseReviewHarness({ searchParams }: {
   if (task) reviewQuery.set("task", task);
 
   return <main className="mx-auto max-w-3xl p-6">
-    <Link href={harnessHref(switchedWorkspaceHref(`/review?${reviewQuery}`, snapshot.alternateCycleId))}>Switch synthetic cycle</Link>
+    {snapshot.alternateCycleId && <Link href={harnessHref(switchedWorkspaceHref(`/review?${reviewQuery}`, snapshot.alternateCycleId))}>Switch synthetic cycle</Link>}
     <nav aria-label="My Work">
       {tasks.map((entry) => <Link key={entry.label} href={harnessHref(memberTaskHref(entry, cycleId))}>{entry.label}</Link>)}
     </nav>
     <NeedsYou key={cycleId} cycleId={cycleId} viewerId="synthetic-release-reviewer" tasks={tasks} board={[]} />
     {!review ? <h1>No reviews waiting</h1>
+      : review.kind === "speed-dating" && snapshot.speedDatingRoster
+        ? <SpeedDatingRoster initial={snapshot.speedDatingRoster} focusedReview />
       : currentRubric && <section key={review.id}>
         <h1>{selected?.label}</h1>
         {review.kind === "calibration"

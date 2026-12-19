@@ -26,7 +26,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
   const { cycleId } = membership;
   const supabase = await createClient();
-  const { tasks, visible, isScreeningReviewer } = await loadMemberWork({ supabase, user, membership, full: false });
+  const { tasks, visible, isScreeningReviewer, speedDatingRoster, groupCaseRoster } = await loadMemberWork({ supabase, user, membership, full: false });
   const reviews = reviewWorkTasks(tasks, isScreeningReviewer);
   const selected = selectReviewTask(reviews, task, round);
   const memberHref = withWorkspaceCycle("/member", cycleId);
@@ -44,10 +44,10 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       work = <ScreeningAssignmentDesk assignmentId={selected.review.id} cycleId={cycleId} cycleName={membership.cycle.name} returnToReview />;
       break;
     case "speed-dating":
-      work = <SpeedDatingWorkspace />;
+      work = <SpeedDatingWorkspace focusedReview rosterFromQueue={speedDatingRoster} />;
       break;
     case "group-case":
-      work = <GroupCaseWorkspace focusedReview />;
+      work = <GroupCaseWorkspace focusedReview rosterFromQueue={groupCaseRoster} />;
       break;
     case "evaluation": {
       const assignment = visible.find((item) => item.id === selected.review.id);

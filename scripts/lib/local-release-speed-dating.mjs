@@ -49,7 +49,7 @@ export async function rehearseSpeedDating({ browser, service, officer, reviewer,
     p_command_id: randomUUID(), p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN",
   }, officer.client, "P0001");
 
-  await browser.rateSpeedDating(reviewer, beforePeer, 3);
+  await browser.finishSpeedDatingInQueue(reviewer, cycleId, applicationId, 3);
   assert.equal((await roster(reviewer)).applicants[0].score, 3);
   assert.equal((await coverage()).applicantsReady, 1);
   await changeRound("ACTIVE", "FROZEN");
@@ -62,5 +62,5 @@ export async function rehearseSpeedDating({ browser, service, officer, reviewer,
   const locked = await result("read canonical Speed Dating assessments", service.from("assessments")
     .select("status,rubric_id").eq("source", "evaluation").in("assignment_id", lockedAssignments.map((row) => row.id)));
   assert.deepEqual(locked, Array.from({ length: 2 }, () => ({ status: "LOCKED", rubric_id: rubricId })));
-  console.log("The Board advancement replay returned the same receipt and created one Speed Dating enrollment. The first rating created its assignment and left peer scores hidden. Two independent browser ratings locked in the shared assessment store and became visible after close.");
+  console.log("The Board advancement replay returned the same receipt and created one Speed Dating enrollment. The first rating created its assignment and left peer scores hidden. Two independent browser ratings locked in the shared assessment store and became visible after close. The shared review queue advanced after the grader’s last rating was confirmed.");
 }
