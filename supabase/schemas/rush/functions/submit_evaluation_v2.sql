@@ -12,7 +12,8 @@ CREATE OR REPLACE FUNCTION rush.submit_evaluation_v2 (
 declare current_revision uuid; submitted record;
 begin
   perform rush.assert_evaluation_draft_access(target_assignment_id,true);
-  select revision into current_revision from rush.evaluation_drafts where assignment_id=target_assignment_id;
+  select revision into current_revision from rush.evaluation_drafts
+  where assignment_id=target_assignment_id and evaluator_id=rush.actor_id();
   if current_revision is distinct from expected_draft_revision then
     return jsonb_build_object('kind','conflict','snapshot',rush.evaluation_draft_snapshot(target_assignment_id));
   end if;

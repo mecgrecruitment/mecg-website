@@ -16,7 +16,9 @@ begin
   if mutation_id is null then raise exception 'mutation id required' using errcode='22023'; end if;
   if submitted_ratings is null then raise exception 'invalid draft' using errcode='22023'; end if;
   perform rush.assert_evaluation_draft_access(target_assignment_id,true);
-  select * into draft_row from rush.evaluation_drafts where assignment_id=target_assignment_id;
+  -- Reassignment leaves the previous evaluator's private draft out of the new evaluator's revision history.
+  select * into draft_row from rush.evaluation_drafts
+  where assignment_id=target_assignment_id and evaluator_id=rush.actor_id();
   snapshot:=rush.evaluation_draft_snapshot(target_assignment_id);
   if draft_row.mutation_id=save_evaluation_draft_v2.mutation_id then
     if draft_row.mutation_payload<>fingerprint then raise exception 'mutation id reused with different payload' using errcode='22023'; end if;
