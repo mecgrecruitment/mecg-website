@@ -1,13 +1,15 @@
 // Seed the preceding schema, migrate the same disposable database, and replay real draft receipts.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { localReleaseTarget } from "./lib/local-release-target.mjs";
+import { isDeepStrictEqual } from "node:util";
+import { backupRush } from "./backup-rush.mjs";
+import { localReleaseClient, localReleaseTarget } from "./lib/local-release-target.mjs";
 
 const [directory, baselineVersion] = process.argv.slice(2);
 assert.match(baselineVersion ?? "", /^\d{14}$/, "Pass the preceding release's migration version");
-localReleaseTarget(directory);
+const { apiUrl, serviceKey } = localReleaseTarget(directory);
 const workdir = realpathSync(directory);
 const container = "supabase_db_mecg-authenticated-release";
 const query = (sql) => execFileSync("docker", ["exec", "-i", container, "psql", "-X", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"], {
@@ -46,6 +48,33 @@ function readLegacyRows() {
       join rush.screening_reviews e on e.id = r.review_id where e.assignment_id like 'cutover-screening-%'
     union all select 'screening_draft', to_jsonb(d) from rush.screening_review_drafts d where d.assignment_id = 'cutover-screening-5'
   ) r;`));
+}
+
+async function verifyExport(expectedRows, unavailableTables) {
+  const root = mkdtempSync(resolve(workdir, "synthetic-assessment-export-"));
+  try {
+    const db = localReleaseClient(apiUrl, serviceKey);
+    const manifest = await backupRush({ db, root, cycleId, log: () => {} });
+    assert.equal(manifest.cycle_id, cycleId);
+    assert.deepEqual(manifest.failures, []);
+    assert.deepEqual(manifest.unavailableTables, unavailableTables);
+    const exportedSources = {
+      evaluation: "evaluations",
+      criterion_rating: "criterion_ratings",
+      evaluation_draft: "evaluation_drafts",
+      screening_review: "screening_reviews",
+      screening_rating: "screening_ratings",
+      screening_draft: "screening_review_drafts",
+    };
+    for (const [source, table] of Object.entries(exportedSources)) {
+      const exported = JSON.parse(readFileSync(resolve(manifest.outDir, `${table}.json`), "utf8"));
+      const expected = expectedRows.filter((row) => row.source === source).map((row) => row.value);
+      assert.equal(exported.length, expected.length, `${table} count in export`);
+      for (const row of expected) assert.ok(exported.some((item) => isDeepStrictEqual(item, row)), `${table} has the exact row`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 function verifyCanonicalProjection() {
@@ -94,12 +123,15 @@ const before = readLegacyRows();
 assert.equal(before.length, 13, "The baseline includes historical evaluations, ratings, reviews and both drafts");
 assert.ok(before.some(({ source, value }) => source === "criterion_rating" && value.id === "cutover-unobserved-rating" && value.score === null));
 assert.ok(before.some(({ source, value }) => source === "evaluation" && value.status === "VOID" && value.voided_at));
-console.log("Saved real interview and screening draft receipts and recorded 13 synthetic legacy rows before upgrading.");
+await verifyExport(before, ["assessments", "documents", "stage_enrollments"]);
+console.log("Saved real interview and screening draft receipts and confirmed the export contains all 13 synthetic legacy rows before upgrading.");
 
 execFileSync(process.env.MECG_SUPABASE_CLI || "supabase", ["--workdir", resolve(directory), "migration", "up", "--local"], {
   stdio: "inherit", timeout: 180_000,
 });
 assert.deepEqual(readLegacyRows(), before, "Every original compatibility row must survive the upgrade");
+await verifyExport(before, []);
+console.log("The same 13 records matched the export from the migrated release.");
 verifyCanonicalProjection();
 
 assert.deepEqual(asReviewer(2, saveInterview), interviewReceipt);

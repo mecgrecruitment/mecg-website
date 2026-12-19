@@ -1,12 +1,14 @@
-// Application-level export of the open rush cycle. Writes selected database
+// Application-level export of a rush cycle. Writes selected database
 // records, applicant CSV, and attached private files under backups/<cycle>-<timestamp>/.
 //
-// Usage: node scripts/backup-rush.mjs [--dry-run]
+// Usage: node scripts/backup-rush.mjs [--cycle-id <id>] [--dry-run]
 // The output contains applicant PII: it is gitignored, keep it off-repo.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { loadSupabaseEnv, requireServiceRoleKey } from "./lib/supabase-env.mjs";
 
@@ -127,11 +129,12 @@ async function downloadAttachments(db, jobs, outDir) {
   return { files: files.sort((a, b) => a.file.localeCompare(b.file)), failures };
 }
 
-export async function backupRush({ db, root, dryRun = false, now = new Date(), headSha = null, log = console.log }) {
-  const cycles = await db.from("rush_cycles").select("*").order("created_at", { ascending: false });
-  if (cycles.error) throw new Error(`rush_cycles: ${cycles.error.message}`);
-  const cycle = cycles.data.find((x) => x.status === "OPEN") ?? cycles.data[0];
-  if (!cycle) throw new Error("no rush cycles");
+export async function backupRush({ db, root, cycleId, dryRun = false, now = new Date(), headSha = null, log = console.log }) {
+  const filterCycles = cycleId === undefined ? (query) => query : (query) => query.eq("id", cycleId);
+  const cycles = await fetchRows(db, "rush_cycles", (query) =>
+    filterCycles(query).order("created_at", { ascending: false }));
+  const cycle = cycleId === undefined ? cycles.find((row) => row.status === "OPEN") ?? cycles[0] : cycles[0];
+  if (!cycle) throw new Error(cycleId === undefined ? "no rush cycles" : "requested rush cycle was not found");
 
   const byCycle = (table, orderBy) => fetchRows(db, table, (q) => q.eq("cycle_id", cycle.id), orderBy);
   const t = {};
@@ -141,13 +144,23 @@ export async function backupRush({ db, root, dryRun = false, now = new Date(), h
   t.application_questions = await byCycle("application_questions");
   t.application_responses = await fetchByIds(db, "application_responses", "application_id", appIds);
   t.application_documents = await byCycle("application_documents");
+  t.rounds = await byCycle("rounds");
+  const roundIds = t.rounds.map((row) => row.id);
+  t.evaluation_assignments = await fetchByIds(db, "evaluation_assignments", "round_id", roundIds);
+  const evaluationAssignmentIds = t.evaluation_assignments.map((row) => row.id);
+  t.evaluation_drafts = await fetchByIds(db, "evaluation_drafts", "assignment_id", evaluationAssignmentIds, "assignment_id");
+  t.evaluations = await fetchByIds(db, "evaluations", "assignment_id", evaluationAssignmentIds);
+  t.criterion_ratings = await fetchByIds(db, "criterion_ratings", "evaluation_id", t.evaluations.map((row) => row.id));
+
   t.screening_batches = await byCycle("screening_batches");
   const batchIds = t.screening_batches.map((b) => b.id);
-  t.screening_reviewers = await fetchByIds(db, "screening_reviewers", "batch_id", batchIds, "reviewer_id");
+  t.screening_reviewers = await fetchByIds(db, "screening_reviewers", "batch_id", batchIds, ["batch_id", "reviewer_id"]);
   t.screening_packets = await fetchByIds(db, "screening_packets", "batch_id", batchIds);
   t.screening_assignments = await fetchByIds(db, "screening_assignments", "packet_id", t.screening_packets.map((p) => p.id));
-  t.screening_reviews = await fetchByIds(db, "screening_reviews", "assignment_id", t.screening_assignments.map((a) => a.id));
-  t.screening_ratings = await fetchByIds(db, "screening_ratings", "review_id", t.screening_reviews.map((r) => r.id), "criterion_id");
+  const screeningAssignmentIds = t.screening_assignments.map((row) => row.id);
+  t.screening_review_drafts = await fetchByIds(db, "screening_review_drafts", "assignment_id", screeningAssignmentIds, "assignment_id");
+  t.screening_reviews = await fetchByIds(db, "screening_reviews", "assignment_id", screeningAssignmentIds);
+  t.screening_ratings = await fetchByIds(db, "screening_ratings", "review_id", t.screening_reviews.map((row) => row.id), ["review_id", "criterion_id"]);
   t.conflict_declarations = await fetchByIds(db, "conflict_declarations", "application_id", appIds);
   t.memberships = await byCycle("memberships");
   // profiles has no cycle or application link; keep the cycle's members.
@@ -194,14 +207,20 @@ export async function backupRush({ db, root, dryRun = false, now = new Date(), h
   return { ...manifest, outDir };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({ options: { "cycle-id": { type: "string" }, "dry-run": { type: "boolean" } } });
+  const cycleId = values["cycle-id"]?.trim();
+  if (cycleId === "") throw new Error("--cycle-id requires a nonempty value");
   const root = resolve(import.meta.dirname, "..");
   const { url, serviceRoleKey } = loadSupabaseEnv(root);
   const db = createClient(url, requireServiceRoleKey(serviceRoleKey), { auth: { persistSession: false, autoRefreshToken: false }, db: { schema: "rush" } });
   let headSha = null;
   try { headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(); } catch { /* best effort */ }
-  const result = await backupRush({ db, root, dryRun: process.argv.includes("--dry-run"), headSha });
+  const result = await backupRush({ db, root, cycleId, dryRun: values["dry-run"], headSha });
   if (result.outDir) console.log(`\nWrote ${result.outDir}`);
   else console.log("\nDRY RUN. Nothing was written.");
-  if (result.failures.length) console.warn(`WARNING: ${result.failures.length} attachment download(s) failed; see manifest.json`);
+  if (result.failures.length) {
+    console.error(`Incomplete export. ${result.failures.length} attachment download(s) failed. See manifest.json.`);
+    process.exitCode = 1;
+  }
 }

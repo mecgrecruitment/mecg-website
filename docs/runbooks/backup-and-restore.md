@@ -38,7 +38,7 @@ Run this procedure before Gate A, then once per semester. Never restore a test b
 
 ## Application-level backup
 
-`npm run backup:rush` exports selected records for the open or newest cycle into `backups/<cycle>-<timestamp>/`. It includes applicant CSV, attached resumes and headshots, and the available document, assessment, and enrollment records. The manifest maps each file back to its application, bucket, and object path. It records size, checksum, and any download failure. `--dry-run` prints counts without downloading files.
+`npm run backup:rush` exports selected records for the open or newest cycle into `backups/<cycle>-<timestamp>/`. It includes the applicant CSV, attached files, round and screening assignments, evaluation history and criterion ratings, saved drafts, and the available document, assessment, and enrollment records. Use `npm run backup:rush -- --cycle-id <id>` to reconcile one cycle across the cutover or to export an older archived cycle. The manifest maps each file back to its application, bucket, and object path. It records size, checksum, and any download failure. The command exits with an error if an attachment fails to download and keeps the manifest for diagnosis. `--dry-run` prints counts without downloading files.
 
 It needs `MECG_SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_MECG_SUPABASE_URL` in `.env.local`; `vercel env pull .env.local` restores them.
 

@@ -42,7 +42,7 @@ The take-home migration adds a private evidence path for an explicitly enrolled 
 
 ### Reconcile assessments
 
-The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. The cutovers check parity before replacing the draft, evaluation, and rating tables with compatibility views. The interview cutover copies the existing criterion rating IDs and preserves null scores. Draft and submission RPCs keep their response contracts. Evaluate the parity query from a database maintenance session. A successful run returns zero differences. After cutover, this query checks the compatibility projection against the canonical store. Use the pre-cutover backup for an independent comparison.
+The assessment backfill preserves each legacy draft, submitted version, correction, and voided review. The cutovers check parity before replacing the draft, evaluation, and rating tables with compatibility views. The interview cutover copies the existing criterion rating IDs and preserves null scores. Draft and submission RPCs keep their response contracts. Evaluate the parity query from a database maintenance session. A successful run returns zero differences. After cutover, this query checks the compatibility projection against the canonical store. Use the pre-cutover backup for an independent comparison. With writes paused, use `npm run backup:rush -- --cycle-id <id>` on both sides of the cutover to compare the same cycle’s saved draft, evaluation, review, and rating rows.
 
 ```sql
 with extra as (
@@ -62,7 +62,7 @@ Run this immediately after the backfill and again after synthetic draft save, di
 
 ### Rehearse the assessment cutover locally
 
-Reset a fresh, dedicated loopback Supabase project to the preceding release’s last migration, with the full candidate migration directory available. Run `node scripts/verify-local-assessment-upgrade.mjs <local-project-directory> <preceding-migration-version>`. The script seeds synthetic review history and saves both interview and screening drafts through the preceding schema’s RPCs. It applies the pending migrations to that same disposable project and compares the compatibility rows with independent pre-upgrade records. It then replays both exact save receipts, checks that stale submissions leave the drafts alone, submits with the saved revisions, and closes both rounds. The run verifies that drafts clear, reviews lock, and the preserved versions, null ratings, and voided evidence retain their content.
+Reset a fresh, dedicated loopback Supabase project to the preceding release’s last migration, with the full candidate migration directory available. Run `node scripts/verify-local-assessment-upgrade.mjs <local-project-directory> <preceding-migration-version>`. The script seeds synthetic review history and saves both interview and screening drafts through the preceding schema’s RPCs. It applies the pending migrations to that same disposable project and compares compatibility rows and the application export with independent pre-upgrade records. It then replays both exact save receipts, checks that stale submissions leave the drafts alone, submits with the saved revisions, and closes both rounds. The run verifies that drafts clear, reviews lock, and the preserved versions, null ratings, and voided evidence retain their content.
 
 ### Rehearse document rollback locally
 

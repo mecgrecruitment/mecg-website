@@ -11,7 +11,7 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export async function verifyLocalBackup({ service, outsider, directory, cycleId, applicationId, expectedLockedEvaluations, attachments }) {
   const root = await mkdtemp(join(resolve(directory), "synthetic-backup-"));
   try {
-    const manifest = await backupRush({ db: service, root, log: () => {} });
+    const manifest = await backupRush({ db: service, root, cycleId, log: () => {} });
     assert.equal(manifest.cycle_id, cycleId);
     assert.deepEqual(manifest.unavailableTables, []);
     assert.deepEqual(manifest.failures, []);

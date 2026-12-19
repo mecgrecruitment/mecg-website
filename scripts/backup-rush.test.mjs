@@ -16,8 +16,6 @@ function mockClient(tables, objects = {}, unavailable = []) {
       eq: (col, v) => (filters.push((r) => r[col] === v), q),
       in: (col, vs) => (filters.push((r) => vs.includes(r[col])), q),
       order: () => q,
-      // Awaiting the builder without .range() (the rush_cycles query) resolves every row.
-      then: (res, rej) => q.range(0, Infinity).then(res, rej),
       range: async (from, to) => {
         calls.push({ table, from, to });
         if (unavailable.includes(table)) return { data: null, error: { code: "PGRST205", message: "table missing" } };
@@ -132,6 +130,33 @@ test("dry-run prints counts and writes nothing", async () => {
     assert.deepEqual(result.unavailableTables, unavailableOnLegacy);
     assert.ok(lines.some((l) => /1\s+applications\.json/.test(l)));
     assert.deepEqual(await readdir(root), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("an explicit cycle exports only its assessment history while another cycle is open", async () => {
+  const archived = { id: "synthetic-archive", name: "Synthetic archive", status: "ARCHIVED" };
+  const savedDraft = { assignment_id: "archived-assignment", revision: "synthetic-revision", mutation_id: "synthetic-mutation", confirmed_result: { kind: "saved" } };
+  const rating = { id: "archived-rating", evaluation_id: "archived-evaluation", score: null };
+  const db = mockClient({
+    rush_cycles: [cycle, archived],
+    rounds: [{ id: "archived-round", cycle_id: archived.id }, { id: "open-round", cycle_id: cycle.id }],
+    evaluation_assignments: [{ id: savedDraft.assignment_id, round_id: "archived-round" }, { id: "open-assignment", round_id: "open-round" }],
+    evaluation_drafts: [savedDraft, { ...savedDraft, assignment_id: "open-assignment" }],
+    evaluations: [{ id: rating.evaluation_id, assignment_id: savedDraft.assignment_id, status: "VOID" }],
+    criterion_ratings: [rating, { id: "open-rating", evaluation_id: "open-evaluation", score: 4 }],
+  }, {}, unavailableOnLegacy);
+  const root = await mkdtemp(join(tmpdir(), "backup-rush-"));
+  try {
+    const manifest = await backupRush({ db, root, cycleId: archived.id, log: () => {} });
+    assert.equal(manifest.cycle_id, archived.id);
+    const read = async (name) => JSON.parse(await readFile(join(manifest.outDir, `${name}.json`), "utf8"));
+    assert.deepEqual(await read("evaluation_drafts"), [savedDraft]);
+    assert.deepEqual(await read("criterion_ratings"), [rating]);
+    await assert.rejects(backupRush({ db, root, cycleId: "missing", dryRun: true }), /requested rush cycle was not found/);
+    const defaultCycle = await backupRush({ db, root, dryRun: true, log: () => {} });
+    assert.equal(defaultCycle.cycle.id, cycle.id);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
