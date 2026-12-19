@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 
 const projectRef = "chrxtsohxazngabdcpzb";
 const rollbackRevision = "e1f1aa7acd4e151f0c96d7c45f79f81f008e2247";
-const rehearsedRevision = "bfd4401a6063772dbd323ecdfd6a7f4669dc0dc1";
+const rehearsedRevision = "cdcf94167ef4329577bec8ceb437e230f7d4544a";
 const techChairVersion = "20261219120000";
 const activeStatuses = ["OPEN", "IN_PROCESS", "DECISION_LOCK"];
 const query = `
