@@ -1,0 +1,25 @@
+# Back-office rollout and recovery
+
+Use the release commit for both application builds and database rehearsal. Keep its commit SHA, migration versions, test results, and rollback build together in the release record.
+
+## Rehearse in staging
+
+1. Start with the previous release schema and synthetic data. Include an older archived cycle, an ordinary cycle that goes straight from screening to Speed Dating, and each role and conflict state. Cover the separate screening reviews and live-round evaluations, including drafts, completed reviews, and replaced revisions.
+2. Record a baseline of review counts and current versions by cycle, round, assignment, and evaluator. Include attached file references and pending notification ledger entries. Restore both the database and private objects into a separate staging project. Compare the restored object list and content checksums with the backup manifest. The existing rush export and `backup:rush` script cover selected records and files.
+3. Apply the migrations to the restored baseline. Verify before-and-after counts, artifact links, review versions, and decisions. Re-run any backfill using its documented retry procedure and check that it produces the same records. Exercise the preceding app build against the migrated database before promoting the new build.
+4. Walk a synthetic cycle through application, file upload, screening, live rounds, Hash, decisions, and archive. Verify that a reviewer can see their own work during grading and can see authorized peer scores after close. Check the same policy at the database boundary. Test archived-cycle reads, a recused reviewer, and an actor with roles in another cycle.
+5. Exercise the job drain with a test mail destination. Check ledger state and receipts after a send, interrupted drain, and retry. Follow the [job drain rollout and recovery steps](../../runbooks/job-drain-schedule.md).
+
+## Promote
+
+Use the reviewed PR and the repository’s required checks. Schedule assessment migration and Hash changes outside active recruitment. Record the release and rollback build identifiers, the database and object backup manifests, and who can approve a rollback. Resolve any in-flight legacy email delivery before applying the job queue migration.
+
+Apply the migrations, then deploy the new build. Smoke-test sign-in by role, private document reads, opening and closing a round, archived-cycle access, and the delivery health view. Keep compatibility RPCs and prior assessment data available for the rollback window.
+
+## Recover
+
+For an application regression, roll back to the rehearsed build and verify it against the applied schema. Queued mail remains in the job ledger while the old app runs. Reconcile delivery with the provider before retrying uncertain sends.
+
+For a database regression, stop the affected writes and record the cutover time. Prefer a forward repair when valid writes have arrived since the backup. If restore is required, recover into a separate target and account for post-backup records, file uploads, and delivery actions before cutting traffic over. Reconcile review and release state before resuming recruitment.
+
+Record actual staging results and restore evidence on the release PR.
