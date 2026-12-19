@@ -8,6 +8,9 @@ import { localReleaseClient, localReleaseTarget, result } from "./lib/local-rele
 import "./esm-loader.mjs";
 
 const { apiUrl, publicKey, serviceKey } = localReleaseTarget(process.argv[2]);
+await using browser = process.env.MECG_RELEASE_BROWSER_URL
+  ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL)
+  : null;
 
 function rpc(actor, name, args) {
   return result(name, actor.rpc(name, args));
@@ -124,10 +127,19 @@ const submit = {
   p_major: "Synthetic major", p_college: "Other", p_uniqname: `syn${suffix}`,
   p_resume_storage_path: upload.path, p_answers: answers, p_consent: true,
 };
-const application = await rpc(applicantClient, "cmd_submit_application", submit);
-assert.equal(application.submittedNow, true);
-const applicationId = application.applicationId;
-assert.deepEqual(await rpc(applicantClient, "cmd_submit_application", submit), application);
+async function submitFromApi() {
+  const application = await rpc(applicantClient, "cmd_submit_application", submit);
+  assert.equal(application.submittedNow, true);
+  assert.deepEqual(await rpc(applicantClient, "cmd_submit_application", submit), application);
+  return application.applicationId;
+}
+const applicationId = browser ? await browser.submitApplication(applicant, {
+  cycleId, applicantId: applicant.appId, email: applicant.email,
+  draft: { ...draft, uniqname: submit.p_uniqname, currentStep: "details" },
+  questions: intake.questions.map((question) => ({
+    ...question, options: question.options ?? [], maxWords: question.maxWords ?? null,
+  })),
+}) : await submitFromApi();
 const ledger = await result("verify one receipt job", service.from("job").select("status").eq("idempotency_key", `application-received:${applicationId}`));
 assert.deepEqual(ledger, [{ status: "QUEUED" }], "Replay did not duplicate the job");
 console.log("Applicant signed in, uploaded a valid PDF, submitted, and replayed the same receipt.");
@@ -276,53 +288,56 @@ for (const evaluator of [officer, reviewer]) {
 }
 await transition("transition_round", { p_round_id: roundId, p_expected_status: "PUBLISHED", p_to: "ACTIVE" });
 
-const ratings = [{ criterionId, score: 4, note: "Synthetic observation" }];
-await rpc(officer.client, "acknowledge_round_calibration", { target_round_id: roundId, target_rubric_id: rubricId });
-const officerReview = await rpc(officer.client, "submit_evaluation_v2", {
-  target_assignment_id: assignments[0], submitted_ratings: ratings, submitted_evidence: "Synthetic officer evidence", expected_draft_revision: null,
-});
-assert.equal(officerReview.kind, "submitted");
-const readPeer = () => result("read peer rating rows", reviewer.client.from("criterion_ratings").select("score").eq("evaluation_id", officerReview.evaluationId));
+async function grade(evaluator, assignmentId) {
+  if (browser) return browser.evaluate(evaluator, { roundId, rubricId, criterionId, assignmentId });
+  await rpc(evaluator.client, "acknowledge_round_calibration", { target_round_id: roundId, target_rubric_id: rubricId });
+  const rating = { criterionId, score: 4, note: "Synthetic observation" };
+  const saved = await rpc(evaluator.client, "save_evaluation_draft_v2", {
+    target_assignment_id: assignmentId, submitted_ratings: [{ ...rating, score: "4" }],
+    submitted_evidence: "Synthetic draft", expected_revision: null, mutation_id: randomUUID(),
+  });
+  assert.equal(saved.kind, "saved");
+  const submitted = await rpc(evaluator.client, "submit_evaluation_v2", {
+    target_assignment_id: assignmentId, submitted_ratings: [rating], submitted_evidence: "Synthetic evidence",
+    expected_draft_revision: saved.revision,
+  });
+  assert.equal(submitted.kind, "submitted");
+  return submitted.evaluationId;
+}
+const officerEvaluationId = await grade(officer, assignments[0]);
+const readPeer = () => result("read peer rating rows", reviewer.client.from("criterion_ratings").select("score").eq("evaluation_id", officerEvaluationId));
 assert.deepEqual(await readPeer(), []);
 await expectCode("transition_round", {
   p_command_id: randomUUID(), p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN",
 }, officer.client, "P0001");
-await rpc(reviewer.client, "acknowledge_round_calibration", { target_round_id: roundId, target_rubric_id: rubricId });
-const reviewerDraft = await rpc(reviewer.client, "save_evaluation_draft_v2", {
-  target_assignment_id: assignments[1], submitted_ratings: [{ ...ratings[0], score: "4" }],
-  submitted_evidence: "Synthetic draft", expected_revision: null, mutation_id: randomUUID(),
-});
-assert.equal(reviewerDraft.kind, "saved");
-const reviewerReview = await rpc(reviewer.client, "submit_evaluation_v2", {
-  target_assignment_id: assignments[1], submitted_ratings: ratings, submitted_evidence: "Synthetic reviewer evidence",
-  expected_draft_revision: reviewerDraft.revision,
-});
-assert.equal(reviewerReview.kind, "submitted");
+await grade(reviewer, assignments[1]);
 await transition("transition_round", { p_round_id: roundId, p_expected_status: "ACTIVE", p_to: "FROZEN" });
 assert.deepEqual(await readPeer(), [{ score: 4 }]);
 console.log("Two authenticated graders submitted independent reviews. The peer rating became visible after close.");
 
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });
-const decision = await transition("cmd_decision_record", {
+const decision = browser ? await browser.recommend(officer, applicationId) : await transition("cmd_decision_record", {
   p_application_id: applicationId, p_outcome: "OFFER", p_reason: "Synthetic release rehearsal",
 });
 assert.equal(decision.status, "APPROVED");
-const approval = await transition("cmd_decision_approve", {
+const approval = browser ? await browser.approve(reviewer, decision.decisionId) : await transition("cmd_decision_approve", {
   p_decision_id: decision.decisionId, p_expected_status: "APPROVED",
 }, reviewer.client);
 assert.equal(approval.status, "LOCKED");
 const dashboard = async () => (await rpc(applicantClient, "applicant_dashboard"))[0];
 assert.equal((await dashboard()).released_outcome, null);
-const release = await transition("cmd_decision_release", {
+const release = browser ? await browser.release(reviewer, decision.decisionId) : await transition("cmd_decision_release", {
   p_decision_id: decision.decisionId, p_expected_status: "LOCKED",
 }, reviewer.client);
 assert.equal(release.status, "RELEASED");
 assert.equal((await dashboard()).released_outcome, "OFFER");
-const offer = await transition("cmd_offer_respond", {
+const offer = browser ? await browser.accept(applicant, applicationId) : await transition("cmd_offer_respond", {
   p_application_id: applicationId, p_accept: true, p_expected_response: null,
 }, applicantClient);
 assert.equal(offer.response, "ACCEPTED");
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "DECISION_LOCK", p_to: "CLOSED" });
 await expectCode("archive_cycle_records", { c: cycleId }, reviewer.client, "42501");
-assert.equal((await rpc(officer.client, "archive_cycle_records", { c: cycleId })).status, "ARCHIVED");
+const archived = browser ? await browser.archive(officer, cycleId) : await rpc(officer.client, "archive_cycle_records", { c: cycleId });
+assert.equal(archived.status, "ARCHIVED");
 console.log("Two authorized decision makers approved and released the offer. The applicant accepted and the owner archived the closed cycle.");
+if (browser) console.log("Playwright drove the applicant, reviewer and officer controls against the authenticated local database.");

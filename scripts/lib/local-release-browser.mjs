@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { mock } from "node:test";
+import { chromium, expect } from "@playwright/test";
+import { NextRequest } from "next/server";
+import { localRehearsalUrl } from "./local-release-target.mjs";
+
+const harness = "/apply/test-harness/release-cycle";
+
+// Exercise the real route handlers in this process using real Supabase clients.
+// The browser only receives synthetic fixture data and route responses. Session
+// substitution is scoped to this runner and never reaches the Next.js server.
+export async function createLocalReleaseBrowser(value) {
+  const origin = localRehearsalUrl(value).origin;
+  const actor = new AsyncLocalStorage();
+  const contextUser = () => {
+    const user = actor.getStore();
+    assert.ok(user, "The rehearsal request needs a synthetic actor");
+    return user;
+  };
+  const stubs = [];
+  const replace = (file, exports) => {
+    stubs.push(mock.module(new URL(`../../src/${file}.ts`, import.meta.url).href, { exports }));
+  };
+  let browser;
+  let routes;
+  try {
+    replace("lib/auth", { currentUser: async () => {
+      const { appId, email } = contextUser();
+      return { id: appId, email };
+    } });
+    replace("lib/supabase/server", { createClient: async () => contextUser().client });
+    replace("lib/rate-limit", { checkRateLimitStatus: async () => "allowed", clientIp: () => "127.0.0.1" });
+    replace("lib/kernel/drain-soon", { drainSoon: () => {} });
+    routes = await Promise.all([
+      import("../../src/app/api/apply/route.ts"), import("../../src/app/api/apply/draft/route.ts"),
+      import("../../src/app/api/apply/status/route.ts"), import("../../src/app/api/cmd/[name]/route.ts"),
+      import("../../src/app/api/member/evaluations/[assignmentId]/route.ts"),
+      import("../../src/app/api/member/evaluations/[assignmentId]/draft/route.ts"),
+      import("../../src/app/member/calibration/acknowledge/route.ts"),
+    ]);
+    browser = await chromium.launch();
+  } catch (error) {
+    for (const stub of stubs.reverse()) stub.restore();
+    throw error;
+  }
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration] = routes;
+
+  function dispatch(request) {
+    const url = new URL(request.url);
+    const method = request.method;
+    if (url.pathname === "/api/apply" && method === "POST") return apply.POST(request);
+    if (url.pathname === "/api/apply/draft" && method === "POST") return draft.POST(request);
+    if (url.pathname === "/api/apply/draft" && method === "GET") return draft.GET(request);
+    if (url.pathname === "/api/apply/status" && method === "GET") return status.GET(request);
+    if (url.pathname === "/member/calibration/acknowledge" && method === "POST") return calibration.POST(request);
+    const cmd = /^\/api\/cmd\/([a-z_.]+)$/.exec(url.pathname);
+    if (cmd && method === "POST") return command.POST(request, { params: Promise.resolve({ name: cmd[1] }) });
+    const assignment = /^\/api\/member\/evaluations\/([^/]+)(\/draft)?$/.exec(url.pathname);
+    if (assignment) {
+      const params = { params: Promise.resolve({ assignmentId: assignment[1] }) };
+      if (!assignment[2] && method === "POST") return evaluation.POST(request, params);
+      if (assignment[2] && method === "GET") return evaluationDraft.GET(request, params);
+      if (assignment[2] && method === "PUT") return evaluationDraft.PUT(request, params);
+    }
+    throw new Error(`Unexpected rehearsal request: ${method} ${url.pathname}`);
+  }
+
+  function requestFrom(request) {
+    return new NextRequest(request.url(), {
+      method: request.method(), headers: request.headers(), body: request.postDataBuffer() ?? undefined,
+    });
+  }
+
+  async function withPage(user, fixture, run) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    let requestFailure;
+    const refused = [];
+    await context.route("**/*", async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin) return route.abort();
+      try {
+        if (url.pathname === "/applicant" && fixture.stage === "application") {
+          const statusUrl = new URL("/api/apply/status", origin);
+          statusUrl.searchParams.set("cycleId", fixture.cycleId);
+          const response = await actor.run(user, () => dispatch(new NextRequest(statusUrl)));
+          const body = await response.json();
+          assert.equal(body.application?.submitted, true);
+          assert.equal(body.application?.applicationId, url.searchParams.get("submitted"));
+          return route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Submission confirmed</h1>" });
+        }
+        if (url.pathname.startsWith("/api/") || url.pathname === "/member/calibration/acknowledge") {
+          const response = await actor.run(user, () => dispatch(requestFrom(request)));
+          const body = await response.text();
+          if (!response.ok) refused.push(`${request.method()} ${url.pathname}: ${response.status} ${body.slice(0, 300)}`);
+          return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body });
+        }
+        return route.continue();
+      } catch (error) {
+        requestFailure ??= error;
+        return route.abort();
+      }
+    });
+    try {
+      const url = new URL(harness, origin);
+      url.searchParams.set("fixture", JSON.stringify(fixture));
+      await page.goto(url.href);
+      await expect(page.locator("[data-application-harness-ready=true]")).toBeAttached();
+      return await run(page);
+    } catch (error) {
+      if (requestFailure) throw requestFailure;
+      const feedback = await page.getByRole("alert").allTextContents();
+      throw new Error(`Browser stage ${fixture.stage} failed. ${[...refused, ...feedback].filter(Boolean).join(" ")}`, { cause: error });
+    } finally {
+      await context.close();
+    }
+  }
+
+  async function receipt(page, path, action) {
+    const [received] = await Promise.all([
+      page.waitForResponse((value) => new URL(value.url()).pathname === path && value.request().method() === "POST"),
+      action(),
+    ]);
+    const body = await received.json();
+    assert.ok(received.ok(), `${path} failed (${received.status()}): ${body.error ?? body.code ?? "No receipt"}`);
+    return { request: received.request(), status: received.status(), body };
+  }
+
+  const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
+  const confirm = (page, label) => page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
+
+  return {
+    async submitApplication(user, fixture) {
+      return withPage(user, { ...fixture, stage: "application" }, async (page) => {
+        for (let i = 0; i < 3; i += 1) await click(page, "Continue");
+        await page.getByRole("checkbox").check();
+        const { request, status, body } = await receipt(page, "/api/apply", () => click(page, "Submit application"));
+        await expect(page.getByRole("heading", { name: "Submission confirmed" })).toBeVisible();
+        const replay = await actor.run(user, () => dispatch(requestFrom(request)));
+        assert.equal(replay.status, status, "Replaying the browser submission returns the existing receipt");
+        assert.deepEqual(await replay.json(), body);
+        return body.applicationId;
+      });
+    },
+    async evaluate(user, fixture) {
+      return withPage(user, { ...fixture, stage: "evaluation", calibrated: false }, async (page) => {
+        await page.getByRole("checkbox").check();
+        await receipt(page, "/member/calibration/acknowledge", () => click(page, "Acknowledge and continue reviewing"));
+        await page.locator("label").filter({ has: page.getByRole("radio", { name: /^Score 4:/ }) }).click();
+        await page.getByLabel("Overall observable evidence").fill("Observed a clear recommendation explained with synthetic evidence.");
+        await expect(page.getByText("Draft saved across devices.", { exact: true })).toBeVisible();
+        await click(page, "Review evaluation");
+        const { body } = await receipt(page, `/api/member/evaluations/${fixture.assignmentId}`, () => click(page, "Confirm and lock evaluation"));
+        await expect(page.getByText("Evaluation submitted and locked.")).toBeVisible();
+        return body.id;
+      });
+    },
+    async recommend(user, applicationId) {
+      return withPage(user, { stage: "decision", applicationId }, async (page) => {
+        await page.getByLabel("Decision outcome").selectOption("OFFER");
+        await page.getByLabel("Evidence-based reason").fill("Synthetic release rehearsal");
+        const { body } = await receipt(page, "/api/cmd/decision.record", () => click(page, "Recommend"));
+        return body.result;
+      });
+    },
+    async approve(user, decisionId) {
+      return withPage(user, { stage: "approval", decisionId }, async (page) => {
+        await click(page, "Approve");
+        const { body } = await receipt(page, "/api/cmd/decision.approve", () => confirm(page, "Approve"));
+        return body.result;
+      });
+    },
+    async release(user, decisionId) {
+      return withPage(user, { stage: "release", decisionId }, async (page) => {
+        await click(page, "Release outcome");
+        const { body } = await receipt(page, "/api/cmd/decision.release", () => confirm(page, "Release to applicant"));
+        await expect(page.getByText("Outcome released to the applicant. Notification is queued.")).toBeVisible();
+        return body.result;
+      });
+    },
+    async accept(user, applicationId) {
+      return withPage(user, { stage: "offer", applicationId }, async (page) => {
+        await click(page, "Accept offer");
+        const { body } = await receipt(page, "/api/cmd/offer.respond", () => click(page, "Confirm acceptance"));
+        await expect(page.getByText("We've recorded your acceptance.", { exact: false })).toBeVisible();
+        return body.result;
+      });
+    },
+    async archive(user, cycleId) {
+      return withPage(user, { stage: "archive", cycleId }, async (page) => {
+        await page.getByLabel("I confirm that this cycle is ready to archive.").check();
+        const { body } = await receipt(page, "/api/cmd/cycle.transition", () => click(page, "Archive cycle"));
+        return body.result;
+      });
+    },
+    async [Symbol.asyncDispose]() {
+      try { await browser.close(); }
+      finally { for (const stub of stubs.reverse()) stub.restore(); }
+    },
+  };
+}

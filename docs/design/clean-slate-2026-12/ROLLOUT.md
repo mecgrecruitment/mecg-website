@@ -8,6 +8,8 @@ In a disposable copy of the release's `supabase` directory, set the project ID t
 
 The script uses four synthetic local accounts. It exercises real sign-ins, résumé upload and validation, submission replay, independent grading, decision release, offer acceptance, and archive through the API. It checks that the receipt remains queued and that an unrelated account cannot read the uploaded résumé. Run `node scripts/verify-local-mail-drain.mjs <local-project-directory>` in the same sandbox to test delivery and recovery with a loopback sink. Staging must still verify Clerk sessions in the browser, the hosted schedule, and the test mail destination.
 
+For the full-cycle Playwright rehearsal, start the application locally with `E2E_LOCAL_HTTP=1` and `PLAYWRIGHT_APPLICATION_HARNESS=1`. Point `MECG_RELEASE_BROWSER_URL` at its loopback origin and run `node --experimental-test-module-mocks scripts/verify-local-release-workflow.mjs <local-project-directory>` against a fresh disposable Supabase project. The browser drives the real application, calibration, evaluation, decision, offer, and archive controls. A test-process adapter calls their production route handlers with authenticated local Supabase clients. The rehearsal substitutes session resolution and rate limiting and leaves delivery in the job queue. A hosted Clerk session and proxy behavior are separate staging checks.
+
 ## Rehearse in staging
 
 On a clean local reset, run `supabase test db supabase/tests`. The command access matrix derives the expected access for cycle, round, application, event, membership, and decision operations from the capability table. It checks the actual RPCs under active, inactive, and cross-cycle memberships and verifies that the covered commands reject missing resources.
