@@ -21,7 +21,6 @@ import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/
 import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import { loadEvaluationCounts, loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
-import { blindRoster } from "./blind-roster";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -65,7 +64,7 @@ export default async function AdminDashboard() {
   const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
   const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts, transitionHints] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
-    loadRecruitmentRoster(supabase, cycleId, canOperate),
+    loadRecruitmentRoster(supabase, cycleId, canOperate, panelOnly),
     eventsQuery,
     loadRecruitmentSummary(supabase, cycleId, now, async () =>
       (await eventsQuery).find((event) => Date.parse(event.starts_at) >= now.getTime())?.id ?? null),
@@ -80,10 +79,7 @@ export default async function AdminDashboard() {
     canManageMemberships: hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS"),
     rounds: summary.roundProgress,
   });
-  // Blind review: the roster carries applicant codes instead of names and no contact,
-  // resume or access details, exactly as the dossier withholds them from panel-only viewers.
-  // The blind roster is also ordered by code, not by name (see blind-roster.ts).
-  const applications = panelOnly ? blindRoster(rosterRows) : rosterRows;
+  const applications = rosterRows;
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");

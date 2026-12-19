@@ -15,7 +15,7 @@ import DecisionForm, { ApprovalButton, OfferDeadlineForm, PreviewForm, ReleaseBu
 import DossierTabs from "./tabs";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, decisionOutcomeLabel, decisionStatusLabel, evaluationStatusLabel, statusLabel } from "@/lib/labels";
-import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
+import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo } from "./dossier-navigation";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { loadDossierActivity } from "@/lib/dossier-activity";
 import Timeline from "@/components/workspace/timeline";
@@ -38,7 +38,7 @@ type ApplicationDossierRow = {
   status: string;
   resume_storage_path: string | null;
   cycle_id: string;
-  pnm_id: string;
+  pnm_id: string | null;
   offer_response: string | null;
   offer_responded_at: string | null;
   offer_expires_at: string | null;
@@ -156,28 +156,14 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const requestedReturnTo = validateRecruitmentReturnTo(query.returnTo);
   const user = await requireAdmin();
   const supabase = await createClient();
-  const applicationSelect: string = "id,status,resume_storage_path,cycle_id,pnm_id,pnms!inner(name,contact,preferred_name,phone,class_year,major,linkedin_url,accessibility_notes)";
   const { data, error } = await supabase
     .from("applications")
-    .select(applicationSelect)
+    .select("id,status,cycle_id")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data) notFound();
-  const application = data as unknown as ApplicationDossierRow;
-  // Read separately and never fatally: this column arrives with a migration,
-  // and a dossier that 500s for every operator until someone runs `db push` is
-  // a far worse failure than a dossier without a photo.
-  const headshotLookup = await supabase
-    .from("applications")
-    .select("headshot_storage_path")
-    .eq("id", id)
-    .maybeSingle();
-  if (headshotLookup.error && !isMissingSchemaObject(headshotLookup.error)) {
-    console.error("dossier headshot lookup failed", headshotLookup.error);
-  }
-  const headshotStoragePath = headshotLookup.data?.headshot_storage_path ?? null;
-  const cycleId = application.cycle_id;
+  const cycleId = data.cycle_id;
   const returnTo = withWorkspaceCycle(requestedReturnTo, cycleId);
   const canManageCycle = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
@@ -210,20 +196,41 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     );
   }
 
+  const [identityResult, headshotLookup] = panelOnly ? [null, null] : await Promise.all([
+    supabase.from("applications")
+      .select("pnm_id,resume_storage_path,pnms!inner(name,contact,preferred_name,phone,class_year,major,linkedin_url,accessibility_notes)")
+      .eq("id", id).maybeSingle(),
+    supabase.from("applications").select("headshot_storage_path").eq("id", id).maybeSingle(),
+  ]);
+  if (identityResult?.error) throw identityResult.error;
+  if (!panelOnly && !identityResult?.data) notFound();
+  if (headshotLookup?.error && !isMissingSchemaObject(headshotLookup.error)) {
+    console.error("dossier headshot lookup failed", headshotLookup.error);
+  }
+  const headshotStoragePath = headshotLookup?.data?.headshot_storage_path ?? null;
+  const application: ApplicationDossierRow = {
+    ...data,
+    offer_response: null, offer_responded_at: null, offer_expires_at: null,
+    ...(identityResult?.data ?? {
+      pnm_id: null, resume_storage_path: null,
+      pnms: { name: "", contact: "", preferred_name: null, phone: null, class_year: null, major: null, linkedin_url: null, accessibility_notes: null },
+    }),
+  };
   const person = application.pnms;
   const displayName = panelOnly ? applicantCode(application.id) : person.name;
   const linkedinHref = person.linkedin_url ? httpUrl(person.linkedin_url) : null;
   const year = person.class_year && person.class_year in CLASS_YEAR_LABELS ? CLASS_YEAR_LABELS[person.class_year as ClassYear] : person.class_year;
   const isTerminal = TERMINAL_STATUSES.has(application.status as (typeof PIPELINE_STATUSES)[number]);
-  const { data: navigationRows, error: navigationError } = await supabase
-    .from("applications")
-    .select("id,submitted_at,status,resume_storage_path,pnms!inner(name,contact)")
+  const navigation = panelOnly
+    ? supabase.from("applications").select("id,submitted_at,status")
+    : supabase.from("applications").select("id,submitted_at,status,resume_storage_path,pnms!inner(name,contact)");
+  const { data: navigationRows, error: navigationError } = await navigation
     .eq("cycle_id", cycleId)
     .neq("status", "DRAFT")
     .order("submitted_at", { ascending: true })
     .order("id", { ascending: true });
   if (navigationError) console.error("applicant dossier navigation lookup failed", navigationError);
-  const filteredNavigationRows = filterDossierNavigationRows((navigationRows ?? []) as unknown as DossierNavigationRow[], returnTo, { blind: panelOnly });
+  const filteredNavigationRows = filterDossierNavigationRows(navigationRows ?? [], returnTo, { blind: panelOnly });
   const navigationIndex = filteredNavigationRows.findIndex((row) => row.id === application.id);
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;
@@ -240,9 +247,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     resumeDocument = document;
   }
 
-  const checkinsResult = await supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId);
-  if (checkinsResult.error) throw checkinsResult.error;
-  const eventsAttended = checkinsResult.data.map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
+  const checkinsResult = application.pnm_id ? await supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId) : null;
+  if (checkinsResult?.error) throw checkinsResult.error;
+  const eventsAttended = (checkinsResult?.data ?? []).map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
 
   if (committeeOnly) {
     return (
@@ -283,7 +290,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
   const [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult] = await Promise.all([
     supabase.from("applications").select(offerSelect).eq("id", id).single(),
-    supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
+    panelOnly ? { data: [], error: null } : supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     supabase
       .from("applications")
@@ -335,7 +342,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     panelOnly
       ? Promise.resolve({ data: [], error: null })
       : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
-    supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
+    panelOnly ? { data: [], error: null } : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
   ]);
   if (messagesResult.error) console.error("message log lookup failed", messagesResult.error);
   const messages = messagesResult.data ?? [];
@@ -430,10 +437,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                 <dd>{person.major}</dd>
               </div>
             )}
-            <div>
+            {!panelOnly && <div>
               <dt className="text-sm font-semibold text-muted">Events attended</dt>
               <dd>{eventsAttended.length ? eventsAttended.join(", ") : "None"}</dd>
-            </div>
+            </div>}
             {!panelOnly && person.linkedin_url && (
               <div>
                 <dt className="text-sm font-semibold text-muted">LinkedIn</dt>
@@ -466,7 +473,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         <div className="min-w-0">
           <DossierTabs
             panels={{
-              evidence: (
+              evidence: panelOnly ? (
+                <p className="rounded-xl bg-wash p-5 text-sm text-muted">Application responses and documents are hidden during blind Hash review.</p>
+              ) : (
                 <section className="application-document" aria-label="Application responses">
                   <nav className="reading-contents" aria-label="Jump to application section">
                     {responses.map((response, index) => <a key={response.question_key} href={`#board-response-${index + 1}`} title={response.question_text}>Response {index + 1}</a>)}
@@ -522,13 +531,13 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                       </div>
                       {!roundScoresReleased(round.status) ? (
                         <p className="mt-4 text-sm text-muted">Peer scores are available after grading closes.</p>
-                      ) : (
+                      ) : !panelOnly && (
                         <div className="mt-4 flex flex-col gap-3">
                           {evaluations.length === 0 && <p className="text-sm text-muted">No evaluations submitted yet.</p>}
                           {evaluations.map((evaluation) => (
                             <div key={evaluation.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-medium text-mecg-navy">{panelOnly ? "Evaluator" : (evaluation.evaluator?.display_name ?? "Evaluator")}</p>
+                                <p className="text-sm font-medium text-mecg-navy">{evaluation.evaluator?.display_name ?? "Evaluator"}</p>
                                 <span className="text-sm font-semibold text-muted">{evaluationStatusLabel(evaluation.status)}</span>
                               </div>
                               <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">

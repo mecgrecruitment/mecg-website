@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   // Same definition as the dossier and the roster: a panel-only viewer reviews blind.
   const blind = canPanel && !canManageCycle && !canOperate;
   try {
-    const rows = await loadRecruitmentRoster(await createClient(), cycleId, false);
+    const rows = await loadRecruitmentRoster(await createClient(), cycleId, false, blind);
     return NextResponse.json(commandApplicantsFor(rows, blind, COMMAND_APPLICANT_LIMIT), { headers });
   } catch (error) {
     console.error("workspace applicants unavailable", error);

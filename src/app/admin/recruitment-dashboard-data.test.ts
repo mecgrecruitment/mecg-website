@@ -42,6 +42,22 @@ test("recruitment roster keeps applicants beyond the PostgREST row limit", async
   assert.doesNotMatch(JSON.stringify(applications), /private-resume|private-photo/);
 });
 
+test("blind roster reads only workflow fields and labels rows with codes", async (t) => {
+  t.mock.module("server-only", {});
+  const { loadRecruitmentRoster } = await import("./recruitment-dashboard-data");
+  const supabase = client(async (input) => {
+    const { searchParams } = new URL(input.toString());
+    assert.equal(searchParams.get("select"), "id,status,submitted_at");
+    assert.equal(searchParams.get("cycle_id"), "eq.synthetic-cycle");
+    return Response.json([{ id: "synthetic-app", status: "GROUP_CASE", submitted_at: "2026-12-01T00:00:00Z" }]);
+  });
+  const [row] = await loadRecruitmentRoster(supabase, "synthetic-cycle", false, true);
+  assert.match(row.name, /^Applicant [0-9A-F]{6}$/u);
+  assert.equal(row.contact, "");
+  assert.equal(row.major, "");
+  assert.equal(row.status, "GROUP_CASE");
+});
+
 test("legacy roster retries a missing headshot column and keeps photo lookups operator-only", async (t) => {
   t.mock.module("server-only", {});
   const { loadRecruitmentRoster } = await import("./recruitment-dashboard-data");

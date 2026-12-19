@@ -13,6 +13,7 @@ declare
   active_rubric_id text;
   result jsonb;
   scores_visible boolean;
+  blind boolean;
 begin
   if actor is null then raise exception 'unauthorized' using errcode = '42501'; end if;
   select * into round_row from rush.rounds where id = target_round_id;
@@ -25,6 +26,7 @@ begin
   end if;
 
   scores_visible := rush.peer_scores_released(round_row.status);
+  blind := not rush.has_cycle_capability(round_row.cycle_id, 'CANDIDATE_ACCESS');
 
   select rubric.id into active_rubric_id
   from rush.rubrics rubric where rubric.round_id = target_round_id
@@ -211,20 +213,20 @@ begin
     'applicants', coalesce((
       select jsonb_agg(jsonb_build_object(
         'applicationId', id,
-        'name', name,
+        'name', case when blind then 'Applicant ' || upper(substr(encode(extensions.digest(id, 'sha256'), 'hex'), 1, 6)) else name end,
         'status', status,
-        'groupName', group_name,
+        'groupName', case when not blind then group_name end,
         'count', evaluation_count,
         'requiredEvaluations', required_evaluators,
         'savedCount', saved_count,
         'completionStatus', completion_status,
         'mean', mean,
         'criterionMeans', criterion_means,
-        'evaluations', evaluations
-      ) order by mean desc nulls last, name, id)
+        'evaluations', case when blind then '[]'::jsonb else evaluations end
+      ) order by mean desc nulls last, case when not blind then name end, id)
       from ranked
     ), '[]'::jsonb),
-    'graders', coalesce((
+    'graders', case when blind then '[]'::jsonb else coalesce((
       select jsonb_agg(jsonb_build_object(
         'evaluatorId', evaluator_id,
         'evaluatorName', evaluator_name,
@@ -234,7 +236,7 @@ begin
         'notes', note_count
       ) order by evaluation_count desc, evaluator_name, evaluator_id)
       from grader
-    ), '[]'::jsonb)
+    ), '[]'::jsonb) end
   ) into result;
 
   return result;

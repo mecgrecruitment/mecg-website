@@ -64,7 +64,7 @@ CREATE POLICY "pnms_read_internal" ON "rush"."pnms"
   WHERE ((a.pnm_id = pnms.id) AND (NOT (EXISTS ( SELECT 1
            FROM rush.conflict_declarations c
           WHERE ((c.application_id = a.id) AND (c.declarer_id = ( SELECT rush.actor_id() AS actor_id)))))) AND
-            ((a.cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role))
+            ((a.cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['BOARD'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role))
             OR
             ((a.cycle_id IN ( SELECT rush.actor_cycles_with_capability('CANDIDATE_ACCESS'::text) AS actor_cycles_with_capability)) AND (NOT COALESCE((a.cycle_id IN ( SELECT
             rush.actor_active_screening_reviewer_cycles() AS actor_active_screening_reviewer_cycles)), false))) OR ((EXISTS ( SELECT 1

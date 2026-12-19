@@ -4,6 +4,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { isPipelineStatus } from "@/lib/workflow";
 import { tallyEvaluations, type EvaluationCounts } from "./roster-facts";
+import { blindRoster } from "./blind-roster";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -27,13 +28,15 @@ type RecruitmentSummary = {
 
 const ROSTER_PAGE_SIZE = 1000;
 
-export async function loadRecruitmentRoster(supabase: Client, cycleId: string, includeHeadshots: boolean) {
+export async function loadRecruitmentRoster(supabase: Client, cycleId: string, includeHeadshots: boolean, blind = false) {
   const applications = [];
   let afterId: string | undefined;
 
   for (;;) {
     const table = supabase.from("applications");
-    const query = (includeHeadshots
+    const query = (blind
+      ? table.select("id,status,submitted_at")
+      : includeHeadshots
       ? table.select("id,status,submitted_at,resume_storage_path,headshot_storage_path,pnms!inner(name,contact,major,accessibility_notes)")
       : table.select("id,status,submitted_at,resume_storage_path,pnms!inner(name,contact,major)"))
       .eq("cycle_id", cycleId)
@@ -53,6 +56,10 @@ export async function loadRecruitmentRoster(supabase: Client, cycleId: string, i
 
     for (const application of data) {
       if (application.submitted_at && isPipelineStatus(application.status)) {
+        if (!("pnms" in application)) {
+          applications.push({ id: application.id, status: application.status, submittedAt: application.submitted_at, name: "", contact: "", major: "", hasResume: true, hasHeadshot: false, hasAccessibilityRequest: false });
+          continue;
+        }
         applications.push({
           id: application.id,
           status: application.status,
@@ -71,7 +78,7 @@ export async function loadRecruitmentRoster(supabase: Client, cycleId: string, i
     afterId = data[data.length - 1].id;
   }
 
-  return applications.sort((a, b) => a.name.localeCompare(b.name));
+  return blind ? blindRoster(applications) : applications.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 type AssignmentRow = { id: string; application_id: string; evaluations: { status: string; voided_at: string | null }[] | null };

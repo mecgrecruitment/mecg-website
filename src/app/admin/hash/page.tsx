@@ -98,10 +98,14 @@ export default async function HashBoard() {
   // applicant code instead of a real name, matching blind screening's candidate_code.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
+  const stageEvidence = "id,status,evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))";
+  const applicationsQuery = panelOnly
+    ? supabase.from("applications").select(stageEvidence)
+    : supabase.from("applications").select(`${stageEvidence},pnms!inner(name)`);
   const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, tallyResult, notesResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum").eq("id", cycleId).single(),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    applicationsQuery.eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
@@ -138,7 +142,10 @@ export default async function HashBoard() {
   }
   const applications = (appsResult.data ?? [])
     .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
-    .map((application) => ({ ...application, displayName: panelOnly ? applicantCode(application.id) : application.pnms.name }))
+    .map((application) => ({
+      ...application,
+      displayName: "pnms" in application ? application.pnms.name : applicantCode(application.id),
+    }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
   // The voter count, per-applicant readiness and recusal counts come from one
   // query function that runs with the caller's own authority and applies the same

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(53);
+select extensions.plan(54);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -332,5 +332,22 @@ select extensions.is((select rating.score from rush.criterion_ratings rating
 select extensions.is((select count(*) from rush.evaluation_assignments where round_id='contract-sd' and application_id='31000000-0000-4000-8000-000000000033' and evaluator_id='31000000-0000-4000-8000-000000000002'),0::bigint,'rejected draft saves create no assignment');
 select extensions.is((select weight from rush.rounds where id='31000000-0000-4000-8000-000000000051'),40,'grading consistency does not rewrite configured round weights');
 select extensions.is((select sum(weight) from rush.rubric_criteria where rubric_id='31000000-0000-4000-8000-000000000061'),100::bigint,'grading consistency preserves rubric weights');
+set local role postgres;
+insert into rush.memberships (user_id, cycle_id, role)
+select '31000000-0000-4000-8000-000000000002', cycle_id, 'PANEL'
+from rush.rounds where id = 'contract-sd';
+set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
+set local role authenticated;
+with report as (select rush.speed_dating_results('contract-sd') as result)
+select extensions.ok(
+  (select result->'graders' = '[]'::jsonb and exists (
+    select 1 from jsonb_array_elements(result->'applicants') as applicant
+    where applicant->>'applicationId' = '31000000-0000-4000-8000-000000000032'
+      and applicant->>'name' ~ '^Applicant [0-9A-F]{6}$'
+      and (applicant->>'mean')::numeric = 4 and applicant->'scores' = '[]'::jsonb
+  ) from report),
+  'panel-only Speed Dating results keep the closed-round aggregate without identities or score rows'
+);
+
 select * from extensions.finish();
 rollback;

@@ -7,8 +7,8 @@ export type DossierNavigationRow = {
   id: string;
   submitted_at: string | null;
   status: string;
-  resume_storage_path: string | null;
-  pnms: { name: string; contact: string };
+  resume_storage_path?: string | null;
+  pnms?: { name: string; contact: string };
 };
 
 export function validateRecruitmentReturnTo(value: string | string[] | undefined) {
@@ -50,7 +50,7 @@ export function filterDossierNavigationRows(rows: DossierNavigationRow[], return
     }
     if (options.blind) {
       if (query && !applicantCode(row.id).toLowerCase().includes(query)) return false;
-    } else if (query && !row.pnms.name.toLowerCase().includes(query) && !row.pnms.contact.toLowerCase().includes(query)) return false;
+    } else if (query && !row.pnms?.name.toLowerCase().includes(query) && !row.pnms?.contact.toLowerCase().includes(query)) return false;
     return true;
   });
 }

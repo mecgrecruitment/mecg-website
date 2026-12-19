@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(39);
+select extensions.plan(41);
 
 -- member votes; stranger has no membership; resting has an inactive profile;
 -- committee sits on a CLOSED cycle's Recruitment Committee only.
@@ -135,6 +135,9 @@ select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[]'::js
 select extensions.is((select count(*) from rush.hash_applicant_notes('mhl-app-a')), 0::bigint, 'the notes helper honors panel blinding');
 select extensions.throws_ok($$select rush.authorize_headshot_access('mhl-app-a')$$, '42501', 'forbidden', 'a blind panel vote does not grant portrait access');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'openApplicationIds', '["mhl-app-b"]'::jsonb, 'blinding preserves ballot eligibility');
+select extensions.is((select count(*) from rush.pnms where id = 'mhl-pnm-a'), 0::bigint, 'panel membership alone grants no applicant identity read');
+set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000005","role":"authenticated"}';
+select extensions.is((select count(*) from rush.pnms where id = 'mhl-pnm-a'), 1::bigint, 'assigned graders retain the identity needed for their work');
 
 set local "request.jwt.claims" = '{"iss":"https://mhl.example.invalid","sub":"71000000-0000-4000-8000-000000000002","role":"authenticated"}';
 select extensions.throws_ok($$select rush.member_hash_live(null, '')$$, '42501', 'forbidden', 'a signed-in person without a membership is refused');

@@ -33,10 +33,14 @@ export default async function DeliberationPage() {
   // client-side props, since deliberation-deck.tsx is a "use client" component.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
+  const stageEvidence = "id,status,evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))";
+  const applicationsQuery = panelOnly
+    ? supabase.from("applications").select(stageEvidence)
+    : supabase.from("applications").select(`${stageEvidence},pnms!inner(name,major,class_year)`);
   const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
     supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    applicationsQuery.eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
@@ -116,10 +120,10 @@ export default async function DeliberationPage() {
     const rounded = groupCase?.mean == null ? null : Math.round(groupCase.mean);
     return {
       id: application.id,
-      name: panelOnly ? applicantCode(application.id) : application.pnms.name,
+      name: "pnms" in application ? application.pnms.name : applicantCode(application.id),
       // Major plus year identifies someone in a small cohort, so a blind viewer gets neither.
-      major: panelOnly ? null : canonicalMajor(application.pnms.major ?? "") || null,
-      classYear: panelOnly ? null : CLASS_YEAR_LABELS[application.pnms.class_year as ClassYear] ?? application.pnms.class_year,
+      major: "pnms" in application ? canonicalMajor(application.pnms.major ?? "") || null : null,
+      classYear: "pnms" in application ? CLASS_YEAR_LABELS[application.pnms.class_year as ClassYear] ?? application.pnms.class_year : null,
       status: application.status,
       result: resultOf(application.status),
       groupName: groupCase?.groupName ?? null,
