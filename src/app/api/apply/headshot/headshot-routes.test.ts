@@ -215,6 +215,7 @@ test("admin headshot route returns not found for an application without a photo"
 
 test("admin headshot route streams the bytes to an authorized reviewer", async (t) => {
   const bytes = webpBytes();
+  const signedUrl = "https://storage.example/signed-photo?token=synthetic";
   const userClient = {
     rpc: async (name: string, args: Record<string, unknown>) => {
       assert.equal(name, "authorize_headshot_access");
@@ -225,22 +226,29 @@ test("admin headshot route streams the bytes to an authorized reviewer", async (
   const adminClient = {
     storage: { from: (bucket: string) => {
       assert.equal(bucket, "candidate-photos");
-      return { download: async (path: string) => {
+      return { createSignedUrl: async (path: string, seconds: number) => {
         assert.equal(path, PATH);
-        return { data: new Blob([bytes], { type: "image/webp" }), error: null };
+        assert.equal(seconds, 60);
+        return { data: { signedUrl }, error: null };
       } };
     } },
   };
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => userClient } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => adminClient } });
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    assert.equal(String(input), signedUrl);
+    assert.equal(init?.cache, "no-store");
+    return new Response(bytes, { headers: { location: signedUrl } });
+  });
   const { GET } = await importAdminRoute("success");
 
   const response = await GET(adminRequest(), adminContext());
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("content-type"), "image/webp");
-  assert.equal(response.headers.get("cache-control"), "private, max-age=60");
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
 });
 
