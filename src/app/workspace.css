@@ -1143,3 +1143,29 @@ html[data-navigating] body::before { content: ""; position: fixed; inset: 0 0 au
 /* The links scroll inside the rail, which clips outlines at its top edge; leave room for the ring. */
 .workspace-sidebar-groups { padding-top: var(--workspace-space-2); }
 .workspace-sidebar-link:focus-visible { outline: 2px solid var(--color-mecg-blue); outline-offset: 2px; }
+
+.member-task.needs-you-row {
+  align-items: center;
+}
+.needs-you-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--workspace-space-4);
+}
+@media (max-width: 639px) {
+  .member-task.needs-you-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .needs-you-link {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    width: 100%;
+    gap: var(--workspace-space-3);
+  }
+  .needs-you-row > button {
+    margin-inline-start: calc(36px + var(--workspace-space-3));
+  }
+}

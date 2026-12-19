@@ -138,7 +138,7 @@ export default async function AdminDashboard() {
           </>
         )}
       />
-      <NeedsYou cycleId={cycleId} tasks={[...(memberWork?.tasks ?? []), ...(memberWork?.availableWork ?? [])]} board={boardNeeds} />
+      <NeedsYou key={cycleId} cycleId={cycleId} viewerId={user.id} tasks={[...(memberWork?.tasks ?? []), ...(memberWork?.availableWork ?? [])]} board={boardNeeds} />
       {hashStage && (
         <section className="recruitment-room" aria-label="Active Hash session">
           <div className="recruitment-room-art" aria-hidden="true"><BallotEnvelope phase="waiting" /></div>

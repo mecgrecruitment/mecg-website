@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
+import NeedsYou from "@/app/admin/needs-you";
 import PipelineBoard from "@/app/admin/pipeline-board";
 import RushEvaluationQueue from "@/app/admin/rush-evaluation-queue";
 import CommandMenu from "@/components/workspace/command-menu";
 import HarnessReady from "../harness-ready";
 
 export const dynamic = "force-dynamic";
-export default async function PipelineNavigationHarness({ searchParams }: { searchParams: Promise<{ large?: string; alternateViewer?: string }> }) {
+export default async function PipelineNavigationHarness({ searchParams }: { searchParams: Promise<{ large?: string; alternateViewer?: string; needs?: string }> }) {
   if (process.env.PLAYWRIGHT_APPLICATION_HARNESS !== "1" || process.env.E2E_LOCAL_HTTP !== "1") notFound();
   const params = await searchParams;
   const large = params.large === "1";
@@ -22,6 +23,12 @@ export default async function PipelineNavigationHarness({ searchParams }: { sear
     hasHeadshot: false,
   })) : [];
   return <main className="workspace-private workspace-stack"><h1>Synthetic attention queues</h1>
+    {params.needs && Number.isFinite(Number(params.needs)) && <NeedsYou
+      viewerId={viewerId}
+      cycleId="synthetic-cycle"
+      tasks={[{ href: "/review?task=synthetic", label: "Synthetic assigned review", detail: "Read the rubric before submitting.", dueAt: Number(params.needs) }]}
+      board={[{ key: "synthetic-budget", href: "/admin/budget?cycleId=synthetic-cycle", count: 2, label: "Synthetic reimbursements", detail: "Approve or deny the requests." }]}
+    />}
     <nav aria-label="Attention queues" className="flex flex-wrap gap-4">
       <a data-roster-queue href="?cycleId=synthetic-cycle&filter=SUBMITTED#applicants">New submissions</a>
       <a data-roster-queue href="?cycleId=synthetic-cycle&filter=FINAL_REVIEW#applicants">In final review</a>
