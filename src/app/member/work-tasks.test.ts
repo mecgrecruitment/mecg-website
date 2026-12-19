@@ -53,6 +53,9 @@ test("calibration and locked evaluations continue in the round until it runs out
     review, href: "/member", label: "Synthetic evaluation", detail: "", dueAt: 10,
   })), false);
   assert.equal(selectReviewTask(reviews, undefined, "written")?.review.id, "next");
+  assert.equal(selectReviewTask(reviews, "calibration:written", undefined)?.review.id, "next");
+  assert.equal(reviewTaskHref({ kind: "calibration", id: "written" }, "cycle-one"),
+    "/review?task=calibration%3Awritten&round=written&cycleId=cycle-one");
   assert.equal(selectReviewTask(reviews, "evaluation:completed", "written")?.review.id, "next");
   assert.equal(selectReviewTask(reviews, "evaluation:earlier", "written")?.review.id, "earlier");
   assert.equal(selectReviewTask(reviews, undefined, "completed-round")?.review.id, "earlier");

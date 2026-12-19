@@ -23,6 +23,7 @@ export function reviewTaskKey(target: ReviewTarget) {
 export function reviewTaskHref(target: ReviewTarget, cycleId: string) {
   const query = new URLSearchParams({ task: reviewTaskKey(target) });
   if (target.kind === "evaluation") query.set("round", target.roundId);
+  if (target.kind === "calibration") query.set("round", target.id);
   return withWorkspaceCycle(`/review?${query}`, cycleId);
 }
 
@@ -49,9 +50,12 @@ export function selectReviewTask(
 ): ReviewTask | undefined {
   const explicitTask = reviews.find((item) => reviewTaskKey(item.review) === task);
   if (explicitTask) return explicitTask;
-  const roundTask = typeof round === "string" ? reviews.find(({ review }) => {
+  // Older calibration links did not carry a separate round parameter.
+  const preferredRound = typeof round === "string" ? round
+    : typeof task === "string" && task.startsWith("calibration:") ? task.slice("calibration:".length) : null;
+  const roundTask = preferredRound ? reviews.find(({ review }) => {
     if (review.kind === "screening") return false;
-    return (review.kind === "evaluation" ? review.roundId : review.id) === round;
+    return (review.kind === "evaluation" ? review.roundId : review.id) === preferredRound;
   }) : undefined;
   return roundTask ?? reviews[0];
 }

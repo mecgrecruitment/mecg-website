@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { localRehearsalUrl, result } from "./local-release-target.mjs";
 
 const harness = "/apply/test-harness/release-cycle";
+const reviewHarness = "/apply/test-harness/release-review";
 const speedDatingRatingsPath = "/api/member/speed-dating/ratings";
 const screeningPath = "/api/member/screening";
 const hashLivePath = "/api/admin/hash/live";
@@ -105,7 +106,7 @@ export async function createLocalReleaseBrowser(value, service) {
     });
   }
 
-  async function withPage(user, fixture, run) {
+  async function withPage(user, fixture, run, reviewFixture) {
     const context = await browser.newContext();
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
@@ -116,6 +117,12 @@ export async function createLocalReleaseBrowser(value, service) {
       const url = new URL(request.url());
       if (url.origin !== origin) return route.abort();
       try {
+        if (reviewFixture && url.pathname === reviewHarness) {
+          const snapshot = await actor.run(user, () => reviewFixture(url));
+          return route.continue({ headers: {
+            ...request.headers(), "x-mecg-synthetic-review": JSON.stringify(snapshot),
+          } });
+        }
         if (url.pathname === "/applicant" && fixture.stage === "application") {
           const statusUrl = new URL("/api/apply/status", origin);
           statusUrl.searchParams.set("cycleId", fixture.cycleId);
@@ -138,8 +145,9 @@ export async function createLocalReleaseBrowser(value, service) {
       }
     });
     try {
-      const url = new URL(harness, origin);
-      url.searchParams.set("fixture", JSON.stringify(fixture));
+      const url = new URL(reviewFixture ? reviewHarness : harness, origin);
+      if (reviewFixture) url.searchParams.set("cycleId", fixture.cycleId);
+      else url.searchParams.set("fixture", JSON.stringify(fixture));
       await page.goto(url.href);
       await expect(page.locator("[data-application-harness-ready=true]")).toBeAttached();
       return await run(page);
@@ -170,6 +178,15 @@ export async function createLocalReleaseBrowser(value, service) {
 
   const click = (page, label) => page.getByRole("button", { name: label, exact: true }).click();
   const confirm = (page, label) => page.getByRole("dialog").getByRole("button", { name: label, exact: true }).click();
+
+  async function submitEvaluation(page, assignmentId) {
+    await page.locator("label").filter({ has: page.getByRole("radio", { name: /^Score 4:/ }) }).click();
+    await page.getByLabel("Overall observable evidence").fill("Observed a clear recommendation explained with synthetic evidence.");
+    await expect(page.getByText("Draft saved across devices.", { exact: true })).toBeVisible();
+    await click(page, "Review evaluation");
+    const { body } = await receipt(page, `/api/member/evaluations/${assignmentId}`, () => click(page, "Confirm and lock evaluation"));
+    return body.id;
+  }
 
   const screeningResumePath = (assignmentId) => `${screeningPath}/${encodeURIComponent(assignmentId)}/resume`;
 
@@ -275,14 +292,69 @@ export async function createLocalReleaseBrowser(value, service) {
           assert.equal(download.suggestedFilename(), expectedFile.name);
           assert.deepEqual(new Uint8Array(await readFile(await download.path())), expectedFile.bytes);
         }
-        await page.locator("label").filter({ has: page.getByRole("radio", { name: /^Score 4:/ }) }).click();
-        await page.getByLabel("Overall observable evidence").fill("Observed a clear recommendation explained with synthetic evidence.");
-        await expect(page.getByText("Draft saved across devices.", { exact: true })).toBeVisible();
-        await click(page, "Review evaluation");
-        const { body } = await receipt(page, `/api/member/evaluations/${fixture.assignmentId}`, () => click(page, "Confirm and lock evaluation"));
+        const evaluationId = await submitEvaluation(page, fixture.assignmentId);
         await expect(page.getByText("Evaluation submitted and locked.")).toBeVisible();
-        return body.id;
+        return evaluationId;
       });
+    },
+    async reviewQueue(user, { cycleId, alternateCycleId, roundId, firstAssignmentId }) {
+      const marker = mock.module("server-only", { exports: {} });
+      try {
+        const { loadMemberWork } = await import("../../src/lib/member-work.ts");
+        async function snapshot(url) {
+          const selectedCycle = url.searchParams.get("cycleId");
+          assert.ok([cycleId, alternateCycleId].includes(selectedCycle));
+          const cycle = await result("read the selected cycle as the reviewer", user.client.from("rush_cycles")
+            .select("id,name,status,hash_stage").eq("id", selectedCycle).single());
+          const viewer = await withMemberships(user, selectedCycle);
+          const membership = { ...viewer.memberships[0], cycle };
+          viewer.memberships = [membership];
+          const { tasks, visible } = await loadMemberWork({ supabase: user.client, user: { ...viewer, id: viewer.appId }, membership, full: false });
+          const rubrics = Object.fromEntries(visible.map(({ rounds }) => {
+            const rubric = [...rounds.rubrics].sort((a, b) => b.version - a.version)[0];
+            return [rounds.id, {
+              id: rubric.id, minimumObservedCriteria: rubric.minimum_observed_criteria,
+              criteria: [...rubric.rubric_criteria].sort((a, b) => a.position - b.position),
+            }];
+          }));
+          return { tasks: tasks.filter((task) => task.review), rubrics, alternateCycleId };
+        }
+
+        await withPage(user, { stage: "review-queue", cycleId }, async (page) => {
+          const title = (name) => page.getByRole("heading", { name, exact: true });
+          const officerLink = page.getByRole("region", { name: "Needs you" })
+            .getByRole("link", { name: /Calibrate for Synthetic review round/ });
+          const destination = new URL(await officerLink.getAttribute("href"), origin);
+          assert.equal(destination.pathname, "/review");
+          assert.equal(destination.searchParams.get("cycleId"), cycleId);
+          assert.equal(destination.searchParams.get("round"), roundId);
+          assert.equal(destination.searchParams.get("task"), `calibration:${roundId}`);
+          const oldLink = new URL(`${reviewHarness}${destination.search}`, origin);
+          oldLink.searchParams.delete("round");
+
+          await page.getByRole("navigation", { name: "My Work" })
+            .getByRole("link", { name: "Calibrate for Synthetic review round" }).click();
+          await expect(title("Calibrate for Synthetic review round")).toBeVisible();
+          await page.getByRole("checkbox").check();
+          await receipt(page, "/member/calibration/acknowledge", () => click(page, "Acknowledge and continue reviewing"));
+          await expect(title("Evaluate Synthetic applicant A")).toBeVisible();
+
+          // An older saved calibration link still resolves to its own round.
+          await page.goto(oldLink.href);
+          await expect(title("Evaluate Synthetic applicant A")).toBeVisible();
+          await page.getByRole("navigation", { name: "My Work" })
+            .getByRole("link", { name: "Evaluate Synthetic applicant A" }).click();
+          await submitEvaluation(page, firstAssignmentId);
+          await expect(title("Evaluate Synthetic applicant B")).toBeVisible();
+
+          await page.getByRole("link", { name: "Switch synthetic cycle" }).click();
+          await expect(page).toHaveURL(`${origin}${reviewHarness}?cycleId=${alternateCycleId}`);
+          await expect(title("No reviews waiting")).toBeVisible();
+          await expect(page.getByRole("navigation", { name: "My Work" }).getByRole("link")).toHaveCount(0);
+        }, snapshot);
+      } finally {
+        marker.restore();
+      }
     },
     async recordFinalHash(officer, reviewer, outsider, { cycleId, applicationId }) {
       const facilitator = await withMemberships(officer, cycleId);

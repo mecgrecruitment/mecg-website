@@ -15,6 +15,8 @@ await using browser = process.env.MECG_RELEASE_BROWSER_URL
   : null;
 const rehearseScreening = process.env.MECG_RELEASE_SCREENING === "1";
 assert.ok(!rehearseScreening || browser, "The screening rehearsal requires MECG_RELEASE_BROWSER_URL");
+const rehearseReviewQueue = process.env.MECG_RELEASE_REVIEW_QUEUE === "1";
+assert.ok(!rehearseReviewQueue || browser, "The review queue rehearsal requires MECG_RELEASE_BROWSER_URL");
 const rehearseBackup = process.env.MECG_RELEASE_BACKUP === "1";
 assert.ok(!rehearseBackup || browser, "The backup rehearsal requires MECG_RELEASE_BROWSER_URL");
 const rehearseFinalHash = process.env.MECG_RELEASE_HASH === "1";
@@ -517,4 +519,9 @@ if (rehearseBackup) {
       TAKE_HOME: { path: takeHomePath, bytes },
     },
   });
+}
+
+if (rehearseReviewQueue) {
+  const { rehearseReviewQueue: verifyQueue } = await import("./lib/local-release-review-queue.mjs");
+  await verifyQueue({ browser, service, officer, reviewer, rpc, transition });
 }
