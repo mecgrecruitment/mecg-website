@@ -5809,6 +5809,13 @@ export type Database = {
         Returns: string
       }
       mail_job_kind: { Args: { p_template_key: string }; Returns: string }
+      materialize_scheduled_reminder: {
+        Args: { p_payload: Json }
+        Returns: {
+          mail_payload: Json
+          next_run_at: string
+        }[]
+      }
       member_applicants: {
         Args: { target_cycle_id: string }
         Returns: {
@@ -6096,6 +6103,24 @@ export type Database = {
         Args: { target_batch_id: string }
         Returns: undefined
       }
+      reminder_obligations: {
+        Args: {
+          p_cycle_id: string
+          p_kind: string
+          p_recipient_id: string
+          p_subject_id: string
+        }
+        Returns: {
+          cycle_id: string
+          detail: string
+          due_at: string
+          email: string
+          kind: string
+          recipient_id: string
+          recipient_name: string
+          subject_id: string
+        }[]
+      }
       remove_alumni_listing: { Args: { target_id: string }; Returns: boolean }
       remove_placement: { Args: { target_id: string }; Returns: boolean }
       request_coffee_chat: {
@@ -6328,6 +6353,15 @@ export type Database = {
           target_assignment_id: string
         }
         Returns: Json
+      }
+      schedule_reminder_obligations: {
+        Args: {
+          p_cycle_id: string
+          p_kind: string
+          p_recipient_id: string
+          p_subject_id: string
+        }
+        Returns: undefined
       }
       screening_admin_overview: {
         Args: { target_cycle_id: string }

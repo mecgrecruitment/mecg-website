@@ -31,6 +31,12 @@ CREATE TRIGGER profiles_set_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION rush.set_updated_at();
 
+CREATE TRIGGER schedule_reminder_on_recipient_change
+  AFTER UPDATE OF active, primary_email ON rush.profiles
+  FOR EACH ROW
+  WHEN ((new.active AND (new.primary_email IS NOT NULL) AND ((old.active IS DISTINCT FROM new.active) OR (old.primary_email IS DISTINCT FROM new.primary_email))))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE POLICY "profiles_read_cycle_colleagues" ON "rush"."profiles"
   FOR SELECT
   TO "authenticated"

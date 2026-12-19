@@ -43,6 +43,12 @@ CREATE TRIGGER rush_cycles_status_guard
   WHEN ((old.status IS DISTINCT FROM new.status))
   EXECUTE FUNCTION rush.guard_status_write();
 
+CREATE TRIGGER schedule_reminder_on_cycle_window
+  AFTER UPDATE OF status, closes_at ON rush.rush_cycles
+  FOR EACH ROW
+  WHEN (((new.status = 'OPEN'::rush.cycle_status) AND ((old.status IS DISTINCT FROM new.status) OR (old.closes_at IS DISTINCT FROM new.closes_at))))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE POLICY "cycles_read_participant" ON "rush"."rush_cycles"
   FOR SELECT
   TO "authenticated"

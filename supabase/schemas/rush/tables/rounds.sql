@@ -37,6 +37,12 @@ CREATE TRIGGER rounds_status_guard
   WHEN ((old.status IS DISTINCT FROM new.status))
   EXECUTE FUNCTION rush.guard_status_write();
 
+CREATE TRIGGER schedule_reminder_on_round_window
+  AFTER UPDATE OF status, closes_at ON rush.rounds
+  FOR EACH ROW
+  WHEN (((new.status = 'ACTIVE'::rush.round_status) AND ((old.status IS DISTINCT FROM new.status) OR (old.closes_at IS DISTINCT FROM new.closes_at))))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE POLICY "rounds_read_cycle_member" ON "rush"."rounds"
   FOR SELECT
   TO "authenticated"

@@ -33,6 +33,18 @@ CREATE TRIGGER delete_interview_assessments
   FOR EACH ROW
   EXECUTE FUNCTION rush.delete_assignment_assessments('evaluation_draft', 'evaluation');
 
+CREATE TRIGGER schedule_reminder_on_assignment_change
+  AFTER UPDATE OF status, evaluator_id, round_id ON rush.evaluation_assignments
+  FOR EACH ROW
+  WHEN ((new.status = ANY (ARRAY['ASSIGNED'::rush.assignment_status, 'IN_PROGRESS'::rush.assignment_status])))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
+CREATE TRIGGER schedule_reminder_on_assignment_insert
+  AFTER INSERT ON rush.evaluation_assignments
+  FOR EACH ROW
+  WHEN ((new.status = ANY (ARRAY['ASSIGNED'::rush.assignment_status, 'IN_PROGRESS'::rush.assignment_status])))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE POLICY "assignments_read_evaluator_or_manager" ON "rush"."evaluation_assignments"
   FOR SELECT
   TO "authenticated"

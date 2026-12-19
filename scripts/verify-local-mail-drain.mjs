@@ -2,6 +2,7 @@
 // Exact production mail handlers send only to this process's loopback sink.
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 import { setTimeout as pause } from "node:timers/promises";
@@ -11,7 +12,7 @@ import { localReleaseClient, localReleaseTarget, result } from "./lib/local-rele
 const { apiUrl, serviceKey } = localReleaseTarget(process.argv[2]);
 const service = localReleaseClient(apiUrl, serviceKey);
 const ledger = await result("find the synthetic rehearsal outbox", service.from("notification_outbox")
-  .select("id,recipient,template_key,idempotency_key,status")
+  .select("id,application_id,recipient,template_key,idempotency_key,status")
   .like("recipient", "synthetic-mecg-applicant-%@example.invalid"));
 function fixture(template, kind) {
   const matches = ledger.filter((row) => row.template_key === template);
@@ -22,7 +23,31 @@ function fixture(template, kind) {
 }
 const receipt = fixture("APPLICATION_RECEIVED", "mail.application_receipt");
 const decision = fixture("DECISION_RELEASED", "mail.decision");
-const expected = new Map([receipt, decision].map((row) => [row.idempotency_key, row]));
+const applicationId = randomUUID();
+const cycleId = randomUUID();
+const { pnm_id: pnmId } = await result("find the applicant on the synthetic receipt", service.from("applications")
+  .select("pnm_id").eq("id", receipt.application_id).single());
+const { auth_user_id: applicantId } = await result("find the synthetic applicant account", service.from("pnms")
+  .select("auth_user_id").eq("id", pnmId).single());
+assert.ok(applicantId);
+await result("create a second cycle for the reminder", service.from("rush_cycles").insert({
+  id: cycleId, name: "Synthetic reminder cycle", status: "OPEN",
+  opens_at: new Date(Date.now() - 60_000).toISOString(),
+  closes_at: new Date(Date.now() + 3_600_000).toISOString(),
+}));
+await result("create an application draft", service.from("applications").insert({
+  id: applicationId, cycle_id: cycleId, pnm_id: pnmId, status: "DRAFT",
+}));
+const reminder = {
+  kind: "mail.reminder", template_key: "REMINDER", recipient: receipt.recipient,
+  idempotency_key: `reminder:APPLICATION_DRAFT:${applicationId}:${applicantId}`,
+};
+const scheduled = await result("read the job scheduled for the draft", service.from("job")
+  .select("status,attempts,payload").eq("idempotency_key", reminder.idempotency_key).single());
+assert.equal(scheduled.status, "QUEUED");
+assert.equal(scheduled.attempts, 0);
+assert.equal(scheduled.payload.email, undefined);
+const expected = new Map([receipt, decision, reminder].map((row) => [row.idempotency_key, row]));
 
 const calls = new Map();
 const accepted = new Map();
@@ -38,7 +63,9 @@ const sink = createServer(async (request, response) => {
     assert.ok(row, "The worker tried to send a non-rehearsal message");
     let body = "";
     for await (const chunk of request) body += chunk;
-    assert.deepEqual(JSON.parse(body).to, [row.recipient]);
+    const email = JSON.parse(body);
+    assert.deepEqual(email.to, [row.recipient]);
+    if (row === reminder) assert.match(email.html, /Synthetic reminder cycle/);
 
     const prior = calls.get(key) ?? [];
     if (prior.length) assert.equal(body, prior[0], "Retries must keep the same message body");
@@ -160,8 +187,11 @@ try {
   assert.equal((await drain(decision)).done, 1);
   await assertSent(decision, 2);
   assert.equal((await drain(decision)).claimed, 0);
-  assert.equal(accepted.size, 2);
-  console.log("Local mail rehearsal passed: delivery recovered from provider and receipt errors, then reclaimed an interrupted lease. The sink accepted two unique messages.");
+  assert.equal((await drain(reminder)).done, 1);
+  assert.equal((await drain(reminder)).claimed, 0);
+  assert.equal(calls.get(reminder.idempotency_key)?.length, 1);
+  assert.equal(accepted.size, 3);
+  console.log("Local mail rehearsal passed. The sink accepted one application receipt, one decision notice, and one scheduled draft reminder.");
 } finally {
   for (const child of children) child.kill("SIGKILL");
   sink.closeAllConnections();

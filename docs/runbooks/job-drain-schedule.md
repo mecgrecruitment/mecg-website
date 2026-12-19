@@ -104,7 +104,7 @@ nothing. The daily Vercel cron and the `after()` nudge keep working.
   or failed for a reason retrying cannot fix. Each row shows a one-line summary
   with addresses removed. **Retry** (`job.retry`) queues the job again with
   three more attempts. A job that belongs to a cycle needs Board or Owner in
-  that cycle; a job with no cycle (contact form, check-in thanks, reminders)
+  that cycle; a job with no cycle (contact form, check-in thanks, older reminders)
   needs a **current** Owner: an Owner of a cycle that is not closed or archived,
   or someone with an explicit Owner org role. Counts and the failed list show
   the same scope, so a Board member sees the jobs of their own cycles only.
@@ -126,6 +126,25 @@ and an hour for requests already in progress. The fixed legacy résumé key and
 files that were already retired at migration time require separate reconciliation.
 A build without the handlers leaves those jobs queued until a compatible drain resumes.
 
+## Scheduled reminders
+
+Drafts in an open cycle and outstanding reviewer assignments in an active round
+schedule mail for 48 hours before the applicable deadline. One reviewer gets at
+most one reminder per round. Deadline changes update unclaimed jobs. The drain
+checks the obligation again before its first lease, so a submitted application,
+a completed set of assignments, or a closed cycle or round can leave a job in
+the queue that finishes without sending. The daily maintenance route still
+returns the number of ready candidates and nudges the drain.
+
+Before its first lease, the job holds IDs. On that lease the database records
+the delivery claim and fills in the current recipient, round or cycle name,
+and deadline in the existing mail payload. Retries keep that payload and the
+same delivery key. The preceding job worker can read the hydrated payload.
+The older direct-send route shares the delivery ledger. If it already holds a
+claim, the scheduled job can check again within 15 minutes while time remains
+before the deadline. If the older route releases a claim that predates the
+migration, the database schedules the reminder for any still-eligible obligation.
+
 ## Data kept
 
 Once a day the drain itself prunes:
@@ -144,7 +163,7 @@ or, if it dies, until the 30-day scrub.
 
 ## Local development
 
-For an isolated delivery rehearsal, follow the authenticated local setup in the [rollout runbook](../design/clean-slate-2026-12/ROLLOUT.md). After `verify-local-release-workflow.mjs` queues the synthetic application receipt and decision notice, run `node scripts/verify-local-mail-drain.mjs <local-project-directory>`. The verifier uses the real job drain and an HTTP sink bound to loopback. It checks a provider retry, an accepted message whose receipt write fails, and an interrupted worker whose lease expires. It verifies that the sink accepts each synthetic message only once and that the outbox records the returned provider IDs.
+For an isolated delivery rehearsal, follow the authenticated local setup in the [rollout runbook](../design/clean-slate-2026-12/ROLLOUT.md). After `verify-local-release-workflow.mjs` queues the synthetic application receipt and decision notice, run `node scripts/verify-local-mail-drain.mjs <local-project-directory>`. The verifier uses the real job drain and an HTTP sink bound to loopback. It checks a provider retry, an accepted message whose receipt write fails, and an interrupted worker whose lease expires. It also sends a reminder scheduled by a synthetic draft. It verifies that the sink accepts each message only once and that the outbox records the provider IDs for the receipt and decision.
 
 `supabase db reset` creates the schedule with no secrets, so nothing is sent. To
 drain locally, call `GET /api/jobs/drain` with `Authorization: Bearer <CRON_SECRET>`

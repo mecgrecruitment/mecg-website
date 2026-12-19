@@ -50,6 +50,12 @@ CREATE TRIGGER pnms_set_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION rush.set_updated_at();
 
+CREATE TRIGGER schedule_reminder_on_applicant_link
+  AFTER UPDATE OF auth_user_id ON rush.pnms
+  FOR EACH ROW
+  WHEN ((old.auth_user_id IS DISTINCT FROM new.auth_user_id))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE POLICY "pnms_read_internal" ON "rush"."pnms"
   FOR SELECT
   TO "authenticated"

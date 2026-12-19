@@ -438,12 +438,23 @@ set local role postgres;
 select extensions.is((select count(*)::int from rush.messages where source_job_id = 'ef300000-0000-4000-8000-000000000001'), 1,
   'a re-run of the same job writes one history row');
 
--- Reminders: claim and job in one transaction ---------------------------------------------------------
+-- Reminders: schedule from the obligation, then claim at delivery ---------------------------------------------------------
+update rush.rush_cycles set closes_at = now() + interval '7 days' where id = 'ef000000-0000-4000-8000-000000000011';
 insert into auth.users(id, email, raw_user_meta_data) values ('ef000000-0000-4000-8000-000000000006', 'jm-draft@example.invalid', '{"display_name":"Draft Person"}'::jsonb);
 insert into rush.pnms(id, name, contact, normalized_contact, uniqname, auth_user_id) values
   ('ef000000-0000-4000-8000-000000000022', 'Draft Person', 'jm-draft@example.invalid', 'jm-draft@example.invalid', 'jmdraft', 'ef000000-0000-4000-8000-000000000006');
 insert into rush.applications(id, pnm_id, cycle_id, status) values
   ('ef000000-0000-4000-8000-000000000032', 'ef000000-0000-4000-8000-000000000022', 'ef000000-0000-4000-8000-000000000011', 'DRAFT');
+select extensions.is(
+  (select run_at from rush.job where payload->>'subject_id' = 'ef000000-0000-4000-8000-000000000032'),
+  now() + interval '5 days', 'creating a draft schedules its job 48 hours before the deadline'
+);
+select extensions.ok(
+  exists (select 1 from rush.job where payload->>'subject_id' = 'ef000000-0000-4000-8000-000000000032'
+    and not (payload ?| array['email', 'name', 'detail', 'due_at']) and attempts = 0)
+  and not exists (select 1 from rush.reminders_sent where subject_id = 'ef000000-0000-4000-8000-000000000032'),
+  'a future job stores identifiers and leaves the delivery claim available'
+);
 -- The migrated schema only allows one open cycle and requires a nonblank profile name.
 -- Vary the open cycle deadline directly and exercise the eligibility rules permitted by that schema.
 insert into auth.users(id, email, raw_user_meta_data) values
@@ -485,9 +496,49 @@ select extensions.is(
     'dueAt', now() + interval '1 day')),
   'only an eligible unsent draft yields a reminder with its real deadline and cycle name'
 );
-select extensions.is(rush.enqueue_reminders(), 1, 'one draft reminder is owed and queued');
-select extensions.is(rush.enqueue_reminders(), 0, 'running it again queues nothing');
 set local role postgres;
+select extensions.is(
+  (select run_at from rush.job where payload->>'subject_id' = 'ef000000-0000-4000-8000-000000000032'),
+  now() - interval '1 day', 'advancing a deadline reschedules an unclaimed job'
+);
+-- Model stale rows already in the queue ahead of the valid draft.
+create temporary table jm_submitted_app as
+select a.id from rush.applications a join rush.pnms p on p.id = a.pnm_id
+where a.cycle_id = 'ef000000-0000-4000-8000-000000000011'
+  and p.auth_user_id = 'ef000000-0000-4000-8000-000000000004';
+update rush.job set run_at = now() - interval '2 days'
+where kind = 'mail.reminder' and payload->>'subject_id' in ('jm-already-reminded', (select id from jm_submitted_app));
+update rush.profiles set primary_email = 'jm-renamed@example.invalid' where id = 'ef000000-0000-4000-8000-000000000006';
+set local role service_role;
+select extensions.is(rush.enqueue_reminders(), 3, 'the compatibility RPC counts ready jobs, including candidates awaiting revalidation');
+create temporary table jm_reminder_lease as select * from rush.job_claim(array['mail.reminder'], 1, 60);
+select extensions.is(
+  (select (payload->>'email') || '|' || (payload->>'detail') from jm_reminder_lease),
+  'jm-renamed@example.invalid|Jobs open cycle',
+  'the lease moves past obsolete jobs and materializes the current address for the existing worker'
+);
+select extensions.is(rush.enqueue_reminders(), 0, 'the lease and revalidation dispose of all ready jobs');
+select rush.job_fail((select id from jm_reminder_lease), 'NETWORK: retry', interval '0 seconds', (select lease_token from jm_reminder_lease));
+set local role postgres;
+update rush.profiles set primary_email = 'jm-second-rename@example.invalid' where id = 'ef000000-0000-4000-8000-000000000006';
+set local role service_role;
+select extensions.ok(
+  (select j.id = original.id and j.payload = original.payload and j.attempts = 2
+    from rush.job_claim(array['mail.reminder'], 1, 60) j cross join jm_reminder_lease original),
+  'retry preserves the job ID and the original provider payload'
+);
+set local role postgres;
+select extensions.ok(
+  exists (select 1 from rush.job where payload->>'subject_id' = (select id from jm_submitted_app) and status = 'DONE' and attempts = 0)
+  and not exists (select 1 from rush.reminders_sent where subject_id = (select id from jm_submitted_app)),
+  'a submitted application closes the queued reminder without a send attempt or delivery claim'
+);
+select extensions.ok(
+  exists (select 1 from rush.job where payload->>'subject_id' = 'jm-already-reminded'
+    and status = 'QUEUED' and attempts = 0 and run_at = now() + interval '15 minutes'),
+  'a legacy worker holding the delivery claim defers the job without a send attempt'
+);
+
 select extensions.is(
   (select kind || '/' || (payload->>'kind') from rush.job where idempotency_key like 'reminder:APPLICATION_DRAFT:ef000000-0000-4000-8000-000000000032:%'),
   'mail.reminder/APPLICATION_DRAFT', 'the reminder is one mail job');
@@ -495,12 +546,29 @@ select extensions.is(
   (select count(*)::int from rush.reminders_sent where subject_id = 'ef000000-0000-4000-8000-000000000032'), 1,
   'the claim row exists exactly once');
 
+set local role service_role;
+select rush.release_reminder('APPLICATION_DRAFT', 'jm-already-reminded', 'ef000000-0000-4000-8000-000000000007');
+set local role postgres;
+update rush.job set run_at = now() where payload->>'subject_id' = 'jm-already-reminded';
+set local role service_role;
+select extensions.is(
+  (select payload->>'email' from rush.job_claim(array['mail.reminder'], 1, 60)),
+  'jm-reminded@example.invalid', 'a legacy worker releasing the ledger lets the next scheduled claim deliver'
+);
+set local role postgres;
+
 -- Evaluation reminders use the round, even after the draft nudge has been claimed.
 insert into rush.rounds(id, cycle_id, kind, name, status, weight, closes_at)
 values ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000011', 'SPEED_DATING', 'Speed Dating',
   'ACTIVE', 20, now() + interval '1 day');
 insert into rush.evaluation_assignments(round_id, application_id, evaluator_id, status)
-values ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000031', 'ef000000-0000-4000-8000-000000000003', 'ASSIGNED');
+values
+  ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000031', 'ef000000-0000-4000-8000-000000000003', 'ASSIGNED'),
+  ('jm-reminder-round', 'ef000000-0000-4000-8000-000000000032', 'ef000000-0000-4000-8000-000000000003', 'IN_PROGRESS');
+select extensions.is(
+  (select count(*) from rush.job where payload->>'subject_id' = 'jm-reminder-round'),
+  1::bigint, 'multiple assignments in a round schedule one reminder per reviewer'
+);
 set local role service_role;
 select extensions.is(
   rush.pending_reminders(),
@@ -509,6 +577,23 @@ select extensions.is(
     'email', 'jm-member@example.invalid', 'detail', 'Speed Dating', 'dueAt', now() + interval '1 day')),
   'an evaluator with assigned work in a closing round is owed a reminder'
 );
+set local role postgres;
+update rush.rounds set closes_at = now() + interval '7 days' where id = 'jm-reminder-round';
+update rush.job set run_at = now() where payload->>'subject_id' = 'jm-reminder-round';
+set local role service_role;
+select extensions.is((select count(*) from rush.job_claim(array['mail.reminder'], 1, 60)), 0::bigint,
+  'an early claim after a deadline moves does not yield a reminder');
+set local role postgres;
+select extensions.ok(
+  exists (select 1 from rush.job where payload->>'subject_id' = 'jm-reminder-round'
+    and status = 'QUEUED' and attempts = 0 and run_at = now() + interval '5 days'),
+  'lease-time revalidation restores the later job time while leaving all attempts available'
+);
+delete from rush.evaluation_assignments where round_id = 'jm-reminder-round';
+update rush.job set run_at = now() where payload->>'subject_id' = 'jm-reminder-round';
+set local role service_role;
+select extensions.is((select count(*) from rush.job_claim(array['mail.reminder'], 1, 60)), 0::bigint,
+  'no evaluation reminder goes out when the reviewer has no assignments left in the round');
 set local role postgres;
 
 -- Drain schedule: inert unless configured -------------------------------------------------------------------

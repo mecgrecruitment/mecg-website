@@ -48,6 +48,9 @@ CREATE TRIGGER rush_cycles_set_updated_at BEFORE UPDATE ON rush.rush_cycles FOR 
 -- TRIGGER: rush_cycles rush_cycles_status_guard
 CREATE TRIGGER rush_cycles_status_guard BEFORE UPDATE OF status ON rush.rush_cycles FOR EACH ROW WHEN ((old.status IS DISTINCT FROM new.status)) EXECUTE FUNCTION rush.guard_status_write();
 
+-- TRIGGER: rush_cycles schedule_reminder_on_cycle_window
+CREATE TRIGGER schedule_reminder_on_cycle_window AFTER UPDATE OF status, closes_at ON rush.rush_cycles FOR EACH ROW WHEN (((new.status = 'OPEN'::rush.cycle_status) AND ((old.status IS DISTINCT FROM new.status) OR (old.closes_at IS DISTINCT FROM new.closes_at)))) EXECUTE FUNCTION rush.schedule_reminder_change();
+
 -- ACL: TABLE rush_cycles
 GRANT SELECT ON TABLE rush.rush_cycles TO authenticated;
 GRANT ALL ON TABLE rush.rush_cycles TO service_role;

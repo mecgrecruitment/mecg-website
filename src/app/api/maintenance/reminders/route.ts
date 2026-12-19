@@ -3,11 +3,9 @@ import { hasValidCronAuthorization } from "@/lib/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { drainSoon } from "@/lib/kernel/drain-soon";
 
-// Queues the nudges rush.pending_reminders identifies. The database decides who
-// is owed a reminder and records the claim and the mail job in one transaction
-// (rush.enqueue_reminders), so a reminder is never claimed without being queued
-// and never sent twice. The drain sends them with retries; one that cannot be
-// sent ends up DEAD on the Board's job health view instead of being lost.
+// The database schedules reminders when a draft or review assignment needs one.
+// This daily fallback nudges the worker when scheduled reminders are ready.
+// Keep the response shape for existing callers.
 //
 // Guarded by CRON_SECRET rather than a session, and fails closed when the
 // secret is unset, matching prune-resumes. Vercel Cron issues a GET; that is

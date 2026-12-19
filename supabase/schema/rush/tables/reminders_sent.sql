@@ -29,6 +29,9 @@ ALTER TABLE ONLY rush.reminders_sent
 -- ROW SECURITY: reminders_sent
 ALTER TABLE rush.reminders_sent ENABLE ROW LEVEL SECURITY;
 
+-- TRIGGER: reminders_sent schedule_reminder_after_legacy_release
+CREATE TRIGGER schedule_reminder_after_legacy_release AFTER DELETE ON rush.reminders_sent FOR EACH ROW WHEN ((old.kind = ANY (ARRAY['APPLICATION_DRAFT'::text, 'EVALUATION_DUE'::text]))) EXECUTE FUNCTION rush.schedule_reminder_change();
+
 -- ACL: TABLE reminders_sent
 GRANT SELECT ON TABLE rush.reminders_sent TO authenticated;
 GRANT ALL ON TABLE rush.reminders_sent TO service_role;

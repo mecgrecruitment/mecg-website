@@ -16,6 +16,12 @@ ALTER TABLE "rush"."reminders_sent"
 ALTER TABLE "rush"."reminders_sent"
   FORCE ROW LEVEL SECURITY;
 
+CREATE TRIGGER schedule_reminder_after_legacy_release
+  AFTER DELETE ON rush.reminders_sent
+  FOR EACH ROW
+  WHEN ((old.kind = ANY (ARRAY['APPLICATION_DRAFT'::text, 'EVALUATION_DUE'::text])))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 GRANT SELECT ON TABLE "rush"."reminders_sent" TO "authenticated";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "rush"."reminders_sent" TO "postgres", "service_role";

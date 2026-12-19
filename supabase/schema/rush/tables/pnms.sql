@@ -73,6 +73,9 @@ CREATE POLICY pnms_read_self ON rush.pnms FOR SELECT TO authenticated USING ((au
 -- TRIGGER: pnms pnms_set_updated_at
 CREATE TRIGGER pnms_set_updated_at BEFORE UPDATE ON rush.pnms FOR EACH ROW EXECUTE FUNCTION rush.set_updated_at();
 
+-- TRIGGER: pnms schedule_reminder_on_applicant_link
+CREATE TRIGGER schedule_reminder_on_applicant_link AFTER UPDATE OF auth_user_id ON rush.pnms FOR EACH ROW WHEN ((old.auth_user_id IS DISTINCT FROM new.auth_user_id)) EXECUTE FUNCTION rush.schedule_reminder_change();
+
 -- ACL: TABLE pnms
 GRANT SELECT ON TABLE rush.pnms TO authenticated;
 GRANT ALL ON TABLE rush.pnms TO service_role;

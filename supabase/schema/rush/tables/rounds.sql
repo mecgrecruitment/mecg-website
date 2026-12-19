@@ -49,6 +49,9 @@ CREATE TRIGGER rounds_set_updated_at BEFORE UPDATE ON rush.rounds FOR EACH ROW E
 -- TRIGGER: rounds rounds_status_guard
 CREATE TRIGGER rounds_status_guard BEFORE UPDATE OF status ON rush.rounds FOR EACH ROW WHEN ((old.status IS DISTINCT FROM new.status)) EXECUTE FUNCTION rush.guard_status_write();
 
+-- TRIGGER: rounds schedule_reminder_on_round_window
+CREATE TRIGGER schedule_reminder_on_round_window AFTER UPDATE OF status, closes_at ON rush.rounds FOR EACH ROW WHEN (((new.status = 'ACTIVE'::rush.round_status) AND ((old.status IS DISTINCT FROM new.status) OR (old.closes_at IS DISTINCT FROM new.closes_at)))) EXECUTE FUNCTION rush.schedule_reminder_change();
+
 -- ACL: TABLE rounds
 GRANT SELECT ON TABLE rush.rounds TO authenticated;
 GRANT ALL ON TABLE rush.rounds TO service_role;

@@ -57,6 +57,18 @@ CREATE TRIGGER applications_set_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION rush.set_updated_at();
 
+CREATE TRIGGER schedule_reminder_on_draft_change
+  AFTER UPDATE OF status, pnm_id, cycle_id ON rush.applications
+  FOR EACH ROW
+  WHEN ((new.status = 'DRAFT'::rush.application_status))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
+CREATE TRIGGER schedule_reminder_on_draft_insert
+  AFTER INSERT ON rush.applications
+  FOR EACH ROW
+  WHEN ((new.status = 'DRAFT'::rush.application_status))
+  EXECUTE FUNCTION rush.schedule_reminder_change();
+
 CREATE TRIGGER sync_headshot_document
   AFTER INSERT OR UPDATE OF headshot_storage_path ON rush.applications
   FOR EACH ROW
