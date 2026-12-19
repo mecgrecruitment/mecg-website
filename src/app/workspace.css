@@ -44,7 +44,7 @@
   --workspace-nav-rule: rgb(255 255 255 / 16%);
   --workspace-nav-hover: rgb(255 255 255 / 10%);
 }
-.workspace-stack:has(.workspace-sidebar) {
+.workspace-shell .workspace-stack {
   isolation: auto;
   max-width: none;
   min-height: 100dvh;
@@ -52,16 +52,17 @@
   padding: var(--workspace-space-6) var(--workspace-page-gutter) var(--workspace-space-12);
   background: var(--workspace-canvas);
 }
-.workspace-stack:has(.workspace-sidebar)::before {
+.workspace-shell .workspace-stack::before {
   display: none;
 }
-.workspace-stack:has(.workspace-sidebar) > section {
+.workspace-shell .workspace-stack > section {
   border-top: 0;
   padding-top: 0;
 }
-.workspace-stack:has(.workspace-sidebar) > section:is(.grading-workspace, .queue-progress) {
+.workspace-shell .workspace-stack > section:is(.grading-workspace, .queue-progress) {
   padding-top: var(--workspace-panel-padding);
 }
+.workspace-shell { min-height: 100dvh; }
 .workspace-sidebar {
   z-index: 40;
   background: var(--color-mecg-blue);
@@ -222,7 +223,7 @@
   letter-spacing: var(--tracking-heading);
 }
 /* Section headings inside the workspace stay in the text face below 24px. */
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private) h2:is(.text-lg, .text-xl, .text-2xl) {
+:is(.workspace-shell .workspace-stack, .workspace-private) h2:is(.text-lg, .text-xl, .text-2xl) {
   font-family: var(--font-ui);
   font-weight: 700;
   letter-spacing: normal;
@@ -242,11 +243,11 @@
 .workspace-menu-toggle {
   display: none;
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private) .button-primary:not(.is-success) {
+:is(.workspace-shell .workspace-stack, .workspace-private) .button-primary:not(.is-success) {
   background: var(--color-mecg-blue);
   color: white;
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private) .section-label {
+:is(.workspace-shell .workspace-stack, .workspace-private) .section-label {
   color: var(--workspace-muted);
 }
 .workspace-metrics {
@@ -359,9 +360,11 @@
   font-weight: 600;
 }
 @media (min-width: 1024px) {
-  .workspace-stack:has(.workspace-sidebar) {
-    width: calc(100% - var(--workspace-sidebar-width));
-    margin-left: var(--workspace-sidebar-width);
+  /* The shell reserves the fixed rail's width, so any page content clears it. */
+  .workspace-shell { padding-left: var(--workspace-sidebar-width); }
+  .workspace-shell .workspace-stack {
+    width: 100%;
+    margin-inline: 0;
   }
   .workspace-sidebar {
     position: fixed;
@@ -387,12 +390,10 @@
 }
 @media (max-width: 1023px) {
   .workspace-sidebar {
-    order: -1;
-    margin: calc(-1 * var(--workspace-space-5)) calc(-1 * var(--workspace-space-5)) 0;
     border-right: 0;
     border-bottom: 1px solid var(--workspace-border);
   }
-  .workspace-stack:has(.workspace-sidebar) {
+  .workspace-shell .workspace-stack {
     padding: var(--workspace-space-5);
     gap: var(--workspace-page-gap);
   }
@@ -752,7 +753,7 @@
   }
 }
 /* Shared roles also cover the existing settings, review, and scheduling screens. */
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light) {
   min-height: var(--workspace-control-height);
   /* Buttons are pills across the site: public pages, applicant pages and the workspace. */
   border-radius: var(--workspace-radius-round);
@@ -760,23 +761,23 @@
   font-size: var(--workspace-text-body);
   line-height: var(--workspace-leading-body);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .workspace-search, .application-field) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .workspace-search, .application-field) {
   min-height: var(--workspace-control-height);
   border-radius: var(--workspace-radius-control);
   font-size: var(--workspace-text-body);
   line-height: var(--workspace-leading-body);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.operation-control, button.rounded-full, a.rounded-full) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.operation-control, button.rounded-full, a.rounded-full) {
   min-height: var(--workspace-control-height);
   border-radius: var(--workspace-radius-control);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(button.rounded-full, a.rounded-full) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(button.rounded-full, a.rounded-full) {
   border-radius: var(--workspace-radius-round);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(section, article, details, dialog, div).rounded-2xl {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(section, article, details, dialog, div).rounded-2xl {
   border-radius: var(--workspace-radius-panel);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .status-pill {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .status-pill {
   border-radius: 6px;
   padding: var(--workspace-space-1) var(--workspace-space-2);
   font-size: var(--workspace-text-meta);
@@ -785,13 +786,13 @@
 .workspace-field-group > input {
   margin-top: var(--workspace-space-2);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .workspace-search {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .workspace-search {
   padding-block: var(--workspace-space-2);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .application-field:not(textarea) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .application-field:not(textarea) {
   padding-block: var(--workspace-space-2);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .operation-control {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .operation-control {
   padding-inline: var(--workspace-space-3);
   font-size: var(--workspace-text-body);
 }
@@ -805,46 +806,46 @@
 .workspace-sidebar .workspace-cohort select.select-control { background-color: white; color: var(--color-mecg-navy); }
 .workspace-sidebar .workspace-cohort select.select-control:is(:focus, :focus-visible) { outline-color: white; }
 @media (max-width: 639px), (pointer: coarse) {
-  :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light, .operation-control, .field-control, .select-control, .form-field-input, .workspace-search, .application-field, button.rounded-full, a.rounded-full), .workspace-sidebar-link, .workspace-sign-out, .workspace-menu-toggle, .applicant-topbar nav a {
+  :is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light, .operation-control, .field-control, .select-control, .form-field-input, .workspace-search, .application-field, button.rounded-full, a.rounded-full), .workspace-sidebar-link, .workspace-sign-out, .workspace-menu-toggle, .applicant-topbar nav a {
     min-height: var(--workspace-control-touch);
   }
-  :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(input, textarea, select) {
+  :is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(input, textarea, select) {
     font-size: var(--workspace-text-section);
   }
 }
 
 /* Controls use the same surface and all their states, not just the same corners. */
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field) {
   background-color: var(--workspace-control-surface);
   box-shadow: inset 0 0 0 1px var(--workspace-control-border);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .workspace-search {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .workspace-search {
   background-color: var(--workspace-control-surface);
   border-color: var(--workspace-control-border);
   box-shadow: none;
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search):is(:focus, :focus-visible) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search):is(:focus, :focus-visible) {
   outline: 2px solid var(--color-mecg-navy);
   outline-offset: 2px;
   box-shadow: none;
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field):is(:focus, :focus-visible) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field):is(:focus, :focus-visible) {
   box-shadow: inset 0 0 0 1px var(--workspace-control-border);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field)[aria-invalid="true"] {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field)[aria-invalid="true"] {
   background-color: var(--workspace-danger-surface);
   box-shadow: inset 0 0 0 1px var(--workspace-danger);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search)::placeholder {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search)::placeholder {
   color: var(--workspace-muted);
   opacity: 1;
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search):disabled {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search):disabled {
   background-color: var(--workspace-sidebar-surface);
   cursor: not-allowed;
 }
 
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .workspace-panel {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .workspace-panel {
   padding: var(--workspace-panel-padding);
   border: 1px solid var(--workspace-border);
   border-radius: var(--workspace-radius-panel);
@@ -852,29 +853,29 @@
   box-shadow: none;
 }
 @media (max-width: 639px), (pointer: coarse) {
-  :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search) {
+  :is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field, .workspace-search) {
     font-size: var(--workspace-text-section);
   }
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(button.rounded-full, a.rounded-full) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(button.rounded-full, a.rounded-full) {
   padding-inline: var(--workspace-space-3);
   font-size: var(--workspace-text-body);
   line-height: var(--workspace-leading-body);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field):hover:not(:focus):not(:disabled):not([aria-invalid="true"]) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) :is(.field-control, .select-control, .form-field-input, .application-field):hover:not(:focus):not(:disabled):not([aria-invalid="true"]) {
   box-shadow: inset 0 0 0 1px var(--workspace-control-hover);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .workspace-search:hover:not(:focus):not(:disabled) {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .workspace-search:hover:not(:focus):not(:disabled) {
   border-color: var(--workspace-control-hover);
 }
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) .workspace-panel > :is(p, div).rounded-xl.bg-white {
+:is(.workspace-shell .workspace-stack, .workspace-private, .applicant-shell, .application-editor) .workspace-panel > :is(p, div).rounded-xl.bg-white {
   border-radius: var(--workspace-radius-control);
   background: var(--workspace-canvas);
   box-shadow: none;
 }
 
 /* Focused work uses the same private system without requiring a sidebar. */
-.workspace-stack.workspace-private:not(:has(.workspace-sidebar)) {
+.workspace-stack.workspace-private:not(.workspace-shell .workspace-stack) {
   isolation: auto;
   width: 100%;
   max-width: 1280px;
@@ -891,7 +892,7 @@ body:has(.workspace-private) { background: var(--workspace-canvas); }
 .workspace-private :is(section, article, fieldset, details).rounded-2xl { border-radius: var(--workspace-radius-panel); }
 .workspace-private :is(input, textarea, select) { caret-color: var(--color-mecg-blue); }
 .workspace-private ::selection { background: var(--workspace-selected); }
-:is(.workspace-private, .applicant-shell, .workspace-stack:has(.workspace-sidebar)) :is(summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--color-mecg-navy); outline-offset: 3px; }
+:is(.workspace-private, .applicant-shell, .workspace-shell .workspace-stack) :is(summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--color-mecg-navy); outline-offset: 3px; }
 .workspace-focus-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--workspace-muted); font-size: var(--text-xs); }
 .workspace-focus-context a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-mecg-blue); font-weight: 600; }
 .workspace-focus-context span { overflow-wrap: anywhere; }
@@ -911,7 +912,7 @@ body:has(.workspace-private) { background: var(--workspace-canvas); }
   .applicant-dashboard-layout > .applicant-timeline { grid-column: 2; grid-row: 3; }
 }
 @media(max-width: 639px) {
-  .workspace-stack.workspace-private:not(:has(.workspace-sidebar)) { padding: 20px; }
+  .workspace-stack.workspace-private:not(.workspace-shell .workspace-stack) { padding: 20px; }
   .workspace-private :is(input, textarea, select) { font-size: var(--text-base); }
   .workspace-private .review-response { padding: 20px; }
 }
@@ -1095,4 +1096,76 @@ html[data-navigating] body::before { content: ""; position: fixed; inset: 0 0 au
 @keyframes navigating { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
 @media (prefers-reduced-motion: reduce) {
   html[data-navigating] body::before { animation: none; transform: none; opacity: 0.6; }
+}
+
+/* Loading states: the same anatomy as the pages they stand in for. */
+.skeleton-block {
+  display: block;
+  min-height: 16px;
+  border-radius: var(--workspace-radius-inset);
+  background: var(--color-public-rule);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-block { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+}
+@keyframes skeleton-pulse { 50% { opacity: 0.55; } }
+.workspace-skeleton-header { display: grid; gap: var(--workspace-space-3); padding-bottom: var(--workspace-space-6); border-bottom: 1px solid var(--color-public-rule); }
+.workspace-skeleton-rows { display: grid; gap: var(--workspace-space-3); }
+.workspace-skeleton-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 72px; align-items: center; gap: var(--workspace-space-4); min-height: 72px; padding: var(--workspace-space-4); border: 1px solid var(--color-public-rule); border-radius: var(--workspace-radius-panel); background: white; }
+.workspace-sidebar-placeholder { gap: var(--workspace-space-3); padding: var(--workspace-space-4) var(--workspace-space-6); }
+@media (max-width: 1023px) { .workspace-sidebar-placeholder { display: none; } }
+
+/* Shell: skip link, rail search, and the rail's focus room. The rail's colours come from identity.css. */
+.workspace-skip-link {
+  position: fixed;
+  top: var(--workspace-space-2);
+  left: var(--workspace-space-2);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--workspace-control-touch);
+  padding: 0 var(--workspace-space-4);
+  border-radius: var(--workspace-radius-control);
+  background: white;
+  color: var(--color-mecg-navy);
+  font-size: var(--workspace-text-body);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--color-mecg-navy);
+  transform: translateY(-200%);
+}
+.workspace-skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid var(--color-mecg-orange);
+  outline-offset: 2px;
+}
+.workspace-search-slot { padding: 0 var(--workspace-space-3) var(--workspace-space-3); }
+.workspace-rail-search { width: 100%; }
+/* The links scroll inside the rail, which clips outlines at its top edge; leave room for the ring. */
+.workspace-sidebar-groups { padding-top: var(--workspace-space-2); }
+.workspace-sidebar-link:focus-visible { outline: 2px solid var(--color-mecg-blue); outline-offset: 2px; }
+
+.member-task.needs-you-row {
+  align-items: center;
+}
+.needs-you-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: var(--workspace-space-4);
+}
+@media (max-width: 639px) {
+  .member-task.needs-you-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .needs-you-link {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    width: 100%;
+    gap: var(--workspace-space-3);
+  }
+  .needs-you-row > button {
+    margin-inline-start: calc(36px + var(--workspace-space-3));
+  }
 }

@@ -1,12 +1,9 @@
 import { aggregateRound, scoreEvaluation, type CriterionInput } from "./evaluation.js";
 
-type EvaluationEvidence = {
-  id: string;
-  status: string;
-  rubric_id: string;
-  version: number;
-  voided_at: string | null;
-  criterion_ratings: Array<{ criterion_id: string; score: number | null }>;
+import type { Tables } from "@/lib/supabase/database.types";
+
+type EvaluationEvidence = Pick<Tables<{ schema: "rush" }, "evaluations">, "id" | "status" | "rubric_id" | "version" | "voided_at"> & {
+  criterion_ratings: Array<Pick<Tables<{ schema: "rush" }, "criterion_ratings">, "criterion_id" | "score">>;
 };
 type AssignmentEvidence = {
   round_id: string;
@@ -25,11 +22,14 @@ export function roundEvidence({ roundId, rubric, assignments }: {
   rubric: RoundRubric | undefined;
   assignments: AssignmentEvidence[];
 }) {
-  const latestByEvaluator = new Map<string, EvaluationEvidence>();
+  type VersionedEvidence = EvaluationEvidence & { version: number };
+  const latestByEvaluator = new Map<string, VersionedEvidence>();
   for (const assignment of assignments) {
     if (assignment.round_id !== roundId) continue;
-    const latest = assignment.evaluations.filter((evaluation) => evaluation.voided_at === null)
-      .reduce<EvaluationEvidence | undefined>((current, evaluation) =>
+    const latest = assignment.evaluations
+      .filter((evaluation): evaluation is VersionedEvidence =>
+        evaluation.id !== null && evaluation.version !== null && evaluation.voided_at === null)
+      .reduce<VersionedEvidence | undefined>((current, evaluation) =>
         !current || evaluation.version > current.version ? evaluation : current, undefined);
     if (!latest) continue;
     const existing = latestByEvaluator.get(assignment.evaluator_id);
@@ -40,9 +40,10 @@ export function roundEvidence({ roundId, rubric, assignments }: {
   const scored = [];
   let lockedEvaluations = 0;
   for (const evaluation of latestByEvaluator.values()) {
-    if (!rubric || evaluation.rubric_id !== rubric.id || !["SUBMITTED", "LOCKED"].includes(evaluation.status)) continue;
+    if (!rubric || evaluation.rubric_id !== rubric.id || (evaluation.status !== "SUBMITTED" && evaluation.status !== "LOCKED")) continue;
     const result = scoreEvaluation(rubric.rubric_criteria,
-      evaluation.criterion_ratings.map((rating) => ({ criterionId: rating.criterion_id, score: rating.score })),
+      evaluation.criterion_ratings.flatMap((rating) =>
+        rating.criterion_id === null ? [] : [{ criterionId: rating.criterion_id, score: rating.score }]),
       rubric.minimum_observed_criteria);
     scored.push(result);
     if (evaluation.status === "LOCKED" && result.valid) lockedEvaluations += 1;

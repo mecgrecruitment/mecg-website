@@ -38,3 +38,15 @@ test("reaching two valid evaluators preserves the remaining decision checks", ()
 test("rejects a complete count manufactured from invalid or duplicate evidence", () => {
   assert.equal(isGroupCaseResults({ ...results, applicants: [{ ...applicant, count: 2, savedCount: 2, completionStatus: "COMPLETE", mean: 40, evaluations: [noteOnly, noteOnly] }] }), false);
 });
+
+test("live coverage can be complete with masked scores and notes", () => {
+  const masked = { ...noteOnly, valid: true, coverage: 1, missingRequired: [], scoredCount: 6, note: "" };
+  const covered = { ...applicant, requiredEvaluations: 1, count: 1, completionStatus: "COMPLETE", evaluations: [masked] };
+  const live = { ...results, scoresVisible: false, applicants: [covered] };
+  assert.equal(isGroupCaseResults(live), true);
+  assert.equal(isGroupCaseResults({ ...live, applicants: [{ ...covered, mean: 36 }] }), false);
+  assert.equal(isGroupCaseResults({ ...live, applicants: [{ ...covered, evaluations: [{ ...masked, weighted: 36 }] }] }), false);
+  assert.equal(isGroupCaseResults({ ...live, applicants: [{ ...covered, evaluations: [{ ...masked, note: "Private note" }] }] }), false);
+  assert.equal(isGroupCaseResults({ ...live, applicants: [{ ...covered, requiredEvaluations: 3 }] }), false);
+  assert.equal(isGroupCaseResults({ ...live, applicants: [{ ...covered, requiredEvaluations: 3, completionStatus: "PENDING" }] }), true);
+});

@@ -160,8 +160,8 @@ Five additions (member video clips were built, then removed at the owner's reque
 - **Check-in screen**: after creating or rotating an event's code, "Open check-in screen" shows a full-screen QR code and a live count for a laptop or projector at the door. It shows no names.
 - **Rush funnel**: Admin → Rush links now starts with how many people joined the interest list, checked in, started and submitted an application, and the link table follows each link's sign-ups to check-in and application (matched by email).
 - **Thank-you email**: a student's first check-in at an event sends a thank-you that names the next public event with a calendar link, and links to /apply while applications are open.
-- **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-draft-reminders.mjs`.
-- **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-coffee-chats.mjs`.
+- **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `supabase test db --local supabase/tests/jobs_mail.sql`.
+- **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `supabase test db --local supabase/tests/coffee_chats.sql`.
 - **Not built**: "find someone in your major" on Team. The board list has no majors, and member majors are not published anywhere. The coffee chat form asks for a major so the Board can match by it instead.
 
 ## Join rush dates (December 5, 2026)

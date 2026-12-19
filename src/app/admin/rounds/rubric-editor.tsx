@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { roundStatusLabel } from "@/lib/labels";
-import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 import OperationNotice from "@/components/operation-notice";
 
 export type Criterion = {
@@ -67,10 +67,7 @@ export default function RubricEditor({ round }: { round: RoundRubric }) {
     setError("");
     setNotice("");
     try {
-      const { response, body } = await fetchJsonWithTimeout("/api/admin/rush", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cycleId: round.cycleId, action: "SET_RUBRIC_CRITERIA", roundId: round.roundId, criteria }),
-      }, 15_000, authorizedFetch);
+      const { response, body } = await postCommand("rubric.set_criteria", { cycleId: round.cycleId, roundId: round.roundId, criteria }, { timeoutMs: 15_000 });
       if (!response.ok && response.status < 500 && response.status !== 408) {
         setError(body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : "Could not save the scoring guide");
         return;

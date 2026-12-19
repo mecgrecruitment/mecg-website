@@ -30,6 +30,6 @@ export function parseRoundCloseSummary(value: unknown): RoundCloseSummary | null
   const validEvaluations = count("validEvaluations");
   const openAssignments = count("openAssignments");
   if (applicants === null || applicantsReady === null || applicantsIncomplete === null || submittedEvaluations === null || validEvaluations === null || openAssignments === null) return null;
-  if (applicantsReady + applicantsIncomplete !== applicants || validEvaluations > submittedEvaluations || applicantsReady * 2 > validEvaluations) return null;
+  if (applicantsReady + applicantsIncomplete !== applicants || validEvaluations > submittedEvaluations || applicantsReady > validEvaluations) return null;
   return { roundId: value.roundId, roundStatus, checkedAt: value.checkedAt, applicants, applicantsReady, applicantsIncomplete, submittedEvaluations, validEvaluations, openAssignments };
 }

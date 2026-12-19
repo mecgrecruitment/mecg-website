@@ -4,12 +4,12 @@ import { useAction } from "@/lib/use-action";
 import OperationNotice from "@/components/operation-notice";
 
 export default function GradingToggle({ eventId, cycleId, enabled }: { eventId: string; cycleId: string; enabled: boolean }) {
-  const { pending: busy, error, success, run } = useAction("/api/admin/rush", "Could not update member observations.");
+  const { pending: busy, error, success, run } = useAction("/api/cmd/event.set_grading", "Could not update member observations.");
 
   async function handleToggle() {
     if (busy) return;
     await run(
-      { action: "SET_EVENT_GRADING", cycleId, eventId, enabled: !enabled },
+      { cycleId, eventId, enabled: !enabled },
       { successMessage: `Member observations ${enabled ? "disabled" : "enabled"}.` },
     );
   }

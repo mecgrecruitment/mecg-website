@@ -3,7 +3,7 @@
 import Link from "@/components/workspace-link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 const UNKNOWN_ACCOUNT_OUTCOME = "Account setup could not be confirmed. The account or membership may already exist. Keep these details, check Clerk and People for this cycle, then review account recovery before retrying. Do not assume setup failed.";
 
@@ -15,11 +15,11 @@ export function useAccountProvisioning(cycleId: string) {
   const [success, setSuccess] = useState("");
   const [needsRecovery, setNeedsRecovery] = useState(false);
 
-  async function act(payload: Record<string, unknown>, form: HTMLFormElement) {
+  async function act(command: "membership.provision" | "membership.add_existing", payload: Record<string, unknown>, form: HTMLFormElement) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError(""); setSuccess(""); setNeedsRecovery(false);
     try {
-      const { response, body } = await fetchJsonWithTimeout("/api/admin/rush", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, cycleId }) }, 15_000, authorizedFetch);
+      const { response, body } = await postCommand(command, { ...payload, cycleId }, { timeoutMs: 15_000 });
       if (!response.ok) {
         const uncertain = response.status >= 500 || response.status === 408;
         setNeedsRecovery(uncertain);

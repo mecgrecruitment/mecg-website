@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import OperationNotice from "@/components/operation-notice";
 import { authorizedFetch } from "@/lib/client-fetch";
 
-export default function CalibrationForm({ roundId, rubricId, returnTo }: {
+export default function CalibrationForm({ roundId, rubricId, returnTo, continueReview }: {
   roundId: string;
   rubricId: string;
   returnTo: string;
+  continueReview: boolean;
 }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(false);
@@ -59,7 +60,7 @@ export default function CalibrationForm({ roundId, rubricId, returnTo }: {
       </p>
       <OperationNotice kind="error">{error}</OperationNotice>
       <button type="submit" disabled={pending} className="button-primary mt-4 disabled:opacity-50">
-        {pending ? "Saving…" : "Acknowledge and return to My Work"}
+        {pending ? "Saving…" : continueReview ? "Acknowledge and continue reviewing" : "Acknowledge and return to My Work"}
       </button>
     </form>
   );

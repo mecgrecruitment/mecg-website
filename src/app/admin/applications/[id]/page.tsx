@@ -5,18 +5,21 @@ import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import { combineRoundScores } from "@/lib/evaluation.js";
+import { roundScoresReleased } from "@/lib/transitions";
 import { roundEvidence } from "@/lib/round-evidence";
 import { CLASS_YEAR_LABELS, PIPELINE_STATUSES, countWords, type ClassYear } from "@/lib/workflow";
 import { applicantCode } from "@/lib/applicant-code";
 import LogoutButton from "@/components/logout-button";
 import StatusPill from "@/components/status-pill";
-import WorkspaceNav from "@/components/workspace-nav";
 import DecisionForm, { ApprovalButton, OfferDeadlineForm, PreviewForm, ReleaseButton } from "../../decision-form";
 import DossierTabs from "./tabs";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, decisionOutcomeLabel, decisionStatusLabel, evaluationStatusLabel, statusLabel } from "@/lib/labels";
-import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
+import { applicantDossierHref, filterDossierNavigationRows, validateRecruitmentReturnTo } from "./dossier-navigation";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
+import { loadDossierActivity } from "@/lib/dossier-activity";
+import Timeline from "@/components/workspace/timeline";
+import EmptyState from "@/components/workspace/empty-state";
 
 const TERMINAL_STATUSES = new Set<(typeof PIPELINE_STATUSES)[number]>(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
 
@@ -35,7 +38,7 @@ type ApplicationDossierRow = {
   status: string;
   resume_storage_path: string | null;
   cycle_id: string;
-  pnm_id: string;
+  pnm_id: string | null;
   offer_response: string | null;
   offer_responded_at: string | null;
   offer_expires_at: string | null;
@@ -153,28 +156,14 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const requestedReturnTo = validateRecruitmentReturnTo(query.returnTo);
   const user = await requireAdmin();
   const supabase = await createClient();
-  const applicationSelect: string = "id,status,resume_storage_path,cycle_id,pnm_id,pnms!inner(name,contact,preferred_name,phone,class_year,major,linkedin_url,accessibility_notes)";
   const { data, error } = await supabase
     .from("applications")
-    .select(applicationSelect)
+    .select("id,status,cycle_id")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!data) notFound();
-  const application = data as unknown as ApplicationDossierRow;
-  // Read separately and never fatally: this column arrives with a migration,
-  // and a dossier that 500s for every operator until someone runs `db push` is
-  // a far worse failure than a dossier without a photo.
-  const headshotLookup = await supabase
-    .from("applications")
-    .select("headshot_storage_path")
-    .eq("id", id)
-    .maybeSingle();
-  if (headshotLookup.error && !isMissingSchemaObject(headshotLookup.error)) {
-    console.error("dossier headshot lookup failed", headshotLookup.error);
-  }
-  const headshotStoragePath = headshotLookup.data?.headshot_storage_path ?? null;
-  const cycleId = application.cycle_id;
+  const cycleId = data.cycle_id;
   const returnTo = withWorkspaceCycle(requestedReturnTo, cycleId);
   const canManageCycle = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
@@ -207,20 +196,41 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     );
   }
 
+  const [identityResult, headshotLookup] = panelOnly ? [null, null] : await Promise.all([
+    supabase.from("applications")
+      .select("pnm_id,resume_storage_path,pnms!inner(name,contact,preferred_name,phone,class_year,major,linkedin_url,accessibility_notes)")
+      .eq("id", id).maybeSingle(),
+    supabase.from("applications").select("headshot_storage_path").eq("id", id).maybeSingle(),
+  ]);
+  if (identityResult?.error) throw identityResult.error;
+  if (!panelOnly && !identityResult?.data) notFound();
+  if (headshotLookup?.error && !isMissingSchemaObject(headshotLookup.error)) {
+    console.error("dossier headshot lookup failed", headshotLookup.error);
+  }
+  const headshotStoragePath = headshotLookup?.data?.headshot_storage_path ?? null;
+  const application: ApplicationDossierRow = {
+    ...data,
+    offer_response: null, offer_responded_at: null, offer_expires_at: null,
+    ...(identityResult?.data ?? {
+      pnm_id: null, resume_storage_path: null,
+      pnms: { name: "", contact: "", preferred_name: null, phone: null, class_year: null, major: null, linkedin_url: null, accessibility_notes: null },
+    }),
+  };
   const person = application.pnms;
   const displayName = panelOnly ? applicantCode(application.id) : person.name;
   const linkedinHref = person.linkedin_url ? httpUrl(person.linkedin_url) : null;
   const year = person.class_year && person.class_year in CLASS_YEAR_LABELS ? CLASS_YEAR_LABELS[person.class_year as ClassYear] : person.class_year;
   const isTerminal = TERMINAL_STATUSES.has(application.status as (typeof PIPELINE_STATUSES)[number]);
-  const { data: navigationRows, error: navigationError } = await supabase
-    .from("applications")
-    .select("id,submitted_at,status,resume_storage_path,pnms!inner(name,contact)")
+  const navigation = panelOnly
+    ? supabase.from("applications").select("id,submitted_at,status")
+    : supabase.from("applications").select("id,submitted_at,status,resume_storage_path,pnms!inner(name,contact)");
+  const { data: navigationRows, error: navigationError } = await navigation
     .eq("cycle_id", cycleId)
     .neq("status", "DRAFT")
     .order("submitted_at", { ascending: true })
     .order("id", { ascending: true });
   if (navigationError) console.error("applicant dossier navigation lookup failed", navigationError);
-  const filteredNavigationRows = filterDossierNavigationRows((navigationRows ?? []) as unknown as DossierNavigationRow[], returnTo);
+  const filteredNavigationRows = filterDossierNavigationRows(navigationRows ?? [], returnTo, { blind: panelOnly });
   const navigationIndex = filteredNavigationRows.findIndex((row) => row.id === application.id);
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;
@@ -237,9 +247,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     resumeDocument = document;
   }
 
-  const checkinsResult = await supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId);
-  if (checkinsResult.error) throw checkinsResult.error;
-  const eventsAttended = checkinsResult.data.map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
+  const checkinsResult = application.pnm_id ? await supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId) : null;
+  if (checkinsResult?.error) throw checkinsResult.error;
+  const eventsAttended = (checkinsResult?.data ?? []).map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
 
   if (committeeOnly) {
     return (
@@ -251,7 +261,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
           </div>
           <LogoutButton />
         </header>
-        <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
         <ApplicantNavigation previousId={previousId} nextId={nextId} returnTo={returnTo} />
         <section className="flex flex-col gap-4 rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
 
@@ -281,7 +290,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
   const [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult] = await Promise.all([
     supabase.from("applications").select(offerSelect).eq("id", id).single(),
-    supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
+    panelOnly ? { data: [], error: null } : supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     supabase
       .from("applications")
@@ -290,7 +299,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
       .maybeSingle(),
     supabase
       .from("decisions")
-      .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
+      .select("id,application_id,outcome,status,reason,decision_approvals(id),decision_correspondence(preview)")
       .eq("cycle_id", cycleId)
       .eq("application_id", id)
       .order("created_at", { ascending: false }),
@@ -310,29 +319,31 @@ export default async function ApplicantDossier({ params, searchParams }: { param
 
   const evaluationRounds = rounds.map((round) => {
     const criteria = round.rubric?.rubric_criteria ?? [];
-    const evaluations = assignments.filter((assignment) => assignment.round_id === round.id).flatMap((assignment) => assignment.evaluations);
+    const evaluations = assignments
+      .filter((assignment) => assignment.round_id === round.id)
+      .flatMap((assignment) => assignment.evaluations)
+      .flatMap((evaluation) => {
+        const { id, status } = evaluation;
+        if (id === null || status === null) return [];
+        const ratings = evaluation.criterion_ratings.flatMap((rating) =>
+          rating.criterion_id === null ? [] : [{ ...rating, criterion_id: rating.criterion_id }]);
+        return [{ ...evaluation, id, status, criterion_ratings: ratings }];
+      });
     const { aggregate } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments });
     return { round, criteria, aggregate, evaluations };
   });
-  const finalScore = combineRoundScores(evaluationRounds.map(({ round, aggregate }) => ({ score: aggregate.score, weight: round.weight })));
+  const finalScore = combineRoundScores(evaluationRounds.map(({ round, aggregate }) => ({
+    score: roundScoresReleased(round.status) ? aggregate.score : null,
+    weight: round.weight,
+  })));
 
-  const decisionIds = decisions.map((decision) => decision.id);
-  const [applicationAuditResult, decisionAuditResult, messagesResult, priorCyclesResult] = await Promise.all([
-    supabase.from("audit_events").select("id,actor_id,action,resource,resource_id,metadata,created_at").eq("resource", "Application").eq("resource_id", id),
-    decisionIds.length
-      ? supabase.from("audit_events").select("id,actor_id,action,resource,resource_id,metadata,created_at").eq("resource", "Decision").in("resource_id", decisionIds)
-      : Promise.resolve({ data: [], error: null }),
+  const [activity, messagesResult, priorCyclesResult] = await Promise.all([
+    loadDossierActivity(supabase, { cycleId, applicationId: id, decisionIds: decisions.map((decision) => decision.id), canSeeDecisions: canPanel }),
     panelOnly
       ? Promise.resolve({ data: [], error: null })
       : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
-    supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
+    panelOnly ? { data: [], error: null } : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
   ]);
-  const auditEvents = [...(applicationAuditResult.data ?? []), ...(decisionAuditResult.data ?? [])].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-  );
-  if (applicationAuditResult.error) console.error("application audit lookup failed", applicationAuditResult.error);
-  if (decisionAuditResult.error) console.error("decision audit lookup failed", decisionAuditResult.error);
-  const auditUnavailable = Boolean(applicationAuditResult.error || decisionAuditResult.error);
   if (messagesResult.error) console.error("message log lookup failed", messagesResult.error);
   const messages = messagesResult.data ?? [];
   if (priorCyclesResult.error) console.error("prior cycle lookup failed", priorCyclesResult.error);
@@ -344,9 +355,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
       return [{ cycleName: row.cycleName, status: row.status, submittedAt: typeof row.submittedAt === "string" ? row.submittedAt : null }];
     })
     : [];
-  const actorIds = [...new Set(auditEvents.map((event) => event.actor_id).filter((actorId): actorId is string => Boolean(actorId)))];
+  const actorIds = panelOnly ? [] : [...new Set(activity.entries.flatMap((entry) => entry.actorId ? [entry.actorId] : []))];
   const { data: actorProfiles, error: actorProfilesError } = actorIds.length ? await supabase.from("profiles").select("id,display_name").in("id", actorIds) : { data: [], error: null };
-  if (actorProfilesError) console.error("audit actor lookup failed", actorProfilesError);
+  if (actorProfilesError) console.error("dossier activity actor lookup failed", actorProfilesError);
   const actorNameById = new Map((actorProfiles ?? []).map((profile) => [profile.id, profile.display_name]));
 
   return (
@@ -371,7 +382,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         </div>
         <LogoutButton />
       </header>
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
       <ApplicantNavigation previousId={previousId} nextId={nextId} returnTo={returnTo} />
 
       <div className="flex min-w-0 flex-col gap-4">
@@ -427,10 +437,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                 <dd>{person.major}</dd>
               </div>
             )}
-            <div>
+            {!panelOnly && <div>
               <dt className="text-sm font-semibold text-muted">Events attended</dt>
               <dd>{eventsAttended.length ? eventsAttended.join(", ") : "None"}</dd>
-            </div>
+            </div>}
             {!panelOnly && person.linkedin_url && (
               <div>
                 <dt className="text-sm font-semibold text-muted">LinkedIn</dt>
@@ -463,7 +473,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         <div className="min-w-0">
           <DossierTabs
             panels={{
-              evidence: (
+              evidence: panelOnly ? (
+                <p className="rounded-xl bg-wash p-5 text-sm text-muted">Application responses and documents are hidden during blind Hash review.</p>
+              ) : (
                 <section className="application-document" aria-label="Application responses">
                   <nav className="reading-contents" aria-label="Jump to application section">
                     {responses.map((response, index) => <a key={response.question_key} href={`#board-response-${index + 1}`} title={response.question_text}>Response {index + 1}</a>)}
@@ -507,34 +519,40 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                     <section key={round.id} className="rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-semibold text-mecg-navy">{round.name}</h2>
-                        <p className="tabular text-xs text-muted">
-                          {aggregate.score === null ? (aggregate.status === "PENDING" ? "Pending" : "—") : aggregate.score.toFixed(1)}
-                          <span className="ml-2 text-muted">
-                            {aggregate.count} ratings{aggregate.spread != null ? ` · spread ${aggregate.spread.toFixed(0)}` : ""}
-                            {aggregate.status === "REVIEW" ? " · review" : ""}
-                          </span>
-                        </p>
+                        {roundScoresReleased(round.status) && (
+                          <p className="tabular text-xs text-muted">
+                            {aggregate.score === null ? (aggregate.status === "PENDING" ? "Pending" : "—") : aggregate.score.toFixed(1)}
+                            <span className="ml-2 text-muted">
+                              {aggregate.count} ratings{aggregate.spread != null ? ` · spread ${aggregate.spread.toFixed(0)}` : ""}
+                              {aggregate.status === "REVIEW" ? " · review" : ""}
+                            </span>
+                          </p>
+                        )}
                       </div>
-                      <div className="mt-4 flex flex-col gap-3">
-                        {evaluations.length === 0 && <p className="text-sm text-muted">No evaluations submitted yet.</p>}
-                        {evaluations.map((evaluation) => (
-                          <div key={evaluation.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-sm font-medium text-mecg-navy">{panelOnly ? "Evaluator" : (evaluation.evaluator?.display_name ?? "Evaluator")}</p>
-                              <span className="text-sm font-semibold text-muted">{evaluationStatusLabel(evaluation.status)}</span>
+                      {!roundScoresReleased(round.status) ? (
+                        <p className="mt-4 text-sm text-muted">Peer scores are available after grading closes.</p>
+                      ) : !panelOnly && (
+                        <div className="mt-4 flex flex-col gap-3">
+                          {evaluations.length === 0 && <p className="text-sm text-muted">No evaluations submitted yet.</p>}
+                          {evaluations.map((evaluation) => (
+                            <div key={evaluation.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-sm font-medium text-mecg-navy">{evaluation.evaluator?.display_name ?? "Evaluator"}</p>
+                                <span className="text-sm font-semibold text-muted">{evaluationStatusLabel(evaluation.status)}</span>
+                              </div>
+                              <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
+                                {evaluation.criterion_ratings.map((rating) => (
+                                  <li key={rating.criterion_id}>
+                                    <span className="font-medium text-mecg-navy">{criteria.find((c) => c.id === rating.criterion_id)?.name ?? rating.criterion_id}:</span>{" "}
+                                    {rating.score ?? "—"}
+                                    {rating.note && <span className="text-muted"> — {rating.note}</span>}
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                            <ul className="mt-2 flex flex-col gap-1 text-xs text-muted">
-                              {evaluation.criterion_ratings.map((rating) => (
-                                <li key={rating.criterion_id}>
-                                  <span className="font-medium text-mecg-navy">{criteria.find((c) => c.id === rating.criterion_id)?.name ?? rating.criterion_id}:</span>{" "}
-                                  {rating.score ?? "—"}
-                                  {rating.note && <span className="text-muted"> — {rating.note}</span>}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
+                          ))}
+                        </div>
+                      )}
                     </section>
                   ))}
                   {evaluationRounds.length === 0 && <p className="text-sm text-muted">No evaluation rounds configured.</p>}
@@ -560,9 +578,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                         <span className="tabular text-xs text-muted">{decision.decision_approvals.length}/2 approvals</span>
                       </div>
                       <p className="text-sm text-muted">{decision.reason}</p>
-                      {!["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} />}
+                      {!["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} status={decision.status === "APPROVED" ? "APPROVED" : "PENDING"} />}
                       {decision.status === "LOCKED" && canRelease && <ReleaseButton decisionId={decision.id} />}
-                      {canDecide && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.communication_preview} />}
+                      {canDecide && !panelOnly && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.decision_correspondence?.preview} />}
                       {canDecide && decision.outcome === "OFFER" && ["LOCKED", "RELEASED"].includes(decision.status) && !application.offer_response && (
                         <OfferDeadlineForm applicationId={application.id} current={application.offer_expires_at} />
                       )}
@@ -596,8 +614,8 @@ export default async function ApplicantDossier({ params, searchParams }: { param
               ),
               history: (
                 <div className="flex flex-col gap-2">
-                  {auditUnavailable && <p className="text-sm text-mecg-orange-ink">Activity could not be loaded. What is shown here may be incomplete.</p>}
-                  {!auditUnavailable && auditEvents.length === 0 && <p className="text-sm text-muted">No activity recorded, or you do not have permission to view activity for this cycle.</p>}
+                  {activity.unavailable && <p className="text-sm text-mecg-orange-ink">Activity could not be loaded. What is shown here may be incomplete.</p>}
+                  {!activity.unavailable && activity.entries.length === 0 && <EmptyState title="No activity to show" headingLevel={3}>Nothing is recorded yet, or you do not have permission to view activity for this cycle.</EmptyState>}
                   {priorCycles.length > 0 && (
                     <div className="mt-6">
                       <p className="text-sm font-semibold text-muted">Earlier applications</p>
@@ -614,15 +632,16 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                       </div>
                     </div>
                   )}
-                  {auditEvents.map((event) => (
-                    <div key={event.id} className="flex items-start justify-between gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line">
-                      <div>
-                        <p className="font-medium text-mecg-navy">{statusLabel(event.action)}</p>
-                        <p className="text-xs text-muted">{event.actor_id ? (actorNameById.get(event.actor_id) ?? "Unknown board member") : "System"}</p>
-                      </div>
-                      <time className="shrink-0 tabular text-xs text-muted">{formatEasternDateTime(event.created_at)}</time>
-                    </div>
-                  ))}
+                  {activity.entries.length > 0 && <Timeline
+                    label="Activity history"
+                    order="newest"
+                    entries={activity.entries.map(({ id, at, label, actorId }) => ({
+                      id,
+                      at,
+                      label,
+                      actor: actorId ? (panelOnly ? "Name hidden" : actorNameById.get(actorId) ?? "Unknown actor") : "System",
+                    }))}
+                  />}
                 </div>
               ),
             }}

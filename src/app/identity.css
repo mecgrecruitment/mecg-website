@@ -19,7 +19,8 @@ body {
 [data-marketing] :is(input,textarea,select) { border-radius: var(--identity-radius); }
 /* A restrained working canvas. Persistent navigation stays subordinate to the work. */
 :root { --workspace-radius-inset: 4px; --workspace-radius-control: 4px; --workspace-radius-panel: 8px; }
-.workspace-stack:has(.workspace-sidebar) { background: var(--color-paper); }
+.workspace-shell { background: var(--color-paper); }
+.workspace-shell .workspace-stack { background: var(--color-paper); }
 .workspace-sidebar { background: white; color: var(--color-mecg-navy); border-right: 1px solid var(--color-public-rule); }
 .workspace-sidebar :focus-visible { outline-color: var(--color-mecg-blue); }
 .workspace-sidebar-brand { padding-block: 28px 24px; gap: 12px; }
@@ -54,7 +55,7 @@ body {
 .surface-card { border-radius: 8px; }
 .field-control { border-radius: 4px; }
 @media (min-width:1024px) {
-  .workspace-stack:has(.workspace-sidebar) { padding-top: 36px; }
+  .workspace-shell .workspace-stack { padding-top: 36px; }
   .workspace-sidebar { padding-top: 0; }
 }
 @media (max-width:1023px) {

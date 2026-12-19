@@ -4,7 +4,6 @@ import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import EngagementTracker from "@/components/engagement-tracker";
 import { detroitToday } from "@/lib/engagement/model";
 import { loadCloseouts, loadTracker } from "@/lib/engagement/server";
@@ -74,7 +73,6 @@ export default async function ProjectsPage() {
         title="Projects"
         description="How each engagement is going, who works on it, and which are safe to show publicly."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/projects" />
       <EngagementTracker tracker={tracker} now={now.toISOString()} today={detroitToday(now)} closeout={{ cycleId, byProject: closeouts }} />
       <h2 className="text-xl font-semibold text-mecg-navy">Project details and staffing</h2>
       <ProjectEditor projects={projects} staff={staff} />

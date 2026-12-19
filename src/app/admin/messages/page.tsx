@@ -7,11 +7,11 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { cycleStatusLabel, statusLabel } from "@/lib/labels";
 import ComposeForm from "./compose-form";
 import { formatEasternDateTime } from "@/lib/date-time";
 import RetryButton from "../notifications/retry-button";
+import JobHealthPanel from "../job-health-panel";
 
 export const metadata: Metadata = { title: "Communications" };
 
@@ -96,7 +96,6 @@ export default async function MessagesPage({
         title="Communications"
         description="Write to applicants, review sent messages, and review provider-send failures."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/messages" />
       <nav aria-label="Communication sections" className="scroll-cue overflow-x-auto border-b border-line">
         <div className="flex min-w-max gap-1">
           {tabs.map(([href, label, tab]) => (
@@ -116,7 +115,7 @@ export default async function MessagesPage({
         </div>
       </nav>
 
-      {view === "compose" && <ComposeForm cycleId={cycleId} counts={counts} />}
+      {view === "compose" && <ComposeForm key={cycleId} cycleId={cycleId} counts={counts} />}
 
       {view === "history" && <section>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -158,6 +157,7 @@ export default async function MessagesPage({
 
       {view === "delivery" && (
         <>
+          <JobHealthPanel />
           <section aria-labelledby="failed-notifications">
             <div className="flex items-baseline justify-between gap-4">
               <div>
@@ -175,7 +175,7 @@ export default async function MessagesPage({
                       {statusLabel(item.last_error_category ?? "UNKNOWN")} · attempt {item.attempt_count} of {item.max_attempts}
                     </p>
                   </div>
-                  {item.attempt_count < 8 && <RetryButton notificationId={item.id} />}
+                  <RetryButton notificationId={item.id} />
                 </article>
               ))}
               {!needsAttention.length && (

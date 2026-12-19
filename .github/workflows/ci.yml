@@ -170,26 +170,170 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      - name: Disable remote Clerk discovery for isolated database
-        run: |
-          node --input-type=module -e '
-            import { readFileSync, writeFileSync } from "node:fs";
-            const path = "supabase/config.toml";
-            const config = readFileSync(path, "utf8");
-            const clerk = /\[auth\.third_party\.clerk\]\nenabled = true\ndomain = "env\(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN\)"/;
-            if (!clerk.test(config)) throw new Error("Expected Clerk configuration was not found");
-            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`));
-          '
+      - name: Configure isolated database without remote Clerk discovery
+        run: node scripts/configure-ci-supabase.mjs
       - name: Start isolated database and apply every migration
         run: >-
           supabase start
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase db reset --local --no-seed
+      - name: Check supabase/schema matches the migrations
+        run: npm run schema:snapshot -- --check
+      - name: Check declarative schema matches migration history
+        run: |
+          pip3 install --quiet pglast==7.21
+          python3 scripts/schema-plan.py
+      - name: Check generated TypeScript database types
+        run: node scripts/generate-database-types.mjs --check
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
       - name: Stop isolated database
         if: always()
         run: supabase stop --no-backup
+
+  back-office-rollback:
+    # Verify both hosted migration orders from populated disposable databases.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'revamp/clean-slate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: npm ci
+      - name: Exercise the preceding app against both migration orders
+        run: bash scripts/rehearse-back-office-rollback.sh "$RUNNER_TEMP"
+
+  back-office-browser:
+    name: back-office-browser (${{ matrix.scenario }})
+    # Use the release build and local Auth, PostgREST and Storage on disposable runners.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'revamp/clean-slate'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: manual-approval
+            final_hash: '0'
+          - scenario: final-hash
+            final_hash: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-build
+      - run: tar -xf next-build.tar && rm next-build.tar
+      - name: Rehearse applicant submission, independent review, release and archive
+        shell: bash
+        env:
+          E2E_LOCAL_HTTP: '1'
+          PLAYWRIGHT_APPLICATION_HARNESS: '1'
+          NEXT_PUBLIC_SUPABASE_URL: https://ci.invalid
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+          SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN: synthetic.clerk.accounts.dev
+          MECG_RELEASE_BROWSER_URL: http://127.0.0.1:3192
+          MECG_RELEASE_SCREENING: '1'
+          MECG_RELEASE_REVIEW_QUEUE: '1'
+          MECG_RELEASE_BACKUP: '1'
+          MECG_RELEASE_HASH: ${{ matrix.final_hash }}
+        run: |
+          sandbox=$(mktemp -d "$RUNNER_TEMP/mecg-workflow.XXXXXX")
+          container=supabase_db_mecg-authenticated-release
+          server_pid=
+          cleanup() {
+            if [[ -n "$server_pid" ]]; then
+              kill "$server_pid" 2>/dev/null || true
+            fi
+            if [[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container" 2>/dev/null) == "$sandbox" ]]; then
+              supabase --workdir "$sandbox" stop --no-backup || true
+            fi
+            rm -rf -- "$sandbox"
+          }
+          trap cleanup EXIT
+          git archive HEAD supabase/config.toml supabase/migrations | tar -xf - -C "$sandbox"
+          sed -i -e 's/^project_id = .*/project_id = "mecg-authenticated-release"/' -e '/^\[api\]$/a port = 56921' "$sandbox/supabase/config.toml"
+          (cd "$sandbox" && node "$GITHUB_WORKSPACE/scripts/configure-ci-supabase.mjs")
+          printf '\n[db.seed]\nenabled = false\n' >> "$sandbox/supabase/config.toml"
+          if ! supabase --workdir "$sandbox" start --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$sandbox/supabase.log" 2>&1; then
+            tail -40 "$sandbox/supabase.log"
+            exit 1
+          fi
+          [[ $(docker inspect --format '{{index .Config.Labels "com.supabase.cli.workdir"}}' "$container") == "$sandbox" ]]
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3192 > "$sandbox/next.log" 2>&1 &
+          server_pid=$!
+          for attempt in {1..20}; do
+            if curl -fs --max-time 3 "$MECG_RELEASE_BROWSER_URL/home" -o /dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null || [[ "$attempt" == 20 ]]; then
+              tail -40 "$sandbox/next.log"
+              exit 1
+            fi
+            sleep 2
+          done
+          if ! node --experimental-test-module-mocks scripts/verify-local-release-workflow.mjs "$sandbox"; then
+            tail -40 "$sandbox/next.log"
+            exit 1
+          fi
+          if [[ "$MECG_RELEASE_HASH" == 1 ]]; then
+            node scripts/verify-local-mail-drain.mjs "$sandbox"
+          fi
+
+  staging-clerk-pr:
+    # This test creates a synthetic user. Only an explicitly enabled, same-repo
+    # redesign PR may request access to the dedicated staging environment.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'revamp/clean-slate' && github.base_ref == 'main' &&
+      vars.MECG_STAGING_CLERK_PR_ENABLED == 'true'
+    needs: checks
+    environment: MECG staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify applicant sign-in against the isolated staging database
+        shell: bash
+        env:
+          CLERK_E2E_ENABLED: '1'
+          E2E_LOCAL_HTTP: '1'
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_E2E_PUBLISHABLE_KEY }}
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_E2E_SECRET_KEY }}
+          CLERK_ISSUER: ${{ vars.CLERK_E2E_ISSUER }}
+          NEXT_PUBLIC_MECG_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+          MECG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npm run verify:release-config -- --staging-clerk
+          npm run build
+          npm run test:e2e:clerk
 
   authenticated-clerk:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLERK_E2E_ENABLED == 'true'
@@ -202,6 +346,7 @@ jobs:
       CLERK_ISSUER: ${{ vars.CLERK_E2E_ISSUER }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_SUPABASE_ANON_KEY }}
+      MECG_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -210,14 +355,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Require development-only Clerk E2E configuration
-        run: |
-          case "$CLERK_PUBLISHABLE_KEY" in pk_test_*) ;; *) echo "CLERK_E2E_PUBLISHABLE_KEY must be a development key"; exit 1;; esac
-          case "$CLERK_SECRET_KEY" in sk_test_*) ;; *) echo "CLERK_E2E_SECRET_KEY must be a development key"; exit 1;; esac
-          test -n "$CLERK_ISSUER" || { echo "CLERK_E2E_ISSUER is required"; exit 1; }
-          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "STAGING_SUPABASE_URL is required"; exit 1; }
-          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" || { echo "STAGING_SUPABASE_ANON_KEY is required"; exit 1; }
+      - name: Verify isolated staging configuration for Clerk E2E
+        run: npm run verify:release-config -- --staging-clerk
       - run: npm run build
+        env:
+          E2E_LOCAL_HTTP: "1"
       - run: npm run test:e2e:clerk
 
   live-migration-parity:

@@ -61,6 +61,33 @@ test("step navigation acknowledges the save without waiting for another autosave
   await expect(page.getByText(/^Saved to your account at |^Saved$/).filter({ visible: true })).toBeVisible();
 });
 
+test("submit uses the revision from the pending autosave in the same tab", async ({ page }) => {
+  const revision = "20000000-0000-4000-8000-000000000001";
+  const save = Promise.withResolvers<void>();
+  let saveStarted = false;
+  let submittedRevision: string | null = null;
+  await page.route("**/api/apply/draft", async (route) => {
+    saveStarted = true;
+    await save.promise;
+    await route.fulfill({ json: { kind: "saved", revision } });
+  });
+  await page.route("**/api/apply", (route) => {
+    submittedRevision = route.request().postDataJSON().expectedRevision;
+    return route.fulfill({ json: { applicationId: "e2e" } });
+  });
+  await page.route("**/applicant**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Submitted</h1>" }));
+
+  await openHarness(page);
+  for (let index = 0; index < 3; index += 1) await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect.poll(() => saveStarted).toBe(true);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Submit application" }).click();
+  await expect(page.getByRole("button", { name: "Sending your application…" })).toBeDisabled();
+  save.resolve();
+  await expect(page).toHaveURL(/\/applicant\?submitted=e2e$/);
+  expect(submittedRevision).toBe(revision);
+});
+
 test("storage-disabled applicants can edit and submit without a recovery crash", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } });

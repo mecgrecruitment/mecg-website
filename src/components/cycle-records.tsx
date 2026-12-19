@@ -1,10 +1,13 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StatusPill from "@/components/status-pill";
+import BlockerList from "@/components/blocker-list";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { newActionKey, requestTransition } from "@/lib/transition-client";
+import type { TransitionBlocker } from "@/lib/transitions";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { cycleStatusLabel } from "@/lib/labels";
 import {
@@ -36,14 +39,13 @@ function Unavailable({ title }: { title: string }) {
 export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview | null; ownsCycle: boolean }) {
   const router = useRouter();
   if (!ownsCycle) return <section className="rounded-xl bg-wash p-5 text-sm leading-6">
-    <h2 className="text-xl font-semibold text-mecg-navy">Export and archive</h2>
-    <p className="mt-2 text-muted">Only the cycle’s Owner can export or archive it. Switch to a cycle you own to see its records.</p>
+    <h2 className="text-xl font-semibold text-mecg-navy">Export</h2>
+    <p className="mt-2 text-muted">Switch to a cycle you own to see and export its records.</p>
   </section>;
   if (!overview) return <Unavailable title="Cycle records are unavailable" />;
   const href = (format: "json" | "csv", section: "all" | "records" | "projects") =>
     `/api/admin/cycle-records?cycleId=${encodeURIComponent(overview.cycle.id)}&format=${format}&section=${section}`;
-  // Each download is recorded as an export, which can unlock archiving; refresh
-  // after it starts so the archive panel reflects it.
+  // Refresh to show the recorded export after the download starts.
   const refreshSoon = () => window.setTimeout(() => router.refresh(), 2000);
   const visibleTools = overview.tools.filter((tool) => tool.kind !== "lab" || tool.records > 0);
   const withheld = visibleTools.filter((tool) => !tool.full && tool.records > 0);
@@ -86,47 +88,52 @@ export function CycleExportPanel({ overview, ownsCycle }: { overview: Overview |
         {overview.lastExportAt ? `Last exported ${formatEasternDateTime(overview.lastExportAt)}.` : "Not exported yet."} The file holds members’ records: keep it in the board’s restricted drive, not email.
       </p>
     </section>
-    <ArchivePanel overview={overview} />
+    <CycleArchivePanel cycleId={overview.cycle.id} status={overview.cycle.status} archivedAt={overview.cycle.archivedAt} />
   </>;
 }
 
-function ArchivePanel({ overview }: { overview: Overview }) {
+export function CycleArchivePanel({ cycleId, status, archivedAt }: { cycleId: string; status: string; archivedAt?: string | null }) {
   const router = useRouter();
   const id = useId();
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const { status, archivedAt } = overview.cycle;
+  const [blockers, setBlockers] = useState<TransitionBlocker[]>([]);
+  // Keep the request key when a response is lost so a retry can replay it.
+  const actionKey = useRef<string | null>(null);
   async function archive() {
     if (pending || !confirmed) return;
     setPending(true);
     setError("");
-    const result = await postJson(`/api/admin/cycle-records?cycleId=${encodeURIComponent(overview.cycle.id)}`);
+    setBlockers([]);
+    actionKey.current ??= newActionKey();
+    const outcome = await requestTransition({ machine: "cycle", id: cycleId, to: "ARCHIVED", expectedStatus: "CLOSED", key: actionKey.current });
     setPending(false);
-    if (!result.ok) { setError(result.error ?? "The cycle could not be archived. Reload to check its status."); return; }
-    router.refresh();
+    if (outcome.kind === "done") { actionKey.current = null; router.refresh(); return; }
+    if (outcome.kind === "rejected") { setError(outcome.message); setBlockers(outcome.blockers); return; }
+    if (outcome.kind === "conflict") { setError(outcome.message); router.refresh(); return; }
+    setError("No response. Reload to check whether it saved before retrying.");
   }
   let body;
   if (status === "ARCHIVED") {
     body = <p className="text-sm leading-6">Archived{archivedAt ? ` ${formatEasternDateTime(archivedAt)}` : ""}. Records stay readable and nothing has been deleted.</p>;
   } else if (status !== "CLOSED") {
-    body = <p className="text-sm leading-6 text-muted">Close the cycle in Settings first. A closed cycle can be archived here after its records are exported.</p>;
-  } else if (!overview.canArchive) {
-    body = <p className="text-sm leading-6">Download everything (JSON) or the member-tool records CSV first. Archiving unlocks once one of those has been logged since the cycle closed; the projects CSV alone doesn’t count. Reload this page after the download if this message stays.</p>;
+    body = <p className="text-sm leading-6 text-muted">Close the cycle in Settings before archiving it.</p>;
   } else {
     body = <div className="space-y-4">
-      <p className="text-sm leading-6">Exported {formatEasternDateTime(overview.exportedSinceClose!)}. Archiving marks the cycle read-only history. It deletes nothing and can’t be undone here.</p>
+      <p className="text-sm leading-6">Archiving makes the cycle read-only and preserves its records.</p>
       <label htmlFor={`${id}-confirm`} className="flex min-h-11 items-center gap-3 text-sm">
         <input id={`${id}-confirm`} type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="size-5" />
-        I’ve saved the export somewhere the board can find it.
+        I confirm that this cycle is ready to archive.
       </label>
-      <button type="button" className="button-secondary" aria-disabled={pending || !confirmed} onClick={() => void archive()}>{pending ? "Archiving…" : "Archive cycle"}</button>
+      <button type="button" className="button-secondary" disabled={pending || !confirmed} onClick={() => void archive()}>{pending ? "Archiving…" : "Archive cycle"}</button>
     </div>;
   }
   return <section aria-labelledby="archive-heading" className="space-y-3 rounded-xl bg-white p-5 inset-ring inset-ring-line">
     <h2 id="archive-heading" className="text-xl font-semibold text-mecg-navy">Archive</h2>
     {body}
     <p role="alert" className="text-sm leading-6 text-danger">{error}</p>
+    <BlockerList blockers={blockers} cycleId={cycleId} heading="Before this cycle can be archived" />
   </section>;
 }
 

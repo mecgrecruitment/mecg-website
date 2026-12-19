@@ -43,6 +43,12 @@ test("Clerk proxy preserves public, protected-page, protected-API, and signed-in
   assert.equal(resourcesResponse.status, 307);
   assert.equal(resourcesResponse.headers.get("location"), "http://localhost/login");
 
+  const reviewResponse = await handleProxy(signedOut, request("/review?cycleId=synthetic"));
+  assert.equal(reviewResponse.status, 307);
+  assert.equal(reviewResponse.headers.get("location"), "http://localhost/login");
+  const scopedReview = await handleProxy(signedIn, request("/review?cycleId=synthetic"));
+  assert.equal(scopedReview.headers.get("x-middleware-request-x-mecg-workspace-cycle"), '["synthetic"]');
+
   const benefitsResponse = await handleProxy(signedOut, request("/member/benefits"));
   assert.equal(benefitsResponse.status, 307);
   assert.equal(benefitsResponse.headers.get("location"), "http://localhost/login");

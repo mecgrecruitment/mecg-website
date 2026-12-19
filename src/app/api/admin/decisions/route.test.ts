@@ -16,6 +16,12 @@ function panelUser(cycleId: string) {
   };
 }
 
+// drainSoon needs a request scope that node tests do not have; record what it was asked to run.
+const drained: string[][] = [];
+test.beforeEach((context) => {
+  (context as test.TestContext).mock.module("@/lib/kernel/drain-soon", { namedExports: { drainSoon: (kinds: string[]) => { drained.push(kinds); } } });
+});
+
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
 }
@@ -73,7 +79,10 @@ test("PREVIEW succeeds based on the decision's real cycle even when the client o
     realCycleId: "real-cycle",
     rpcHandlers: { set_decision_preview: () => ({ data: { ok: true }, error: null }) },
   });
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
+  const member = panelUser("real-cycle");
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({
+    ...member, memberships: member.memberships.map((membership) => ({ ...membership, role: "OWNER" })),
+  }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
   const { POST } = await importRoute("preview-allowed");
@@ -81,6 +90,16 @@ test("PREVIEW succeeds based on the decision's real cycle even when the client o
   assert.equal(res.status, 200);
   assert.equal(rpcCalls.length, 1);
   assert.equal(rpcCalls[0]!.name, "set_decision_preview");
+});
+
+test("PREVIEW does not accept a blind panelist even in the correct cycle", async (t) => {
+  const { client, rpcCalls } = fakeSupabaseClient({ applicationId: "app-1", realCycleId: "real-cycle" });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
+  const { POST } = await importRoute("preview-blind");
+  const res = await POST(postRequest({ action: "PREVIEW", decisionId: "d1", cycleId: "real-cycle", preview: "Synthetic message" }));
+  assert.equal(res.status, 403);
+  assert.deepEqual(rpcCalls, []);
 });
 
 test("RELEASE_ALL is accepted as a cycle-scoped release action", async (t) => {
@@ -207,61 +226,26 @@ test("POST /api/admin/decisions bounds oversized streamed bodies without Content
   assert.equal(res.status, 413);
 });
 
-test("RELEASE attempts the durable notification created by the release transaction", async (t) => {
+test("RELEASE queues delivery after the release transaction and never sends inline", async (t) => {
   const { client, rpcCalls } = fakeSupabaseClient({
     applicationId: "app-1",
     realCycleId: "real-cycle",
-    rpcHandlers: {
-      release_decision: () => ({ data: null, error: null }),
-      decision_notification_id: () => ({ data: "notification-1", error: null }),
-    },
-  });
-  const deliveredIds: string[] = [];
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: {
-      deliverNotification: async (_client: unknown, id: string) => {
-        deliveredIds.push(id);
-        return { attempted: true, delivered: true, status: "SENT" };
-      },
-    },
-  });
-  const { POST } = await importRoute("release-delivers-outbox");
-  const res = await POST(postRequest({ action: "RELEASE", decisionId: "decision-1" }));
-  assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { decisionId: "decision-1", released: true, notified: true, queued: false });
-  assert.deepEqual(deliveredIds, ["notification-1"]);
-  assert.deepEqual(rpcCalls.map((call) => call.name), ["release_decision", "decision_notification_id"]);
-});
-
-test("RELEASE remains successful and reports queued when provider delivery is deferred", async (t) => {
-  const { client } = fakeSupabaseClient({
-    applicationId: "app-1",
-    realCycleId: "real-cycle",
-    rpcHandlers: {
-      release_decision: () => ({ data: null, error: null }),
-      decision_notification_id: () => ({ data: "notification-1", error: null }),
-    },
+    rpcHandlers: { release_decision: () => ({ data: null, error: null }) },
   });
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-  t.mock.module("@/lib/notifications", {
-    namedExports: {
-      deliverNotification: async () => ({ attempted: true, delivered: false, status: "PENDING" }),
-    },
-  });
-  const { POST } = await importRoute("release-queues-outbox");
+  const { POST } = await importRoute("release-queues-mail-job");
   const res = await POST(postRequest({ action: "RELEASE", decisionId: "decision-1" }));
   assert.equal(res.status, 202);
   assert.deepEqual(await res.json(), { decisionId: "decision-1", released: true, notified: false, queued: true });
+  // The mail job was created by release_decision itself; the route only starts the drain.
+  assert.deepEqual(rpcCalls.map((call) => call.name), ["release_decision"]);
+  assert.deepEqual(drained.at(-1), ["mail.decision"]);
 });
 
 test("RELEASE_PREFLIGHT uses release permission and does not mutate decisions", async (t) => {
   const items = [{ decisionId: "d1", applicationId: "a1", outcome: "OFFER", reasonCode: null }];
-  const { client, rpcCalls } = fakeSupabaseClient({ rpcHandlers: { decision_release_preflight: () => ({ data: { items }, error: null }) } });
+  const { client, rpcCalls } = fakeSupabaseClient({ rpcHandlers: { decision_release_readiness: () => ({ data: { items }, error: null }) } });
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
@@ -271,7 +255,7 @@ test("RELEASE_PREFLIGHT uses release permission and does not mutate decisions", 
   const response = await res.json();
   assert.deepEqual(response.items, items);
   assert.match(response.applicantLabels.a1, /^Applicant [0-9A-F]{6}$/);
-  assert.deepEqual(rpcCalls, [{ name: "decision_release_preflight", args: { target_cycle_id: "real-cycle" } }]);
+  assert.deepEqual(rpcCalls, [{ name: "decision_release_readiness", args: { p_cycle_id: "real-cycle" } }]);
 });
 
 test("reviewed RELEASE_ALL forwards exact snapshot rather than releasing an expanded cohort", async (t) => {
@@ -329,26 +313,6 @@ test("invalid release snapshots cannot invoke either batch RPC", async (t) => {
   assert.equal(res.status, 400);
   assert.deepEqual(rpcCalls, []);
 });
-
-for (const scenario of ["lookup-failure", "delivery-throws", "delivery-failed"] as const) {
-  test(`confirmed RELEASE retains decision-specific receipt when ${scenario}`, async (t) => {
-    const { client } = fakeSupabaseClient({ applicationId: "app-1", realCycleId: "real-cycle", rpcHandlers: {
-      release_decision: () => ({ data: null, error: null }),
-      decision_notification_id: () => scenario === "lookup-failure" ? { data: null, error: { code: "XX000", message: "private error" } } : { data: "notification-1", error: null },
-    } });
-    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
-    t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-    t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-    t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => {
-      if (scenario === "delivery-throws") throw new Error("private delivery error");
-      return { attempted: true, delivered: false, status: "FAILED" };
-    } } });
-    const { POST } = await importRoute(`release-receipt-${scenario}`);
-    const response = await POST(postRequest({ action: "RELEASE", decisionId: "decision-1" }));
-    assert.equal(response.status, 202);
-    assert.deepEqual(await response.json(), { decisionId: "decision-1", released: true, notified: false, queued: scenario !== "delivery-failed" });
-  });
-}
 
 for (const value of ["", "2030-09-10T16:00:00-04:00"]) {
   test(`SET_DEADLINE binds its ${value ? "normalized date" : "clear"} receipt to the exact application`, async (t) => {

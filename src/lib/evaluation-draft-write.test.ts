@@ -24,6 +24,13 @@ test("saved draft receipts require valid content timestamp revision and mutation
   assert.equal(parseEvaluationDraftWriteResult({ ...saved, mutationId: null }), null);
   assert.equal(parseEvaluationDraftWriteResult({ savedAt: draft.updatedAt }), null);
 });
+test("saved draft receipts accept PostgreSQL microsecond timestamps", () => {
+  const saved = {
+    kind: "saved", assignmentId: "a", revision, mutationId,
+    draft: { ...draft, updatedAt: "2026-10-16T20:00:00.123456+00:00" },
+  };
+  assert.deepEqual(parseEvaluationDraftWriteResult(saved), saved);
+});
 test("conflicts preserve the authoritative content or absent-draft snapshot", () => {
   const conflict = { kind: "conflict", snapshot: { assignmentId: "a", revision, draft } };
   assert.deepEqual(parseEvaluationDraftWriteResult(conflict), conflict);

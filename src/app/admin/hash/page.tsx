@@ -11,13 +11,12 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, type HashStage } from "@/lib/hash-tally";
-import { createAdminClient } from "@/lib/supabase/admin";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import DecisionForm, { ApprovalButton, PreviewForm, ReleaseAllButton, ReleaseButton } from "../decision-form";
 import ApplyResultForm, { ApplyAllFinalButton } from "./apply-result-form";
 import { finalApplyPlan } from "./final-apply";
+import { readHashBoard } from "./hash-board";
 import { MemberNotes, MemberVote, type HashTallyRow } from "./member-vote";
 import StageHashPanel from "./stage-hash-panel";
 import HashRoomLaunch from "./room-launch";
@@ -27,6 +26,7 @@ import { GROUP_CASE_SCORE_BANDS, starsFromScore } from "@/lib/rubrics";
 import { formatStars } from "@/lib/speed-dating-roster";
 import type { SpeedDatingResults } from "../speed-dating-results";
 import type { GroupCaseResults } from "../group-case-results";
+import EmptyState from "@/components/workspace/empty-state";
 
 type SpeedDatingSummary = { adjusted: number | null; count: number };
 
@@ -98,12 +98,16 @@ export default async function HashBoard() {
   // applicant code instead of a real name, matching blind screening's candidate_code.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
+  const stageEvidence = "id,status,evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))";
+  const applicationsQuery = panelOnly
+    ? supabase.from("applications").select(stageEvidence)
+    : supabase.from("applications").select(`${stageEvidence},pnms!inner(name)`);
   const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, tallyResult, notesResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum").eq("id", cycleId).single(),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
-    supabase.from("decisions").select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
-    supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    applicationsQuery.eq("cycle_id", cycleId),
+    supabase.from("decisions").select("id,application_id,outcome,status,reason,decision_approvals(id),decision_correspondence(preview)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
+    panelOnly ? { data: [], error: null } : supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
     supabase.rpc("hash_notes", { target_cycle_id: cycleId }),
   ]);
@@ -136,48 +140,35 @@ export default async function HashBoard() {
       speedDating: speedDating?.count ? `${formatStars(speedDating.adjusted)} · ${speedDating.count} grader${speedDating.count === 1 ? "" : "s"}` : "—",
     };
   }
-  const applications = (appsResult.data ?? [])
+  const applicationRows: (NonNullable<typeof appsResult.data>[number] & { pnms?: { name: string } })[] = appsResult.data ?? [];
+  const applications = applicationRows
     .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
-    .map((application) => ({ ...application, displayName: panelOnly ? applicantCode(application.id) : application.pnms.name }))
+    .map((application) => ({
+      ...application,
+      displayName: application.pnms?.name ?? applicantCode(application.id),
+    }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  // Readiness is deliberately checked through the service-only database
-  // function after the normal page authorization gate. The function returns
-  // one boolean and cannot expose evaluation or applicant identity data.
-  const admin = createAdminClient();
+  // The voter count, per-applicant readiness and recusal counts come from one
+  // query function that runs with the caller's own authority and applies the same
+  // panel-only rule in the database: it returns role counts, booleans and counts
+  // per applicant id, never a name, note, vote or person, and no recusal counts at all
+  // to a blind viewer.
+  const boardResult = await supabase.rpc("q_hash_board", { p_cycle_id: cycleId });
+  if (boardResult.error) throw boardResult.error;
+  const board = readHashBoard(boardResult.data);
   // A stage hash runs before decision lock and moves applicants between
   // pipeline stages. The ballot and the eligible voters follow the stage rules.
   const stage = currentHashStage(cycle);
   const openStage: HashStage | null = stage && stage !== "FINAL" ? stage : null;
   const ballotCounts = Object.fromEntries(HASH_STAGES.map((candidate) =>
     [candidate, applications.filter((application) => HASH_STAGE_RULES[candidate].ballot.includes(application.status)).length])) as Record<HashStage, number>;
-  let eligibleVoters = 0;
-  if (openStage) {
-    const { data: voters, error: votersError } = await admin.from("memberships").select("role").eq("cycle_id", cycleId).eq("active", true);
-    if (votersError) throw votersError;
-    eligibleVoters = (voters ?? []).filter((voter) => HASH_STAGE_RULES[openStage].voterRoles.includes(voter.role)).length;
-  }
-  const readinessResult = canPanel && stage === "FINAL"
-    ? await admin.rpc("hash_decision_readiness", { target_cycle_id: cycleId })
-    : null;
-  const canonicalReadiness = readinessResult?.data;
-  const canonicalReadinessByApplication = new Map(
-    canonicalReadiness && typeof canonicalReadiness === "object" && !Array.isArray(canonicalReadiness)
-      ? Object.entries(canonicalReadiness).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
-      : [],
-  );
+  const eligibleVoters = openStage
+    ? HASH_STAGE_RULES[openStage].voterRoles.reduce((sum, role) => sum + (board.activeMembersByRole[role] ?? 0), 0)
+    : 0;
+  const canonicalReadinessByApplication = canPanel && stage === "FINAL" ? board.readiness : new Map<string, boolean>();
   // Managers can see that a recusal exists, but never who declared it or why.
   // PANEL-only reviewers keep the same blind boundary as the applicant query.
-  const conflictCountsByApplication = new Map<string, number>();
-  if (!panelOnly && applications.length) {
-    const { data: conflicts, error: conflictsError } = await admin
-      .from("conflict_declarations")
-      .select("application_id")
-      .in("application_id", applications.map((application) => application.id));
-    if (conflictsError) throw conflictsError;
-    for (const conflict of conflicts ?? []) {
-      conflictCountsByApplication.set(conflict.application_id, (conflictCountsByApplication.get(conflict.application_id) ?? 0) + 1);
-    }
-  }
+  const conflictCountsByApplication = panelOnly ? new Map<string, number>() : board.recusalCounts;
   // apply_hash_result refuses an applicant the caller recused from, so the bulk
   // plan leaves those out instead of sending requests that are sure to fail.
   const ownConflicts = new Set<string>();
@@ -227,6 +218,11 @@ export default async function HashBoard() {
     impressionGroups.set(impression.application_id, group);
   }
   const impressionsByApplication = new Map<string, { count: number; topTags: string[]; notes: string[] }>();
+  if (panelOnly) {
+    for (const [applicationId, count] of board.impressionCounts) {
+      impressionsByApplication.set(applicationId, { count, topTags: [], notes: [] });
+    }
+  }
   for (const [applicationId, group] of impressionGroups) {
     impressionsByApplication.set(applicationId, {
       count: group.count,
@@ -298,7 +294,6 @@ export default async function HashBoard() {
         title="Decisions"
         description="Run stage votes that move applicants through the pipeline, then resolve evidence exceptions, apply the final vote, approve outcomes, and release them."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/hash" />
       {stage && <HashRoomLaunch cycleId={cycleId} stage={stage} ballots={tallyResult.data ?? []} />}
       {stage !== "FINAL" && (
         <StageHashPanel
@@ -361,7 +356,7 @@ export default async function HashBoard() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-3 text-sm text-muted">No exceptions. Every outcome has been released.</p>}
+            ) : <EmptyState title="No exceptions">Every outcome has been released.</EmptyState>}
           </section>
 
           <section aria-labelledby="queue-heading">
@@ -445,9 +440,9 @@ export default async function HashBoard() {
                                 <p className="mt-1 text-xs leading-5 text-muted">{decision.reason}</p>
                                 <p className="mt-1 text-xs text-muted">{decision.decision_approvals.length}/2 approvals</p>
                               </div>
-                              {readiness.ready && !["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} />}
+                              {readiness.ready && !["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} status={decision.status === "APPROVED" ? "APPROVED" : "PENDING"} />}
                               {readiness.ready && decision.status === "LOCKED" && canRelease && <ReleaseButton decisionId={decision.id} />}
-                              {canDecide && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.communication_preview} />}
+                              {canDecide && !panelOnly && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.decision_correspondence?.preview} />}
                               <MemberNotes notes={notes} />
                             </>
                           ) : readiness.ready ? (

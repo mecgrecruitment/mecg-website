@@ -3,7 +3,6 @@ import { selectWorkspaceMembership, requestedWorkspaceCycleId } from "@/lib/work
 import Link from "@/components/workspace-link";
 import { requireMember } from "@/lib/auth";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { screeningRpc, type ScreeningQueueItem } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import SectionLabel from "@/components/section-label";
@@ -41,7 +40,6 @@ export default async function ScreeningQueuePage() {
         title="Application review"
         description="Review only the evidence in each application. You cannot see who wrote it, so do not try to identify applicants or discuss assignments with other reviewers."
       />
-      <WorkspaceNav user={user} cycleId={cycle.cycleId} current="/member/screening" />
       <section className="queue-progress grid gap-3 rounded-xl bg-mecg-navy p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
           <p className="text-sm text-white/70">Your private progress</p>

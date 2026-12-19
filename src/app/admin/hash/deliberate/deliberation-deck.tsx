@@ -10,6 +10,7 @@ import { initials } from "@/lib/initials";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { runAction } from "@/lib/run-action";
+import { postCommand } from "@/lib/command-client";
 import { HASH_STAGE_RULES, readRoomTally, type HashStage, type RoomTally } from "@/lib/hash-tally";
 import { RoomBallot, type BallotCue } from "./room-ballot";
 import { PrivateTally } from "./private-tally";
@@ -39,7 +40,6 @@ function isRevealed(row: RoomTally) {
 }
 
 type RoomOperation = BallotCue | "apply";
-const BALLOT_ACTION = { open: "OPEN_HASH_BALLOT", seal: "SEAL_HASH_BALLOT", reveal: "REVEAL_HASH_BALLOT" };
 type QueueState = "waiting" | "voting" | "ready" | "sealed" | "discussion" | "applied";
 
 const QUEUE_LABELS: Record<QueueState, string> = {
@@ -65,7 +65,7 @@ const COMPACT_QUEUE_LABELS: Record<QueueState, string> = {
 // control in this room must follow the current snapshot and operation.
 const ROOM_BUTTON = { type: "button", autoComplete: "off" } as const;
 const SORT_BUTTON = "min-h-11 min-w-11 rounded-sm px-3 py-1 text-sm font-semibold text-white/70 inset-ring inset-ring-white/20 hover:text-white aria-pressed:bg-white/[0.12] aria-pressed:text-white";
-const RUSH_URL = "/api/admin/rush";
+const HASH_RESULTS_URL = "/api/admin/hash-results";
 const APPLY_TIMEOUT_MS = 15_000;
 const MOTION_PREFERENCE_KEY = "mecg:hash-deck:motion";
 const PRESENT_RETRY_MS = 2_000;
@@ -232,7 +232,7 @@ export default function DeliberationDeck({
   const broadcast = useCallback(function send(applicationId: string, retryLater = true) {
     lastBroadcast.current = applicationId;
     window.clearTimeout(retryBroadcastTimer.current);
-    void runAction(RUSH_URL, { action: "SET_HASH_PRESENTING", cycleId, applicationId }, "Could not point the phones at this applicant").then((result) => {
+    void runAction("/api/cmd/hash.set_presenting", { cycleId, applicationId }, "Could not point the phones at this applicant").then((result) => {
       if (lastBroadcast.current !== applicationId) return;
       if (result.ok) {
         failedBroadcast.current = null;
@@ -382,18 +382,19 @@ export default function DeliberationDeck({
     setOperation(kind);
     setApplyFailure(null);
     try {
-      const { response, body } = await fetchJsonWithTimeout(
-        kind === "apply" && final ? "/api/admin/hash-results" : RUSH_URL,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(kind !== "apply"
-            ? { action: BALLOT_ACTION[kind], applicationId: target.id, cycleId, stage }
-            : final ? { applicationId: target.id } : { action: "APPLY_STAGE_HASH", applicationId: target.id, cycleId, stage }),
-        },
-        APPLY_TIMEOUT_MS,
-        authorizedFetch,
-      );
+      // The final decision is written by the decisions route; every other room step is a command.
+      const { response, body } = kind === "apply" && final
+        ? await fetchJsonWithTimeout(
+          HASH_RESULTS_URL,
+          { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId: target.id }) },
+          APPLY_TIMEOUT_MS,
+          authorizedFetch,
+        )
+        : await postCommand(
+          kind === "apply" ? "hash.apply_stage" : `hash.${kind}_ballot`,
+          { applicationId: target.id, cycleId, stage },
+          { timeoutMs: APPLY_TIMEOUT_MS },
+        );
       if (!response.ok && (response.status >= 500 || response.status === 408)) throw new Error("Operation unconfirmed");
       const payload = body && typeof body === "object" ? body as Record<string, unknown> : null;
       if (!response.ok) {

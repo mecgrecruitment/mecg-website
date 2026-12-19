@@ -15,18 +15,25 @@ registerHooks({ load(url, context, next) {
   if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
   const source = readFileSync(fileURLToPath(path), "utf8");
-  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function AssignmentControls(){return null;} export function RoundControls(){return null;} export function CaseGroupAssignmentForm(){return null;} export function AdvanceRoundForm(){return null;} export function CreateCaseGroupForm(){return null;}" };
+  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function CycleArchivePanel({cycleId}){return 'Archive ' + cycleId;} export function AssignmentControls(){return null;} export function RoundControls(){return null;} export function CaseGroupAssignmentForm(){return null;} export function AdvanceRoundForm(){return null;} export function CreateCaseGroupForm(){return null;}" };
   return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
 } });
 
 let requestSelection: string[] = [];
 type Filter = { table: string; key: string; value: unknown };
-function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; memberOnlyDraft?: boolean } = {}) {
+function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; takeHome?: boolean; memberOnlyDraft?: boolean; boardOnlyOld?: boolean } = {}) {
   requestSelection = selection;
   const filters: Filter[] = [];
   const reads: { table: string; fields: string }[] = [];
   const rpcCalls: { name: string; args: unknown }[] = [];
-  const user = options.memberOnlyDraft ? { ...workspaceCycleFixture, memberships: workspaceCycleFixture.memberships.map((membership) => membership.cycleId === "draft-cycle" ? { ...membership, role: "MEMBER" as const } : membership) } : workspaceCycleFixture;
+  const user = {
+    ...workspaceCycleFixture,
+    memberships: workspaceCycleFixture.memberships.map((membership) => {
+      if (options.memberOnlyDraft && membership.cycleId === "draft-cycle") return { ...membership, role: "MEMBER" as const };
+      if (options.boardOnlyOld && membership.cycleId === "old-cycle") return { ...membership, role: "BOARD" as const };
+      return membership;
+    }),
+  };
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers({ "x-mecg-workspace-cycle": JSON.stringify(requestSelection) }) } });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("NOT_FOUND"); }, redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } } });
@@ -36,8 +43,13 @@ function setup(t: test.TestContext, selection: string[] = [], options: { roundCy
     const result = () => {
       const cycleId = conditions.get("id");
       const cycle = user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle;
-      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: "GROUP_CASE", weight: 40, evaluation_assignments: [] };
+      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: options.takeHome ? "TAKE_HOME" : "GROUP_CASE", weight: 40, evaluation_assignments: [] };
       const data = table === "rush_cycles" ? cycle ?? [] : table === "rounds" && conditions.has("id") ? fields === "cycle_id" ? { cycle_id: oldRound.cycle_id } : oldRound : [];
+      if (options.takeHome && table === "round_participations") return { data: [{ application_id: "enrolled", required_evaluators: 3 }], error: null };
+      if (options.takeHome && table === "applications") return { data: [
+        { id: "enrolled", status: "SUBMITTED", pnms: { name: "Enrolled synthetic applicant" } },
+        { id: "outside", status: "SUBMITTED", pnms: { name: "Other synthetic applicant" } },
+      ], error: null };
       return { data, count: table === "rush_cycles" ? 3 : 0, error: null };
     };
     const query = {
@@ -78,6 +90,14 @@ test("actual settings page edits the explicit next draft rather than the higher-
   assert.ok(filters.some((filter) => filter.table === "rush_cycles" && filter.key === "id" && filter.value === "draft-cycle"));
   assert.ok(rpcCalls.some((call) => call.name === "cycle_application_questions" && JSON.stringify(call.args).includes("draft-cycle")));
   assert.ok(!filters.some((filter) => filter.value === "live-cycle"));
+  assert.doesNotMatch(html, /Archive draft-cycle/);
+});
+
+test("cycle settings exposes the archive action to the Board of a closed cycle", async (t) => {
+  setup(t, ["old-cycle"], { boardOnlyOld: true });
+  const html = await pageMarkup("./settings/page.tsx", "board-archive");
+  assert.match(html, /Archive old-cycle/);
+  assert.doesNotMatch(html, /Archive live-cycle/);
 });
 
 test("dashboard and interview overview retain an explicitly selected authorized older cohort", async (t) => {
@@ -107,6 +127,16 @@ test("an explicit older round derives its own authorized context despite a diffe
   assert.ok(filters.some((filter) => filter.key === "id" && filter.value === "old-round"));
   assert.ok(filters.some((filter) => filter.table === "rush_cycles" && filter.value === "old-cycle"));
   assert.ok(!filters.some((filter) => filter.table === "rush_cycles" && filter.value === "live-cycle"));
+});
+
+test("take-home staffing uses the explicit cohort and each enrollment’s requirement", async (t) => {
+  const { filters } = setup(t, [], { takeHome: true });
+  const specifier = "./round-board.tsx?case=take-home-coverage";
+  const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
+  const html = renderToStaticMarkup(await RoundBoard({ roundId: "old-round" }));
+  assert.ok(filters.some((filter) => filter.table === "round_participations" && filter.key === "round_id" && filter.value === "old-round"));
+  assert.match(html, /Enrolled synthetic applicant · 0\/3/);
+  assert.doesNotMatch(html, /Other synthetic applicant/);
 });
 
 test("a foreign round cannot turn a valid default membership into access", async (t) => {

@@ -44,6 +44,10 @@ export function isSpeedDatingRoster(value: unknown): value is SpeedDatingRoster 
   return Array.isArray(value.applicants) && value.applicants.every(isRosterApplicant);
 }
 
+export function speedDatingRatingsConfirmed(applicants: readonly RosterApplicant[]) {
+  return applicants.length > 0 && applicants.every(({ score, savedAt }) => score !== null && Boolean(savedAt));
+}
+
 function fold(value: string) {
   return value.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase().trim();
 }

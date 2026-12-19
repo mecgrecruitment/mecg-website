@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { mapRpcError, rateLimitRouteResponse, requestReference, routeJsonResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
+import { drainSoon } from "@/lib/kernel/drain-soon";
+import { HEADSHOT_CLEANUP_JOB } from "@/lib/kernel/document-cleanup-jobs";
 import { checkRateLimitStatus, clientIp } from "@/lib/rate-limit";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,6 +29,16 @@ const ENCODINGS = {
 
 function encodingFor(type: string): (typeof ENCODINGS)[keyof typeof ENCODINGS] | null {
   return (ENCODINGS as Record<string, (typeof ENCODINGS)[keyof typeof ENCODINGS]>)[type] ?? null;
+}
+
+async function queueRejectedHeadshot(admin: ReturnType<typeof createAdminClient>, path: string) {
+  try {
+    const { data: retired, error: prepareError } = await admin.rpc("prepare_headshot_removal", { target_path: path });
+    if (prepareError) throw prepareError;
+    if (retired) drainSoon([HEADSHOT_CLEANUP_JOB]);
+  } catch {
+    console.error("rejected headshot cleanup could not be queued");
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -76,7 +88,8 @@ export async function POST(req: NextRequest) {
   // client cannot write it and the service-role client is the only writer.
   // `target.path` comes from the RPC, never the request, so the browser cannot
   // steer the upload at another applicant's object.
-  const storage = createAdminClient().storage.from("candidate-photos");
+  const admin = createAdminClient();
+  const storage = admin.storage.from("candidate-photos");
   const { error: uploadError } = await storage.upload(target.path, bytes, { contentType: file.type });
   if (uploadError) {
     console.error("headshot upload failed", uploadError);
@@ -88,22 +101,16 @@ export async function POST(req: NextRequest) {
   });
   if (attachError || !attached) {
     if (attachError) console.error("attach_headshot failed", attachError);
-    // Only a classified rejection proves the attach did not commit. A transport
-    // failure (timeout, reset) resolves with no code and the write may well have
-    // landed, so deleting here would strand a row pointing at a missing object
-    // that a screening packet then blocks the applicant from replacing. An
-    // orphaned object is the cheaper mistake.
-    if (!attachError || attachError.code) {
-      const { error: cleanupError } = await storage.remove([target.path]);
-      if (cleanupError) console.error("orphaned headshot cleanup failed", cleanupError);
-    }
+    // An ambiguous attachment stays readable if it committed. The database
+    // checks that a rejected upload is still unattached before it queues removal.
+    if (attachError?.code) await queueRejectedHeadshot(admin, target.path);
     const mapped = attachError ? mapRpcError(attachError, "Could not save the photo") : { body: { error: "Could not save the photo" }, status: 500 };
     return respond(mapped.body, mapped.status, "ATTACH_FAILED");
   }
 
-  if (typeof attached.previousPath === "string" && attached.previousPath.length > 0) {
-    const { error: removeError } = await storage.remove([attached.previousPath]);
-    if (removeError) console.error("superseded headshot cleanup failed", removeError);
+  if (typeof attached.previousPath === "string" && attached.previousPath && attached.previousPath !== target.path) {
+    // The attachment transaction has already queued removal of the old photo.
+    drainSoon([HEADSHOT_CLEANUP_JOB]);
   }
 
   return respond({ ok: true }, 201);

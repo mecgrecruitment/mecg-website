@@ -49,13 +49,5 @@ Built November 18, 2026. Route: `/admin/opportunities` (board). Migration: `supa
 ## Verification
 
 - `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/lib/opportunities/model.test.ts src/components/pipeline-rollup.test.ts src/lib/workspace-navigation.test.ts src/lib/workspace-cycle-url.test.ts`
-- `npm run verify:pipeline-rollup` loads the member-tools bootstrap, the member-tools migration and this migration into a disposable, network-isolated PostgreSQL 17 container. It covers:
-  - the access matrix above, including an owner without a grant, another cycle's board, members who own records, panel-only, an inactive profile, a revoked membership, no actor and anonymous callers
-  - no title, problem, link or record id anywhere in a board-only payload, and exactly the expected keys
-  - counts per stage and type, a full 14-cell grid in form order, and an empty cycle
-  - past due: past open records count; today, Closed, undated, future, unclassified and invalid-date records don't
-  - the reviewer list: overdue records only, ordered by date, with only the listed fields. It isn't unlocked by an evidence grant or another cycle's grant, and revocation removes it.
-  - other kinds and other cycles excluded; direct table access denied
-
-  Two deliberate mutations made it fail: giving every board member the reviewer list, and counting Closed records as past due. It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
+- `npm run verify:pipeline-rollup` runs `supabase/tests/member_tools.sql` against the fully migrated local database. It checks that the retired rollup RPC is private and that historical member-tool records and review grants are kept.
 - UI preview (`PREVIEW_PIPELINE_REVIEWER=1` shows the reviewer view) at 1440 and 390: no horizontal overflow, no page errors.

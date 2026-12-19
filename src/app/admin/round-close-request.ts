@@ -1,6 +1,11 @@
 import { authorizedFetch, RequestTimeoutError } from "@/lib/client-fetch";
+import { requestTransition } from "@/lib/transition-client";
+import type { TransitionBlocker } from "@/lib/transitions";
 
-export type RoundCloseOutcome = { kind: "acknowledged" } | { kind: "rejected"; message: string } | { kind: "unknown" };
+export type RoundCloseOutcome =
+  | { kind: "acknowledged" }
+  | { kind: "rejected"; message: string; blockers?: TransitionBlocker[]; canOverride?: boolean }
+  | { kind: "unknown" };
 
 // One deadline covers authorization, response headers, and the complete body.
 // Racing also bounds non-cooperating transports; abort alone may never settle.
@@ -26,21 +31,15 @@ export async function roundCloseJsonRequest(input: string, init: RequestInit, ti
   }
 }
 
-export async function requestRoundClose(cycleId: string, roundId: string): Promise<RoundCloseOutcome> {
-  try {
-    const { response, body } = await roundCloseJsonRequest("/api/admin/rush", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cycleId, action: "SET_ROUND_STATUS", roundId, status: "FROZEN" }),
-    });
-    // A timeout or server/proxy error can follow a committed transaction.
-    // Only an explicit client rejection can later permit a fresh confirmation.
-    if (response.status >= 400 && response.status < 500 && response.status !== 408 && body && typeof body === "object" && "error" in body && typeof body.error === "string") {
-      return { kind: "rejected", message: body.error };
-    }
-    if (response.ok && body && typeof body === "object" && (("ok" in body && body.ok === true) || ("id" in body && typeof body.id === "string"))) return { kind: "acknowledged" };
-  } catch {
-    // A lost acknowledgement says nothing about whether the write committed.
-  }
+// Closing grading is the round.transition command. The cycle is derived from the round
+// in the database, so only the round, the status the user saw and a per-action key go
+// over the wire. A reason is sent only for an explicit "close anyway".
+export async function requestRoundClose(roundId: string, expectedStatus: string, key: string, overrideReason?: string): Promise<RoundCloseOutcome> {
+  const outcome = await requestTransition({ machine: "round", id: roundId, to: "FROZEN", expectedStatus, key, overrideReason });
+  // A timeout or server/proxy error can follow a committed transaction.
+  // Only an explicit client rejection can later permit a fresh confirmation.
+  if (outcome.kind === "done") return { kind: "acknowledged" };
+  if (outcome.kind === "rejected") return { kind: "rejected", message: outcome.message, blockers: outcome.blockers, canOverride: outcome.canOverride };
+  if (outcome.kind === "conflict") return { kind: "rejected", message: outcome.message };
   return { kind: "unknown" };
 }

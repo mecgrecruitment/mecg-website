@@ -37,7 +37,11 @@ insert into rush.screening_assignments(id,packet_id,reviewer_id) values
 insert into rush.screening_review_drafts(assignment_id,reviewer_id,rubric_id,ratings) values('screen-cas-assignment3','79000000-0000-4000-8000-000000000001','screen-cas-old-rubric','[]');
 select extensions.ok((select revision is not null from rush.screening_review_drafts where assignment_id='screen-cas-assignment3'),'preexisting draft rows have initial UUID revision');
 select extensions.ok(has_function_privilege('service_role','rush.submit_screening_review(text,jsonb,text,text)','EXECUTE'),'trusted service keeps legacy submit');
-select extensions.ok((select relforcerowsecurity from pg_class where oid='rush.screening_review_drafts'::regclass),'draft table keeps forced RLS');
+select extensions.ok(
+  (select relkind = 'v' from pg_class where oid = 'rush.screening_review_drafts'::regclass)
+  and (select relforcerowsecurity from pg_class where oid = 'rush.assessments'::regclass),
+  'compatibility view reads drafts from the canonical store with forced RLS'
+);
 select extensions.ok(not has_function_privilege('authenticated','rush.save_screening_review_draft(text,jsonb,text,text)','EXECUTE'),'legacy unconditional save revoked');
 select extensions.ok(not has_function_privilege('authenticated','rush.get_screening_review_draft(text)','EXECUTE'),'legacy load revoked');
 select extensions.ok(not has_function_privilege('authenticated','rush.submit_screening_review(text,jsonb,text,text)','EXECUTE'),'legacy submit revoked');

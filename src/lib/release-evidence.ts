@@ -5,7 +5,7 @@ type ApplicationBlocker = "NO_REQUIRED_ROUNDS" | "APPLICATION_INELIGIBLE";
 export type ReleaseEvidenceRound = {
   roundId: string; roundName: string; kind: string;
   status: Database["rush"]["Enums"]["round_status"];
-  validLockedEvaluations: number; requiredEvaluations: 2;
+  validLockedEvaluations: number; requiredEvaluations: number;
   missingRequiredCriteria: string[]; blockers: RoundBlocker[];
 };
 export type ReleaseEvidenceReport = {
@@ -39,10 +39,11 @@ export function parseReleaseEvidence(value: unknown): ReleaseEvidenceReport | nu
     const roundBlockers = strings(rawBlockers);
     if (typeof roundId !== "string" || !roundId || ids.has(roundId) || typeof roundName !== "string" || typeof kind !== "string"
       || !roundStatus || typeof validLockedEvaluations !== "number" || !Number.isSafeInteger(validLockedEvaluations) || validLockedEvaluations < 0
-      || requiredEvaluations !== 2 || !names || !roundBlockers || !roundBlockers.every(roundBlocker) || new Set(roundBlockers).size !== roundBlockers.length) return null;
+      || typeof requiredEvaluations !== "number" || !Number.isSafeInteger(requiredEvaluations) || requiredEvaluations < 1 || requiredEvaluations > 10
+      || !names || !roundBlockers || !roundBlockers.every(roundBlocker) || new Set(roundBlockers).size !== roundBlockers.length) return null;
     const closed = roundStatus === "FROZEN" || roundStatus === "FINALIZED";
     if (roundBlockers.includes("ROUND_NOT_CLOSED") === closed
-      || roundBlockers.includes("VALID_LOCKED_EVALUATIONS_MISSING") !== (validLockedEvaluations < 2)) return null;
+      || roundBlockers.includes("VALID_LOCKED_EVALUATIONS_MISSING") !== (validLockedEvaluations < requiredEvaluations)) return null;
     rounds.push({ roundId, roundName, kind, status: roundStatus, validLockedEvaluations, requiredEvaluations, missingRequiredCriteria: names, blockers: roundBlockers });
     ids.add(roundId);
   }

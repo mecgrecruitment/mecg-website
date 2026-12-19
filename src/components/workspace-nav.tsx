@@ -1,114 +1,72 @@
+// design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
+
 import { notFound } from "next/navigation";
-import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
-import { hasPermission } from "@/lib/authorization";
+import { currentUser } from "@/lib/auth";
+import { hasPermission, type Permission } from "@/lib/authorization";
+import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { canVoteInStage, currentHashStage } from "@/lib/hash-tally";
-import type { CurrentUser } from "@/lib/auth";
-import { loadWorkspaceContext } from "@/lib/workspace-context";
-import { leadsAnyProject } from "@/lib/engagement/lead-nav";
-import { workspaceAdminTools, workspaceMemberTools, type WorkspaceNavLink } from "@/lib/workspace-navigation";
-import { withWorkspaceCycle, workspacePermissionsForPath } from "@/lib/workspace-cycle-url";
 import { cycleStatusLabel } from "@/lib/labels";
-import WorkspaceCycleSwitcher from "./workspace-cycle-switcher";
-import WorkspaceSidebar from "./workspace-sidebar";
+import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
+import { loadWorkspaceNavContext } from "@/lib/workspace-nav-context";
+import WorkspaceNavigator, { type WorkspaceNavCycle } from "./workspace-navigator";
 import LogoutButton from "./logout-button";
 
-
-// One nav for the whole internal workspace. Before this, /admin had BoardNav,
-// /member hand-rolled its own link array, and every sub-page had neither: you
-// landed on Case teams or Live event and your only way out was a single "back"
-// button. Board members also carried two mental models because the two trees
-// advertised each other with cross-link buttons instead of shared nav.
+// The single navigation for the private workspace, mounted once by the admin and
+// member layouts. Pages no longer mount it or say which link is current: the
+// sidebar reads the pathname. Capability gating lives in workspace-navigation.ts.
 //
-// Capability gating lives here so a page never has to reason about which links
-// a role may see.
-//
-// Labels are plain English on purpose. "Pipeline", "Blind screening",
-// "Delivery" and "Audit log" were internal names that meant nothing to a member
-// on their first day; the routes behind them are unchanged.
-export default async function WorkspaceNav({
-  user,
-  cycleId,
-  current,
-}: {
-  user: CurrentUser;
-  cycleId: string;
-  current: string;
-}) {
-  // One cycle-bound contract keeps live navigation state consistent and avoids
-  // repeating independent screening, grading-event, and round queries on every
-  // internal page. Safe defaults preserve role-based navigation if it fails.
-  const requestedCycle = await requestedWorkspaceCycleId();
-  if (requestedCycle && !hasPermission(user.memberships, requestedCycle, "WORKSPACE_ACCESS")) notFound();
-  const [{ data: workspaceContext }, leadsProject] = await Promise.all([loadWorkspaceContext(cycleId), leadsAnyProject()]);
-  const currentContext = workspaceContext?.cycleId === cycleId ? workspaceContext : null;
-  const isScreeningReviewer = currentContext?.isScreeningReviewer ?? false;
-  const openScreening = currentContext?.openScreeningCount ?? 0;
-  const hasGradingEvent = currentContext?.hasGradingEvent ?? false;
-  const hasSpeedDatingRound = currentContext?.hasSpeedDatingRound ?? false;
-  const hasGroupCaseWork = currentContext?.hasGroupCaseWork ?? false;
+// A layout does not re-render when the search params change, so this component
+// sends the capability flags of every cohort the person can open, plus the task
+// context of the cohort it rendered for. When the URL names another cohort the
+// sidebar reads that cohort's task context from /api/member/workspace/nav; it
+// never re-renders the layout for it.
+export default async function WorkspaceNav() {
+  const user = await currentUser();
+  if (!user) return null;
+  const openable = Array.from(new Set(user.memberships
+    .filter((membership) => hasPermission(user.memberships, membership.cycleId, "WORKSPACE_ACCESS"))
+    .map((membership) => membership.cycleId)));
+  if (!openable.length) return null;
 
-  const can = (permission: Parameters<typeof hasPermission>[2]) => hasPermission(user.memberships, cycleId, permission);
-  // The link follows the open ballot: a stage hash or the final vote at
-  // decision lock, and only for the roles that stage lets vote.
-  const votingOpen = user.memberships.some((membership) => {
-    if (!membership.active || membership.cycleId !== cycleId) return false;
-    const stage = currentHashStage(membership.cycle);
-    return stage !== null && canVoteInStage(membership.role, stage);
-  });
-  const isBoard = user.memberships.some((membership) =>
-    membership.active && membership.cycleId === cycleId && ["BOARD", "OWNER"].includes(membership.role));
-  const isOwner = user.memberships.some((membership) =>
-    membership.active && membership.cycleId === cycleId && membership.role === "OWNER");
+  const requested = await requestedWorkspaceCycleId();
+  if (requested && !openable.includes(requested)) notFound();
+  // The cohort that carries the most capability opens first, so an officer is
+  // not shown a member-only view because a newer cohort exists.
+  const preferred: Permission[] = ["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS", "WORKSPACE_ACCESS"];
+  const cycleId = requested ?? preferred.map((permission) => selectAuthorizedCycleId(user.memberships, permission)).find(Boolean) ?? openable[0];
 
-  const primary: WorkspaceNavLink[] = [
-    ["/member", "My work"],
-    ...(can("RECRUITMENT_OPERATIONS")
-      ? ([
-        ["/admin", "Recruitment"],
-        ["/admin/screening", "Application review"],
-        ["/admin/rounds", "Interviews"],
-      ] as const)
-      : []),
-    ...(!can("RECRUITMENT_OPERATIONS") && can("HASH_PANEL_ACCESS") ? [["/admin", "Overview"] as const] : []),
-    ...(can("HASH_PANEL_ACCESS") ? [["/admin/hash", "Decisions"] as const] : []),
-    ...(can("RECRUITMENT_OPERATIONS") ? [["/admin/messages", "Communications"] as const] : []),
-  ];
-
-  const myTools = workspaceMemberTools({
-    hasSpeedDatingRound,
-    hasGroupCaseWork,
-    votingOpen,
-    isScreeningReviewer,
-    openScreeningCount: openScreening,
-    hasGradingEvent,
-    leadsProject,
+  const cycles: WorkspaceNavCycle[] = openable.map((id) => {
+    const can = (permission: Permission) => hasPermission(user.memberships, id, permission);
+    const roles = user.memberships.filter((membership) => membership.active && membership.cycleId === id);
+    const membership = roles[0]!;
+    return {
+      id,
+      name: membership.cycle.name,
+      status: cycleStatusLabel(membership.cycle.status),
+      facts: {
+        canRecruitmentOperations: can("RECRUITMENT_OPERATIONS"),
+        canHashPanel: can("HASH_PANEL_ACCESS"),
+        canManageCycle: can("MANAGE_CYCLE"),
+        isBoard: roles.some((role) => ["BOARD", "OWNER"].includes(role.role)),
+        isOwner: roles.some((role) => role.role === "OWNER"),
+        // The link follows the open ballot, and only for roles that stage lets vote.
+        votingOpen: roles.some((role) => {
+          const stage = currentHashStage(role.cycle);
+          return stage !== null && canVoteInStage(role.role, stage);
+        }),
+      },
+    };
   });
 
-  const adminTools = workspaceAdminTools({
-    canRecruitmentOperations: can("RECRUITMENT_OPERATIONS"),
-    canManageCycle: can("MANAGE_CYCLE"),
-    isBoard,
-    isOwner,
-  });
-  const scoped = (links: readonly WorkspaceNavLink[]): WorkspaceNavLink[] => links.map(([href, label]) => [withWorkspaceCycle(href, cycleId), label]);
-  const cycles = Array.from(new Map(user.memberships.filter((membership) => workspacePermissionsForPath(current).some((permission) => hasPermission(user.memberships, membership.cycleId, permission)))
-    .map((membership) => [membership.cycleId, { id: membership.cycleId, name: membership.cycle.name, status: cycleStatusLabel(membership.cycle.status) }])).values());
+  const { context, leadsProject } = await loadWorkspaceNavContext(cycleId);
   return (
-    <>
-      <WorkspaceSidebar
-        current={current}
-        cycle={user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle.name ?? "Current cycle"}
-        account={user.name}
-        groups={[
-          { label: "My work", links: scoped([...primary.filter(([href]) => href === "/member"), ...myTools.filter(([href]) => href !== "/admin/people" && href !== "/member/refer" && href !== "/member/benefits" && href !== "/member/resources")]) },
-          { label: "Recruitment", links: scoped(primary.filter(([href]) => href !== "/member")) },
-          { label: "Community", links: scoped(myTools.filter(([href]) => href === "/admin/people" || href === "/member/refer" || href === "/member/benefits" || href === "/member/resources")) },
-          { label: "Administration", links: scoped(adminTools) },
-        ]}
-        switcher={cycles.length > 1 ? <WorkspaceCycleSwitcher cycleId={cycleId} cycles={cycles} /> : undefined}
-        signOut={<LogoutButton className="workspace-sign-out" />}
-      />
-      <span id="workspace-content" tabIndex={-1} className="sr-only">Workspace content</span>
-    </>
+    <WorkspaceNavigator
+      cycles={cycles}
+      renderedCycleId={cycleId}
+      context={context}
+      leadsProject={leadsProject}
+      account={user.name}
+      signOut={<LogoutButton className="workspace-sign-out" />}
+    />
   );
 }

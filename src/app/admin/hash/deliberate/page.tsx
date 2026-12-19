@@ -6,7 +6,6 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
@@ -18,6 +17,7 @@ import { CLASS_YEAR_LABELS, type ClassYear } from "@/lib/workflow";
 import type { GroupCaseResults } from "../../group-case-results";
 import type { SpeedDatingResults } from "../../speed-dating-results";
 import DeliberationDeck, { type DeckEntry } from "./deliberation-deck";
+import { readHashBoard, readVotedApplicationIds } from "../hash-board";
 
 export const metadata: Metadata = { title: "Hash room" };
 
@@ -33,15 +33,20 @@ export default async function DeliberationPage() {
   // client-side props, since deliberation-deck.tsx is a "use client" component.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
-  const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
+  const stageEvidence = "id,status,evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))";
+  const applicationsQuery = panelOnly
+    ? supabase.from("applications").select(stageEvidence)
+    : supabase.from("applications").select(`${stageEvidence},pnms!inner(name,major,class_year)`);
+  const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, blindBoard, privateAccess] = await Promise.all([
     supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    applicationsQuery.eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
-    supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    panelOnly ? { data: [], error: null } : supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
+    panelOnly ? supabase.rpc("q_hash_board", { p_cycle_id: cycleId }) : null,
     canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
   ]);
-  for (const result of [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult]) if (result.error) throw result.error;
+  for (const result of [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, blindBoard]) if (result?.error) throw result.error;
   const snapshot = readRoomSnapshot(snapshotResult.data);
   if (!snapshot) throw new Error("Could not confirm the Hash stage and ballot");
   const { stage } = snapshot;
@@ -74,19 +79,22 @@ export default async function DeliberationPage() {
 
   // An applied stage result moves the status off the ballot, but the board goes
   // through the deck more than once, so anyone this stage voted on stays in it.
-  // hash_votes is voter-only under RLS; the admin client reads application ids
-  // alone, nothing that could attribute a ballot.
+  // hash_votes is voter-only under RLS, so the application ids come from a query
+  // function that runs as the caller and returns ids alone: no voter, vote or note.
   // Include every sealed result from this snapshot even in a large room
   // with more individual votes than fit in one PostgREST response.
   const voted = new Set(snapshot.tally.filter((row) => row.total > 0).map((row) => row.applicationId));
   if (stage !== "FINAL") {
-    const { data, error } = await createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage);
+    const { data, error } = await supabase.rpc("q_hash_deliberation", { p_cycle_id: cycleId, p_stage: stage });
     if (error) throw error;
-    for (const vote of data ?? []) voted.add(vote.application_id);
+    for (const applicationId of readVotedApplicationIds(data)) voted.add(applicationId);
   }
   const resultOf = (status: string) =>
     stage !== "FINAL" && [HASH_STAGE_RULES[stage].pass, "REJECTED"].includes(status) ? status : null;
-  const applications = (appsResult.data ?? []).filter((application) =>
+  const applicationRows: (NonNullable<typeof appsResult.data>[number] & {
+    pnms?: { name: string; major: string | null; class_year: string | null };
+  })[] = appsResult.data ?? [];
+  const applications = applicationRows.filter((application) =>
     stage === "FINAL"
       ? !["DRAFT", "WITHDRAWN"].includes(application.status)
       : HASH_STAGE_RULES[stage].ballot.includes(application.status) || (resultOf(application.status) !== null && voted.has(application.id)));
@@ -95,6 +103,11 @@ export default async function DeliberationPage() {
     if (!decisionByApplication.has(decision.application_id)) decisionByApplication.set(decision.application_id, decision);
   }
   const impressionGroups = new Map<string, { count: number; tagCounts: Map<string, number>; notes: string[] }>();
+  if (blindBoard) {
+    for (const [applicationId, count] of readHashBoard(blindBoard.data).impressionCounts) {
+      impressionGroups.set(applicationId, { count, tagCounts: new Map(), notes: [] });
+    }
+  }
   for (const impression of impressionsResult.data ?? []) {
     const group = impressionGroups.get(impression.application_id) ?? { count: 0, tagCounts: new Map<string, number>(), notes: [] as string[] };
     group.count += 1;
@@ -116,10 +129,10 @@ export default async function DeliberationPage() {
     const rounded = groupCase?.mean == null ? null : Math.round(groupCase.mean);
     return {
       id: application.id,
-      name: panelOnly ? applicantCode(application.id) : application.pnms.name,
+      name: application.pnms?.name ?? applicantCode(application.id),
       // Major plus year identifies someone in a small cohort, so a blind viewer gets neither.
-      major: panelOnly ? null : canonicalMajor(application.pnms.major ?? "") || null,
-      classYear: panelOnly ? null : CLASS_YEAR_LABELS[application.pnms.class_year as ClassYear] ?? application.pnms.class_year,
+      major: application.pnms?.major ? canonicalMajor(application.pnms.major) || null : null,
+      classYear: CLASS_YEAR_LABELS[application.pnms?.class_year as ClassYear] ?? application.pnms?.class_year ?? null,
       status: application.status,
       result: resultOf(application.status),
       groupName: groupCase?.groupName ?? null,

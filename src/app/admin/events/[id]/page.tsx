@@ -11,7 +11,6 @@ import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import Link from "@/components/workspace-link";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import EventControls from "./event-controls";
 import AssistedCheckinForm from "./assisted-checkin-form";
 import { summarizeEventObservations } from "./observation-summary";
@@ -86,7 +85,6 @@ export default async function EventDetailPage({ params, searchParams }: { params
         description={formatEasternDateTime(event.starts_at)}
         action={<Link href={withWorkspaceCycle("/admin/rounds", cycleId)} className="button-secondary text-sm">Back to interviews</Link>}
       />
-      {event.cycle_id && <WorkspaceNav user={user} cycleId={event.cycle_id} current="/admin/rounds" />}
 
       <nav aria-label="Event sections" className="flex flex-wrap gap-2">
         <a href="#event-checkin" className="button-secondary">Record attendance</a>

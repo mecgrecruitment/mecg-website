@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { commandName, commandOk } from "./command-mock";
 
 for (const width of [320, 390]) {
   test(`discussion controls retain 44px targets without overflow at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { stage: "GROUP_CASE", presentingId: null, tally: [] } }));
-    await page.route("**/api/admin/rush", (route) => route.fulfill({ json: { id: "synthetic-deck-0" } }));
+    await page.route("**/api/cmd/hash.*", (route) => route.fulfill(commandOk({ id: "synthetic-deck-0" })));
     await page.goto("/apply/test-harness/deck");
     await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
     for (const name of ["By score", "A to Z", "Revisits (0)", "Present to members", "Presentation motion", "Previous", "Revisit (U)", "Next"]) {
@@ -35,9 +36,9 @@ for (const viewport of [{ width: 320, height: 900 }, { width: 390, height: 844 }
     let applied = 0;
     await page.route("**/headshot", (route) => route.abort());
     await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { stage: "GROUP_CASE", presentingId: null, tally: [0, 1].map((index) => ({ applicationId: `synthetic-deck-${index}`, yes: 0, no: 0, unsure: 0, total: 2, quorum: 2, outcome: "BLIND" })) } }));
-    await page.route("**/api/admin/rush", (route) => {
-      if (route.request().postDataJSON().action === "APPLY_STAGE_HASH") applied += 1;
-      return route.fulfill({ json: { id: "IN_PROCESS" } });
+    await page.route("**/api/cmd/hash.*", (route) => {
+      if (commandName(route.request()) === "hash.apply_stage") applied += 1;
+      return route.fulfill(commandOk({ id: "IN_PROCESS" }));
     });
     await page.goto("/apply/test-harness/deck");
     await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();

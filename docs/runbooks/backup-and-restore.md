@@ -38,8 +38,10 @@ Run this procedure before Gate A, then once per semester. Never restore a test b
 
 ## Application-level backup
 
-`npm run backup:rush` snapshots the open rush cycle (or the newest one) into `backups/<cycle>-<timestamp>/`: one JSON file per rush table, `applicants.csv` with one row per application and one column per question, every attached resume under `resumes/`, and a `manifest.json` with row counts, resume failures and the git HEAD. `--dry-run` prints counts only.
+`npm run backup:rush` exports selected records for the open or newest cycle into `backups/<cycle>-<timestamp>/`. It includes the applicant CSV, attached files, round and screening assignments, evaluation history and criterion ratings, saved drafts, and the available document, assessment, and enrollment records. Use `npm run backup:rush -- --cycle-id <id>` to reconcile one cycle across the cutover or to export an older archived cycle. The manifest maps each file back to its application, bucket, and object path. It records size, checksum, and any download failure. The command exits with an error if an attachment fails to download and keeps the manifest for diagnosis. `--dry-run` prints counts without downloading files.
 
 It needs `MECG_SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_MECG_SUPABASE_URL` in `.env.local`; `vercel env pull .env.local` restores them.
 
-The folder holds applicant PII. It is gitignored: keep it off the repo, store it only where the board's privacy notice allows, and delete it once the cycle closes. A failed resume download is listed in the manifest and does not abort the run; a failed table fetch does.
+For a restore rehearsal, check the manifest for failures and tables unavailable on the source schema. If files were exported, run `sha256sum --check --strict SHA256SUMS` from the export directory. Once the files are restored, download them from the isolated target using the manifest’s bucket and path and verify their checksums again.
+
+The folder holds applicant PII and stays off the repository. Store it only where the board’s privacy notice allows and follow the retention schedule. The application export supplements the approved database backup and restore procedure above.

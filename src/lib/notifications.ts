@@ -1,10 +1,5 @@
-import { escapeHtml, sendEmailDetailed, wrapEmail } from "@/lib/email";
-
-type RpcResult = { data: unknown; error: { code?: string; message: string } | null };
-
-export type NotificationClient = {
-  rpc(name: string, args?: Record<string, unknown>): PromiseLike<RpcResult>;
-};
+import { escapeHtml, wrapEmail } from "@/lib/email";
+import { JobError } from "@/lib/kernel/job-types";
 
 type ClaimedNotificationBase = {
   id: string;
@@ -38,12 +33,6 @@ type ClaimedNotification = ClaimedNotificationBase & ({
   roundClosesAt: string | null;
   assignmentId: string;
 });
-
-export type NotificationDelivery = {
-  attempted: boolean;
-  delivered: boolean;
-  status: "SENT" | "PENDING" | "FAILED" | "NOT_DUE";
-};
 
 function parseClaimedNotification(value: unknown): ClaimedNotification | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -173,35 +162,12 @@ function notificationEmail(notification: ClaimedNotification) {
   }
 }
 
-export async function deliverNotification(client: NotificationClient, notificationId: string): Promise<NotificationDelivery> {
-  const claimedResult = await client.rpc("claim_notification", { target_notification_id: notificationId });
-  if (claimedResult.error) throw new Error(`claim_notification failed: ${claimedResult.error.code ?? "unknown"}`);
-  if (claimedResult.data === null) return { attempted: false, delivered: false, status: "NOT_DUE" };
-  const notification = parseClaimedNotification(claimedResult.data);
-  if (!notification) {
-    // An invalid boundary response is a server/schema mismatch. The ten-minute
-    // claim lease makes it retryable without trusting malformed data.
-    throw new Error("claim_notification returned an invalid payload");
-  }
-
+// Turns the context rush.notification_mail_context returns into a message.
+// Throws a permanent JobError when the context is malformed: retrying cannot fix
+// a server/schema mismatch, and the Board can retry once it is repaired.
+export function renderNotificationEmail(value: unknown): { to: string; subject: string; html: string } {
+  const notification = parseClaimedNotification(value);
+  if (!notification) throw new JobError("INVALID_CONTEXT", { permanent: true, detail: "notification context is malformed" });
   const content = notificationEmail(notification);
-  const result = await sendEmailDetailed({
-    to: notification.recipient,
-    subject: content.subject,
-    html: content.html,
-    idempotencyKey: notification.idempotencyKey,
-  });
-  const completed = await client.rpc("complete_notification", {
-    target_notification_id: notification.id,
-    was_delivered: result.delivered,
-    provider_id: result.providerMessageId,
-    error_category: result.errorCategory,
-    should_retry: result.retryable,
-  });
-  if (completed.error) throw new Error(`complete_notification failed: ${completed.error.code ?? "unknown"}`);
-  const status = completed.data;
-  if (status !== "SENT" && status !== "PENDING" && status !== "FAILED") {
-    throw new Error("complete_notification returned an invalid status");
-  }
-  return { attempted: true, delivered: result.delivered, status };
+  return { to: notification.recipient, subject: content.subject, html: content.html };
 }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import FormField from "@/components/form-field";
 import { detroitDateTimeToIso, formatDetroitDateTime } from "@/lib/detroit-date-time";
 import { cycleStatusLabel } from "@/lib/labels";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { postCommand } from "@/lib/command-client";
 
 export default function CycleWindowForm({
   cycleId,
@@ -35,13 +35,8 @@ export default function CycleWindowForm({
       if (new Date(closes).getTime() <= new Date(opens).getTime()) {
         throw new Error("Applications must close after they open.");
       }
-      const response = await authorizedFetch("/api/admin/rush", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "SET_CYCLE_WINDOW", cycleId, opensAt: opens, closesAt: closes }),
-      });
+      const { response, body } = await postCommand("cycle.set_window", { cycleId, opensAt: opens, closesAt: closes });
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
         throw new Error(body?.error ?? "Could not save the application window.");
       }
       setNotice("Application window saved in Detroit time.");

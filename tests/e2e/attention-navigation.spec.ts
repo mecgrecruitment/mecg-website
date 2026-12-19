@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("a rush-sized roster bounds rendered rows while search and bulk review cover the full filter", async ({ page }) => {
   await page.goto("/apply/test-harness/pipeline-navigation?large=1");
-  const roster = page.getByRole("list", { name: "All applicants" });
-  await expect(roster.getByRole("listitem")).toHaveCount(30);
+  const roster = page.getByRole("table", { name: "All applicants" });
+  const rosterRows = roster.locator("tbody").getByRole("row");
+  await expect(rosterRows).toHaveCount(30);
   await expect(page.getByText("1–30 of 154 matches")).toBeVisible();
 
   const pagination = page.getByRole("navigation", { name: "Applicant roster pages" });
@@ -15,7 +16,7 @@ test("a rush-sized roster bounds rendered rows while search and bulk review cove
   expect(new URL(returnTo!, "https://test.invalid").searchParams.get("page")).toBe("2");
 
   await page.getByRole("searchbox", { name: "Search applicants by name or contact" }).fill("Synthetic 15");
-  await expect(roster.getByRole("listitem")).toHaveCount(2);
+  await expect(rosterRows).toHaveCount(2);
   await expect(page.getByRole("link", { name: "Open file for Synthetic 151" })).toBeVisible();
   await page.getByRole("searchbox").clear();
   await expect(page.getByText("1–30 of 154 matches")).toBeVisible();
@@ -76,4 +77,40 @@ test("successive attention links replace conflicting roster filters and preserve
   await page.waitForLoadState("networkidle");
   expect(queueRequests).toEqual([]);
 
+});
+
+test("Home snoozes work for the current viewer, restores it early, and resurfaces it at the deadline", async ({ page }) => {
+  const now = new Date("2026-12-19T15:00:00Z");
+  const deadline = now.getTime() + 20 * 60 * 1000;
+  const harness = `/apply/test-harness/pipeline-navigation?needs=${deadline}`;
+  await page.clock.install({ time: now });
+  await page.goto(harness);
+  await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
+  const queue = page.getByRole("region", { name: "Needs you" });
+  const review = queue.getByRole("button", { name: "Snooze Synthetic assigned review" });
+  const reimbursements = queue.getByRole("button", { name: "Snooze Synthetic reimbursements" });
+
+  await review.click();
+  await expect(review).toHaveCount(0);
+  await expect(queue.getByRole("heading")).toBeFocused();
+  await expect(queue.getByRole("status")).toHaveText("Snoozed until the task deadline in this browser.");
+  await reimbursements.click();
+  await expect(queue.getByRole("status")).toHaveText("Snoozed for 1 hour in this browser.");
+
+  await page.goto(`${harness}&alternateViewer=1`);
+  await expect(review).toBeVisible();
+  await expect(reimbursements).toBeVisible();
+
+  await page.goto(harness);
+  await expect(queue.getByText("Snoozed (2)", { exact: true })).toBeVisible();
+  await queue.getByText("Snoozed (2)", { exact: true }).click();
+  await queue.getByRole("button", { name: "Restore Synthetic reimbursements" }).click();
+  await expect(reimbursements).toBeVisible();
+  await expect(review).toHaveCount(0);
+
+  await page.clock.fastForward(21 * 60 * 1000);
+  await expect(review).toBeVisible();
+  await review.click();
+  await expect(queue.getByRole("alert")).toHaveText("This task is already due.");
+  await expect(review).toBeVisible();
 });

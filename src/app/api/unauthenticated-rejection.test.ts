@@ -41,7 +41,6 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./admin/projects/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/referrals/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/retention/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./admin/rush/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/screening/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/setup/route.ts", methods: ["POST"], expect: 401 },
   { path: "./applicant/buddy/route.ts", methods: ["POST"], expect: 401 },
@@ -59,6 +58,8 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./apply/route.ts", methods: ["POST"], expect: 401 },
   { path: "./apply/status/route.ts", methods: ["GET"], expect: 401 },
   { path: "./checkin/[token]/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./cmd/[name]/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./jobs/drain/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/notifications/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/prune-resumes/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./maintenance/reminders/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
@@ -72,6 +73,8 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./member/impressions/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/profile/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/referrals/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/workspace/applicants/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./member/workspace/nav/route.ts", methods: ["GET"], expect: 401 },
   { path: "./member/screening/draft/route.ts", methods: ["GET", "PUT"], expect: 401 },
   { path: "./member/screening/route.ts", methods: ["POST"], expect: 401 },
   { path: "../admin/people/onboarding/route.ts", methods: ["POST"], expect: 401 },
@@ -92,6 +95,7 @@ function request(path: string, method: Method) {
 for (const row of ROUTES) {
   for (const method of row.methods) {
     test(`${row.path} ${method} -> ${row.expect}`, async (t) => {
+      t.mock.module("server-only", { namedExports: {} });
       t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
       t.mock.module("@/lib/rate-limit", {
         namedExports: {
@@ -117,3 +121,20 @@ for (const row of ROUTES) {
     });
   }
 }
+
+// The retired /api/admin/rush router's actions are commands now. Each one is
+// reached through the single guarded route, and none may answer an anonymous caller.
+test("every router command rejects an unauthenticated caller before touching the database", async (t) => {
+  t.mock.module("server-only", { namedExports: {} });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+  t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimit: async () => true, checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = (await import(`${"./cmd/[name]/route.ts"}?case=unauth-router-commands`)) as Record<string, Handler>;
+  const { routerCommands } = await import("@/lib/kernel/router-commands");
+  assert.equal(routerCommands.length, 28);
+  for (const command of routerCommands) {
+    const res = await POST(request("./cmd/[name]/route.ts", "POST"), { params: Promise.resolve({ name: command.name }) });
+    assert.equal(res.status, 401, command.name);
+  }
+});

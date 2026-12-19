@@ -3,7 +3,7 @@ import { authServiceUnavailableResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
-import { streamResume } from "@/lib/resume-stream";
+import { streamResume } from "@/lib/document-stream";
 
 type ReadyResume = { path: string; filename: string };
 

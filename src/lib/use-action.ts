@@ -20,12 +20,12 @@ export function useAction(url: string, fallbackError = "Request failed. Check yo
   const run = useCallback(
     async (
       payload: unknown,
-      options: { successMessage?: string; skipRefresh?: boolean; fallbackError?: string } = {},
+      options: { successMessage?: string; skipRefresh?: boolean; fallbackError?: string; url?: string } = {},
     ): Promise<ActionResult> => {
       setPending(true);
       setError("");
       setSuccess("");
-      const result = await runAction(url, payload, options.fallbackError ?? fallbackError);
+      const result = await runAction(options.url ?? url, payload, options.fallbackError ?? fallbackError);
       if (!result.ok) {
         setError(result.error);
       } else {

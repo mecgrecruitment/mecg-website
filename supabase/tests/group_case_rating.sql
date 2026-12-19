@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(42);
+select extensions.plan(45);
 
 -- Exercise the revision-safe public surface with the original synthetic caller.
 -- Each fixture action is a deliberate fresh edit based on the latest own roster.
@@ -254,6 +254,40 @@ select extensions.is(
 select extensions.is(
   (select a ->> 'groupName' from jsonb_array_elements(rush.group_case_results('30000000-0000-4000-8000-000000000051') -> 'applicants') a where a ->> 'applicationId' = '30000000-0000-4000-8000-000000000031'),
   'Case Team A', 'the results carry the case group name'
+);
+
+set local role postgres;
+insert into rush.memberships (user_id, cycle_id, role) values
+  ('30000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000011', 'PANEL');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"30000000-0000-4000-8000-000000000002","role":"authenticated"}';
+set local role authenticated;
+with report as (select rush.group_case_results('30000000-0000-4000-8000-000000000051') as result)
+select extensions.ok(
+  (select result->'graders' = '[]'::jsonb
+    and (result->'summary'->>'applicants')::int > 0
+    and not exists (
+      select 1 from jsonb_array_elements(result->'applicants') as applicant
+      where applicant->>'name' !~ '^Applicant [0-9A-F]{6}$'
+         or applicant->>'groupName' is not null or applicant->'evaluations' <> '[]'::jsonb
+    ) from report),
+  'panel-only Group Case results keep aggregate progress without identities or evaluation rows'
+);
+
+set local role postgres;
+select extensions.is(
+  rush.rate_group_case_applicant(
+    '30000000-0000-4000-8000-000000000051',
+    '30000000-0000-4000-8000-000000000031',
+    '{}'::jsonb, 'Synthetic legacy edit'
+  ) ->> 'note',
+  'Synthetic legacy edit', 'the legacy writer still returns an edited note'
+);
+select extensions.is(
+  (select evidence from rush.assessments
+   where source = 'evaluation' and round_id = '30000000-0000-4000-8000-000000000051'
+     and application_id = '30000000-0000-4000-8000-000000000031'
+     and reviewer_id = '30000000-0000-4000-8000-000000000002'::uuid),
+  'Synthetic legacy edit', 'a legacy edit persists in the existing assessment'
 );
 
 select * from extensions.finish();

@@ -47,7 +47,7 @@ Built November 18, 2026. Routes: `/admin/projects` (board), `/member/projects` (
 ## Verification
 
 - `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/lib/engagement/model.test.ts src/app/api/projects/delivery/route.test.ts src/lib/workspace-navigation.test.ts src/components/workspace-nav.test.ts`
-- `npm run verify:engagement-tracker` runs the migration in a disposable, network-isolated PostgreSQL 17 container with minimal identity, membership and project fixtures. It covers:
+- `npm run verify:engagement-tracker` runs pgTAP against the fully migrated local database. It covers:
   - the access matrix above
   - direct table denial
   - stale-revision refusal
@@ -59,5 +59,5 @@ Built November 18, 2026. Routes: `/admin/projects` (board), `/member/projects` (
   - anonymous denial
   - audit metadata without note text
 
-  It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
+  Hosted Clerk and PostgREST verification runs separately.
 - The workspace preview fixtures include three fictional engagements for visual review of `/admin/projects` and `/member/projects`.

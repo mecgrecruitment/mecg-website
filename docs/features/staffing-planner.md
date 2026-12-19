@@ -56,12 +56,4 @@ Built November 18, 2026. Routes: `/member/staffing` (members enter availability)
 ## Verification
 
 - `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/lib/staffing/model.test.ts src/app/api/member/staffing/route.test.ts src/components/staffing-plan.test.ts src/lib/workspace-navigation.test.ts src/lib/workspace-cycle-url.test.ts`
-- `npm run verify:staffing-planner` runs the migration in a disposable, network-isolated PostgreSQL 17 container with minimal fixtures. It covers:
-  - the access matrix above, including another cycle's owner, panel-only, inactive, revoked and anonymous callers
-  - direct table and helper denial
-  - validation: hours, skill count, length, blanks and type, project count, repeats and unknown projects, notes length
-  - skill clean-up, a stale first save from a second tab, a wrong revision, and per-cycle separation
-  - the board's member set, project staff counts, output keys, and audit metadata that carries the revision only
-  - a deleted project dropping out of the plan
-
-  It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
+- `npm run verify:staffing-planner` runs `supabase/tests/member_tools.sql` against the fully migrated local database. It checks that the retired staffing RPCs and table are private and that historical staffing records are kept.

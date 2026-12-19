@@ -7,8 +7,8 @@ import { cycleStatusLabel } from "@/lib/labels";
 import { formatEasternDateTime } from "@/lib/date-time";
 import StatTile from "@/components/stat-tile";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import ReferralStatusForm from "./referral-status-form";
+import EmptyState from "@/components/workspace/empty-state";
 
 export const metadata: Metadata = { title: "Referrals" };
 
@@ -58,7 +58,6 @@ export default async function ReferralsPage() {
         title="Referrals"
         description="Review each member referral, handle outreach, and keep one reliable status."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
 
       <section>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -94,10 +93,7 @@ export default async function ReferralsPage() {
             </article>
           ))}
           {!referrals.length && (
-            <div className="rounded-xl border-[1.5px] border-dashed border-line p-6">
-              <p className="text-sm font-semibold text-mecg-navy">No referrals to review</p>
-              <p className="mt-1 text-sm leading-6 text-muted">When a member submits a referral, it will appear here at the top of the review queue.</p>
-            </div>
+            <EmptyState title="No referrals to review" headingLevel={3}>When a member submits a referral, it will appear here at the top of the review queue.</EmptyState>
           )}
         </div>
       </section>

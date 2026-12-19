@@ -3,8 +3,7 @@ import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
-import { deliverNotification } from "@/lib/notifications";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { drainSoon } from "@/lib/kernel/drain-soon";
 import { createClient } from "@/lib/supabase/server";
 import { applicantCode } from "@/lib/applicant-code";
 import { parseReleasePreflight, parseReleaseSnapshot } from "@/lib/decision-release";
@@ -20,6 +19,11 @@ const RELEASE_ACTIONS = new Set(["RELEASE", "RELEASE_ALL", "RELEASE_PREFLIGHT"])
 // Keep that snapshot intact while bounding both declared and streamed bodies.
 const MAX_REQUEST_BYTES = 1024 * 1024;
 
+// CREATE, APPROVE, RELEASE and RELEASE_ALL here are the legacy entry points. The
+// workspace calls the kernel commands decision.record, decision.approve,
+// decision.release and decision.release_batch through POST /api/cmd/[name]; these
+// forward to the same database implementation through the old function names.
+// RELEASE_PREFLIGHT, SET_DEADLINE and PREVIEW are still served only from here.
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -64,6 +68,9 @@ export async function POST(req: NextRequest) {
   }
   const allowed = hasPermission(user.memberships, cycleId, RELEASE_ACTIONS.has(action) ? "RELEASE" : "DECIDE");
   if (!cycleId || !allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (action === "PREVIEW" && !hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   let data: unknown;
   let proposedDeadline: { applicationId: string; expiresAt: string | null } | undefined;
   let error: { code?: string; message: string } | null = null;
@@ -74,7 +81,8 @@ export async function POST(req: NextRequest) {
     ({ data, error } = await supabase.rpc("create_decision", { target_cycle_id: String(body.cycleId ?? ""), target_application_id: String(body.applicationId ?? ""), target_outcome: body.outcome as DecisionOutcome, decision_reason: String(body.reason ?? "") }));
   } else if (body?.action === "APPROVE") ({ data, error } = await supabase.rpc("approve_decision", { target_decision_id: String(body.decisionId ?? "") }));
   else if (body?.action === "RELEASE") ({ data, error } = await supabase.rpc("release_decision", { target_decision_id: String(body.decisionId ?? "") }));
-  else if (action === "RELEASE_PREFLIGHT") ({ data, error } = await supabase.rpc("decision_release_preflight", { target_cycle_id: cycleId }));
+  // The preflight is the same function the release command checks (decision_release_readiness).
+  else if (action === "RELEASE_PREFLIGHT") ({ data, error } = await supabase.rpc("decision_release_readiness", { p_cycle_id: cycleId }));
   else if (action === "RELEASE_ALL") {
     if ("snapshot" in body) {
       const snapshot = parseReleaseSnapshot(body.snapshot);
@@ -114,34 +122,15 @@ export async function POST(req: NextRequest) {
     const result = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
     const items = parseReleasePreflight(result);
     const labels = items ? { applicantLabels: Object.fromEntries(items.map((item) => [item.applicationId, applicantCode(item.applicationId)])) } : {};
+    if (action === "RELEASE_ALL") drainSoon(["mail.decision"]);
     return NextResponse.json({ ...result, ...labels, ...(action === "RELEASE_ALL" ? { delivery: "QUEUED" } : {}) }, { status: action === "RELEASE_ALL" ? 202 : 200 });
   }
   if (body.action === "RELEASE") {
-    // release_decision committed the durable outbox row in the same transaction.
-    // Delivery cannot roll business state back, and temporary failures remain queued.
-    const { data: notificationId, error: notificationLookupError } = await supabase.rpc("decision_notification_id", {
-      target_decision_id: String(body.decisionId ?? ""),
-    });
-    if (notificationLookupError || typeof notificationId !== "string") {
-      console.error("released decision notification lookup failed", { code: notificationLookupError?.code ?? "missing_notification" });
-      return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
-    }
-    try {
-      const notification = await deliverNotification(createAdminClient(), notificationId);
-      if (!notification.delivered) {
-        return NextResponse.json(
-          { decisionId: String(body.decisionId), released: true, notified: false, queued: notification.status === "PENDING" || notification.status === "NOT_DUE" },
-          { status: 202 },
-        );
-      }
-    } catch {
-      console.error("release decision notification attempt failed", {
-        decisionId: String(body.decisionId ?? ""),
-        category: "notification_attempt_failed",
-      });
-      return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
-    }
-    return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: true, queued: false });
+    // release_decision committed the mail job (via the ledger row) in the same
+    // transaction. Delivery cannot roll business state back; the drain sends it
+    // within a minute, and this only starts it sooner.
+    drainSoon(["mail.decision"]);
+    return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: false, queued: true }, { status: 202 });
   }
   return NextResponse.json(data ?? { ok: true }, { status: body.action === "CREATE" ? 201 : 200 });
 }

@@ -20,8 +20,8 @@ function importRoute(id: string) {
   return import(`./route.ts?case=${id}`) as Promise<typeof import("./route.ts")>;
 }
 function client({
-  round = { id: ROUND, cycle_id: CYCLE }, lookupError = null, rpcData = summary, rpcError = null, throws = false, rpcThrows = false,
-}: { round?: { id: string; cycle_id: string } | null; lookupError?: RpcError | null; rpcData?: unknown; rpcError?: RpcError | null; throws?: boolean; rpcThrows?: boolean } = {}) {
+  round = { id: ROUND, cycle_id: CYCLE }, lookupError = null, rpcData = summary, rpcError = null, throws = false, rpcThrows = false, readinessData = null,
+}: { readinessData?: unknown; round?: { id: string; cycle_id: string } | null; lookupError?: RpcError | null; rpcData?: unknown; rpcError?: RpcError | null; throws?: boolean; rpcThrows?: boolean } = {}) {
   const calls: { name: string; args: unknown }[] = [];
   const reads: { table: string; field: string; value: string }[] = [];
   return {
@@ -32,7 +32,7 @@ function client({
         if (throws) throw new Error("provider secret applicant@example.invalid");
         return { data: round, error: lookupError };
       } }) }) }),
-      rpc: async (name: string, args: unknown) => { calls.push({ name, args }); if (rpcThrows) throw new Error("provider secret applicant@example.invalid"); return { data: rpcData, error: rpcError }; },
+      rpc: async (name: string, args: unknown) => { calls.push({ name, args }); if (rpcThrows) throw new Error("provider secret applicant@example.invalid"); if (name === "round_readiness") return { data: readinessData, error: null }; return { data: rpcData, error: rpcError }; },
     },
   };
 }
@@ -84,7 +84,22 @@ test("board gets validated live coverage via the caller client and no-store resp
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.deepEqual(await res.json(), summary);
   assert.deepEqual(fake.reads, [{ table: "rounds", field: "id", value: ROUND }]);
-  assert.deepEqual(fake.calls, [{ name: "round_close_summary", args: { target_round_id: ROUND } }]);
+  // Step 4 added the blocker report beside the summary; the summary stays the first read.
+  assert.deepEqual(fake.calls, [
+    { name: "round_close_summary", args: { target_round_id: ROUND } },
+    { name: "round_readiness", args: { p_round_id: ROUND, p_to: "FROZEN" } },
+  ]);
+});
+
+test("the dialog gets the close command's blockers when readiness is available, and still works without it", async (t) => {
+  const blocker = { code: "INCOMPLETE_COVERAGE", message: "2 applicants still need valid evaluations to meet their review requirements.", severity: "blocker", overridable: true, fix: "round.coverage", fixId: ROUND, count: 2 };
+  const readiness = { roundId: ROUND, from: "ACTIVE", to: "FROZEN", legal: true, ready: false, canOverride: false, blockers: [blocker] };
+  const fake = client({ readinessData: readiness });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("OWNER") } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.db } });
+  const { GET } = await importRoute("readiness");
+  const body = await (await GET(request())).json() as Record<string, unknown>;
+  assert.deepEqual(body, { ...summary, readiness: { from: "ACTIVE", to: "FROZEN", legal: true, ready: false, canOverride: false, capability: null, blockers: [blocker] } });
 });
 
 test("RPC permission recheck and disappearing round remain forbidden/not found", async (t) => {

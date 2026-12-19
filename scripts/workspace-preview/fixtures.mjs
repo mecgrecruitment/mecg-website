@@ -1,5 +1,7 @@
 // Fictional, process-local data for inspecting actual page components. No database.
 export const cycle = { id: 'preview-cycle', name: 'Fall recruitment · Sample cycle', status: 'IN_PROCESS', hash_stage: 'GROUP_CASE', hash_quorum: 2, hash_presenting_application_id: null, opens_at: '2026-09-01T12:00:00Z', closes_at: '2026-11-01T03:59:00Z', created_at: '2026-09-01T12:00:00Z' };
+// A second fictional cohort so cohort switching can be inspected.
+const springCycle = { ...cycle, id: 'preview-spring', name: 'Spring recruitment · Sample cycle', hash_stage: null, opens_at: '2027-01-05T12:00:00Z', closes_at: '2027-03-01T04:59:00Z', created_at: '2027-01-05T12:00:00Z' };
 const names = ['Alex Chen', 'Jordan Patel', 'Sam Rivera', 'Taylor Brooks', 'Casey Nguyen', 'Riley Morgan'];
 const criteria = [{ id: 'collaboration', key: 'collaboration', name: 'Team Collaboration', description: 'Build on others’ ideas and use observed evidence.', weight: 75, required: true, position: 0 }, { id: 'communication', key: 'communication', name: 'Presentation & Communication', description: 'Explain a clear, supported recommendation.', weight: 25, required: false, position: 1 }];
 const rubric = { id: 'preview-rubric', version: 1, minimum_observed_criteria: 1, rubric_criteria: criteria };
@@ -24,7 +26,7 @@ const coffeeChats = [
   { id: 'chat-2', cycle_id: 'preview-cycle', name: 'Another Student', email: 'student2@example.invalid', uniqname: null, major: 'Computer Science', topics: null, availability: 'Tuesdays after 3', status: 'MATCHED', matched_with: 'Morgan Member', created_at: '2026-11-30T15:00:00Z' },
 ];
 const previewProjects = [['preview-project-1', 'Fleet electrification study', 'Fall 2026'], ['preview-project-2', 'Plant layout review', 'Fall 2026'], ['preview-project-3', 'Battery supplier scan', 'Winter 2027']].map(([id, title, semester], i) => ({ id, slug: id, title, semester, client_label: '', industry: '', decision: '', context: '', handoff: '', methods: [], deliverables: [], constraints: [], member_work: [], is_public: false, sort_order: i }));
-const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
+const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle, springCycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
 const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCount: 3, openEvaluationCount: 2, openCalibrationCount: 0, openLiveEventCount: 0, openTaskCount: 2, hasGradingEvent: false, hasSpeedDatingRound: true, hasGroupCaseWork: true };
 const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
 const engagementTracker = { canManage: true, projects: [
@@ -121,9 +123,11 @@ const alumniEntries = [
   alumniListing('preview-alum-3', 'Morgan Member', { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering', isMine: true }),
   alumniListing('preview-alum-4', 'Sam Lee', { gradTerm: 'Fall 2023' }),
 ];
-function rpc(name) {
+// Its task links differ from the first cohort's.
+const springContext = { ...context, cycleId: 'preview-spring', isScreeningReviewer: true, openScreeningCount: 7, hasSpeedDatingRound: false, hasGroupCaseWork: false, openTaskCount: 7 };
+function rpc(name, args = {}) {
   switch (name) {
-    case 'workspace_context': return context;
+    case 'workspace_context': return args.target_cycle_id === 'preview-spring' ? springContext : { ...context, cycleId: args.target_cycle_id ?? context.cycleId };
     case 'placements_map': return process.env.PREVIEW_PLACEMENTS_EMPTY ? { canManageAll: false, entries: [], alumni: [] } : { canManageAll: true, entries: placementEntries, alumni: placementAlumni };
     case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
     case 'budget_request_log': return { requests: budgetRequests };
@@ -202,7 +206,16 @@ export function fixtureResponse(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const rpcName = url.pathname.match(/^\/rest\/v1\/rpc\/([^/]+)$/)?.[1];
   // POST is permitted only for known read-only RPC names in this dispatcher.
-  if (rpcName && req.method === 'POST') { res.end(JSON.stringify(rpc(rpcName))); return; }
+  if (rpcName && req.method === 'POST') {
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => {
+      let args = {};
+      try { args = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { /* an unreadable body is an RPC with no arguments */ }
+      res.end(JSON.stringify(rpc(rpcName, args)));
+    });
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(JSON.stringify({ message: 'Preview is read only' })); return; }
   const table = url.pathname.split('/').at(-1);
   let rows = [...(tableData[table] ?? [])];

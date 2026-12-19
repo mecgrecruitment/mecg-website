@@ -16,7 +16,10 @@ registerHooks({ load(url, context, next) {
   if (!path.endsWith(".tsx")) return next(url, context);
   if (STUBS.some((stub) => path.endsWith(stub))) return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
   if (path.endsWith("/group-case-roster.tsx")) return { format: "module", shortCircuit: true, source: `import {createElement} from 'react'; export default function Stub({initial,readOnlyReason}) {return createElement('div',{'data-roster-status':initial.roundStatus,'data-read-only-reason':readOnlyReason},'Authoritative Group Case roster');}` };
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
+  const output = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
+  // The shared loader is a module of its own; give each case a fresh copy so it binds to that case's mocks.
+  const version = url.split("?case=")[1];
+  return { format: "module", shortCircuit: true, source: version ? output.replace('"@/lib/member-work"', `"@/lib/member-work.ts?case=${version}"`) : output };
 } });
 
 const user = { id: "member", name: "Test Member", email: "member@example.invalid", active: true, memberships: [{ active: true, role: "MEMBER", cycleId: "cycle", cycle: { name: "Synthetic cycle", status: "IN_PROCESS" } }] };
@@ -25,7 +28,7 @@ const groupAssignment = { id: "observation", status: "SUBMITTED", updated_at: "2
 const roster = { roundId: "group-case-round", roundName: "Group Case", roundStatus: "ACTIVE", canSeeSpeedDating: false, criteria: [], progress: { scored: 0, total: 0 }, groups: [] };
 
 type RoundFixture = { id: string; status: string; closes_at: string | null };
-function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; openBallots?: string[]; sealedBallots?: string[]; liveStage?: string; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown } = {}) {
+function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; openBallots?: string[]; sealedBallots?: string[]; liveStage?: string; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown; calibratedRubric?: string } = {}) {
   const seenStatuses: unknown[] = [];
   t.mock.module("next/image", { defaultExport: function ImageStub() { return null; } });
   t.mock.module("server-only", { namedExports: {} });
@@ -50,7 +53,9 @@ function setup(t: test.TestContext, options: { round?: RoundFixture | null; spee
   t.mock.module("@/lib/auth", { namedExports: { requireMember: async () => options.committee ? { ...user, memberships: [{ ...user.memberships[0], role: "RECRUITMENT_COMMITTEE" }] } : { ...user, memberships: [{ ...user.memberships[0], cycle: { ...user.memberships[0].cycle, hash_stage: options.hashStage ?? null } }] } } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/workspace-context", { namedExports: { loadWorkspaceContext: async () => ({ data: { isScreeningReviewer: options.screening === true, hasSpeedDatingRound: false }, error: null }) } });
-  t.mock.module("./calibration/load", { namedExports: { loadCalibrationStates: async () => [] } });
+  t.mock.module("./calibration/load", { namedExports: { loadCalibrationStates: async () => options.calibratedRubric
+    ? [{ rubricId: options.calibratedRubric, acknowledgedAt: "2026-10-16T12:00:00Z" }]
+    : [] } });
   t.mock.module("@/lib/screening-rpc", { namedExports: { screeningRpc: async (_client: unknown, name: string) => name === "group_case_roster_v2" ? { data: { ...roster, roundStatus: suppliedRound?.status }, error: options.rpcError ? { message: "roster unavailable" } : null } : name === "my_speed_dating_roster" ? { data: options.speedRoster ?? null, error: null } : { data: [], error: null } } });
   return { seenStatuses };
 }
@@ -60,8 +65,8 @@ async function memberMarkup(caseName: string) {
   return renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
 }
 async function groupCaseMarkup(caseName: string) {
-  const { default: Page } = await import(`./group-case/page.tsx?case=${caseName}`) as typeof import("./group-case/page");
-  return renderToStaticMarkup(await Page());
+  const { default: Workspace } = await import(`./group-case/workspace.tsx?case=${caseName}`) as typeof import("./group-case/workspace");
+  return renderToStaticMarkup(await Workspace({}));
 }
 
 test("My work never labels saved Group Case observations immutable or completed", async (t) => {
@@ -69,7 +74,7 @@ test("My work never labels saved Group Case observations immutable or completed"
   const html = await memberMarkup("partial-group-case");
   assert.match(html, /Continue Group Case observations/);
   assert.match(html, /Saved evidence can still be edited/);
-  assert.match(html, /href="\/member\/group-case\?cycleId=cycle"/);
+  assert.match(html, /href="\/review\?task=group-case%3Agroup-case-round&amp;cycleId=cycle"/);
   assert.doesNotMatch(html, /Partial Group Case Applicant|Your evaluation is locked/);
 });
 
@@ -78,6 +83,43 @@ test("My work retains written evaluation immutability and finished work", async 
   const html = await memberMarkup("written-immutable");
   assert.match(html, /Your evaluation is locked/);
   assert.match(html, /Written Applicant/);
+});
+
+test("the focused review route offers one ready candidate and keeps other work available", async (t) => {
+  const rubric = { id: "synthetic-rubric", version: 1, minimum_observed_criteria: 1, rubric_criteria: [] };
+  const assignment = (id: string, name: string) => ({
+    ...groupAssignment, id, status: "ASSIGNED", evaluations: [],
+    rounds: { ...round, kind: "INTERVIEW", name: "Written evaluation", rubrics: [rubric] },
+    applications: { id, pnms: { name } },
+  });
+  setup(t, {
+    round: null, calibratedRubric: rubric.id,
+    assignments: [assignment("first", "Synthetic First"), assignment("second", "Synthetic Second")],
+  });
+  const { default: Page } = await import("../review/page.tsx?case=selected-review" as string) as typeof import("../review/page");
+  const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({ task: "evaluation:second" }) }));
+  assert.match(html, /<h1>Synthetic Second<\/h1>/);
+  assert.doesNotMatch(html, /<h1>Synthetic First<\/h1>/);
+  assert.match(html, /\/review\?task=evaluation%3Afirst&amp;round=group-case-round&amp;cycleId=cycle/);
+});
+
+test("the focused queue stays in the requested round after a submitted task disappears", async (t) => {
+  const rubric = { id: "synthetic-review-rubric", version: 1, minimum_observed_criteria: 1, rubric_criteria: [] };
+  const assignment = (id: string, name: string, roundId: string) => ({
+    ...groupAssignment, id, status: "ASSIGNED", evaluations: [],
+    rounds: { ...round, id: roundId, kind: "INTERVIEW", name: "Written evaluation", rubrics: [rubric] },
+    applications: { id, pnms: { name } },
+  });
+  setup(t, { round: null, calibratedRubric: rubric.id, assignments: [
+    assignment("first", "Synthetic Earlier", "earlier-round"),
+    assignment("next", "Synthetic Next", "calibrated-round"),
+  ] });
+  const { default: Page } = await import("../review/page.tsx?case=continue-round" as string) as typeof import("../review/page");
+  const html = renderToStaticMarkup(await Page({
+    searchParams: Promise.resolve({ task: "evaluation:submitted", round: "calibrated-round" }),
+  }));
+  assert.match(html, /<h1>Synthetic Next<\/h1>/);
+  assert.doesNotMatch(html, /<h1>Synthetic Earlier<\/h1>/);
 });
 
 for (const status of ["FROZEN", "FINALIZED", "ARCHIVED"]) {
@@ -189,6 +231,21 @@ test("the Speed Dating task counts the member's own ratings", async (t) => {
   const html = await memberMarkup("speed-progress");
   assert.match(html, /1 of 2 rated/);
   assert.match(html, /data-state="done"[^]*data-state="empty"/);
+});
+
+test("a fully rated Speed Dating round leaves the queue and remains available for edits", async (t) => {
+  setup(t, {
+    round: null,
+    speedDating: { id: "speed", status: "ACTIVE", closes_at: null },
+    speedRoster: {
+      roundId: "speed", roundName: "Speed Dating", roundStatus: "ACTIVE", criterion: null, rubricReady: true,
+      progress: { scored: 1, total: 1 },
+      applicants: [{ applicationId: "synthetic-applicant", name: "Synthetic Applicant", score: 4, note: "", session: 1, savedAt: null }],
+    },
+  });
+  const html = await memberMarkup("speed-round-complete");
+  assert.doesNotMatch(html, /Grade Speed Dating|Start reviewing/);
+  assert.match(html, /<a[^>]*href="\/member\/speed-dating\?cycleId=cycle"[^>]*>Edit Speed Dating ratings<\/a>/);
 });
 
 test("members do not receive the committee-only application Hash task", async (t) => {

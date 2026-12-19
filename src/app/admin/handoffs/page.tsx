@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import OfficerHandoffs from "@/components/officer-handoffs";
 import { loadHandoffs } from "@/lib/officer-handoff/server";
 
@@ -24,7 +23,6 @@ export default async function HandoffsPage() {
         title="Officer handoffs"
         description="A checklist for each officer change: accounts, access to reassign, and open items, from the outgoing officer to the incoming one."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/handoffs" />
       <OfficerHandoffs board={board} />
     </main>
   );

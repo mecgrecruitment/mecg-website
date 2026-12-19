@@ -31,7 +31,7 @@
 
 ## Verification
 
-- `npm run verify:officer-handoff`: applies the member-tools migration and this migration to a disposable PostgreSQL 17 container (no network) and checks access by role, the people list, validation, item order and tick tracking, completion rules, revisions and the no-op save, departed officers, that the access list never includes member-tool records, and that audit metadata holds no content.
+- `npm run verify:officer-handoff` runs pgTAP against the fully migrated local database and covers role access, active officers, checklist ordering and completion, revision conflicts and audit metadata.
 - Unit tests: `src/lib/officer-handoff/model.test.ts` (form and response parsing, status and kind lists match the migration, the starter checklist), `src/app/api/board/handoffs/route.test.ts` (auth, validation before the database, RPC arguments, error mapping) and `src/components/officer-handoffs.test.ts` (rendered states).
 - Not verified: hosted Clerk and PostgREST, staging acceptance.
 

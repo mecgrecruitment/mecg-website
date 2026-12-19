@@ -1,9 +1,10 @@
 import {
   DECIDED_PIPELINE_STATUSES,
   isPipelineStatus,
-  legalManualApplicationStatuses,
+  PIPELINE_STATUSES,
   type PipelineStatus,
 } from "@/lib/workflow";
+import { nextStates, type TransitionHints } from "@/lib/transitions";
 
 // `grid-cols-1` is the mobile layout. It must be cleared when the board switches
 // to column auto-flow, otherwise the explicit first track collapses and its
@@ -12,17 +13,17 @@ export const KANBAN_TRACK_CLASS_NAME = "scroll-cue mt-3.5 grid grid-cols-1 gap-3
 
 // INVITED is an advancement, gated on MANAGE_CYCLE, so committee users
 // (canOperate without canAdvance) never get it as a destination.
-export function kanbanDropStatuses(status: PipelineStatus, canAdvance = true): PipelineStatus[] {
-  return legalManualApplicationStatuses(status).filter(
-    (candidate): candidate is PipelineStatus =>
-      isPipelineStatus(candidate)
+export function applicationDestinations(hints: TransitionHints, status: PipelineStatus, canAdvance: boolean): PipelineStatus[] {
+  const next = nextStates(hints, "application", status);
+  return PIPELINE_STATUSES.filter(
+    (candidate) => next.includes(candidate)
       && !DECIDED_PIPELINE_STATUSES.has(candidate)
       && (canAdvance || candidate !== "INVITED"),
   );
 }
 
-export function canMoveApplication(from: PipelineStatus, to: string, canAdvance = true): to is PipelineStatus {
-  return to !== from && isPipelineStatus(to) && kanbanDropStatuses(from, canAdvance).includes(to);
+export function canMoveApplication(hints: TransitionHints, from: PipelineStatus, to: string, canAdvance: boolean): to is PipelineStatus {
+  return to !== from && isPipelineStatus(to) && applicationDestinations(hints, from, canAdvance).includes(to);
 }
 
 export function moveApplicationInBoard<T extends { id: string; status: PipelineStatus }>(
@@ -36,9 +37,9 @@ export function moveApplicationInBoard<T extends { id: string; status: PipelineS
 }
 
 // INVITED means enrolled in Speed Dating with evaluators, so that move goes
-// through ADVANCE_SPEED_DATING; a plain status flip is refused by the RPC.
+// through application.advance_speed_dating; a plain status flip is refused by the RPC.
 export function moveApplicationRequest(cycleId: string, applicationId: string, status: PipelineStatus) {
   return status === "INVITED"
-    ? { action: "ADVANCE_SPEED_DATING" as const, cycleId, applicationIds: [applicationId] }
-    : { action: "SET_APPLICATION_STATUS" as const, cycleId, applicationId, status };
+    ? { command: "application.advance_speed_dating" as const, payload: { cycleId, applicationIds: [applicationId] } }
+    : { command: "application.set_status" as const, payload: { cycleId, applicationId, status } };
 }

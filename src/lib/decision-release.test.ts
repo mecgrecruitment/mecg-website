@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { filterReleaseItems, RELEASE_REASONS, labelReleaseItems, parseReleasePreflight, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
+import { filterReleaseItems, RELEASE_REASONS, labelReleaseItems, parseReleasePreflight, parseReleaseSummary, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
 const eligible = { decisionId: "d1", applicationId: "a1", outcome: "OFFER", reasonCode: null };
 const blocked = { decisionId: "d2", applicationId: "a2", outcome: "REJECT", reasonCode: "ACTOR_CONFLICT" };
 test("preflight distinguishes locked eligibility and preserves exact outcomes/reasons in snapshot", () => {
@@ -54,4 +54,16 @@ test("evidence blocker guidance distinguishes open collection from closed-round 
   assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /If a required round is already closed/);
   assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /recruitment owner/);
   assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /outcome stays blocked/);
+});
+
+test("the preflight summary shows counts and blockers, and rejects an inconsistent one", () => {
+  const summary = parseReleaseSummary({ eligible: 3, blocked: 2, awaitingApproval: 1, blockers: [
+    { code: "APPLICATION_WITHDRAWN", message: "server wording", count: 1 }, { code: "NEW_CODE", message: "kept", count: 1 }] });
+  assert.ok(summary);
+  assert.equal(summary.eligible, 3);
+  assert.equal(summary.blockers[0].message, RELEASE_REASONS.APPLICATION_WITHDRAWN, "known codes use the client wording");
+  assert.equal(summary.blockers[1].message, "kept");
+  for (const bad of [null, [], { eligible: -1, blocked: 0, awaitingApproval: 0, blockers: [] }, { eligible: 1, blocked: 0, awaitingApproval: 0 }, { eligible: 1, blocked: 0, awaitingApproval: 0, blockers: [{ code: "X", message: "m", count: 0 }] }]) {
+    assert.equal(parseReleaseSummary(bad), null, JSON.stringify(bad));
+  }
 });

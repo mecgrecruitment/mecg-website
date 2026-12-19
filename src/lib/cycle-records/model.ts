@@ -28,7 +28,6 @@ export type Overview = {
   projects: number;
   lastExportAt: string | null;
   exportedSinceClose: string | null;
-  canArchive: boolean;
 };
 
 export type ExportRecord = {
@@ -73,7 +72,6 @@ export function parseOverview(raw: unknown): Overview | null {
   return {
     cycle: { id: cycle.id, name: cycle.name, status: cycle.status, archivedAt: cycle.archivedAt },
     tools, projects: raw.projects, lastExportAt: raw.lastExportAt, exportedSinceClose: raw.exportedSinceClose,
-    canArchive: cycle.status === "CLOSED" && raw.exportedSinceClose !== null,
   };
 }
 

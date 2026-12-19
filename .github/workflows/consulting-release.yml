@@ -86,16 +86,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      - name: Disable remote Clerk discovery for isolated database
-        run: |
-          node --input-type=module -e '
-            import { readFileSync, writeFileSync } from "node:fs";
-            const path = "supabase/config.toml";
-            const config = readFileSync(path, "utf8");
-            const clerk = /\[auth\.third_party\.clerk\]\nenabled = true\ndomain = "env\(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN\)"/;
-            if (!clerk.test(config)) throw new Error("Expected Clerk configuration was not found");
-            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`));
-          '
+      - name: Configure isolated database without remote Clerk discovery
+        run: node scripts/configure-ci-supabase.mjs
       - name: Start isolated database and apply every migration
         run: >-
           supabase start
@@ -126,14 +118,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Require development-only Clerk E2E configuration
-        run: |
-          case "$CLERK_PUBLISHABLE_KEY" in pk_test_*) ;; *) echo "CLERK_E2E_PUBLISHABLE_KEY must be a development key"; exit 1;; esac
-          case "$CLERK_SECRET_KEY" in sk_test_*) ;; *) echo "CLERK_E2E_SECRET_KEY must be a development key"; exit 1;; esac
-          test -n "$CLERK_ISSUER" || { echo "CLERK_E2E_ISSUER is required"; exit 1; }
-          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "STAGING_SUPABASE_URL is required"; exit 1; }
-          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" || { echo "STAGING_SUPABASE_ANON_KEY is required"; exit 1; }
+      - name: Verify isolated staging configuration for Clerk E2E
+        run: npm run verify:release-config -- --staging-clerk
       - run: npm run build
+        env:
+          E2E_LOCAL_HTTP: "1"
       - run: npm run test:e2e:clerk
 
   live-migration-parity:

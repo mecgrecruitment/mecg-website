@@ -182,9 +182,10 @@ function ClosedBallot({ sealed }: { sealed: boolean }) {
   );
 }
 
-export default function HashBallot({ votes, restoreVoterId, cycleId, stage, rules, privateQuorum }: {
+export default function HashBallot({ votes, restoreVoterId, cycleId, stage, rules, privateQuorum, showPortrait = true }: {
   rules?: string;
   privateQuorum?: number;
+  showPortrait?: boolean;
   restoreVoterId?: string;
   cycleId: string;
   stage: HashStage | "FINAL";
@@ -540,7 +541,7 @@ export default function HashBallot({ votes, restoreVoterId, cycleId, stage, rule
       {onBallot && (
         <div ref={presentingCardRef} className="ballot-presenting scroll-mt-4 bg-mecg-navy text-white">
           <div key={`portrait-${onBallot.id}`} className="ballot-banner">
-            {failedHeadshots.has(onBallot.id) ? (
+            {showPortrait && (failedHeadshots.has(onBallot.id) ? (
               <span
                 className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-white/10 text-2xl font-semibold text-white/70"
                 aria-hidden="true"
@@ -558,7 +559,7 @@ export default function HashBallot({ votes, restoreVoterId, cycleId, stage, rule
                 className="size-14 shrink-0 rounded-lg object-cover"
                 onError={() => setFailedHeadshots((current) => new Set(current).add(onBallot.id))}
               />
-            )}
+            ))}
             <p className="text-xs font-bold tracking-label uppercase">{live?.presentingId === onBallot.id ? "Now presenting" : "Blind vote"}</p>
           </div>
           <div className="mt-4">

@@ -82,6 +82,34 @@ The main state machines cover:
 - Resume validation rejects unparseable, encrypted, scripted, embedded, oversized, or overlong PDFs.
 - Scheduled cleanup requires `CRON_SECRET`.
 
+## Schema source
+
+`supabase/migrations` is the deploy mechanism and its history is never edited or squashed. It is also hard to read: the current text of a function only exists after replaying every migration that touched it.
+
+`supabase/schema/rush/` is a generated, committed view of the current `rush` schema. It is taken with `pg_dump --schema-only` from the local database after a full `supabase db reset`, then split by object:
+
+| Path | Contents |
+|---|---|
+| `tables/<table>.sql` | the table, identity sequence, constraints, indexes, RLS enablement, policies, triggers and grants |
+| `functions/<name>.sql` | every overload of the function, then its grants |
+| `types/<name>.sql` | enums and their grants |
+| `misc/grants.sql` | schema grants and default privileges |
+
+Output is sorted and has no owners, dump version or timestamps, so it is byte-stable for a given set of migrations. Read these files to see what the database does today. Do not edit them, and do not apply them: they are split by object family, not ordered by dependency.
+
+The editable definitions live in `supabase/schemas/rush/`, organized by object. The Supabase CLI can compare these definitions with the migration history and generate a versioned migration. Keep migration files as the deployment mechanism. [Supabase declarative schema documentation](https://supabase.com/docs/guides/local-development/declarative-database-schemas)
+
+1. Edit the appropriate definition in `supabase/schemas/rush/`. For objects that override schema-wide grants, keep each explicit revoke alongside the definition. Table revokes must precede narrower column grants.
+2. Install `pglast` and use Supabase CLI 2.116.0 to run `npm run schema:diff -- <migration_name>`. This calls `db schema declarative sync` in a disposable project with `--no-apply`. Review the generated SQL, including grants, policies and any destructive storage changes.
+3. Run `supabase db reset --local --no-seed`, then `npm run schema:snapshot`, `npm run supabase:types`, and `npm run schema:check`. These refresh the inspection snapshot and TypeScript types and check the declarations against migration history.
+4. Commit the declaration, migration, generated types and snapshot together. Use a hand-written migration for data backfills and changes outside the `rush` schema. Run the same reset and checks afterward.
+
+The database CI job checks both representations, lints the migrated schema and runs pgTAP. `npm run check:sql` checks RPC and table names in TypeScript against the independently generated snapshot. CI also regenerates `database.generated.ts` from the isolated database and checks for differences. The small `database.types.ts` wrapper preserves SQL-documented nullable RPC arguments and adapts computed relationship names for the PostgREST client.
+
+Supabase CLI 2.116.0 proposes redundant revalidation of five existing text constraints whose checks use equivalent groupings of `AND`. The planner drops each exact drop-and-recreate pair only if the independent `pg_dump` snapshot still contains the equivalent original definition. Other grants, constraint changes and drops appear in the plan.
+
+The `/api/cmd/[name]` registry derives RPC names and argument shapes from these database types. Ordinary commands build their arguments from validated input. Membership provisioning builds every argument after the authorized Clerk operation and passes its private state to the settlement hook. The caller's Supabase client runs the command with a handler-supplied idempotency key.
+
 ## Verification layers
 
 Use the layers in this order:
@@ -100,3 +128,7 @@ The [release checklist](release-checklist.md) names the required commands.
 ## Target design
 
 The current architecture remains the production truth. The proposed product and system changes are sequenced in `docs/design/application-system-redesign-plan.md`.
+
+## Command idempotency
+
+Every `rush.cmd_*` function starts with `rush.kernel_begin(command_id, name, input_hash)`. The receipt is keyed by (actor, command id). A repeat of the same id with the same input returns the first result without running again. A repeat with a different input is refused with `22023` ("idempotency key reused with a different request"), so a reused key cannot silently replay the wrong answer or skip a new request. The input hash is `rush.kernel_input_hash(jsonb_build_array(<the command's arguments>))`, computed inside each command from its own parameters, so a client cannot choose or omit it. A caller that passes no hash (direct `kernel_begin` use) is not checked. Receipts older than 30 days are pruned by the job drain.

@@ -31,10 +31,10 @@ export function easternDateBadge(value: string | Date) {
   return { month: (parts.get("month") ?? "").toUpperCase(), day: parts.get("day") ?? "" };
 }
 
-const OFFSET_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|([+-])(\d{2}):(\d{2}))$/;
+const OFFSET_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?(Z|([+-])(\d{2}):(\d{2}))$/;
 
 /**
- * Parse the exact RFC 3339 shape accepted by mutation routes.
+ * Parse an RFC 3339 date-time with up to PostgreSQL's six fractional digits.
  *
  * `Date` alone is intentionally not used as validation: engines normalize
  * impossible calendar dates and accept abbreviated inputs such as `1Z`.

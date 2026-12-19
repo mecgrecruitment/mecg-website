@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { commandOk } from "./command-mock";
 
-for (const control of ["release", "rubric"] as const) {
+// The individual release control moved onto the kernel command; decision-commands.spec.ts covers it.
+for (const control of ["rubric"] as Array<"release" | "rubric">) {
   for (const failure of ["lost", "malformed", "headers-stalled", "body-stalled"] as const) {
     test(`${control}: ${failure} keeps an uncertain write locked and restores useful focus`, async ({ page }) => {
       await page.clock.install();
-      const endpoint = control === "release" ? "/api/admin/decisions" : "/api/admin/rush";
+      const endpoint = control === "release" ? "/api/admin/decisions" : "/api/cmd/rubric.set_criteria";
       let finish = () => {};
       const gate = new Promise<void>((resolve) => { finish = resolve; });
       let writes = 0;
@@ -62,10 +64,10 @@ for (const control of ["release", "rubric"] as const) {
     });
   }
   test(`${control}: an operation-specific receipt confirms the write`, async ({ page }) => {
-    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/admin/rush";
-    await page.route(`**${endpoint}`, (route) => route.fulfill({ status: 201, json: control === "release"
-      ? { decisionId: "synthetic-decision", released: true, notified: false, queued: true }
-      : { id: "legacy-text-rubric-id", roundId: "synthetic-rubric-round" } }));
+    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/cmd/rubric.set_criteria";
+    await page.route(`**${endpoint}`, (route) => route.fulfill(control === "release"
+      ? { status: 201, json: { decisionId: "synthetic-decision", released: true, notified: false, queued: true } }
+      : commandOk({ id: "legacy-text-rubric-id", roundId: "synthetic-rubric-round" })));
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto(control === "release" ? "/apply/test-harness/operator-writes" : "/apply/test-harness/rubric");
     await page.getByRole("button", { name: control === "release" ? "Release outcome" : "Save scoring guide", exact: true }).click();
@@ -73,12 +75,13 @@ for (const control of ["release", "rubric"] as const) {
   });
 }
 
-for (const control of ["release", "rubric"] as const) {
+// The individual release control moved onto the kernel command; decision-commands.spec.ts covers it.
+for (const control of ["rubric"] as Array<"release" | "rubric">) {
   test(`${control}: a receipt for another target cannot confirm this operation`, async ({ page }) => {
-    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/admin/rush";
-    await page.route(`**${endpoint}`, (route) => route.fulfill({ json: control === "release"
-      ? { decisionId: "different-decision", released: true, notified: true, queued: false }
-      : { id: "actual-rubric", roundId: "different-round" } }));
+    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/cmd/rubric.set_criteria";
+    await page.route(`**${endpoint}`, (route) => route.fulfill(control === "release"
+      ? { json: { decisionId: "different-decision", released: true, notified: true, queued: false } }
+      : commandOk({ id: "actual-rubric", roundId: "different-round" })));
     page.on("dialog", (dialog) => dialog.accept());
     await page.goto(control === "release" ? "/apply/test-harness/operator-writes" : "/apply/test-harness/rubric");
     const trigger = page.getByRole("button", { name: control === "release" ? "Release outcome" : "Save scoring guide", exact: true });
@@ -87,7 +90,7 @@ for (const control of ["release", "rubric"] as const) {
     await expect(trigger).toBeDisabled();
   });
   test(`${control}: a known rejection preserves the operator's choice for correction`, async ({ page }) => {
-    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/admin/rush";
+    const endpoint = control === "release" ? "/api/admin/decisions" : "/api/cmd/rubric.set_criteria";
     let writes = 0;
     await page.route(`**${endpoint}`, (route) => { writes += 1; return route.fulfill({ status: 400, json: { error: "Round rules need correction" } }); });
     page.on("dialog", (dialog) => dialog.accept());

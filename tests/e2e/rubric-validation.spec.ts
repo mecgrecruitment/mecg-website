@@ -31,7 +31,7 @@ test("saving freezes the exact rubric until a rejected write restores editing", 
   let finish = () => {};
   const pending = new Promise<void>((resolve) => { finish = resolve; });
   const writes: unknown[] = [];
-  await page.route("**/api/admin/rush", async (route) => { writes.push(route.request().postDataJSON()); await pending; await route.fulfill({ status: 409, json: { error: "The round changed. Reload before saving." } }); });
+  await page.route("**/api/cmd/rubric.set_criteria", async (route) => { writes.push(route.request().postDataJSON()); await pending; await route.fulfill({ status: 409, json: { error: "The round changed. Reload before saving." } }); });
   await page.goto("/apply/test-harness/rubric");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
   await page.getByRole("button", { name: "Save scoring guide", exact: true }).focus();

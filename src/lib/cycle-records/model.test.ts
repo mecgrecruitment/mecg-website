@@ -12,9 +12,7 @@ test("parses the overview and refuses malformed shapes", () => {
   const parsed = parseOverview(overview);
   assert.equal(parsed?.cycle.status, "CLOSED");
   assert.equal(parsed?.tools[1].full, true);
-  assert.equal(parsed?.canArchive, false);
-  assert.equal(parseOverview({ ...overview, exportedSinceClose: "2026-11-18T11:00:00Z" })?.canArchive, true);
-  assert.equal(parseOverview({ ...overview, cycle: { ...overview.cycle, status: "OPEN" }, exportedSinceClose: "2026-11-18T11:00:00Z" })?.canArchive, false);
+  assert.equal(parsed?.exportedSinceClose, null);
   assert.equal(parseOverview({ ...overview, tools: [{ kind: "secret", records: 1, full: true }] }), null);
   assert.equal(parseOverview({ ...overview, projects: "3" }), null);
   assert.equal(parseOverview(null), null);

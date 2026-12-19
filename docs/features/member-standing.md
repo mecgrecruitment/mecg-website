@@ -58,7 +58,7 @@ Built November 18, 2026. Route: `/admin/standing` (board). Thresholds: `/admin/s
 ## Verification
 
 - `node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test src/lib/standing/model.test.ts src/app/api/admin/standing/route.test.ts src/components/member-standing.test.ts src/lib/workspace-navigation.test.ts src/lib/workspace-cycle-url.test.ts`
-- `npm run verify:member-standing` runs the migration in a disposable, network-isolated PostgreSQL 17 container with minimal fixtures. It covers:
+- `npm run verify:member-standing` runs pgTAP against the fully migrated local database. It covers:
   - the access matrix above, including another cycle's owner, panel-only, inactive and anonymous callers
   - direct table and helper denial
   - the member set (panel-only, inactive profiles and revoked memberships excluded)
@@ -67,4 +67,4 @@ Built November 18, 2026. Route: `/admin/standing` (board). Thresholds: `/admin/s
   - counts-only output keys
   - threshold validation, stale-revision refusal, per-cycle isolation and audit metadata
 
-  It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
+  Hosted Clerk and PostgREST verification runs separately.

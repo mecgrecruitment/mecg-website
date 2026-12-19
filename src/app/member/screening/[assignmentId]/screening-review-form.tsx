@@ -14,7 +14,7 @@ import { clearScreeningBackup, readScreeningBackup, writeScreeningBackup } from 
 import { useScreeningScoreView } from "./screening-reading-desk";
 
 type Criterion = { id: string; key: string; name: string; description: string; weight: number; required: boolean };
-type Props = { cycleId?: string; assignmentId: string; criteria: Criterion[] };
+type Props = { cycleId?: string; assignmentId: string; criteria: Criterion[]; returnToReview?: boolean };
 const SCORE_OPTIONS = [1, 2, 3, 4, 5] as const;
 const MAX_NOTE_LENGTH = 2000;
 const MIN_EVIDENCE_LENGTH = 20;
@@ -24,7 +24,7 @@ type DraftSaveState = "loading" | "idle" | "saving" | "saved" | "error";
 function storage() { try { return window.sessionStorage; } catch { return null; } }
 function record(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 
-function ScreeningEditor({ assignmentId, criteria, cycleId }: Props) {
+function ScreeningEditor({ assignmentId, criteria, cycleId, returnToReview }: Props) {
   const router = useRouter();
   const scoreView = useScreeningScoreView();
   const revealScore = scoreView?.revealScore;
@@ -273,7 +273,9 @@ function ScreeningEditor({ assignmentId, criteria, cycleId }: Props) {
       if (!response.ok || !receipt || receipt.assignmentId !== assignmentId || receipt.kind !== (payload.action === "SUBMIT" ? "submitted" : "recused")) { unknownAction(); return; }
       const browser = storage(); if (browser) clearScreeningBackup(browser, assignmentId);
       const nextAssignmentId = receipt.kind === "submitted" && record(body) && typeof body.nextAssignmentId === "string" && body.nextAssignmentId ? body.nextAssignmentId : null;
-      router.replace(withWorkspaceCycle(nextAssignmentId ? `/member/screening/${encodeURIComponent(nextAssignmentId)}` : "/member/screening", cycleId ?? null)); router.refresh();
+      const nextScreening = nextAssignmentId ? `/member/screening/${encodeURIComponent(nextAssignmentId)}` : "/member/screening";
+      router.replace(withWorkspaceCycle(returnToReview ? "/review" : nextScreening, cycleId ?? null));
+      router.refresh();
       // Keep controls locked until the authoritative destination replaces them.
     } catch { unknownAction(); }
     finally { actionIntent.current = null; }

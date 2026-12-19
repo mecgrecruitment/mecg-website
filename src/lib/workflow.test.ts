@@ -2,16 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   APPLICATION_FIELD_LIMITS,
-  canTransitionApplication,
-  canTransitionCycle,
-  canTransitionRound,
   countWords,
   hasExactCriterionSet,
   isPipelineStatus,
   isValidOptionalPhone,
   isValidOptionalUrl,
   isValidUniqname,
-  legalManualApplicationStatuses,
   normalizePersonInput,
   parseApplicationDraft,
   parseApplicationIntake,
@@ -38,35 +34,6 @@ const validIntake = {
   resumeStoragePath: "11111111-1111-1111-1111-111111111111/cycle/22222222-2222-2222-2222-222222222222.pdf",
   answers: { why_mecg: "Projects" },
 };
-
-test("cycle transitions move forward one state and allow idempotent writes", () => {
-  assert.equal(canTransitionCycle("DRAFT", "OPEN"), true);
-  assert.equal(canTransitionCycle("OPEN", "OPEN"), true);
-  assert.equal(canTransitionCycle("OPEN", "CLOSED"), false);
-  assert.equal(canTransitionCycle("CLOSED", "OPEN"), false);
-});
-
-test("round transitions cannot skip or reopen states", () => {
-  assert.equal(canTransitionRound("PUBLISHED", "ACTIVE"), true);
-  assert.equal(canTransitionRound("ACTIVE", "FINALIZED"), false);
-  assert.equal(canTransitionRound("FROZEN", "ACTIVE"), false);
-});
-
-test("a finalized round can be archived, matching rush.set_round_status", () => {
-  assert.equal(canTransitionRound("FINALIZED", "ARCHIVED"), true);
-  assert.equal(canTransitionRound("ARCHIVED", "FINALIZED"), false);
-  assert.equal(canTransitionRound("ARCHIVED", "ARCHIVED"), true);
-});
-
-test("application transitions expose only legal manual next statuses", () => {
-  assert.equal(canTransitionApplication("SUBMITTED", "NEEDS_INFO"), true);
-  assert.equal(canTransitionApplication("SUBMITTED", "ELIGIBLE"), true);
-  assert.equal(canTransitionApplication("SUBMITTED", "IN_PROCESS"), false);
-  assert.equal(canTransitionApplication("FINAL_REVIEW", "OFFERED"), false);
-  assert.equal(canTransitionApplication("ELIGIBLE", "ELIGIBLE"), true);
-  assert.deepEqual(legalManualApplicationStatuses("INVITED"), ["INVITED", "GROUP_CASE"]);
-  assert.deepEqual(legalManualApplicationStatuses("OFFERED"), ["OFFERED"]);
-});
 
 test("pipeline status excludes application drafts", () => {
   assert.equal(isPipelineStatus("SUBMITTED"), true);

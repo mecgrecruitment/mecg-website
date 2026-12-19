@@ -43,6 +43,22 @@ export function parseReleaseReport(value: unknown): ReleaseReport | null {
   if (released !== items.filter((item) => item.reasonCode === null).length || released + skipped !== items.length) return null;
   return { released, skipped, items };
 }
+// The counts and blocker summary the preflight adds beside its items. The
+// reviewed screen shows them before the confirm button.
+export type ReleaseSummary = { eligible: number; blocked: number; awaitingApproval: number; blockers: { code: string; message: string; count: number }[] };
+export function parseReleaseSummary(value: unknown): ReleaseSummary | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { eligible, blocked, awaitingApproval, blockers } = value as Record<string, unknown>;
+  if (![eligible, blocked, awaitingApproval].every((n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0) || !Array.isArray(blockers)) return null;
+  const parsed: ReleaseSummary["blockers"] = [];
+  for (const blocker of blockers) {
+    if (!blocker || typeof blocker !== "object") return null;
+    const { code, message, count } = blocker as Record<string, unknown>;
+    if (typeof code !== "string" || typeof message !== "string" || typeof count !== "number" || !Number.isSafeInteger(count) || count < 1) return null;
+    parsed.push({ code, message: Object.hasOwn(RELEASE_REASONS, code) ? RELEASE_REASONS[code as ReleaseReason] : message, count });
+  }
+  return { eligible: eligible as number, blocked: blocked as number, awaitingApproval: awaitingApproval as number, blockers: parsed };
+}
 export function releaseSnapshot(items: ReleaseItem[]) {
   return items.map(({ decisionId, outcome, reasonCode }) => ({ decisionId, outcome, reasonCode }));
 }

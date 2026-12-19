@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareResults, formatStars, isSpeedDatingRoster, matchesApplicantName, matchesNote, type SpeedDatingRoster } from "./speed-dating-roster";
+import { compareResults, formatStars, isSpeedDatingRoster, matchesApplicantName, matchesNote, speedDatingRatingsConfirmed, type SpeedDatingRoster } from "./speed-dating-roster";
 
 const roster: SpeedDatingRoster = {
   roundId: "round-1",
@@ -26,6 +26,14 @@ test("isSpeedDatingRoster rejects malformed applicants and statuses", () => {
   assert.equal(isSpeedDatingRoster({ ...roster, applicants: [{ ...roster.applicants[0], note: null }] }), false);
   assert.equal(isSpeedDatingRoster({ ...roster, progress: { scored: "1", total: 2 } }), false);
   assert.equal(isSpeedDatingRoster(null), false);
+});
+
+test("the roster is complete only when every rating has a confirmed save", () => {
+  assert.equal(speedDatingRatingsConfirmed([]), false);
+  assert.equal(speedDatingRatingsConfirmed(roster.applicants), false);
+  const picked = { ...roster.applicants[1], score: 3 };
+  assert.equal(speedDatingRatingsConfirmed([roster.applicants[0], picked]), false);
+  assert.equal(speedDatingRatingsConfirmed([roster.applicants[0], { ...picked, savedAt: "2026-09-13T20:05:00Z" }]), true);
 });
 
 test("matchesApplicantName ignores diacritics and case, and matches everyone on an empty query", () => {

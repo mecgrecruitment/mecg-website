@@ -37,7 +37,11 @@ except ImportError:
     raise SystemExit(2)
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGETS = sorted(ROOT.glob("supabase/migrations/*.sql")) + sorted(ROOT.glob("supabase/tests/*.sql"))
+TARGETS = sorted(
+    path
+    for pattern in ("supabase/migrations/*.sql", "supabase/tests/*.sql", "supabase/schemas/**/*.sql")
+    for path in ROOT.glob(pattern)
+)
 
 
 def migration_version_problems(root: Path):
@@ -54,16 +58,48 @@ def migration_version_problems(root: Path):
     ]
 
 
+# Migrations after this version may not patch a function body in place. Earlier
+# ones did, and are history: production already ran them.
+BODY_PATCH_CUTOFF = "20261218170000"
+
+
+def body_patch_problems(root: Path):
+    """Reject new migrations that rewrite a function with pg_get_functiondef + replace().
+
+    Patching hides the new body: the file shows a replace() call and the real text
+    exists only after replaying every earlier migration. Write the full
+    CREATE OR REPLACE FUNCTION instead, copied from supabase/schema.
+    """
+    problems = []
+    for path in sorted(root.glob("supabase/migrations/*.sql")):
+        match = re.match(r"^(\d{14})_", path.name)
+        if not match or match.group(1) <= BODY_PATCH_CUTOFF:
+            continue
+        code = re.sub(r"--[^\n]*", "", path.read_text())
+        code = re.sub(r"/\*.*?\*/", "", code, flags=re.S)
+        if re.search(r"pg_get_functiondef", code, re.I):
+            problems.append(
+                f"{path.name}: patches a function body with pg_get_functiondef. "
+                "Write the full CREATE OR REPLACE FUNCTION (copy it from supabase/schema/rush/functions/)."
+            )
+    return problems
+
+
 def sql_surface(root: Path):
-    """Function and table names the migrations actually define."""
-    sql = "\n".join(p.read_text() for p in sorted(root.glob("supabase/migrations/*.sql")))
-    functions = set(re.findall(r"create (?:or replace )?function rush\.([a-z_][a-z0-9_]*)", sql))
-    tables = set(re.findall(r"create table (?:if not exists )?rush\.([a-z_][a-z0-9_]*)", sql))
+    """Function and table names that exist in the current rush schema.
+
+    Read from the generated snapshot (supabase/schema), which comes from a real
+    database, so it is exact: a regex over migrations misses functions created
+    through dynamic SQL and cannot see drops or renames.
+    """
+    base = root / "supabase/schema/rush"
+    functions = {p.stem for p in (base / "functions").glob("*.sql")}
+    tables = {p.stem for p in (base / "tables").glob("*.sql")}
     return functions, tables
 
 
 def typescript_usage(root: Path):
-    """RPCs and tables the app calls, and what database.types.ts declares."""
+    """RPCs and tables the app calls, and what database.generated.ts declares."""
     sources = [p for p in list(root.glob("src/**/*.ts")) + list(root.glob("src/**/*.tsx"))
                if not p.name.endswith(".test.ts")]
     text = "\n".join(p.read_text() for p in sources)
@@ -75,7 +111,7 @@ def typescript_usage(root: Path):
     without_storage = re.sub(r'\.storage\s*\.from\(\s*"[a-z_]+"', "", text)
     tables = set(re.findall(r'\.from\(\s*"([a-z_]+)"', without_storage))
 
-    types = (root / "src/lib/supabase/database.types.ts").read_text()
+    types = (root / "src/lib/supabase/database.generated.ts").read_text()
     fn_block = re.search(r"\n    Functions: \{\n(.*?)\n    \}\n", types, re.S)
     declared_fns = set(re.findall(r"^      ([a-z_][a-z0-9_]*):", fn_block.group(1), re.M)) if fn_block else set()
     tbl_block = re.search(r"\n    Tables: \{\n(.*?)\n    \}\n    Views:", types, re.S)
@@ -84,9 +120,8 @@ def typescript_usage(root: Path):
 
 
 def check_contract(root: Path):
-    """database.types.ts is hand-maintained between `supabase gen types` runs, so
-    it can drift from the migrations silently. Nothing else catches that: a
-    wrong name typechecks against the hand-written type and fails at runtime.
+    """Database types and the schema snapshot are committed. Check their names
+    against the static application calls without starting a database.
 
     Only exact-name checks live here. Comparing argument names as well was tried
     and produced five false positives out of five, because shorthand properties,
@@ -94,18 +129,20 @@ def check_contract(root: Path):
     cries wolf gets ignored.
     """
     functions, tables = sql_surface(root)
+    if not functions or not tables:
+        return ["supabase/schema is missing or empty. Run `npm run schema:snapshot` against a reset local database."], 0, 0
     rpcs, used_tables, declared_fns, declared_tbls = typescript_usage(root)
     problems = []
     for name in sorted(rpcs - functions):
-        problems.append(f'rpc("{name}") is called but no migration defines rush.{name}')
+        problems.append(f'rpc("{name}") is called but supabase/schema has no rush.{name} (new migration? run `npm run schema:snapshot`)')
     for name in sorted(rpcs - declared_fns):
-        problems.append(f'rpc("{name}") is called but database.types.ts does not declare it')
+        problems.append(f'rpc("{name}") is called but database.generated.ts does not declare it')
     for name in sorted(used_tables - tables):
-        problems.append(f'from("{name}") is used but no migration defines rush.{name}')
+        problems.append(f'from("{name}") is used but supabase/schema has no rush.{name} (new migration? run `npm run schema:snapshot`)')
     for name in sorted(used_tables - declared_tbls):
-        problems.append(f'from("{name}") is used but database.types.ts does not declare it')
+        problems.append(f'from("{name}") is used but database.generated.ts does not declare it')
     for name in sorted(declared_fns - functions):
-        problems.append(f"database.types.ts declares rush.{name}, which no migration defines")
+        problems.append(f"database.generated.ts declares rush.{name}, which supabase/schema does not have")
     return problems, len(rpcs), len(used_tables)
 
 
@@ -114,7 +151,7 @@ def main() -> int:
         print("No SQL files found under supabase/", file=sys.stderr)
         return 2
 
-    failures = migration_version_problems(ROOT)
+    failures = migration_version_problems(ROOT) + body_patch_problems(ROOT)
     bodies = 0
     for path in TARGETS:
         name = path.relative_to(ROOT)
@@ -137,7 +174,7 @@ def main() -> int:
         print(f"FAIL {failure}", file=sys.stderr)
 
     print(f"Parsed {len(TARGETS)} SQL files and {bodies} function bodies.")
-    print(f"Checked {rpc_count} RPC names and {table_count} table names against the migrations and the generated types.")
+    print(f"Checked {rpc_count} RPC names and {table_count} table names against supabase/schema and database.generated.ts.")
     if failures:
         print(f"{len(failures)} problem(s) found.", file=sys.stderr)
         return 1

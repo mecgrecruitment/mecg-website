@@ -260,24 +260,7 @@ a.applicant-text-action:hover,
 }
 .applicant-roster-pagination button[aria-disabled="true"] { cursor: default; }
 
-.applicant-roster-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "identity open" "stage resume";
-  align-items: center;
-  gap: 4px 12px;
-  padding: 12px 16px;
-}
-.applicant-roster[data-selectable] .applicant-roster-row {
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  grid-template-areas: "select identity open" ". stage resume";
-}
-.applicant-roster-row.applicant-roster-columns { display: none; }
-.applicant-roster-row + .applicant-roster-row { border-top: 1px solid var(--workspace-border); }
-.applicant-roster-row:is(:hover, :focus-within) { background: var(--color-paper); }
-.applicant-roster-row[data-selected] { background: var(--workspace-selected); }
-.applicant-select { grid-area: select; display: grid; min-height: 44px; place-items: center; }
-.applicant-identity { grid-area: identity; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.applicant-identity { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .applicant-initials {
   display: none;
   place-items: center;
@@ -290,9 +273,7 @@ a.applicant-text-action:hover,
   font-size: var(--text-xs);
   font-weight: 700;
 }
-.applicant-stage { grid-area: stage; }
-.applicant-resume { grid-area: resume; }
-.applicant-open { grid-area: open; justify-self: end; white-space: nowrap; }
+.applicant-open { white-space: nowrap; }
 
 @container recruitment (max-width: 32rem) {
   .recruitment-room-art { display: none; }
@@ -314,35 +295,18 @@ a.applicant-text-action:hover,
   .applicant-initials { display: grid; }
   .applicant-roster-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .applicant-roster-filters label:last-child { grid-column: auto; }
-  .applicant-roster-row {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-    grid-template-areas: "identity stage open" "identity resume open";
-  }
-  .applicant-roster[data-selectable] .applicant-roster-row {
-    grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) auto;
-    grid-template-areas: "select identity stage open" "select identity resume open";
-  }
 }
 @container roster (min-width: 45rem) {
   .applicant-roster-toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .applicant-roster-row.applicant-roster-columns {
-    display: grid;
-    padding-block: 8px;
-    border-bottom: 1px solid var(--workspace-border);
-    background: var(--color-paper);
-    color: var(--workspace-muted);
-    font-size: var(--text-xs);
-    font-weight: 700;
-  }
-  .applicant-roster-row {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr) minmax(6rem, .55fr) 4rem;
-    grid-template-areas: "identity stage resume open";
-  }
-  :is(.applicant-roster[data-selectable] .applicant-roster-row, .applicant-roster-columns[data-selectable]) {
-    grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, .85fr) minmax(6rem, .55fr) 4rem;
-    grid-template-areas: "select identity stage resume open";
-  }
 }
 @media (max-width: 639px), (pointer: coarse) {
   .applicant-workbench :is(input[type="search"], select) { font-size: var(--text-base); }
+}
+
+/* Inspector docked beside the roster: reclaim the right rail's width for it. */
+@media (min-width: 1100px) {
+  body[data-inspector-open] .recruitment-dashboard { padding-inline-end: calc(var(--ws-inspector-width) + 16px); }
+  body[data-inspector-open] .recruitment-rail { display: none; }
+  body[data-inspector-open] .recruitment-layout { grid-template-columns: minmax(0, 1fr); }
+  body[data-inspector-open] .recruitment-main { grid-column: 1; grid-row: auto; }
 }

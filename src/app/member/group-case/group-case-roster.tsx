@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "@/components/workspace-link";
+import ContinueReviewing from "@/app/review/continue-reviewing";
 import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
@@ -12,7 +13,7 @@ import { createRetryBackoff } from "@/lib/retry-backoff";
 import type { GroupCaseApplicant, GroupCaseRoster, GroupCaseScores } from "@/lib/group-case-roster";
 import { GROUP_CASE_GREEN_FLAGS, GROUP_CASE_RED_FLAGS, groupCaseAnchors } from "@/lib/rubrics";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
-import { groupCaseQualityMessage } from "@/lib/group-case-roster";
+import { groupCaseQualityMessage, groupCaseReviewsQualified } from "@/lib/group-case-roster";
 
 import { parseGroupCaseWriteResult, type GroupCaseWriteRequest, type GroupCaseWriteSnapshot } from "@/lib/group-case-write";
 import { firstToRate, holdsOpenRow, isUnstarted, keyRating, nextApplicantId, showsWhenUnstartedOnly, unstartedIds } from "./grading-flow";
@@ -53,7 +54,12 @@ function roveStars(event: ReactKeyboardEvent<HTMLDivElement>) {
   stars[to].focus();
 }
 
-export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: GroupCaseRoster; readOnlyReason?: string }) {
+export default function GroupCaseRoster({ initial, readOnlyReason, calibrationHref, focusedReview = false }: {
+  initial: GroupCaseRoster;
+  readOnlyReason?: string;
+  calibrationHref?: string | null;
+  focusedReview?: boolean;
+}) {
   const tableKey = `mecg:group-case-table:${initial.roundId}`;
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Record<string, GroupCaseApplicant>>(() =>
@@ -414,6 +420,12 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
         const row = rows[applicationId];
         return { id: applicationId, state: row.quality?.valid ? "done" : countScored(row.scores) > 0 || row.savedAt ? "partial" : "empty" };
       })} />
+      {focusedReview && !readOnly && !observationsUnconfirmed && groupCaseReviewsQualified(Object.values(rows)) && (
+        <div className="mt-3">
+          <p role="status" className="mb-2 text-sm text-muted">All reviews in this round qualify.</p>
+          <ContinueReviewing />
+        </div>
+      )}
       {showTables && (
         <div className="scroll-cue -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 sm:-mx-7 sm:px-7" role="group" aria-label="Table">
           {[{ groupId: null, groupName: "All tables", count: everyone.length }, ...tables.map((group) => ({ groupId: group.groupId, groupName: group.groupName, count: group.applicants.length }))].map((chip) => {
@@ -462,7 +474,9 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
       <div className="mt-3 flex items-center justify-between gap-3">
         <p className="text-xs leading-5 text-muted">
           Score only behavior you observed, from 1 to 5. Leave unobserved dimensions blank. Notes can be saved without scores.{" "}
-          <Link onClick={checkRubricNavigation} href={`/member/calibration/${initial.roundId}?return=/member/group-case`} className="font-semibold text-mecg-blue underline">Read the rubric</Link>
+          {calibrationHref !== null && (
+            <Link onClick={checkRubricNavigation} href={calibrationHref ?? `/member/calibration/${initial.roundId}?return=/member/group-case`} className="font-semibold text-mecg-blue underline">Read the rubric</Link>
+          )}
         </p>
         <button type="button" onClick={() => dialogRef.current?.showModal()} className="button-secondary shrink-0 text-sm">Rubric</button>
       </div>

@@ -5,21 +5,24 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
+import { loadTransitionHints } from "@/lib/transitions-server";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import SetupForm from "./setup-form";
 import { AddApplicantForm } from "./rush-controls";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import PipelineBoard from "./pipeline-board";
+import NeedsYou from "./needs-you";
+import { loadMemberWork } from "@/lib/member-work";
+import { loadBoardNeeds } from "@/lib/admin-needs-server";
 import RushEvaluationQueue from "./rush-evaluation-queue";
 import { DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES } from "@/lib/workflow";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { applicationStatusLabel, cycleStatusLabel, hashStageLabel } from "@/lib/labels";
 import { currentHashStage } from "@/lib/hash-tally";
 import { BallotEnvelope } from "@/components/ballot-envelope";
-import { loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
+import { loadEvaluationCounts, loadRecruitmentRoster, loadRecruitmentSummary } from "./recruitment-dashboard-data";
 
-export const metadata: Metadata = { title: "Recruitment" };
+export const metadata: Metadata = { title: "Home" };
 
 function eventDate(startsAt: string) {
   return formatEasternDateTime(startsAt);
@@ -48,22 +51,39 @@ export default async function AdminDashboard() {
     );
   }
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
+  const canPanel = hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS");
+  const canManageCycle = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
+  // Same definition as the dossier: a Hash-panel-only viewer reviews blind.
+  const panelOnly = canPanel && !canManageCycle && !canOperate;
   const now = new Date();
   const eventsQuery = supabase.from("events").select("id,name,starts_at,checkins(count)").eq("cycle_id", cycleId).order("starts_at").order("id").then(({ data, error }) => {
     if (error) throw error;
     return data;
   });
-  const [cycleResult, applications, events, summary] = await Promise.all([
+  const membership = user.memberships.find((candidate) => candidate.active && candidate.cycleId === cycleId);
+  const isBoard = user.memberships.some((candidate) => candidate.active && candidate.cycleId === cycleId && ["BOARD", "OWNER"].includes(candidate.role));
+  const [cycleResult, rosterRows, events, summary, memberWork, evaluationCounts, transitionHints] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
-    loadRecruitmentRoster(supabase, cycleId, canOperate),
+    loadRecruitmentRoster(supabase, cycleId, canOperate, panelOnly),
     eventsQuery,
     loadRecruitmentSummary(supabase, cycleId, now, async () =>
       (await eventsQuery).find((event) => Date.parse(event.starts_at) >= now.getTime())?.id ?? null),
+    // The same task list /member shows. A failure there must not take the Board's home down.
+    membership ? loadMemberWork({ supabase, user, membership, full: false }).catch((error) => { console.error("member work unavailable", error); return null; }) : null,
+    // Scores are Hash-panel material, so counts are only read for viewers the dossier lets see them.
+    canPanel ? loadEvaluationCounts(supabase, cycleId) : null,
+    canOperate ? loadTransitionHints("application") : null,
   ]);
+  const boardNeeds = await loadBoardNeeds({
+    supabase, cycleId, isBoard, canOperate,
+    canManageMemberships: hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS"),
+    rounds: summary.roundProgress,
+  });
+  const applications = rosterRows;
   if (cycleResult.error) throw cycleResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
-  const canManage = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
+  const canManage = canManageCycle;
   const hashStage = canManage || hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS")
     ? currentHashStage(cycle) : null;
   const { roundProgress, nextEventId, nextEventCapacity, nextEventRsvps, referralCount } = summary;
@@ -107,10 +127,14 @@ export default async function AdminDashboard() {
     <main className="workspace-stack recruitment-dashboard mx-auto flex max-w-7xl flex-col">
       <WorkspaceHeader
         eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
-        title="Recruitment"
-        action={canOperate ? <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link> : undefined}
+        title="Home"
+        action={(
+          <>
+            {canOperate && <Link href={withWorkspaceCycle("/admin/events/new", cycleId)} className="button-secondary">Schedule event</Link>}
+          </>
+        )}
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
+      <NeedsYou key={cycleId} cycleId={cycleId} viewerId={user.id} tasks={[...(memberWork?.tasks ?? []), ...(memberWork?.availableWork ?? [])]} board={boardNeeds} />
       {hashStage && (
         <section className="recruitment-room" aria-label="Active Hash session">
           <div className="recruitment-room-art" aria-hidden="true"><BallotEnvelope phase="waiting" /></div>
@@ -170,11 +194,16 @@ export default async function AdminDashboard() {
             applications={applications.map((application) => ({
               ...application,
               submittedLabel: submittedDate.format(new Date(application.submittedAt)),
+              evaluations: evaluationCounts?.get(application.id) ?? (evaluationCounts ? { submitted: 0, total: 0 } : null),
             }))}
+            blind={panelOnly}
+            showEvaluations={canPanel && evaluationCounts !== null}
             canOperate={canOperate}
             canAdvance={canManage}
+            transitionHints={transitionHints}
             cycleId={cycle.id}
             referralCount={referralCount}
+            viewerId={user.id}
           />
           {canOperate && <details className="recruitment-manual"><summary>Add an applicant manually</summary><p className="mb-4 text-sm text-muted">Use this when someone cannot submit the standard application.</p><AddApplicantForm cycleId={cycle.id} /></details>}
         </div>

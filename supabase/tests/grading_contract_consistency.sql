@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(37);
+select extensions.plan(54);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -181,8 +181,9 @@ set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role authenticated;
 select extensions.is((select a #>> '{count}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '2', 'a second independent valid evaluator meets the count');
-select extensions.is((select a #>> '{mean}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '36.0', 'valid scores retain the existing 8 through 40 scale');
-select extensions.is((select a #>> '{completionStatus}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'REVIEW', '25-point disagreement on the 100-point scale enters review');
+select extensions.is((select a #>> '{mean}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), null::text, 'the round mean stays private while grading is active');
+select extensions.is((select a #>> '{completionStatus}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'COMPLETE', 'coverage remains visible while score disagreement stays private');
+select extensions.is((select a #> '{evaluations,0,scores}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '{}'::jsonb, 'the active report withholds peer ratings');
 set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -200,7 +201,27 @@ set local role postgres;
 update rush.evaluations evaluation set status='LOCKED'
  from rush.evaluation_assignments assignment where assignment.id=evaluation.assignment_id
  and assignment.round_id='31000000-0000-4000-8000-000000000051';
+set local role authenticated;
+select extensions.is((select count(*) from rush.evaluations e join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'privileged RLS readers cannot read peers even if a legacy review locked before close');
+select extensions.is((select count(*) from rush.criterion_ratings c join rush.evaluations e on e.id=c.evaluation_id join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'criterion ratings inherit the release gate');
+select extensions.is((select count(*) from rush.evaluation_assignments a cross join lateral rush.evaluations(a) e where a.round_id='31000000-0000-4000-8000-000000000051'), 0::bigint, 'embedded evaluations enforce the same release gate');
+set local role postgres;
 update rush.rounds set status='FROZEN' where id='31000000-0000-4000-8000-000000000051';
+set local role authenticated;
+select extensions.is((select a #>> '{mean}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '36.0', 'closed-round scores retain the 8 through 40 scale');
+select extensions.is((select a #>> '{completionStatus}' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'REVIEW', 'after close a 25-point disagreement enters score review');
+savepoint case_enrollment_threshold;
+set local role postgres;
+update rush.round_participations set required_evaluators = 3 where application_id = '31000000-0000-4000-8000-000000000031' and round_id = '31000000-0000-4000-8000-000000000051';
+set local role authenticated;
+select extensions.is((select a->>'requiredEvaluations' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), '3', 'Group Case reports the enrollment requirement');
+select extensions.is((select a->>'completionStatus' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), 'PENDING', 'two valid reports cannot complete a three-review enrollment');
+select extensions.is((select a->>'mean' from jsonb_array_elements(rush.group_case_results('31000000-0000-4000-8000-000000000051')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000031'), null::text, 'a closed but uncovered enrollment has no combined mean');
+select extensions.is(rush.group_case_results('31000000-0000-4000-8000-000000000051')#>>'{summary,graded}', '0', 'the Group Case summary uses the same coverage threshold as the applicant rows');
+rollback to case_enrollment_threshold;
+select extensions.ok(exists (select 1 from rush.criterion_ratings c join rush.evaluations e on e.id=c.evaluation_id join rush.evaluation_assignments a on a.id=e.assignment_id where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see locked criteria after close');
+select extensions.ok(exists (select 1 from rush.evaluation_assignments a cross join lateral rush.evaluations(a) e cross join lateral rush.criterion_ratings(e) c where a.round_id='31000000-0000-4000-8000-000000000051'), 'authorized readers see embedded criteria after close');
+set local role postgres;
 -- Ignore the other weighted round solely for the following readiness isolation.
 update rush.rounds set weight=0 where id='contract-sd';
 select extensions.ok(rush.is_decision_ready('31000000-0000-4000-8000-000000000031'), 'two valid locked evaluations retain decision evidence readiness');
@@ -277,7 +298,14 @@ set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role postgres;
+set local role authenticated;
+select extensions.is(rush.speed_dating_results('contract-sd')->>'scoresVisible', 'false', 'passing the deadline does not release an active round');
+select extensions.ok((rush.speed_dating_results('contract-sd')->'summary'->>'graded')::int > 0, 'Speed Dating progress stays visible before close');
+select extensions.is((select a->'scores' from jsonb_array_elements(rush.speed_dating_results('contract-sd')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000032'), '[]'::jsonb, 'the live Speed Dating report excludes peer scores and notes');
+set local role postgres;
 update rush.rounds set closes_at=null,status='FROZEN' where id='contract-sd';
+set local role authenticated;
+select extensions.is((select a #>> '{scores,0,score}' from jsonb_array_elements(rush.speed_dating_results('contract-sd')->'applicants') a where a->>'applicationId'='31000000-0000-4000-8000-000000000032'), '4', 'Speed Dating reports scores after close');
 set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
@@ -304,5 +332,22 @@ select extensions.is((select rating.score from rush.criterion_ratings rating
 select extensions.is((select count(*) from rush.evaluation_assignments where round_id='contract-sd' and application_id='31000000-0000-4000-8000-000000000033' and evaluator_id='31000000-0000-4000-8000-000000000002'),0::bigint,'rejected draft saves create no assignment');
 select extensions.is((select weight from rush.rounds where id='31000000-0000-4000-8000-000000000051'),40,'grading consistency does not rewrite configured round weights');
 select extensions.is((select sum(weight) from rush.rubric_criteria where rubric_id='31000000-0000-4000-8000-000000000061'),100::bigint,'grading consistency preserves rubric weights');
+set local role postgres;
+insert into rush.memberships (user_id, cycle_id, role)
+select '31000000-0000-4000-8000-000000000002', cycle_id, 'PANEL'
+from rush.rounds where id = 'contract-sd';
+set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
+set local role authenticated;
+with report as (select rush.speed_dating_results('contract-sd') as result)
+select extensions.ok(
+  (select result->'graders' = '[]'::jsonb and exists (
+    select 1 from jsonb_array_elements(result->'applicants') as applicant
+    where applicant->>'applicationId' = '31000000-0000-4000-8000-000000000032'
+      and applicant->>'name' ~ '^Applicant [0-9A-F]{6}$'
+      and (applicant->>'mean')::numeric = 4 and applicant->'scores' = '[]'::jsonb
+  ) from report),
+  'panel-only Speed Dating results keep the closed-round aggregate without identities or score rows'
+);
+
 select * from extensions.finish();
 rollback;

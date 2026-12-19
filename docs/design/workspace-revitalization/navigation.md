@@ -1,5 +1,7 @@
 # Workspace revitalization: navigation and continuity
 
+> **Superseded in part, December 18, 2026.** The shell is now mounted once by the `admin` and `member` layouts (`WorkspaceChrome`), the current link comes from the pathname, and the links fall into six areas (Home, People, Cycle, Projects, Money, Club). `workspace-more-menu.tsx` is deleted. The tree and gating live in `src/lib/workspace-navigation.ts`; the rationale is in `docs/design/clean-slate-2026-12/PROPOSAL.md` §3. The October analysis below is kept for its evidence.
+
 Planning only · October 17, 2026 · Source inspection, no browser inspection or app changes.
 
 ## Recommendation

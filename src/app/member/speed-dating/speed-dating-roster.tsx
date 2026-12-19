@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import ContinueReviewing from "@/app/review/continue-reviewing";
 import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
@@ -8,7 +9,7 @@ import TallyStrip from "@/components/tally-strip";
 import { authorizedFetch, retryOnNetworkError } from "@/lib/client-fetch";
 import { createRetryBackoff } from "@/lib/retry-backoff";
 import { SPEED_DATING_SCORE_LABELS } from "@/lib/rubrics";
-import { matchesApplicantName, type RosterApplicant, type SpeedDatingRoster } from "@/lib/speed-dating-roster";
+import { matchesApplicantName, speedDatingRatingsConfirmed, type RosterApplicant, type SpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { flushPendingNotes, type PendingNote } from "./pending-notes";
 import type { SpeedDatingRatingResult } from "@/app/api/member/speed-dating/ratings/route";
 
@@ -26,7 +27,7 @@ function grow(node: HTMLTextAreaElement | null) {
   node.style.height = `${node.scrollHeight}px`;
 }
 
-export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRoster }) {
+export default function SpeedDatingRoster({ initial, focusedReview = false }: { initial: SpeedDatingRoster; focusedReview?: boolean }) {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<Record<string, RosterApplicant>>(() =>
     Object.fromEntries(initial.applicants.map((applicant) => [applicant.applicationId, applicant])));
@@ -43,7 +44,8 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
 
   const readOnly = initial.roundStatus !== "ACTIVE" || !initial.rubricReady;
   const visible = useMemo(() => initial.applicants.filter((applicant) => matchesApplicantName(applicant.name, query)), [initial.applicants, query]);
-  const scored = Object.values(rows).filter((row) => row.score !== null).length;
+  const confirmed = Object.values(rows).filter((row) => row.score !== null && row.savedAt).length;
+  const complete = speedDatingRatingsConfirmed(Object.values(rows));
 
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
@@ -123,7 +125,13 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
       if (!response.ok || typeof body?.savedAt !== "string") throw new Error(body?.error ?? "Could not save this rating.");
       if (sequence.current[applicationId] !== ticket) return;
       backoff.reset(applicationId);
-      patchRow(applicationId, { session: body.session ?? SESSION, savedAt: body.savedAt });
+      // A response for the preceding note can arrive during a newer edit's debounce.
+      const { savedAt, session } = body;
+      setRows((current) => {
+        const row = current[applicationId];
+        if (row.score !== score || row.note !== note) return current;
+        return { ...current, [applicationId]: { ...row, session: session ?? SESSION, savedAt } };
+      });
       setRowStatus(applicationId, { kind: "saved" });
     } catch (saveError) {
       if (sequence.current[applicationId] !== ticket) return;
@@ -147,7 +155,7 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
   function rate(applicationId: string, score: number) {
     cancelTimer(applicationId);
     backoff.reset(applicationId);
-    patchRow(applicationId, { score });
+    patchRow(applicationId, { score, savedAt: null });
     setHovered(null);
     setLastRated((previous) => ({ id: applicationId, score, at: (previous?.at ?? 0) + 1 }));
     void save(applicationId, score, rows[applicationId].note);
@@ -161,7 +169,7 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
 
   // A rating needs a score, so a note typed first waits in the row and rides along with the first star.
   function editNote(applicationId: string, note: string) {
-    patchRow(applicationId, { note });
+    patchRow(applicationId, { note, savedAt: null });
     cancelTimer(applicationId);
     backoff.reset(applicationId);
     const score = rows[applicationId].score;
@@ -189,8 +197,11 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
   return (
     <section className="grading-workspace speed-dating-workspace rounded-xl bg-white p-5 inset-ring inset-ring-line sm:p-7">
       <div className="grading-workspace-heading"><h2>Rate your conversations</h2></div>
-      <TallyStrip caption={`${scored} of ${initial.progress.total} rated`} items={initial.applicants.map(({ applicationId }) => ({ id: applicationId, state: rows[applicationId].score !== null ? "done" : "empty" }))} />
-      {scored > 0 && scored === initial.applicants.length && !readOnly && <p className="ballot-complete">Every conversation is rated. You can still change a rating until the round is frozen.</p>}
+      <TallyStrip caption={`${confirmed} of ${initial.progress.total} rated`} items={initial.applicants.map(({ applicationId }) => ({ id: applicationId, state: rows[applicationId].savedAt ? "done" : rows[applicationId].score !== null ? "partial" : "empty" }))} />
+      {complete && !readOnly && <>
+        <p className="ballot-complete" role="status">Every rating is saved. You can still change a rating until the round is frozen.</p>
+        {focusedReview && <ContinueReviewing />}
+      </>}
       <div className="relative mt-4">
         <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
@@ -251,7 +262,7 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
                 <p className="font-semibold text-mecg-navy">{row.name}</p>
                 <p className="mt-0.5 min-h-4 text-xs text-muted" aria-live="polite">
                   {rowStatus?.kind === "saving" && "Saving…"}
-                  {rowStatus?.kind === "saved" && "Saved"}
+                  {rowStatus?.kind === "saved" && row.savedAt && "Saved"}
                   {rowStatus?.kind === "retrying" && "No connection. Retrying…"}
                   {rowStatus?.kind === "hint" && rowStatus.message}
                   {rowStatus?.kind === "error" && <span className="font-semibold text-danger">{rowStatus.message ? `Not saved. ${rowStatus.message}` : "Not saved."}</span>}

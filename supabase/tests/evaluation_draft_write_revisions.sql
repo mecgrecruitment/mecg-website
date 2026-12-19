@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(38);
+select extensions.plan(48);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('69000000-0000-4000-8000-000000000001','draft-one@example.invalid','{"display_name":"Draft evaluator"}'),
  ('69000000-0000-4000-8000-000000000002','draft-two@example.invalid','{"display_name":"Other evaluator"}');
@@ -96,5 +96,50 @@ select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-ass
 select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment2','[{"criterionId":"draft-cas-criterion","score":"4","note":"Observed"}]','',null,'30000000-0000-4000-8000-000000000005')$$,'P0002','assignment not found','other evaluator cannot save draft');
 select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment2','[]','',null,null)$$,'22023','mutation id required','missing mutation is rejected');
 select extensions.ok(not has_table_privilege('authenticated','rush.evaluation_drafts','SELECT'),'private draft table remains inaccessible');
+set local role postgres;
+insert into rush.memberships(user_id,cycle_id,role)
+values ('69000000-0000-4000-8000-000000000001','draft-cas-cycle','OWNER');
+insert into rush.pnms(id,name,contact,normalized_contact)
+values ('draft-cas-pnm3','Synthetic applicant three','draft-pnm3@example.invalid','draft-pnm3@example.invalid');
+insert into rush.applications(id,pnm_id,cycle_id,status)
+values ('draft-cas-app3','draft-cas-pnm3','draft-cas-cycle','FINAL_REVIEW');
+insert into rush.evaluation_assignments(id,round_id,application_id,evaluator_id)
+values ('draft-cas-assignment3','draft-cas-round','draft-cas-app3','69000000-0000-4000-8000-000000000001');
+set local "request.jwt.claims"='{"iss":"https://draft-cas.example.invalid","sub":"69000000-0000-4000-8000-000000000001","role":"authenticated"}';
+set local role authenticated;
+select set_config('test.prior_reviewer_draft',rush.save_evaluation_draft_v2(
+  'draft-cas-assignment2','[{"criterionId":"draft-cas-criterion","score":"4","note":"Private"}]','Former reviewer',null,
+  '30000000-0000-4000-8000-000000000006')::text,true);
+select set_config('test.prior_reviewer_other_draft',rush.save_evaluation_draft_v2(
+  'draft-cas-assignment3','[{"criterionId":"draft-cas-criterion","score":"4","note":"Private"}]','Former reviewer',null,
+  '30000000-0000-4000-8000-000000000007')::text,true);
+select extensions.is(rush.reassign_evaluator('draft-cas-assignment2','69000000-0000-4000-8000-000000000002'),
+  'draft-cas-assignment2','an officer can replace an assigned reviewer with an unsubmitted draft');
+select extensions.is(rush.reassign_evaluator('draft-cas-assignment3','69000000-0000-4000-8000-000000000002'),
+  'draft-cas-assignment3','the second reassignment also keeps its assignment ID');
+select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-assignment2')$$,
+  'P0002','assignment not found','the former reviewer cannot reopen a reassigned review');
+
+set local "request.jwt.claims"='{"iss":"https://draft-cas.example.invalid","sub":"69000000-0000-4000-8000-000000000002","role":"authenticated"}';
+select rush.acknowledge_round_calibration('draft-cas-round','draft-cas-rubric');
+select extensions.is(rush.get_evaluation_draft_v2('draft-cas-assignment2'),
+  '{"assignmentId":"draft-cas-assignment2","revision":null,"draft":null}'::jsonb,'the replacement sees no former draft or revision');
+select set_config('test.replacement_draft',rush.save_evaluation_draft_v2(
+  'draft-cas-assignment2','[{"criterionId":"draft-cas-criterion","score":"3","note":"Observed"}]','Replacement reviewer',null,
+  '30000000-0000-4000-8000-000000000006')::text,true);
+select extensions.is(current_setting('test.replacement_draft')::jsonb->>'kind','saved','the replacement can save with a fresh revision even if the former reviewer used the same mutation id');
+select extensions.is(rush.get_evaluation_draft_v2('draft-cas-assignment2')#>>'{draft,evidence}',
+  'Replacement reviewer','saved observations belong to the replacement');
+select extensions.is(rush.submit_evaluation_v2('draft-cas-assignment2','[{"criterionId":"draft-cas-criterion","score":3,"note":"Observed"}]',
+  'Replacement reviewer',(current_setting('test.replacement_draft')::jsonb->>'revision')::uuid)->>'kind',
+  'submitted','the replacement can submit the newly saved draft');
+select extensions.is(rush.submit_evaluation_v2('draft-cas-assignment3','[{"criterionId":"draft-cas-criterion","score":4,"note":"Observed"}]',
+  'Replacement without a draft',(current_setting('test.prior_reviewer_other_draft')::jsonb->>'revision')::uuid)->>'kind',
+  'conflict','the former reviewer revision cannot authorize the replacement submission');
+select extensions.is(rush.submit_evaluation_v2('draft-cas-assignment3','[{"criterionId":"draft-cas-criterion","score":4,"note":"Observed"}]',
+  'Replacement without a draft',null)->>'kind','submitted','the replacement can submit without a draft of their own');
+set local role postgres;
+select extensions.is((select count(*) from rush.assessments where source = 'evaluation_draft'
+  and assignment_id in ('draft-cas-assignment2','draft-cas-assignment3')),0::bigint,'submitting clears drafts from both reassigned reviews');
 select * from extensions.finish();
 rollback;

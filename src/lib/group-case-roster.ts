@@ -47,6 +47,10 @@ export type GroupCaseRoster = {
   groups: GroupCaseGroup[];
 };
 
+export function groupCaseReviewsQualified(applicants: readonly GroupCaseApplicant[]) {
+  return applicants.length > 0 && applicants.every(({ quality, savedAt }) => quality?.valid === true && Boolean(savedAt));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }

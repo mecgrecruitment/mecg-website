@@ -43,7 +43,7 @@ function SortHeader({ label, sortKey, active, direction, onSort }: { label: stri
   );
 }
 
-export default function GroupCaseResultsTable({ results, canViewNotes, canExport, exportHref }: { results: GroupCaseResults; canViewNotes: boolean; canExport: boolean; exportHref: string }) {
+export default function GroupCaseResultsTable({ results, canViewNotes }: { results: GroupCaseResults; canViewNotes: boolean }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: SortKey; direction: Direction }>({ key: "mean", direction: "desc" });
   const [query, setQuery] = useState("");
@@ -72,9 +72,6 @@ export default function GroupCaseResultsTable({ results, canViewNotes, canExport
           {summary.graded}/{summary.applicants} with two valid evaluators · {summary.graders} grader{summary.graders === 1 ? "" : "s"} · {summary.evaluations} valid evaluation{summary.evaluations === 1 ? "" : "s"} · {summary.savedEvaluations} saved observation{summary.savedEvaluations === 1 ? "" : "s"}
         </p>
         <p className="text-xs text-muted">Live · updated {secondsAgo}s ago</p>
-        {canExport && (
-          <a href={exportHref} className="button-secondary text-sm sm:ml-auto" download>Excel backup</a>
-        )}
       </div>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">Round scores require two independent valid evaluations. Each evaluation must observe required criteria, its rubric minimum, and at least 75% of rubric weight. Partial scores and notes remain visible as evidence. A score alone does not authorize a decision; the round must be frozen and Board approvals still apply.</p>
       <input

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { commandBody, commandName, commandOk } from "./command-mock";
 
 function roomTally(applicationId: string, revealed: boolean) {
   return { applicationId, yes: revealed ? 2 : 0, no: 0, unsure: 0, total: 2, quorum: 2, outcome: revealed ? "OFFER" : "BLIND" };
@@ -25,21 +26,21 @@ async function openDeck(page: Page, earlyImageFailure = false, sampleTally = roo
       return currentTally(id);
     }) },
   }));
-  await page.route("**/api/admin/rush", (route) => {
-    const body = route.request().postDataJSON();
-    if (body.action === "SEAL_HASH_BALLOT") {
+  await page.route("**/api/cmd/hash.*", (route) => {
+    const body = commandBody(route.request());
+    if (body.command === "hash.seal_ballot") {
       writes.push(body);
-      sealed.add(body.applicationId);
-      return route.fulfill({ json: { tally: currentTally(body.applicationId) } });
+      sealed.add(String(body.applicationId));
+      return route.fulfill(commandOk({ tally: currentTally(String(body.applicationId)) }));
     }
-    if (body.action === "REVEAL_HASH_BALLOT") {
-      expect(sealed.has(body.applicationId)).toBe(true);
+    if (body.command === "hash.reveal_ballot") {
+      expect(sealed.has(String(body.applicationId))).toBe(true);
       writes.push(body);
-      revealed.add(body.applicationId);
-      return route.fulfill({ json: { tally: currentTally(body.applicationId) } });
+      revealed.add(String(body.applicationId));
+      return route.fulfill(commandOk({ tally: currentTally(String(body.applicationId)) }));
     }
-    if (body.action === "APPLY_STAGE_HASH") writes.push(body);
-    return route.fulfill({ json: { id: "IN_PROCESS" } });
+    if (body.command === "hash.apply_stage") writes.push(body);
+    return route.fulfill(commandOk({ id: "IN_PROCESS" }));
   });
   const params = new URLSearchParams();
   if (options.final) params.set("final", "1");
@@ -59,8 +60,8 @@ async function sealAndReveal(page: Page) {
   await page.getByRole("button", { name: "Reveal result", exact: true }).click();
 }
 
-const firstActions = ["SEAL_HASH_BALLOT", "REVEAL_HASH_BALLOT"].map((action) => ({
-  action, cycleId: "synthetic-deck-cycle", applicationId: "synthetic-deck-0", stage: "GROUP_CASE",
+const firstActions = ["hash.seal_ballot", "hash.reveal_ballot"].map((command) => ({
+  command, cycleId: "synthetic-deck-cycle", applicationId: "synthetic-deck-0", stage: "GROUP_CASE",
 }));
 
 test("keyboard controls seal, reveal, and record independently", async ({ page }) => {
@@ -141,11 +142,11 @@ test("the facilitator opens one applicant’s ballot without opening the next", 
       return { ...roomTally(id, false), total: 0, outcome: opened.has(id) ? "BLIND" : "WAITING" };
     }) },
   }));
-  await page.route("**/api/admin/rush", (route) => {
-    const body = route.request().postDataJSON();
+  await page.route("**/api/cmd/hash.*", (route) => {
+    const body = commandBody(route.request());
     writes.push(body);
-    opened.add(body.applicationId);
-    return route.fulfill({ status: 201, json: { id: true } });
+    opened.add(String(body.applicationId));
+    return route.fulfill(commandOk({ id: true }));
   });
   await page.goto("/apply/test-harness/deck");
   const open = page.getByRole("button", { name: "Open voting", exact: true });
@@ -155,7 +156,7 @@ test("the facilitator opens one applicant’s ballot without opening the next", 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Blind voting open" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Zoe Example" })).toBeFocused();
-  expect(writes).toEqual([{ action: "OPEN_HASH_BALLOT", cycleId: "synthetic-deck-cycle", applicationId: "synthetic-deck-0", stage: "GROUP_CASE" }]);
+  expect(writes).toEqual([{ command: "hash.open_ballot", cycleId: "synthetic-deck-cycle", applicationId: "synthetic-deck-0", stage: "GROUP_CASE" }]);
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "Ada Example" })).toBeFocused();
   await expect(open).toBeVisible();
@@ -176,10 +177,10 @@ test("jumping focuses applicant context while keeping deliberate arrow navigatio
 test("only a tab presenting to members moves the phones", async ({ page }) => {
   await openDeck(page);
   const presented: string[] = [];
-  await page.route("**/api/admin/rush", (route) => {
-    const body = route.request().postDataJSON();
-    if (body.action === "SET_HASH_PRESENTING") presented.push(body.applicationId);
-    return route.fulfill({ json: { id: true } });
+  await page.route("**/api/cmd/hash.*", (route) => {
+    const body = commandBody(route.request());
+    if (body.command === "hash.set_presenting") presented.push(String(body.applicationId));
+    return route.fulfill(commandOk({}));
   });
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForTimeout(600);
@@ -308,10 +309,10 @@ test("rejected result application announces recovery, holds this card, and suppo
   await openDeck(page);
   await sealAndReveal(page);
   let attempts = 0;
-  await page.route("**/api/admin/rush", (route) => {
-    if (route.request().postDataJSON().action !== "APPLY_STAGE_HASH") return route.fallback();
+  await page.route("**/api/cmd/hash.*", (route) => {
+    if (commandName(route.request()) !== "hash.apply_stage") return route.fallback();
     attempts += 1;
-    return attempts === 1 ? route.fulfill({ status: 409, json: { error: "Not enough votes yet." } }) : route.fulfill({ json: { id: "IN_PROCESS" } });
+    return attempts === 1 ? route.fulfill({ status: 409, json: { error: "Not enough votes yet." } }) : route.fulfill(commandOk({ id: "IN_PROCESS" }));
   });
   const record = page.getByRole("button", { name: "Record result" });
   await record.focus();
@@ -336,12 +337,12 @@ for (const outcome of ["lost", "malformed", "stalled-body"] as const) {
     await openDeck(page);
     await sealAndReveal(page);
     let attempts = 0;
-    await page.route("**/api/admin/rush", async (route) => {
-      if (route.request().postDataJSON().action !== "APPLY_STAGE_HASH") return route.fallback();
+    await page.route("**/api/cmd/hash.*", async (route) => {
+      if (commandName(route.request()) !== "hash.apply_stage") return route.fallback();
       attempts += 1;
       if (outcome === "lost") return route.abort("failed");
-      if (outcome === "malformed") return route.fulfill({ json: { id: "ADVANCED" } });
-      return route.fulfill({ json: { id: "IN_PROCESS" } });
+      if (outcome === "malformed") return route.fulfill(commandOk({ id: "ADVANCED" }));
+      return route.fulfill(commandOk({ id: "IN_PROCESS" }));
     });
     // Resolve fetch headers while leaving JSON consumption pending. The full
     // operation deadline must release the UI even after headers arrived.
@@ -349,7 +350,7 @@ for (const outcome of ["lost", "malformed", "stalled-body"] as const) {
       const original = window.fetch;
       window.fetch = async (...args) => {
         const response = await original(...args);
-        if (typeof args[1]?.body === "string" && JSON.parse(args[1].body).action === "APPLY_STAGE_HASH") response.json = () => new Promise<never>(() => {});
+        if (String(args[0]).endsWith("/api/cmd/hash.apply_stage")) response.json = () => new Promise<never>(() => {});
         return response;
       };
     });
@@ -454,17 +455,17 @@ for (const stage of ["FINAL", undefined]) {
 
 test("a premature split on seal or a mismatched reveal cannot play or record", async ({ page }) => {
   await openDeck(page);
-  await page.route("**/api/admin/rush", (route) => route.fulfill({ json: { tally: roomTally("synthetic-deck-0", true) } }));
+  await page.route("**/api/cmd/hash.*", (route) => route.fulfill(commandOk({ tally: roomTally("synthetic-deck-0", true) })));
   await page.getByRole("button", { name: "Seal ballot", exact: true }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("whether the ballot was sealed");
   await expect(page.locator(".room-result-share, .room-reveal-origin, .room-confetti")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Record result" })).toHaveCount(0);
   await page.reload();
-  await page.route("**/api/admin/rush", (route) => route.fulfill({ json: {
-    tally: route.request().postDataJSON().action === "SEAL_HASH_BALLOT"
+  await page.route("**/api/cmd/hash.*", (route) => route.fulfill(commandOk({
+    tally: commandName(route.request()) === "hash.seal_ballot"
       ? { ...roomTally("synthetic-deck-0", false), outcome: "SEALED" }
       : roomTally("synthetic-deck-1", true),
-  } }));
+  })));
   await sealAndReveal(page);
   await expect(page.getByRole("main").getByRole("alert")).toContainText("whether the result was revealed");
   await expect(page.locator(".room-result-share, .room-reveal-origin, .room-confetti")).toHaveCount(0);
@@ -593,7 +594,7 @@ for (const passed of [true, false]) {
       await page.reload();
       await expect(page.getByRole("heading", { name: verdict, exact: true })).toBeVisible();
       await expect(page.locator(".room-reveal-origin, .room-confetti")).toHaveCount(0);
-      expect(writes).toEqual(firstActions.map((action) => ({ ...action, stage: "FINAL" })));
+      expect(writes).toEqual(firstActions.map((first) => ({ ...first, stage: "FINAL" })));
     });
   }
 }

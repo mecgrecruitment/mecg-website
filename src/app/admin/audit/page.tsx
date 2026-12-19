@@ -7,9 +7,9 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
-import WorkspaceNav from "@/components/workspace-nav";
 import { formatEasternDateTime } from "@/lib/date-time";
 import { statusLabel } from "@/lib/labels";
+import EmptyState from "@/components/workspace/empty-state";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -71,7 +71,6 @@ export default async function AuditPage({
         title="Activity"
         description="Every recorded action in this cycle, newest first. Entries cannot be edited or deleted."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/audit" />
 
       <nav aria-label="Filter by resource" className="flex flex-wrap gap-2">
         <Link
@@ -112,9 +111,7 @@ export default async function AuditPage({
           </article>
         ))}
         {!events.length && (
-          <p className="rounded-xl border-[1.5px] border-dashed border-line p-7 text-center text-sm text-muted">
-            No activity matches this view.
-          </p>
+          <EmptyState title="No activity matches this view" headingLevel={3}>Try a wider filter to see more.</EmptyState>
         )}
       </section>
 
