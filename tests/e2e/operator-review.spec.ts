@@ -8,12 +8,14 @@ test("an unconfirmed segment send retries the reviewed message with the same key
     return calls.length === 1 ? route.abort("failed") : route.fulfill({ json: { queued: 1 } });
   });
   await page.goto("/apply/test-harness/operator-writes?view=compose");
+  await page.locator("[data-application-harness-ready]").waitFor({ state: "attached" });
+  const compose = page.locator("main form");
   await page.getByRole("checkbox", { name: "Application in · 1" }).press("Space");
   await page.getByRole("textbox", { name: "Subject" }).fill("Synthetic subject");
   await page.getByRole("textbox", { name: "Message" }).fill("Synthetic message");
   await page.getByRole("button", { name: "Review message" }).click();
   await page.getByRole("button", { name: "Send 1 message", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("The send could not be confirmed");
+  await expect(compose.getByRole("alert")).toContainText("The send could not be confirmed");
   await expect(page.getByRole("button", { name: "Back to edit" })).toBeDisabled();
   await page.getByRole("button", { name: "Retry original send" }).click();
   await expect(page.getByText("Queued 1 message.", { exact: false })).toBeVisible();
