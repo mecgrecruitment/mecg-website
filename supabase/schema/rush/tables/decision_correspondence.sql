@@ -25,7 +25,7 @@ ALTER TABLE rush.decision_correspondence ENABLE ROW LEVEL SECURITY;
 -- POLICY: decision_correspondence decision_correspondence_read_authorized
 CREATE POLICY decision_correspondence_read_authorized ON rush.decision_correspondence FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
    FROM rush.decisions decision
-  WHERE ((decision.id = decision_correspondence.decision_id) AND rush.has_cycle_role(decision.cycle_id, ARRAY['PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AND rush.has_cycle_capability(decision.cycle_id, 'CANDIDATE_ACCESS'::text) AND (NOT rush.actor_has_application_conflict(decision.application_id))))));
+  WHERE ((decision.id = decision_correspondence.decision_id) AND (decision.cycle_id IN ( SELECT rush.actor_cycles_with_role(ARRAY['PANEL'::rush.member_role, 'OWNER'::rush.member_role]) AS actor_cycles_with_role)) AND (decision.cycle_id IN ( SELECT rush.actor_cycles_with_capability('CANDIDATE_ACCESS'::text) AS actor_cycles_with_capability)) AND (NOT COALESCE((decision.application_id IN ( SELECT rush.actor_conflicted_application_ids() AS actor_conflicted_application_ids)), false))))));
 
 -- ACL: TABLE decision_correspondence
 GRANT ALL ON TABLE rush.decision_correspondence TO service_role;

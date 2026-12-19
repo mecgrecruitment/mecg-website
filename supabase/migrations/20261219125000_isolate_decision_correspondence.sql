@@ -16,9 +16,9 @@ CREATE POLICY decision_correspondence_read_authorized ON rush.decision_correspon
     exists (
       select 1 from rush.decisions decision
       where decision.id = decision_correspondence.decision_id
-        and rush.has_cycle_role(decision.cycle_id, array['PANEL','OWNER']::rush.member_role[])
-        and rush.has_cycle_capability(decision.cycle_id, 'CANDIDATE_ACCESS')
-        and not rush.actor_has_application_conflict(decision.application_id)
+        and decision.cycle_id in (select rush.actor_cycles_with_role(array['PANEL','OWNER']::rush.member_role[]))
+        and decision.cycle_id in (select rush.actor_cycles_with_capability('CANDIDATE_ACCESS'))
+        and not coalesce(decision.application_id in (select rush.actor_conflicted_application_ids()), false)
     )
   );
 
