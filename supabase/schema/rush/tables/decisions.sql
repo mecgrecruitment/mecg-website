@@ -18,7 +18,7 @@ CREATE TABLE rush.decisions (
     communication_preview text,
     hash_derived boolean DEFAULT false NOT NULL,
     CONSTRAINT decisions_check CHECK (((supersedes_id IS NULL) OR (supersedes_id <> id))),
-    CONSTRAINT decisions_communication_preview_check CHECK (((communication_preview IS NULL) OR ((char_length(TRIM(BOTH FROM communication_preview)) >= 1) AND (char_length(TRIM(BOTH FROM communication_preview)) <= 4000)))),
+    CONSTRAINT decisions_communication_preview_check CHECK ((communication_preview IS NULL)),
     CONSTRAINT decisions_reason_check CHECK (((char_length(TRIM(BOTH FROM reason)) >= 1) AND (char_length(TRIM(BOTH FROM reason)) <= 4000)))
 );
 

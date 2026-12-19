@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(138);
+select extensions.plan(144);
 
 -- ----------------------------------------------------------------- fixtures
 -- dd...01 owner, 02 panel A, 03 panel B, 04 panel C (recused from app5),
@@ -342,6 +342,23 @@ select extensions.is((select locked from rush.approve_decision(pg_temp.dec(10) )
 select pg_temp.act_as(pg_temp.u(2));
 select extensions.is((select locked from rush.approve_decision(pg_temp.dec(10))), true, 'a second person locks through the legacy function too');
 select extensions.is((pg_temp.err(format($q$select rush.approve_decision(%L)$q$, pg_temp.dec(10))))[2], 'decision closed', 'legacy approval of a locked decision keeps its message');
+
+select pg_temp.act_as(pg_temp.u(1));
+set local role authenticated;
+select extensions.lives_ok($$select rush.set_decision_preview(pg_temp.dec(10), 'Synthetic private correspondence')$$,
+  'an authorized owner can save a preview');
+select extensions.is((select preview from rush.decision_correspondence where decision_id = pg_temp.dec(10)),
+  'Synthetic private correspondence', 'the owner can read the saved preview');
+select pg_temp.act_as(pg_temp.u(2));
+select extensions.is((select count(*) from rush.decision_correspondence where decision_id = pg_temp.dec(10)), 0::bigint,
+  'a blind panel reviewer cannot read the preview');
+select extensions.throws_ok($$select rush.set_decision_preview(pg_temp.dec(10), 'Synthetic replacement')$$,
+  '42501', 'forbidden', 'the preview route also rejects a blind reviewer');
+select extensions.is((select communication_preview from rush.decisions where id = pg_temp.dec(10)), null::text,
+  'the legacy decision row contains no applicant email preview');
+select extensions.is((select status::text from rush.decisions where id = pg_temp.dec(10)), 'LOCKED',
+  'the blind reviewer retains the decision state after both approvals');
+reset role;
 
 -- ------------------------------------------------------------- hash queries
 insert into rush.hash_votes(cycle_id, application_id, voter_id, vote, stage, note)

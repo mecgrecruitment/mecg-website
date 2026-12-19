@@ -102,7 +102,7 @@ Apply the migrations and reload the PostgREST schema cache before promoting the 
 
 ## Recover
 
-For an application regression, roll back to the rehearsed build and verify it against the applied schema. Keep grading closed during the rollback. The preceding build can read frozen Group Case results and rejects complete progress rows when active-round scores are masked. Verify live Group Case progress on the release build before reopening grading. Queued mail remains in the job ledger while the old app runs. Reconcile delivery with the provider before retrying uncertain sends.
+For an application regression, roll back to the rehearsed build and verify it against the applied schema. Keep grading closed during the rollback. The preceding build can read frozen Group Case results and rejects complete progress rows when active-round scores are masked. Verify live Group Case progress on the release build before reopening grading. The preceding build can still show decision state, but it reads the retired preview column. The saved drafts remain in the restricted correspondence table. Resume editing them on the release build, and retain them in the database backup. Queued mail remains in the job ledger while the old app runs. Reconcile delivery with the provider before retrying uncertain sends.
 
 For a database regression, stop the affected writes and record the cutover time. Prefer a forward repair when valid writes have arrived since the backup. If restore is required, recover into a separate target and account for post-backup records, file uploads, and delivery actions before cutting traffic over. Reconcile review and release state before resuming recruitment.
 

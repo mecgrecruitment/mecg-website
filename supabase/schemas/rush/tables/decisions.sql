@@ -12,8 +12,7 @@ CREATE TABLE "rush"."decisions" (
   "hash_derived"          boolean                  NOT NULL DEFAULT false,
   CONSTRAINT "decisions_application_id_fkey" FOREIGN KEY (application_id) REFERENCES rush.applications(id),
   CONSTRAINT "decisions_check" CHECK (((supersedes_id IS NULL) OR (supersedes_id <> id))),
-  CONSTRAINT "decisions_communication_preview_check"
-    CHECK (((communication_preview IS NULL) OR ((char_length(TRIM(BOTH FROM communication_preview)) >= 1) AND (char_length(TRIM(BOTH FROM communication_preview)) <= 4000)))),
+  CONSTRAINT "decisions_communication_preview_check" CHECK (communication_preview IS NULL),
   CONSTRAINT "decisions_pkey" PRIMARY KEY (id),
   CONSTRAINT "decisions_reason_check" CHECK (((char_length(TRIM(BOTH FROM reason)) >= 1) AND (char_length(TRIM(BOTH FROM reason)) <= 4000))),
   CONSTRAINT "decisions_supersedes_id_fkey" FOREIGN KEY (supersedes_id) REFERENCES rush.decisions(id),

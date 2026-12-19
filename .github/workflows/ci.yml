@@ -184,7 +184,17 @@ jobs:
           pip3 install --quiet pglast==7.21
           python3 scripts/schema-plan.py
       - name: Check generated TypeScript database types
+        id: database-types
         run: node scripts/generate-database-types.mjs --check
+      - name: Capture regenerated database types
+        if: failure() && steps.database-types.outcome == 'failure'
+        run: node scripts/generate-database-types.mjs
+      - name: Upload types for comparison
+        if: failure() && steps.database-types.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: correspondence-database-types
+          path: src/lib/supabase/database.generated.ts
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
       - name: Stop isolated database

@@ -106,7 +106,7 @@ export default async function HashBoard() {
     supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum").eq("id", cycleId).single(),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     applicationsQuery.eq("cycle_id", cycleId),
-    supabase.from("decisions").select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
+    supabase.from("decisions").select("id,application_id,outcome,status,reason,decision_approvals(id),decision_correspondence(preview)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     panelOnly ? { data: [], error: null } : supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
     supabase.rpc("hash_notes", { target_cycle_id: cycleId }),
@@ -442,7 +442,7 @@ export default async function HashBoard() {
                               </div>
                               {readiness.ready && !["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} status={decision.status === "APPROVED" ? "APPROVED" : "PENDING"} />}
                               {readiness.ready && decision.status === "LOCKED" && canRelease && <ReleaseButton decisionId={decision.id} />}
-                              {canDecide && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.communication_preview} />}
+                              {canDecide && !panelOnly && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.decision_correspondence?.preview} />}
                               <MemberNotes notes={notes} />
                             </>
                           ) : readiness.ready ? (

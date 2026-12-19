@@ -299,7 +299,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
       .maybeSingle(),
     supabase
       .from("decisions")
-      .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
+      .select("id,application_id,outcome,status,reason,decision_approvals(id),decision_correspondence(preview)")
       .eq("cycle_id", cycleId)
       .eq("application_id", id)
       .order("created_at", { ascending: false }),
@@ -580,7 +580,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                       <p className="text-sm text-muted">{decision.reason}</p>
                       {!["LOCKED", "RELEASED"].includes(decision.status) && canDecide && <ApprovalButton decisionId={decision.id} status={decision.status === "APPROVED" ? "APPROVED" : "PENDING"} />}
                       {decision.status === "LOCKED" && canRelease && <ReleaseButton decisionId={decision.id} />}
-                      {canDecide && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.communication_preview} />}
+                      {canDecide && !panelOnly && <PreviewForm decisionId={decision.id} cycleId={cycleId} current={decision.decision_correspondence?.preview} />}
                       {canDecide && decision.outcome === "OFFER" && ["LOCKED", "RELEASED"].includes(decision.status) && !application.offer_response && (
                         <OfferDeadlineForm applicationId={application.id} current={application.offer_expires_at} />
                       )}

@@ -79,7 +79,10 @@ test("PREVIEW succeeds based on the decision's real cycle even when the client o
     realCycleId: "real-cycle",
     rpcHandlers: { set_decision_preview: () => ({ data: { ok: true }, error: null }) },
   });
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
+  const member = panelUser("real-cycle");
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({
+    ...member, memberships: member.memberships.map((membership) => ({ ...membership, role: "OWNER" })),
+  }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
   const { POST } = await importRoute("preview-allowed");
@@ -87,6 +90,16 @@ test("PREVIEW succeeds based on the decision's real cycle even when the client o
   assert.equal(res.status, 200);
   assert.equal(rpcCalls.length, 1);
   assert.equal(rpcCalls[0]!.name, "set_decision_preview");
+});
+
+test("PREVIEW does not accept a blind panelist even in the correct cycle", async (t) => {
+  const { client, rpcCalls } = fakeSupabaseClient({ applicationId: "app-1", realCycleId: "real-cycle" });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
+  const { POST } = await importRoute("preview-blind");
+  const res = await POST(postRequest({ action: "PREVIEW", decisionId: "d1", cycleId: "real-cycle", preview: "Synthetic message" }));
+  assert.equal(res.status, 403);
+  assert.deepEqual(rpcCalls, []);
 });
 
 test("RELEASE_ALL is accepted as a cycle-scoped release action", async (t) => {

@@ -68,6 +68,9 @@ export async function POST(req: NextRequest) {
   }
   const allowed = hasPermission(user.memberships, cycleId, RELEASE_ACTIONS.has(action) ? "RELEASE" : "DECIDE");
   if (!cycleId || !allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (action === "PREVIEW" && !hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   let data: unknown;
   let proposedDeadline: { applicationId: string; expiresAt: string | null } | undefined;
   let error: { code?: string; message: string } | null = null;

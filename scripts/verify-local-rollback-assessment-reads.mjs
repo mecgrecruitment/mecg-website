@@ -48,6 +48,9 @@ if (phase === "before") {
         ('rollback-reads-person','Synthetic prior-app applicant','synthetic-rollback-reads-applicant@example.invalid','synthetic-rollback-reads-applicant@example.invalid');
       insert into rush.applications(id,pnm_id,cycle_id,status) values
         ('rollback-reads-app','rollback-reads-person','synthetic-rollback-reads','SUBMITTED');
+      insert into rush.decisions(id,cycle_id,application_id,outcome,reason,created_by_id,communication_preview)
+      values ('rollback-reads-decision','synthetic-rollback-reads','rollback-reads-app','WAITLIST',
+        'Synthetic decision reason','${actors.owner.id}','Synthetic private preview before cutover');
       insert into rush.rounds(id,cycle_id,kind,name,status,weight) values
         ('rollback-reads-round','synthetic-rollback-reads','ROLLBACK_REHEARSAL','Synthetic rollback round','FROZEN',100);
       insert into rush.rubrics(id,round_id,version,minimum_observed_criteria) values ('rollback-reads-rubric','rollback-reads-round',1,1);
@@ -99,3 +102,16 @@ const snapshot = resolve(local, "synthetic-preceding-reads.json");
 if (phase === "before") await writeFile(snapshot, JSON.stringify(observations), { flag: "wx" });
 else assert.deepEqual(observations, JSON.parse(await readFile(snapshot, "utf8")));
 console.log(`Preceding My Work and officer dossier projections ${phase}: one assigned review, two frozen evaluations, evaluator profiles, scores, and a preserved null criterion rating.`);
+
+const legacyDecision = await result("load the preceding decision projection", actors.owner.client
+  .from("decisions").select("status,communication_preview").eq("id", "rollback-reads-decision").single());
+assert.equal(legacyDecision.status, "PENDING");
+const preview = "Synthetic private preview before cutover";
+if (phase === "before") assert.equal(legacyDecision.communication_preview, preview);
+else {
+  assert.equal(legacyDecision.communication_preview, null);
+  const saved = await result("load migrated correspondence as its owner", actors.owner.client
+    .from("decision_correspondence").select("preview").eq("decision_id", "rollback-reads-decision").single());
+  assert.equal(saved.preview, preview);
+  console.log("The synthetic correspondence survived the cutover and the preceding decision projection retained its status.");
+}
