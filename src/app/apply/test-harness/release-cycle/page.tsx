@@ -6,6 +6,7 @@ import HarnessReady from "../harness-ready";
 import CalibrationForm from "@/app/member/calibration/[roundId]/calibration-form";
 import EvaluationForm from "@/app/member/evaluation-form";
 import TakeHomeSubmissionFiles from "@/app/review/take-home-submission-files";
+import DeliberationDeck from "@/app/admin/hash/deliberate/deliberation-deck";
 import DecisionForm, { ApprovalButton, ReleaseButton } from "@/app/admin/decision-form";
 import { OfferButtons } from "@/app/applicant/actions";
 import { CycleArchivePanel } from "@/components/cycle-records";
@@ -26,6 +27,7 @@ const fixtureSchema = z.discriminatedUnion("stage", [
     stage: z.literal("evaluation"), assignmentId: id, criterionId: id, roundId: id, rubricId: id, calibrated: z.boolean(),
     submissionFiles: z.array(z.object({ document_id: id, file_name: id })).optional(),
   }),
+  z.object({ stage: z.literal("final-hash"), cycleId: id, applicationId: id }),
   z.object({ stage: z.literal("decision"), applicationId: id }),
   z.object({ stage: z.literal("approval"), decisionId: id }),
   z.object({ stage: z.literal("release"), decisionId: id }),
@@ -71,6 +73,16 @@ export default async function ReleaseCycleHarness({ searchParams }: { searchPara
           returnTo={`/apply/test-harness/release-cycle?${query}`} continueReview />;
       break;
     }
+    case "final-hash":
+      work = <DeliberationDeck
+        cycleId={fixture.cycleId} stage="FINAL" canOperate canDecide showIdentity={false}
+        canViewLiveSplit={false} initialPresentingId={null} entries={[{
+          id: fixture.applicationId, name: "Synthetic Hash candidate", major: null, classYear: null,
+          status: "SUBMITTED", result: null, groupName: null, groupCase: null,
+          speedDating: null, rounds: [], finalScore: null, impressions: null, decision: null,
+        }]}
+      />;
+      break;
     case "decision": work = <DecisionForm applicationId={fixture.applicationId} />; break;
     case "approval": work = <ApprovalButton decisionId={fixture.decisionId} status="APPROVED" />; break;
     case "release": work = <ReleaseButton decisionId={fixture.decisionId} />; break;

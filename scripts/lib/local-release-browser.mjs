@@ -4,9 +4,12 @@ import { readFile } from "node:fs/promises";
 import { mock } from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { NextRequest } from "next/server";
-import { localRehearsalUrl } from "./local-release-target.mjs";
+import { localRehearsalUrl, result } from "./local-release-target.mjs";
 
 const harness = "/apply/test-harness/release-cycle";
+const hashLivePath = "/api/admin/hash/live";
+const hashResultsPath = "/api/admin/hash-results";
+const hashVotesPath = "/api/member/hash-votes";
 
 // Exercise the real route handlers in this process using real Supabase clients.
 // The browser only receives synthetic fixture data and route responses. Session
@@ -27,8 +30,8 @@ export async function createLocalReleaseBrowser(value, service) {
   let routes;
   try {
     replace("lib/auth", { currentUser: async () => {
-      const { appId, email } = contextUser();
-      return { id: appId, email };
+      const { appId, email, memberships = [] } = contextUser();
+      return { id: appId, email, memberships };
     } });
     replace("lib/supabase/server", { createClient: async () => contextUser().client });
     replace("lib/supabase/admin", { createAdminClient: () => service });
@@ -41,17 +44,23 @@ export async function createLocalReleaseBrowser(value, service) {
       import("../../src/app/api/member/evaluations/[assignmentId]/draft/route.ts"),
       import("../../src/app/member/calibration/acknowledge/route.ts"),
       import("../../src/app/api/member/evaluations/[assignmentId]/documents/[documentId]/route.ts"),
+      import("../../src/app/api/admin/hash/live/route.ts"),
+      import("../../src/app/api/admin/hash-results/route.ts"),
+      import("../../src/app/api/member/hash-votes/route.ts"),
     ]);
     browser = await chromium.launch();
   } catch (error) {
     for (const stub of stubs.reverse()) stub.restore();
     throw error;
   }
-  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument] = routes;
+  const [apply, draft, status, command, evaluation, evaluationDraft, calibration, evaluationDocument, hashLive, hashResults, hashVotes] = routes;
 
   function dispatch(request) {
     const url = new URL(request.url);
     const method = request.method;
+    if (url.pathname === hashLivePath && method === "GET") return hashLive.GET(request);
+    if (url.pathname === hashResultsPath && method === "POST") return hashResults.POST(request);
+    if (url.pathname === hashVotesPath && method === "POST") return hashVotes.POST(request);
     if (url.pathname === "/api/apply" && method === "POST") return apply.POST(request);
     if (url.pathname === "/api/apply/draft" && method === "POST") return draft.POST(request);
     if (url.pathname === "/api/apply/draft" && method === "GET") return draft.GET(request);
@@ -179,6 +188,55 @@ export async function createLocalReleaseBrowser(value, service) {
         const { body } = await receipt(page, `/api/member/evaluations/${fixture.assignmentId}`, () => click(page, "Confirm and lock evaluation"));
         await expect(page.getByText("Evaluation submitted and locked.")).toBeVisible();
         return body.id;
+      });
+    },
+    async recordFinalHash(officer, reviewer, outsider, { cycleId, applicationId }) {
+      const grants = await result("read the facilitator's actual local memberships", officer.client.from("memberships")
+        .select("cycle_id,role,active").eq("cycle_id", cycleId).eq("user_id", officer.appId));
+      const facilitator = {
+        ...officer, memberships: grants.map(({ cycle_id: cycleId, role, active }) => ({ cycleId, role, active })),
+      };
+      const post = (user, path, body) => actor.run(user, () => dispatch(new NextRequest(new URL(path, origin), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      })));
+      const vote = (user) => post(user, hashVotesPath, { applicationId, cycleId, stage: "FINAL", vote: "YES", note: "" });
+      return withPage(facilitator, { stage: "final-hash", cycleId, applicationId }, async (page) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await receipt(page, "/api/cmd/hash.open_ballot", () => click(page, "Open voting"));
+        await expect(page.getByRole("heading", { name: "Blind voting open" })).toBeVisible();
+        const deniedVote = await vote(outsider);
+        assert.equal(deniedVote.status, 403);
+        for (const voter of [officer, reviewer]) {
+          const saved = await vote(voter);
+          assert.deepEqual(await saved.json(), { ok: true });
+          assert.equal(saved.status, 200);
+        }
+        const ownVotes = await result("read only the reviewer's final vote", reviewer.client.from("hash_votes")
+          .select("voter_id,vote").eq("cycle_id", cycleId).eq("application_id", applicationId).eq("stage", "FINAL"));
+        assert.deepEqual(ownVotes, [{ voter_id: reviewer.appId, vote: "YES" }]);
+        const liveBallot = await result("read the reviewer's live ballot", reviewer.client.rpc("member_hash_live", {
+          target_cycle_id: cycleId, target_application_id: applicationId,
+        }));
+        assert.deepEqual(liveBallot.openApplicationIds, [applicationId]);
+        assert.ok(!["tally", "yes", "no", "unsure"].some((field) => Object.hasOwn(liveBallot, field)));
+        await expect(page.getByText("Quorum met", { exact: false })).toBeVisible();
+        await expect(page.locator(".room-distribution")).toHaveCount(0);
+        const { body: seal } = await receipt(page, "/api/cmd/hash.seal_ballot", () => click(page, "Seal ballot"));
+        assert.deepEqual(seal.result.tally, { applicationId, total: 2, quorum: 2, yes: 0, no: 0, unsure: 0, outcome: "SEALED" });
+        await expect(page.getByRole("heading", { name: "Ballot sealed" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Record result" })).toHaveCount(0);
+        const earlyResult = await post(facilitator, hashResultsPath, { applicationId });
+        assert.equal(earlyResult.ok, false, "An unrevealed result must not produce a decision");
+        assert.match((await earlyResult.json()).error, /revea.*sealed ballot/i);
+        const { body: reveal } = await receipt(page, "/api/cmd/hash.reveal_ballot", () => click(page, "Reveal result"));
+        assert.deepEqual(reveal.result.tally, { applicationId, total: 2, quorum: 2, yes: 2, no: 0, unsure: 0, outcome: "OFFER" });
+        await expect(page.getByRole("heading", { name: "Accepted" })).toBeVisible();
+        await expect(page.locator(".room-distribution")).toBeVisible();
+        const { body } = await receipt(page, hashResultsPath, () => click(page, "Record result"));
+        const replay = await post(facilitator, hashResultsPath, { applicationId });
+        assert.equal(replay.status, 201);
+        assert.deepEqual(await replay.json(), body, "Recording again returns the same locked decision");
+        return body;
       });
     },
     async recommend(user, applicationId) {

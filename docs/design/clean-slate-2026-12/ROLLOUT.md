@@ -10,7 +10,11 @@ The script uses four synthetic local accounts. It exercises real sign-ins, résu
 
 For the full-cycle Playwright rehearsal, start the application locally with `E2E_LOCAL_HTTP=1` and `PLAYWRIGHT_APPLICATION_HARNESS=1`. Point `MECG_RELEASE_BROWSER_URL` at its loopback origin and run `node --experimental-test-module-mocks scripts/verify-local-release-workflow.mjs <local-project-directory>` against a fresh disposable Supabase project. The browser drives the real application, calibration, evaluation, decision, offer, and archive controls. A test-process adapter calls their production route handlers with authenticated local Supabase clients. The rehearsal substitutes session resolution and rate limiting and leaves delivery in the job queue. It also seeds a take-home enrollment directly in the disposable Docker database. The assigned reviewer downloads the synthetic PDF through the submission control, then submits through the shared rubric. The run compares the downloaded bytes with the upload and checks that the download route denies an officer using the other reviewer’s assignment and that Storage denies direct access by the reviewer. A hosted Clerk session and proxy behavior are separate staging checks.
 
+Run the same browser rehearsal again with a fresh disposable project and `MECG_RELEASE_HASH=1`. The officer uses the final Hash deck to open, seal, reveal, and record a ballot for a synthetic applicant. The rehearsal casts two votes through the production handler with separate local sessions. It checks the member’s own-vote view, confirms the sealed room hides vote direction, and verifies that recording creates a locked decision. The applicant sees the offer after an authorized reviewer releases it. Run the default rehearsal as well to cover the manual approval path.
+
 ## Rehearse in staging
+
+Check that the deployed app targets the separate staging database, a development Clerk instance, and the test mail destination before creating synthetic accounts or queueing mail. A Preview deployment can inherit the same provider configuration as production.
 
 On a clean local reset, run `npm run schema:check`, `npm run supabase:types:check`, and `supabase test db supabase/tests`. The command access matrix checks each authenticated kernel command and fails if a new command lacks a case or grants anonymous access. Cycle commands derive expected role grants from the capability table. The cases cover live and closed cycles, inactive memberships and profiles, cross-cycle actors and resources, and missing resources. Separate cases check organization-wide access, applicant ownership, and decision recusals.
 
@@ -66,7 +70,7 @@ Apply the migrations, reload the PostgREST schema cache, then deploy the new bui
 
 ## Recover
 
-For an application regression, roll back to the rehearsed build and verify it against the applied schema. Queued mail remains in the job ledger while the old app runs. Reconcile delivery with the provider before retrying uncertain sends.
+For an application regression, roll back to the rehearsed build and verify it against the applied schema. Keep grading closed during the rollback. The preceding build can read frozen Group Case results and rejects complete progress rows when active-round scores are masked. Verify live Group Case progress on the release build before reopening grading. Queued mail remains in the job ledger while the old app runs. Reconcile delivery with the provider before retrying uncertain sends.
 
 For a database regression, stop the affected writes and record the cutover time. Prefer a forward repair when valid writes have arrived since the backup. If restore is required, recover into a separate target and account for post-backup records, file uploads, and delivery actions before cutting traffic over. Reconcile review and release state before resuming recruitment.
 

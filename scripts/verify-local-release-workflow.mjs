@@ -13,6 +13,8 @@ const service = localReleaseClient(apiUrl, serviceKey);
 await using browser = process.env.MECG_RELEASE_BROWSER_URL
   ? await (await import("./lib/local-release-browser.mjs")).createLocalReleaseBrowser(process.env.MECG_RELEASE_BROWSER_URL, service)
   : null;
+const rehearseFinalHash = process.env.MECG_RELEASE_HASH === "1";
+assert.ok(!rehearseFinalHash || browser, "The final Hash rehearsal requires MECG_RELEASE_BROWSER_URL");
 
 function rpc(actor, name, args) {
   return result(name, actor.rpc(name, args));
@@ -370,19 +372,34 @@ if (browser) {
   console.log("An assigned reviewer downloaded the exact synthetic take-home PDF through the production route and submitted it to the shared assessment store. Direct Storage and downloads through another reviewer's assignment were denied. The round closed after meeting its synthetic one-review requirement.");
 }
 
+if (rehearseFinalHash) {
+  await result("set the synthetic final Hash quorum", service.from("rush_cycles").update({ hash_quorum: 2 }).eq("id", cycleId));
+}
 await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "IN_PROCESS", p_to: "DECISION_LOCK" });
-const decision = browser ? await browser.recommend(officer, applicationId) : await transition("cmd_decision_record", {
-  p_application_id: applicationId, p_outcome: "OFFER", p_reason: "Synthetic release rehearsal",
-});
-assert.equal(decision.status, "APPROVED");
-const approval = browser ? await browser.approve(reviewer, decision.decisionId) : await transition("cmd_decision_approve", {
-  p_decision_id: decision.decisionId, p_expected_status: "APPROVED",
-}, reviewer.client);
-assert.equal(approval.status, "LOCKED");
+let decisionId;
+if (rehearseFinalHash) {
+  const recorded = await browser.recordFinalHash(officer, reviewer, outsider, { cycleId, applicationId });
+  assert.equal(recorded.outcome, "OFFER");
+  decisionId = recorded.id;
+  const pending = await result("read the recorded final Hash decision", service.from("decisions")
+    .select("status,hash_derived,outcome,released_at").eq("id", decisionId).eq("application_id", applicationId).single());
+  assert.deepEqual(pending, { status: "LOCKED", hash_derived: true, outcome: "OFFER", released_at: null });
+  console.log("Final Hash verified locally. The applicant’s ballot stayed private through sealing, reveal showed the two synthetic votes, and recording locked an offer for explicit release.");
+} else {
+  const decision = browser ? await browser.recommend(officer, applicationId) : await transition("cmd_decision_record", {
+    p_application_id: applicationId, p_outcome: "OFFER", p_reason: "Synthetic release rehearsal",
+  });
+  assert.equal(decision.status, "APPROVED");
+  decisionId = decision.decisionId;
+  const approval = browser ? await browser.approve(reviewer, decisionId) : await transition("cmd_decision_approve", {
+    p_decision_id: decisionId, p_expected_status: "APPROVED",
+  }, reviewer.client);
+  assert.equal(approval.status, "LOCKED");
+}
 const dashboard = async () => (await rpc(applicantClient, "applicant_dashboard"))[0];
 assert.equal((await dashboard()).released_outcome, null);
-const release = browser ? await browser.release(reviewer, decision.decisionId) : await transition("cmd_decision_release", {
-  p_decision_id: decision.decisionId, p_expected_status: "LOCKED",
+const release = browser ? await browser.release(reviewer, decisionId) : await transition("cmd_decision_release", {
+  p_decision_id: decisionId, p_expected_status: "LOCKED",
 }, reviewer.client);
 assert.equal(release.status, "RELEASED");
 assert.equal((await dashboard()).released_outcome, "OFFER");
@@ -394,5 +411,7 @@ await transition("transition_cycle", { p_cycle_id: cycleId, p_expected_status: "
 await expectCode("archive_cycle_records", { c: cycleId }, reviewer.client, "42501");
 const archived = browser ? await browser.archive(officer, cycleId) : await rpc(officer.client, "archive_cycle_records", { c: cycleId });
 assert.equal(archived.status, "ARCHIVED");
-console.log("Two authorized decision makers approved and released the offer. The applicant accepted and the owner archived the closed cycle.");
+console.log(rehearseFinalHash
+  ? "An authorized reviewer released the locked Hash result. The applicant accepted the offer and the owner archived the closed cycle."
+  : "Two authorized decision makers approved and released the offer. The applicant accepted and the owner archived the closed cycle.");
 if (browser) console.log("Playwright drove the applicant, reviewer and officer controls against the authenticated local database.");
