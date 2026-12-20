@@ -6,9 +6,18 @@ import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
-import OperationNotice from "@/components/operation-notice";
+import Link from "@/components/workspace-link";
+import WorkspaceRefresh from "@/components/workspace-refresh";
+import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
+import { formatEasternDateTime } from "@/lib/date-time";
+import { reportWorkspaceReadError, optionalWorkspaceRead } from "@/lib/workspace-read";
+import { loadRecruitmentSummary } from "../recruitment-dashboard-data";
+import { parseDeliverySummary } from "../messages/delivery-summary";
+import { readCycleSnapshot } from "@/lib/cycle-settings";
+import { cycleChecks, questionAccess } from "./cycle-review";
 import { CloneCycleForm, CycleControls } from "../rush-controls";
-import QuestionEditor, { type IntakeQuestion } from "./question-editor";
+import QuestionEditor from "./question-editor";
+import { parseQuestions } from "./questions";
 import CycleWindowForm from "./cycle-window-form";
 import RecruitmentAnalyticsPanel from "./recruitment-analytics-panel";
 import { parseRecruitmentAnalytics } from "./recruitment-analytics";
@@ -19,98 +28,94 @@ import StandingThresholdsForm from "./standing-thresholds-form";
 
 export const metadata: Metadata = { title: "Cycle settings" };
 
-const INPUT_TYPES = new Set(["short_text", "long_text", "url", "select"]);
-
-// A malformed row must not silently render as an empty editor, which would then
-// save an empty question set over a good one.
-function parseQuestions(value: unknown): IntakeQuestion[] | null {
-  if (!Array.isArray(value)) return null;
-  const questions: IntakeQuestion[] = [];
-  for (const entry of value) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
-    const row = entry as Record<string, unknown>;
-    if (typeof row.key !== "string" || typeof row.prompt !== "string") return null;
-    if (typeof row.inputType !== "string" || !INPUT_TYPES.has(row.inputType)) return null;
-    if (!Array.isArray(row.options) || row.options.length > 50) return null;
-    const options: string[] = [];
-    const optionSet = new Set<string>();
-    for (const option of row.options) {
-      if (typeof option !== "string" || !option.trim() || option.trim().length > 200) return null;
-      const normalized = option.trim();
-      if (optionSet.has(normalized)) return null;
-      optionSet.add(normalized);
-      options.push(normalized);
-    }
-    if (row.inputType === "select" && options.length === 0) return null;
-    const maxWords = row.maxWords == null
-      ? null
-      : typeof row.maxWords === "number" && Number.isInteger(row.maxWords) && row.maxWords >= 1 && row.maxWords <= 2000
-        ? row.maxWords
-        : undefined;
-    if (maxWords === undefined) return null;
-    questions.push({
-      key: row.key,
-      prompt: row.prompt,
-      inputType: row.inputType as IntakeQuestion["inputType"],
-      required: row.required !== false,
-      options,
-      maxWords,
-    });
-  }
-  return questions;
-}
-
 export default async function SettingsPage() {
   const user = await requireAdmin();
   const cycleId = await selectWorkspaceCycle(user.memberships, "MANAGE_CYCLE");
   if (!cycleId || !hasPermission(user.memberships, cycleId, "MANAGE_CYCLE")) redirect("/admin");
   const supabase = await createClient();
-  const [cycleResult, questionsResult, submittedResult, analyticsResult, standingThresholds] = await Promise.all([
+  const now = new Date();
+  const [cycleResult, settingsResult, submittedResult, analyticsResult, standingThresholds, progress, grants, deliveryResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,opens_at,closes_at").eq("id", cycleId).single(),
-    supabase.rpc("cycle_application_questions", { target_cycle_id: cycleId }),
+    supabase.rpc("cycle_settings_snapshot", { target_cycle_id: cycleId }),
     // The RPC refuses edits once anyone has submitted; ask the same question up
     // front so the editor renders locked instead of failing on save.
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("cycle_id", cycleId).neq("status", "DRAFT"),
     screeningRpc<unknown>(supabase, "recruitment_analytics", { target_cycle_id: cycleId }),
     loadStandingThresholds(cycleId),
+    optionalWorkspaceRead(cycleId, "rounds", loadRecruitmentSummary(supabase, cycleId, now, async () => null)),
+    supabase.from("memberships").select("id,profiles!inner(active)", { count: "exact", head: true })
+      .eq("cycle_id", cycleId).eq("active", true).eq("profiles.active", true),
+    supabase.rpc("notification_delivery_summary", { target_cycle_id: cycleId }),
   ]);
   if (cycleResult.error) throw cycleResult.error;
-  const cycle = cycleResult.data;
-  if (!cycle) redirect("/admin");
-  if (questionsResult.error) console.error("cycle_application_questions failed", questionsResult.error);
-  const questions = questionsResult.error ? null : parseQuestions(questionsResult.data);
-  if (!questions && !questionsResult.error) console.error("cycle_application_questions returned an unusable payload", questionsResult.data);
-  if (analyticsResult.error) console.error("recruitment_analytics failed", analyticsResult.error);
-  const analytics = analyticsResult.error ? null : parseRecruitmentAnalytics(analyticsResult.data);
-  if (!analytics && !analyticsResult.error) console.error("recruitment_analytics returned an unusable payload");
+  if (!cycleResult.data) redirect("/admin");
+  const setup = settingsResult.error ? null : readCycleSnapshot(settingsResult.data, cycleResult.data);
+  const cycle = setup ? { ...cycleResult.data, opens_at: setup.opensAt, closes_at: setup.closesAt } : cycleResult.data;
+  const questions = setup ? parseQuestions(setup.questions) : null;
+  const closed = cycle.status === "CLOSED" || cycle.status === "ARCHIVED";
+  const report = analyticsResult.error ? null : parseRecruitmentAnalytics(analyticsResult.data);
+  const analytics = report?.available === closed ? report : null;
+  const delivery = deliveryResult.error ? null : parseDeliverySummary(deliveryResult.data);
+  const questionState = questionAccess(submittedResult.count, Boolean(submittedResult.error));
+  for (const [resource, problem] of [
+    ["questions", settingsResult.error ?? !questions],
+    ["question_lock", submittedResult.error ?? questionState === "unknown"],
+    ["analytics", analyticsResult.error ?? !analytics],
+    ["role_assignments", grants.error],
+    ["delivery_summary", deliveryResult.error ?? !delivery],
+  ] as const) if (problem) reportWorkspaceReadError(problem, cycleId, resource);
+  const checks = cycleChecks({
+    cycle, now: now.getTime(), questionCount: questions?.length ?? null, questionState,
+    rounds: progress?.roundProgress ?? null, delivery, grants: grants.error ? null : grants.count,
+  });
+  const owner = hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS");
+  const blocked = progress?.roundProgress.filter((round) => !["FROZEN", "FINALIZED"].includes(round.status)) ?? [];
 
   return (
-    <main className="workspace-stack mx-auto flex max-w-4xl flex-col">
-      <WorkspaceHeader
-        eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
-        title="Cycle settings"
-        description="The workflow state that governs what everyone else in the workspace can do."
-      />
+    <main className="workspace-stack cycle-setup mx-auto flex max-w-6xl flex-col">
+      <WorkspaceHeader eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`} title="Cycle settings"
+        action={<WorkspaceRefresh />} />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/settings" />
-      <CycleControls cycleId={cycleId} cycleStatus={cycle.status} />
-      {questions ? (
-        <QuestionEditor cycleId={cycleId} initial={questions} locked={Boolean(submittedResult.count)} />
-      ) : (
-        <OperationNotice kind="error">
-          Application questions could not be loaded safely. No changes can be made until the data is available again.
-        </OperationNotice>
-      )}
-      {hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS") && (
-        <CloneCycleForm cycleId={cycleId} cycleName={cycle.name} />
-      )}
-      <CycleWindowForm
-        cycleId={cycleId}
-        cycleStatus={cycle.status}
-        opensAt={cycle.opens_at}
-        closesAt={cycle.closes_at}
-      />
-      <StandingThresholdsForm cycleId={cycleId} thresholds={standingThresholds} />
-      <RecruitmentAnalyticsPanel analytics={analytics} />
+      {closed && <RecruitmentAnalyticsPanel analytics={analytics} />}
+      <div className="cycle-settings-grid" key={cycleId}>
+        <aside className="cycle-checks" aria-labelledby="cycle-checks-title">
+          <h2 id="cycle-checks-title">Cycle checks</h2>
+          <p>Checked <time dateTime={now.toISOString()}>{formatEasternDateTime(now)}</time></p>
+          <ul>{checks.map((check) => <li key={check.href}>
+            <Link href={withWorkspaceCycle(check.href, cycleId)} data-state={check.state}>
+              <strong>{check.label} <span aria-hidden="true">{check.href.startsWith("#") ? "↓" : "→"}</span></strong>
+              <span>{check.detail}</span>
+            </Link>
+          </li>)}</ul>
+          {owner && <Link className="cycle-operations-link" href={withWorkspaceCycle("/admin/operations", cycleId)}>Check system configuration →</Link>}
+        </aside>
+        <div className="cycle-editors">
+          {setup && questions ? <CycleControls key={setup.phaseRevision} cycleId={cycleId} cycleStatus={cycle.status}
+            revision={setup.phaseRevision} blockedRounds={blocked.map((r) => r.name)}
+            openingSummary={`Saved dates in Detroit time · ${cycle.opens_at ? formatEasternDateTime(cycle.opens_at) : "No start date"} to ${cycle.closes_at ? formatEasternDateTime(cycle.closes_at) : "No deadline"}. ${questions.length} written ${questions.length === 1 ? "prompt" : "prompts"}.`} />
+            : <section role="alert" className="workspace-panel"><h2>Cycle status</h2>
+              <p>Couldn’t verify the saved settings. Refresh before changing the phase or dates.</p></section>}
+          <div id="application-window">
+            {setup && <CycleWindowForm cycleId={cycleId} revision={setup.windowRevision} cycleStatus={cycle.status} opensAt={setup.opensAt} closesAt={setup.closesAt} />}
+          </div>
+          <div id="application-questions">
+            {setup && questions && questionState !== "unknown" ? (
+              <QuestionEditor cycleId={cycleId} revision={setup.questionsRevision} initial={questions} locked={questionState === "frozen"} />
+            ) : (
+              <section className="workspace-panel" role="alert">
+                <h2>Application questions</h2>
+                <p>{!questions ? "Couldn’t load the prompts." : "Couldn’t verify whether submissions have started."} Refresh to check before editing.</p>
+              </section>
+            )}
+          </div>
+          <StandingThresholdsForm cycleId={cycleId} thresholds={standingThresholds} />
+          {!closed && <RecruitmentAnalyticsPanel analytics={analytics} />}
+          {owner && <details className="cycle-copy">
+            <summary>Set up the next cycle</summary>
+            <CloneCycleForm cycleId={cycleId} cycleName={cycle.name} />
+          </details>}
+        </div>
+      </div>
     </main>
   );
 }

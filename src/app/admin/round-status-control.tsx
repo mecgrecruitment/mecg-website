@@ -24,7 +24,7 @@ const UNKNOWN_CLOSE = "The close outcome is unknown. Grading may already be clos
 export default function RoundStatusControl({ round, act, closeRound, pending, error }: {
   round: { id: string; label: string; status: string };
   act: (payload: Record<string, unknown>) => Promise<boolean>;
-  closeRound?: (roundId: string) => Promise<RoundCloseOutcome>;
+  closeRound?: (roundId: string, review: RoundCloseSummary) => Promise<RoundCloseOutcome>;
   pending: boolean;
   error: string;
 }) {
@@ -116,13 +116,13 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
 
   async function saveStatus(nextStatus: string) {
     if (pending || submitLock.current || closeState !== "idle") return;
-    if (nextStatus === "FROZEN" && review.kind !== "ready") return;
     submitLock.current = true;
     try {
       if (nextStatus !== "FROZEN") {
-        if (await act({ action: "SET_ROUND_STATUS", roundId: round.id, status: nextStatus })) setConfirming(false);
+        if (await act({ action: "SET_ROUND_STATUS", roundId: round.id, expectedStatus: round.status, status: nextStatus })) setConfirming(false);
         return;
       }
+      if (review.kind !== "ready") return;
       if (hasPendingClose(round.id)) { setCloseState("unknown"); setNotice(UNKNOWN_CLOSE); return; }
       rememberPendingClose(round.id, true);
       setCloseState("writing");
@@ -130,7 +130,7 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
       let outcome: RoundCloseOutcome;
       try {
         // Legacy boolean adapters cannot distinguish a rejection from lost acknowledgement.
-        outcome = closeRound ? await closeRound(round.id) : (await act({ action: "SET_ROUND_STATUS", roundId: round.id, status: nextStatus }) ? { kind: "acknowledged" } : { kind: "unknown" });
+        outcome = closeRound ? await closeRound(round.id, review.summary) : (await act({ action: "SET_ROUND_STATUS", roundId: round.id, expectedStatus: round.status, status: nextStatus, review: review.summary }) ? { kind: "acknowledged" } : { kind: "unknown" });
       } catch { outcome = { kind: "unknown" }; }
       rejectedRef.current = outcome.kind === "rejected" ? outcome.message : null;
       await reconcileClose();
@@ -182,7 +182,7 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
           </tbody></table>
           <p className="mt-3 text-xs leading-5 text-muted">Counts cover enrolled or assigned applicants, excluding drafts and withdrawals. Submitted work may be partial; valid work must meet the current rubric and conflict rules. Open assignments count actual records, including unfinished work.</p>
           {review.summary.applicants === 0 ? <p className="mt-3 text-sm font-semibold">No applicants are enrolled or assigned to this round.</p> : (review.summary.applicantsIncomplete > 0 || review.summary.openAssignments > 0) && <p className="mt-3 text-sm font-semibold">Unfinished work remains. Closing is still allowed and will prevent further grading.</p>}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"><span>Loaded {new Date(review.summary.checkedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Counts can change until grading closes.</span><button type="button" disabled={pending} onClick={refreshCoverage} className="min-h-11 underline underline-offset-4">Refresh coverage</button></div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"><span>Loaded {new Date(review.summary.checkedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. If these counts change, you’ll need to review them again.</span><button type="button" disabled={pending} onClick={refreshCoverage} className="min-h-11 underline underline-offset-4">Refresh coverage</button></div>
         </>}
       </div>}
       <Link href={`/admin/rounds/${encodeURIComponent(round.id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Review round coverage and results</Link>

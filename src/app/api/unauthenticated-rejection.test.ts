@@ -35,7 +35,7 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./admin/cycle-records/route.ts", methods: ["GET", "POST"], expect: 401 },
   { path: "./admin/export/route.ts", methods: ["GET"], expect: 401 },
   { path: "./admin/hash-results/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./admin/messages/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./admin/messages/route.ts", methods: ["GET", "POST"], expect: 401 },
   { path: "./admin/notifications/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/operations/route.ts", methods: ["GET"], expect: 401 },
   { path: "./admin/projects/route.ts", methods: ["POST"], expect: 401 },
@@ -92,6 +92,8 @@ function request(path: string, method: Method) {
 for (const row of ROUTES) {
   for (const method of row.methods) {
     test(`${row.path} ${method} -> ${row.expect}`, async (t) => {
+      // Node loads these handlers outside Next's server module environment.
+      t.mock.module("server-only", { namedExports: {} });
       t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
       t.mock.module("@/lib/rate-limit", {
         namedExports: {

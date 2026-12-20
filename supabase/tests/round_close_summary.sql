@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(31);
+select extensions.plan(34);
 -- Completely synthetic identity mapping; no provider-auth relaxation.
 insert into auth.users(id,email,raw_user_meta_data)
  select ('42000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
@@ -104,7 +104,12 @@ select extensions.throws_ok($$select rush.round_close_summary('missing-round')$$
 select extensions.throws_ok($$select rush.round_close_summary('close-empty')$$,'42501','forbidden','an owner of another cycle cannot inspect the snapshot');
 -- An actual read never changes the round, assignment, evaluation or audit state.
 select extensions.is((select count(*) from rush.audit_events where action='ROUND_STATUS_CHANGED' and resource_id='close-sd'),0::bigint,'reading coverage creates no round transition audit event');
-select extensions.lives_ok($$select rush.set_round_status('close-sd','FROZEN')$$,'existing Board authority can freeze despite incomplete observations');
+select extensions.ok(not has_function_privilege('authenticated','rush.set_round_status(text,rush.round_status)','execute'),'an authenticated caller cannot skip review');
+select extensions.throws_ok($$select rush.set_reviewed_round_status('close-cycle','close-sd','ACTIVE','FROZEN',
+  rush.round_close_summary('close-sd') || '{"openAssignments": 0}'::jsonb)$$,'55000','round coverage changed','a change in the reviewed counts keeps grading open');
+select extensions.is(rush.round_close_summary('close-sd')->>'roundStatus','ACTIVE','a stale request has no effect');
+select extensions.lives_ok($$select rush.set_reviewed_round_status('close-cycle','close-sd','ACTIVE','FROZEN',
+  rush.round_close_summary('close-sd'))$$,'existing Board authority can freeze despite incomplete observations after review');
 select extensions.is(rush.round_close_summary('close-sd')->>'roundStatus','FROZEN','a later read reports frozen state');
 select extensions.is(rush.round_close_summary('close-sd')->>'validEvaluations','2','locking does not turn partial observations into valid evaluations');
 set local "request.jwt.claims"='{"iss":"https://close-summary.example.invalid","sub":"42000000-0000-4000-8000-000000000002","role":"authenticated"}';

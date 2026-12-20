@@ -33,6 +33,8 @@ export function switchedWorkspaceHref(href: string, cycleId: string): string {
   url.searchParams.delete("assignment");
   url.searchParams.delete("event");
   url.searchParams.delete("return");
+  url.searchParams.delete("returnTo");
+  url.searchParams.delete("page");
   return withWorkspaceCycle(`${url.pathname}${url.search}${url.hash}`, cycleId);
 }
 
@@ -44,10 +46,10 @@ export function clonedCycleDestination(receipt: unknown): string | null {
 
 export function workspacePermissionsForPath(href: string): readonly import("@/lib/authorization").Permission[] {
   const path = href.split(/[?#]/, 1)[0];
-  if (path === "/admin/settings" || path === "/admin/standing") return ["MANAGE_CYCLE"];
-  if (path === "/admin/provisioning") return ["MANAGE_MEMBERSHIPS"];
+  if (["/admin/settings", "/admin/standing", "/admin/projects", "/admin/links", "/admin/insights", "/admin/coffee-chats", "/admin/decisions", "/admin/handoffs", "/admin/budget", "/admin/consulting"].includes(path) || path.startsWith("/admin/consulting/")) return ["MANAGE_CYCLE"];
+  if (["/admin/provisioning", "/admin/operations", "/admin/records"].includes(path)) return ["MANAGE_MEMBERSHIPS"];
   if (path === "/admin/hash" || path.startsWith("/admin/hash/")) return ["HASH_PANEL_ACCESS", "MANAGE_CYCLE"];
-  if (path === "/admin") return ["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS"];
+  if (path === "/admin" || path.startsWith("/admin/applications/")) return ["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS"];
   if (["/admin/rounds", "/admin/events", "/admin/screening", "/admin/messages", "/admin/audit", "/admin/referrals"].some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) return ["RECRUITMENT_OPERATIONS"];
   return ["WORKSPACE_ACCESS"];
 }

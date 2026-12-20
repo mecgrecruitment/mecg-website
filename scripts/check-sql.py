@@ -119,6 +119,10 @@ def main() -> int:
     for path in TARGETS:
         name = path.relative_to(ROOT)
         text = path.read_text()
+        # The psql test runner consumes this directive before PostgreSQL sees
+        # the script. Keep the line number and parse every SQL statement.
+        if path.parent == ROOT / "supabase" / "tests":
+            text = text.removeprefix(r"\set ON_ERROR_STOP on" + "\n")
         try:
             parse_sql(text)
         except Exception as error:

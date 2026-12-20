@@ -18,3 +18,24 @@ test("Board evidence stays available and decision input survives section toggles
   await expect(page.getByText("No resume attached to this fictional application.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("narrow reading shortcuts keep the review draft while moving between sections", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto("/apply/test-harness/reading");
+  await expect(page.locator("[data-application-harness-ready='true']")).toBeAttached();
+  const jump = page.getByRole("link", { name: "Review & decision" });
+  const prompt = page.getByRole("heading", { name: "Describe a difficult team decision." });
+  const answer = page.locator(".reading-answer").first();
+  const rationale = page.getByRole("textbox", { name: "Decision rationale" });
+  await expect(prompt).toBeInViewport();
+  expect(await answer.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+  await jump.click();
+  await expect(rationale).toBeInViewport();
+  await rationale.fill("Observe how the group arrived at the decision.");
+  await page.getByRole("link", { name: "Application", exact: true }).click();
+  await expect(prompt).toBeInViewport();
+  await jump.click();
+  await expect(rationale).toHaveValue("Observe how the group arrived at the decision.");
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

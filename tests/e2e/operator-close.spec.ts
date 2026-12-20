@@ -43,7 +43,7 @@ test("coverage distinguishes partial submissions and only explicit confirmation 
   await expect(page.getByRole("heading", { name: "Group Case · Grading closed", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Review round results", exact: true })).toBeFocused();
-  expect(writes).toEqual([{ cycleId: "synthetic-operator-cycle", action: "SET_ROUND_STATUS", roundId: summary.roundId, status: "FROZEN" }]);
+  expect(writes).toEqual([{ cycleId: "synthetic-operator-cycle", action: "SET_ROUND_STATUS", roundId: summary.roundId, expectedStatus: "ACTIVE", status: "FROZEN", review: summary }]);
 });
 
 test("unavailable coverage offers retry and never fabricates empty counts", async ({ page }) => {

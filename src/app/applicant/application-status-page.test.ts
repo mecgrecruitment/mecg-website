@@ -25,7 +25,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
   const client = {
     async rpc(name: string) {
       if (name === "applicant_dashboard") return { data: [current(), ...(olderDecision || historyEditable ? [older()] : [])], error: null };
-      if (name === "applicant_schedule") return { data: schedule === "booked" ? { rsvps: [{ slotId: "booked", eventId: "event", eventName: "Booked introduction", startsAt: "2099-01-01T12:00:00Z", endsAt: "2099-01-01T13:00:00Z", location: "GG Brown" }] } : {}, error: schedule === "failed" ? { message: "Schedule unavailable" } : null };
+      if (name === "applicant_schedule") return { data: schedule === "booked" ? { openSlots: [], openBuddy: [], rsvps: [{ slotId: "booked", eventId: "event", eventName: "Booked introduction", startsAt: "2099-01-01T12:00:00Z", endsAt: "2099-01-01T13:00:00Z", location: "GG Brown" }] } : { rsvps: [], openSlots: [], openBuddy: [] }, error: schedule === "failed" ? { message: "Schedule unavailable" } : null };
       if (name === "can_start_application") return { data: canStart, error: null };
       if (name === "intake_schema") return { data: access === "closed" ? { open: false, cycleId: null, draft: null } : access === "malformed" ? { open: true, cycleId: "fall", needsInfo: status === "NEEDS_INFO", draft: {} } : { open: true, cycleId: access === "wrong-cycle" ? "different" : "fall", needsInfo: status === "NEEDS_INFO", draft: { name: "Synthetic Applicant", revision: "10000000-0000-4000-8000-000000000001" } }, error: access === "failed" ? { message: "Intake unavailable" } : null };
       if (name === "public_recruitment") return { data: { events: events ? [{ id: "public-event", name: "Public introduction", startsAt: "2099-01-01T12:00:00Z", location: "GG Brown" }] : [] }, error: null };
@@ -33,6 +33,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
       return { data: [], error: null };
     },
     from(table: string) {
+      if (table === "messages") return { select() { return { in() { return this; }, async order() { return { data: [], error: null }; } }; } };
       return { select() { return {
         async in(_column: string, ids: string[]) { calls.push({ table, ids }); return { data: ids.map((id) => ({ id, cycle_id: historyEditable ? "earlier" : "fall", status })), error: null }; },
         eq() { return { async maybeSingle() { return { data: receipt, error: null }; } }; },
@@ -88,7 +89,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
       const html = await render(); const earlier = html.slice(html.indexOf('>Earlier application<'));
       assert.match(earlier, editableStatus === "DRAFT" ? />Earlier application<\/span><span[^>]*>[^<]* · Draft · Not submitted</ : />Earlier application<\/span><span[^>]*>[^<]* · Changes requested · Resubmission needed</);
       assert.doesNotMatch(earlier.split('</details>')[0], /moving through review|Submitted|aria-current="step"|href="\/apply"/);
-      assert.match(html, /Your application is moving through review/); assert.match(html, /Earlier private answer/);
+      assert.match(html, /<h1[^>]*>Application submitted<\/h1>/); assert.match(html, /Earlier private answer/);
     });
   }
   await t.test("an earlier closed draft does not block an authoritative opportunity to start a new cycle", async () => {

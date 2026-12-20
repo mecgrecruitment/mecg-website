@@ -58,7 +58,7 @@ export default async function ReferralsPage() {
         title="Referrals"
         description="Review each member referral, handle outreach, and keep one reliable status."
       />
-      <WorkspaceNav user={user} cycleId={cycleId} current="/admin" />
+      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/referrals" />
 
       <section>
         <div className="grid gap-3 sm:grid-cols-4">

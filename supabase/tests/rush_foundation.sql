@@ -3,6 +3,22 @@ set local role postgres;
 set local search_path = extensions, public;
 select extensions.plan(371);
 
+-- Keep the original validation and role fixtures on the authenticated
+-- settings boundary. These invoker helpers never bypass the cycle guard.
+create function pg_temp.save_window_fixture(cycle text, opens timestamptz, closes timestamptz)
+returns jsonb language sql as $$
+  select rush.save_cycle_settings(cycle, rush.cycle_settings_snapshot(cycle)->>'windowRevision',
+    jsonb_build_object('action','SET_CYCLE_WINDOW','opensAt',opens,'closesAt',closes));
+$$;
+create function pg_temp.save_questions_fixture(cycle text, questions jsonb)
+returns integer language plpgsql as $$
+begin
+  perform rush.save_cycle_settings(cycle, rush.cycle_settings_snapshot(cycle)->>'questionsRevision',
+    jsonb_build_object('action','SET_APPLICATION_QUESTIONS','questions',questions));
+  return jsonb_array_length(rush.cycle_application_questions(cycle));
+end;
+$$;
+
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
 returns table(evaluation_id text,score numeric) language plpgsql as $$
@@ -238,16 +254,16 @@ select extensions.is(
   0,
   'workspace context returns the member task total');
 select extensions.throws_ok(
-  $$select rush.set_cycle_application_window('10000000-0000-4000-8000-000000000011','2026-09-08T23:30:00Z','2026-09-11T15:00:00Z')$$,
+  $$select pg_temp.save_window_fixture('10000000-0000-4000-8000-000000000011','2026-09-08T23:30:00Z','2026-09-11T15:00:00Z')$$,
   '42501','forbidden','a regular member cannot change the application window');
 
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select extensions.throws_ok(
-  $$select rush.set_cycle_application_window('10000000-0000-4000-8000-000000000011','2026-09-11T15:00:00Z','2026-09-08T23:30:00Z')$$,
+  $$select pg_temp.save_window_fixture('10000000-0000-4000-8000-000000000011','2026-09-11T15:00:00Z','2026-09-08T23:30:00Z')$$,
   '22023','invalid application window','the application window must close after it opens');
 select extensions.lives_ok(
-  $$select rush.set_cycle_application_window('10000000-0000-4000-8000-000000000011','2026-09-08T23:30:00Z','2026-09-11T15:00:00Z')$$,
+  $$select pg_temp.save_window_fixture('10000000-0000-4000-8000-000000000011','2026-09-08T23:30:00Z','2026-09-11T15:00:00Z')$$,
   'an owner can set a valid application window');
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000003';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}';
@@ -450,24 +466,24 @@ select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
-select extensions.throws_ok($$select rush.set_application_questions('10000000-0000-4000-8000-000000000011','[]'::jsonb)$$,'42501','forbidden','a plain member cannot edit application questions');
+select extensions.throws_ok($$select pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011','[]'::jsonb)$$,'42501','forbidden','a plain member cannot edit application questions');
 select extensions.is(rush.cycle_application_questions('10000000-0000-4000-8000-000000000011'),'[]'::jsonb,'a plain member reads no questions back');
 
 -- ...0001 is OWNER of cycle ...0011, which has no applications at all.
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select extensions.is(
-  rush.set_application_questions('10000000-0000-4000-8000-000000000011',
+  pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011',
     '[{"key":"second_q","prompt":"Second prompt","inputType":"short_text","required":false},
       {"key":"first_q","prompt":"First prompt","inputType":"long_text","required":true}]'::jsonb),
   2,
-  'an owner replaces the question set and gets the written count back');
+  'an owner replaces the question set and the written count matches');
 select extensions.is(
   rush.cycle_application_questions('10000000-0000-4000-8000-000000000011') -> 0 ->> 'key',
   'second_q',
   'questions read back in submitted order, not alphabetically');
 select extensions.is(
-  rush.set_application_questions('10000000-0000-4000-8000-000000000011',
+  pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011',
     '[{"key":"second_q","prompt":"Second prompt","inputType":"long_text","required":false,"maxWords":250},
       {"key":"first_q","prompt":"First prompt","inputType":"long_text","required":true,"maxWords":300}]'::jsonb),
   2,
@@ -476,9 +492,9 @@ select extensions.is(
   rush.cycle_application_questions('10000000-0000-4000-8000-000000000011') -> 0 ->> 'maxWords',
   '250',
   'question word limits read back with the ordered schema');
-select extensions.throws_ok($$select rush.set_application_questions('10000000-0000-4000-8000-000000000011','[{"key":"Bad Key","prompt":"x"}]'::jsonb)$$,'22023','invalid question key','a malformed key is rejected');
-select extensions.throws_ok($$select rush.set_application_questions('10000000-0000-4000-8000-000000000011','[{"key":"dup","prompt":"a"},{"key":"dup","prompt":"b"}]'::jsonb)$$,'23505','duplicate question key','duplicate keys are rejected');
-select extensions.throws_ok($$select rush.set_application_questions('10000000-0000-4000-8000-000000000011','[{"key":"bad_limit","prompt":"x","maxWords":0}]'::jsonb)$$,'22023','invalid question word limit','word limits must be positive');
+select extensions.throws_ok($$select pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011','[{"key":"Bad Key","prompt":"x"}]'::jsonb)$$,'22023','invalid question key','a malformed key is rejected');
+select extensions.throws_ok($$select pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011','[{"key":"dup","prompt":"a"},{"key":"dup","prompt":"b"}]'::jsonb)$$,'23505','duplicate question key','duplicate keys are rejected');
+select extensions.throws_ok($$select pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000011','[{"key":"bad_limit","prompt":"x","maxWords":0}]'::jsonb)$$,'22023','invalid question word limit','word limits must be positive');
 set local role postgres;
 select extensions.is(rush.response_word_count(E'  one\n two\tthree  '),3,'database word counting matches the application UI');
 -- A trailing newline is trimmed, not counted: btrim's default trim set is the
@@ -506,7 +522,7 @@ select extensions.is(
 insert into rush.memberships(user_id,cycle_id,role) values
   ('10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000014','OWNER');
 set local role authenticated;
-select extensions.throws_ok($$select rush.set_application_questions('10000000-0000-4000-8000-000000000014','[]'::jsonb)$$,'55000','applications already submitted','questions freeze once a cohort has submitted');
+select extensions.throws_ok($$select pg_temp.save_questions_fixture('10000000-0000-4000-8000-000000000014','[]'::jsonb)$$,'55000','applications already submitted','questions freeze once a cohort has submitted');
 set local role postgres;
 
 

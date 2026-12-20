@@ -34,3 +34,20 @@ test("clone navigation requires an actual returned cohort id", () => {
 test("member standing switches only between cycles the viewer manages", () => {
   assert.deepEqual(workspacePermissionsForPath("/admin/standing?cycleId=fall"), ["MANAGE_CYCLE"]);
 });
+
+test("switching a cohort cannot carry an applicant, stale page or return link into the next roster", () => {
+  assert.equal(switchedWorkspaceHref("/admin/applications/old-id?page=9&returnTo=%2Fadmin%3FcycleId%3Dold&cycle=old", "new"), "/admin?cycleId=new");
+  assert.equal(switchedWorkspaceHref("/admin/messages?view=delivery&queue=failed&page=4", "new"), "/admin/messages?view=delivery&queue=failed&cycleId=new");
+});
+
+test("switcher scopes follow the selected workspace even for nested pages", () => {
+  for (const path of ["/admin/operations", "/admin/records?cycleId=fall", "/admin/provisioning#access"]) {
+    assert.deepEqual(workspacePermissionsForPath(path), ["MANAGE_MEMBERSHIPS"]);
+  }
+  assert.deepEqual(workspacePermissionsForPath("/admin/hash/deliberate"), ["HASH_PANEL_ACCESS", "MANAGE_CYCLE"]);
+  assert.deepEqual(workspacePermissionsForPath("/admin/applications/example"), ["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS"]);
+  assert.deepEqual(workspacePermissionsForPath("/admin/referrals"), ["RECRUITMENT_OPERATIONS"]);
+  assert.deepEqual(workspacePermissionsForPath("/admin/people"), ["WORKSPACE_ACCESS"]);
+  assert.deepEqual(workspacePermissionsForPath("/admin/rounds/first"), ["RECRUITMENT_OPERATIONS"]);
+  assert.deepEqual(workspacePermissionsForPath("/admin/consulting/doc"), ["MANAGE_CYCLE"]);
+});

@@ -1,75 +1,128 @@
 "use client";
-// design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import Link from "@/components/workspace-link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { WorkspaceNavLink } from "@/lib/workspace-navigation";
+import { initials } from "@/lib/initials";
+import type { WorkspaceGroup, WorkspaceNavLink } from "@/lib/workspace-navigation";
+import Link from "./workspace-link";
+import NavigationIcon from "./navigation-icon";
+import WorkspaceFinder from "./workspace-finder";
 
-type Group = { label: string; links: readonly WorkspaceNavLink[] };
-
-function NavigationIcon({ href }: { href: string }) {
-  const path = href.split("?", 1)[0];
-  const d = path === "/member" ? "M4 5h16v14H4z M4 10h16 M9 10v9"
-    : path === "/admin" ? "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"
-    : path.includes("screening") ? "M6 3h9l4 4v14H6z M10 11h5 M10 15h5 M14 3v5h5"
-    : path.includes("rounds") || path.includes("event") ? "M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16"
-    : path.includes("hash") ? "M5 4h14v17H5z M8 9l2 2 5-5 M9 16h6"
-    : path.includes("messages") ? "M3 5h18v14H3z M3 6l9 7 9-7"
-    : path.includes("people") || path.includes("refer") ? "M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7 M17 8h5 M19.5 5.5v5"
-    : path.includes("settings") || path.includes("operations") ? "M4 7h16 M4 17h16 M8 4v6 M16 14v6"
-    : path.includes("/links") ? "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
-    : path.includes("speed-dating") ? "M3 5h11v8H7l-4 3z M10 16h7l4 3V10h-4"
-    : path.includes("group-case") ? "M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M5 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5 M19 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5 M3 21v-2a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2"
-    : path.includes("projects") ? "M3 8h18v12H3z M8 8V5h8v3 M3 13h18"
-    : path.includes("audit") ? "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18 M12 7v5l3 2"
-    : path.includes("benefits") ? "M4 11h16v10H4z M3 7h18v4H3z M12 7v14 M12 7c-2-4-6-3-6 0 M12 7c2-4 6-3 6 0"
-    : path.includes("/member/budget") ? "M6 3h12v16l-2-1-2 1-2-1-2 1-2-1-2 1V3z M9 7h6 M9 11h6 M9 15h3"
-    : path.includes("resources") ? "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7"
-    : path.includes("applications") || path.includes("review") ? "M4 4h16v6H4z M4 14h16v6H4z M8 7h4 M8 17h4"
-    : "M5 4h14v17H5z M9 8h6 M9 12h6 M9 16h4";
-  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
-}
-
-export default function WorkspaceSidebar({ current, groups, cycle, account, switcher, signOut }: {
-  current: string; groups: readonly Group[]; cycle: string; account: string; switcher?: ReactNode; signOut: ReactNode;
+export default function WorkspaceSidebar({ current, home, groups, cycle, account, role, switcher, signOut }: {
+  current: string;
+  home: string;
+  groups: readonly WorkspaceGroup[];
+  cycle: string;
+  account: string;
+  role: string;
+  switcher?: ReactNode;
+  signOut: ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const locationKey = `${pathname}?${searchParams.toString()}`;
+  const locationKey = pathname + "?" + searchParams.toString();
   const [openPath, setOpenPath] = useState<string | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
   const open = openPath === locationKey;
-  const previouslyOpen = useRef(false);
-  useEffect(() => {
-    if (previouslyOpen.current && !open && window.matchMedia("(max-width: 1023px)").matches) toggle.current?.focus({ preventScroll: true });
-    previouslyOpen.current = open;
-  }, [open]);
   const currentPath = current.split(/[?#]/, 1)[0];
-  // On a phone the links exist on screen only once the menu opens, and a tap gives
-  // hover prefetch no head start, so an open menu loads its pages in full.
+  const personal: WorkspaceNavLink = [home, "My work"];
+
+  useEffect(() => {
+    const list = nav.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !active || !list.clientHeight) return;
+    // Only the navigation may scroll here. The account joins the scrolling
+    // area on short displays and when larger text needs the extra room.
+    const scroller = [list, list.parentElement, list.closest("aside")].find(
+      (node) => node && getComputedStyle(node).overflowY === "auto" && node.scrollHeight > node.clientHeight,
+    );
+    if (!scroller) return;
+    const rect = active.getBoundingClientRect();
+    const frame = scroller.getBoundingClientRect();
+    if (rect.bottom > frame.bottom) scroller.scrollTop += rect.bottom - frame.bottom + 8;
+    else if (rect.top < frame.top) scroller.scrollTop -= frame.top - rect.top + 8;
+  }, [currentPath, open]);
+
+  useEffect(() => {
+    if (!openPath || openPath === locationKey) return;
+    // Cohort switches and browser history can change the URL without a
+    // sidebar link click. Return focus when the open controls disappear.
+    const frame = requestAnimationFrame(() => {
+      setOpenPath(null);
+      toggle.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [locationKey, openPath]);
+
   useEffect(() => {
     if (!open) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpenPath(null); toggle.current?.focus(); } };
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]")) {
+        setOpenPath(null);
+        toggle.current?.focus();
+      }
+    }
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [open]);
+
+  function closeMenu() {
+    if (open) {
+      setOpenPath(null);
+      toggle.current?.focus({ preventScroll: true });
+    }
+  }
+  function isCurrent([href]: WorkspaceNavLink) {
+    return href.split(/[?#]/, 1)[0] === currentPath;
+  }
+  const hasActiveGroup = groups.some(({ links }) => links.some(isCurrent));
+  function pageLink(link: WorkspaceNavLink) {
+    const [href, label] = link;
+    return <Link key={href} href={href} onClick={closeMenu} aria-current={isCurrent(link) ? "page" : undefined} className="workspace-sidebar-link">
+      <NavigationIcon href={href} /><span>{label}</span>
+    </Link>;
+  }
+
   return <aside className="workspace-sidebar" data-open={open} aria-label="Workspace navigation">
     <div className="workspace-sidebar-brand">
-      <Link href="/home" aria-label="MECG home" className="workspace-wordmark"><Image src="/logos/mecg-color.svg" alt="MECG" width={128} height={38} style={{ width: 128, height: "auto" }} /></Link>
-      <span className="workspace-brand-caption">{switcher ? "Recruitment workspace" : cycle}</span>
-      <button ref={toggle} type="button" className="workspace-menu-toggle" aria-expanded={open} aria-controls="workspace-sidebar-content" onClick={() => setOpenPath(open ? null : locationKey)}>{open ? "Close menu" : "Menu"}</button>
+      <Link href="/home" aria-label="MECG home" className="workspace-wordmark">
+        <Image src="/logos/mecg-white.svg" alt="MECG" width={120} height={36} />
+      </Link>
+      <WorkspaceFinder key={locationKey} groups={[{ label: "Personal", links: [personal] }, ...groups]} cycle={cycle} onNavigate={closeMenu} />
+      <button ref={toggle} type="button" className="workspace-menu-toggle" aria-expanded={open}
+        aria-controls="workspace-sidebar-content" onClick={() => setOpenPath(open ? null : locationKey)}>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d={open ? "m4 4 12 12 M16 4 4 16" : "M2 5h16 M2 10h16 M2 15h16"} />
+        </svg>
+        {open ? "Close menu" : "Menu"}
+      </button>
     </div>
     <div className="workspace-sidebar-body" id="workspace-sidebar-content">
-      {switcher && <div className="workspace-cohort">{switcher}</div>}
-      <nav aria-label="Workspace" className="workspace-sidebar-groups">
-        {groups.filter(group => group.links.length).map(group => <div key={group.label} className="workspace-sidebar-group"><p>{group.label}</p>{group.links.map(([href, label]) => {
-          const selected = href.split(/[?#]/, 1)[0] === currentPath;
-          return <Link key={href} href={href} prefetch={open || undefined} onClick={() => setOpenPath(null)} aria-current={selected ? "page" : undefined} className="workspace-sidebar-link"><NavigationIcon href={href} /><span>{label}</span>{selected && <span className="workspace-current-mark" aria-hidden="true" />}</Link>;
-        })}</div>)}
+      <nav ref={nav} aria-label="Workspace" className="workspace-sidebar-groups">
+        {switcher ? <div className="workspace-cohort">{switcher}</div> : <p className="workspace-brand-caption">{cycle}</p>}
+        {pageLink(personal)}
+        {groups.map(({ label, links }) => {
+          const active = links.some(isCurrent);
+          const expanded = active || groups.length === 1 || (!hasActiveGroup
+            && label === (currentPath.startsWith("/admin") ? "Recruitment" : "My assignments"));
+          return <details className="workspace-sidebar-group" key={label + currentPath} open={expanded}>
+            <summary>
+              {label}
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </summary>
+            {links.map(pageLink)}
+          </details>;
+        })}
       </nav>
-      <div className="workspace-sidebar-account"><span className="workspace-account-avatar" aria-hidden="true">{account.trim().charAt(0)}</span><div><p>{account}</p><Link href="/home">Back to public site</Link></div>{signOut}</div>
+      <div className="workspace-sidebar-account">
+        <span className="workspace-account-avatar" aria-hidden="true">{initials(account)}</span>
+        <div><p>{account}</p><span>{role}</span></div>
+        <div className="workspace-account-actions"><Link href="/home" aria-label="Back to public site">Public site <span aria-hidden="true">↗</span></Link>{signOut}</div>
+      </div>
     </div>
   </aside>;
 }

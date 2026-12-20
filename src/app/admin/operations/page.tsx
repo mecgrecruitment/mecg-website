@@ -15,19 +15,19 @@ export default async function OperationsPage() {
   if (!user.memberships.some((membership) => membership.active && membership.role === "OWNER")) {
     redirect("/access-denied");
   }
-  const cycleId = await selectWorkspaceCycle(user.memberships, "WORKSPACE_ACCESS");
+  const cycleId = await selectWorkspaceCycle(user.memberships, "MANAGE_MEMBERSHIPS");
   if (!cycleId) redirect("/admin");
 
   return (
     <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
       <WorkspaceHeader
-        eyebrow="Owner tools"
+        eyebrow="Owner tools · Shared services"
         title="Operations readiness"
-        description="Check required configuration and the live database without exposing secret values."
-        action={<Link href={withWorkspaceCycle("/admin", cycleId)} className="button-secondary">Recruitment</Link>}
+        description="Test database access and check which services are configured."
+        action={<Link href={withWorkspaceCycle("/admin/settings", cycleId)} className="button-secondary">Cycle settings</Link>}
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/operations" />
-      <ReadinessPanel />
+      <ReadinessPanel cycleId={cycleId} />
     </main>
   );
 }

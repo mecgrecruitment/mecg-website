@@ -50,6 +50,12 @@ function setup(t: test.TestContext, selection: string[] = [], options: { roundCy
     return query;
   }, rpc(name: string, args: unknown) {
     rpcCalls.push({ name, args });
+    if (name === "cycle_settings_snapshot") {
+      const cycleId = (args as { target_cycle_id: string }).target_cycle_id;
+      const cycle = user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle;
+      return Promise.resolve({ data: { cycleId, status: cycle?.status, opensAt: null, closesAt: null, questions: [],
+        phaseRevision: "a".repeat(64), windowRevision: "b".repeat(64), questionsRevision: "c".repeat(64) }, error: null });
+    }
     if (name === "recruitment_dashboard_summary") {
       return { single: async () => ({
         data: { rounds: [], next_event_id: null, next_event_capacity: 0, next_event_rsvps: 0, referral_count: 0 },
@@ -75,8 +81,9 @@ test("actual settings page edits the explicit next draft rather than the higher-
   const { filters, rpcCalls } = setup(t, ["draft-cycle"]);
   const html = await pageMarkup("./settings/page.tsx", "draft-settings");
   assert.match(html, /Next cohort draft/);
+  assert.doesNotMatch(html, /Couldn’t verify the saved settings/);
   assert.ok(filters.some((filter) => filter.table === "rush_cycles" && filter.key === "id" && filter.value === "draft-cycle"));
-  assert.ok(rpcCalls.some((call) => call.name === "cycle_application_questions" && JSON.stringify(call.args).includes("draft-cycle")));
+  assert.ok(rpcCalls.some((call) => call.name === "cycle_settings_snapshot" && JSON.stringify(call.args).includes("draft-cycle")));
   assert.ok(!filters.some((filter) => filter.value === "live-cycle"));
 });
 

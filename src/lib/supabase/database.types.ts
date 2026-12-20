@@ -1541,6 +1541,7 @@ export type Database = {
           status: string
           template_key: string
           template_version: number
+          uncertain_since: string | null
         }
         Insert: {
           application_id: string
@@ -1561,6 +1562,7 @@ export type Database = {
           status?: string
           template_key: string
           template_version?: number
+          uncertain_since?: string | null
         }
         Update: {
           application_id?: string
@@ -1581,6 +1583,7 @@ export type Database = {
           status?: string
           template_key?: string
           template_version?: number
+          uncertain_since?: string | null
         }
         Relationships: [
           {
@@ -1612,6 +1615,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      notification_worker_state: {
+        Row: {
+          finished_at: string | null
+          last_success_at: string | null
+          outcome: string
+          run_id: string
+          singleton: boolean
+          started_at: string
+        }
+        Insert: {
+          finished_at?: string | null
+          last_success_at?: string | null
+          outcome: string
+          run_id: string
+          singleton?: boolean
+          started_at: string
+        }
+        Update: {
+          finished_at?: string | null
+          last_success_at?: string | null
+          outcome?: string
+          run_id?: string
+          singleton?: boolean
+          started_at?: string
+        }
+        Relationships: []
       }
       pnms: {
         Row: {
@@ -2827,7 +2857,28 @@ export type Database = {
         Returns: Json
       }
       check_rate_limit: { Args: { p_bucket: string }; Returns: boolean }
+      begin_notification_run: { Args: never; Returns: Json }
+      finish_notification_run: {
+        Args: { target_run_id: string; healthy: boolean }
+        Returns: boolean
+      }
+      notification_delivery_summary: {
+        Args: { target_cycle_id: string }
+        Returns: Json
+      }
+      claim_message_send: {
+        Args: { target_cycle_id: string; review_id: string; recipient_count: number }
+        Returns: boolean
+      }
+      record_message_batch: {
+        Args: { target_cycle_id: string; review_id: string; start_offset: number; message_subject: string; outcomes: Json }
+        Returns: Json
+      }
       claim_notification: {
+        Args: { target_notification_id: string }
+        Returns: Json
+      }
+      claim_notification_attempt: {
         Args: { target_notification_id: string }
         Returns: Json
       }
@@ -2858,6 +2909,7 @@ export type Database = {
       }
       complete_notification: {
         Args: {
+          expected_attempt?: number
           error_category?: string
           provider_id?: string
           should_retry?: boolean
@@ -2919,6 +2971,10 @@ export type Database = {
       create_screening_batch: {
         Args: { reviewer_ids: string[]; target_cycle_id: string }
         Returns: string
+      }
+      cycle_settings_snapshot: {
+        Args: { target_cycle_id: string }
+        Returns: Json
       }
       cycle_application_questions: {
         Args: { target_cycle_id: string }
@@ -3321,7 +3377,7 @@ export type Database = {
         Returns: boolean
       }
       retry_notification: {
-        Args: { target_notification_id: string }
+        Args: { target_notification_id: string; expected_attempt: number }
         Returns: undefined
       }
       rotate_event_token: { Args: { target_event_id: string }; Returns: string }
@@ -3356,9 +3412,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_cycle_settings: {
+        Args: { target_cycle_id: string; expected_revision: string; change: Json }
+        Returns: Json
+      }
       set_application_questions: {
         Args: { questions: Json; target_cycle_id: string }
         Returns: number
+      }
+      move_application_stage: {
+        Args: {
+          expected_status: Database["rush"]["Enums"]["application_status"]
+          next_status: Database["rush"]["Enums"]["application_status"]
+          target_application_id: string
+          target_cycle_id: string
+        }
+        Returns: Json
       }
       set_application_status: {
         Args: {
@@ -3426,6 +3495,16 @@ export type Database = {
       set_referral_status: {
         Args: { next_status: string; target_referral_id: string }
         Returns: boolean
+      }
+      set_reviewed_round_status: {
+        Args: {
+          expected_status: Database["rush"]["Enums"]["round_status"]
+          next_status: Database["rush"]["Enums"]["round_status"]
+          reviewed_coverage?: Json
+          target_cycle_id: string
+          target_round_id: string
+        }
+        Returns: Json
       }
       set_round_status: {
         Args: {

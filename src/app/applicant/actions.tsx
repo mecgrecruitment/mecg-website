@@ -2,77 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { setApplicantActionPending } from "./status-refresh";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { CheckSavedChange, useApplicantChange } from "./use-applicant-change";
 
-function replaceWithActionStatus(router: ReturnType<typeof useRouter>, action: "rsvp" | "buddy") {
-  const params = new URLSearchParams(window.location.search);
-  params.set("action", action);
-  router.replace(`/applicant?${params.toString()}`, { scroll: false });
-}
-
-function responseError(body: unknown, fallback: string) {
-  return body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : fallback;
-}
-
-export function SlotButton({ id }: { id: string }) {
+function BookingButton({ id, action }: { id: string; action: "rsvp" | "buddy" }) {
   const router = useRouter();
   const confirmationRef = useRef<HTMLParagraphElement>(null);
-  const inFlight = useRef(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-
-  useEffect(() => {
-    // Once confirmed, this button is replaced by the message below — move focus onto it so it
-    // doesn't silently fall back to <body>, matching application-form.tsx's step-change pattern.
-    if (confirmed) confirmationRef.current?.focus();
-  }, [confirmed]);
-
-  async function rsvp() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setApplicantActionPending(true);
-    setPending(true);
-    setError("");
-    try {
-      const response = await authorizedFetch("/api/applicant/rsvp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId: id }) });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not RSVP"));
-        return;
-      }
-      replaceWithActionStatus(router, "rsvp");
-      setConfirmed(true);
-    } catch {
-      setError("Could not RSVP");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-      setApplicantActionPending(false);
-    }
-  }
-
-  if (confirmed) {
-    return <p ref={confirmationRef} tabIndex={-1} role="status" className="text-sm font-semibold text-success outline-none focus-visible:ring-2 focus-visible:ring-mecg-orange focus-visible:ring-offset-2">RSVP confirmed.</p>;
-  }
-
-  return (
-    <div className="shrink-0">
-      <button type="button" className="button-secondary text-sm disabled:cursor-not-allowed disabled:opacity-50" disabled={pending} onClick={() => void rsvp()}>
-        {pending ? "Saving…" : "RSVP"}
-      </button>
-      {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-    </div>
-  );
-}
-
-export function BuddyButton({ id }: { id: string }) {
-  const router = useRouter();
-  const confirmationRef = useRef<HTMLParagraphElement>(null);
-  const inFlight = useRef(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const { save, pending, error, unknown } = useApplicantChange();
   const [confirmed, setConfirmed] = useState(false);
 
   useEffect(() => {
@@ -80,41 +15,34 @@ export function BuddyButton({ id }: { id: string }) {
   }, [confirmed]);
 
   async function book() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setApplicantActionPending(true);
-    setPending(true);
-    setError("");
-    try {
-      const response = await authorizedFetch("/api/applicant/buddy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId: id }) });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not book"));
-        return;
-      }
-      replaceWithActionStatus(router, "buddy");
-      setConfirmed(true);
-    } catch {
-      setError("Could not book");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-      setApplicantActionPending(false);
-    }
+    if (!await save({ path: action === "rsvp" ? "/api/applicant/rsvp" : "/api/applicant/buddy", data: { slotId: id } })) return;
+    setConfirmed(true);
+    const params = new URLSearchParams({ action, slot: id });
+    router.replace(`/applicant?${params}`, { scroll: false });
   }
 
+  if (unknown) return <CheckSavedChange />;
   if (confirmed) {
-    return <p ref={confirmationRef} tabIndex={-1} role="status" className="text-sm font-semibold text-success outline-none focus-visible:ring-2 focus-visible:ring-mecg-orange focus-visible:ring-offset-2">Member chat booked.</p>;
+    return <p ref={confirmationRef} tabIndex={-1} role="status" className="text-sm font-semibold text-success">
+      {action === "rsvp" ? "RSVP confirmed." : "Member chat booked."}
+    </p>;
   }
-
   return (
-    <div className="shrink-0">
-      <button type="button" className="button-secondary text-sm disabled:cursor-not-allowed disabled:opacity-50" disabled={pending} onClick={() => void book()}>
-        {pending ? "Saving…" : "Book 20 min"}
+    <div>
+      <button type="button" className="button-secondary text-sm" disabled={pending} onClick={() => void book()}>
+        {pending ? "Saving…" : action === "rsvp" ? "RSVP" : "Book chat"}
       </button>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </div>
   );
+}
+
+export function SlotButton({ id }: { id: string }) {
+  return <BookingButton id={id} action="rsvp" />;
+}
+
+export function BuddyButton({ id }: { id: string }) {
+  return <BookingButton id={id} action="buddy" />;
 }
 
 function initialOfferResponse(initialResponse: "ACCEPTED" | "DECLINED" | null): "accept" | "decline" | null {
@@ -129,11 +57,9 @@ export function OfferButtons({ applicationId, initialResponse }: { applicationId
   const acceptRef = useRef<HTMLButtonElement>(null);
   const declineRef = useRef<HTMLButtonElement>(null);
   const initiatorRef = useRef<HTMLButtonElement | null>(null);
-  const inFlight = useRef(false);
+  const { save, pending, error, clearError, unknown } = useApplicantChange();
   const [selected, setSelected] = useState<"accept" | "decline" | null>(null);
-  const [pending, setPending] = useState(false);
   const [responded, setResponded] = useState<"accept" | "decline" | null>(initialOfferResponse(initialResponse));
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (selected) headingRef.current?.focus();
@@ -147,34 +73,19 @@ export function OfferButtons({ applicationId, initialResponse }: { applicationId
   function cancel() {
     const initiator = initiatorRef.current;
     setSelected(null);
-    setError("");
+    clearError();
     requestAnimationFrame(() => initiator?.focus());
   }
 
   async function respond() {
-    if (!selected || inFlight.current) return;
-    inFlight.current = true;
-    setApplicantActionPending(true);
-    setPending(true);
-    setError("");
-    try {
-      const response = await authorizedFetch("/api/applicant/offer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId, accept: selected === "accept" }) });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not record your response"));
-        return;
-      }
-      setResponded(selected);
-      router.refresh();
-    } catch {
-      setError("Could not record your response");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-      setApplicantActionPending(false);
-    }
+    if (!selected || !await save({
+      path: "/api/applicant/offer", data: { applicationId, accept: selected === "accept" },
+    })) return;
+    setResponded(selected);
+    router.refresh();
   }
 
+  if (unknown) return <CheckSavedChange />;
   if (responded === "accept") {
     return (
       <div className="mt-4 rounded-xl bg-mecg-orange/15 p-4 inset-ring inset-ring-mecg-orange/30">
@@ -229,38 +140,19 @@ const SCORE_OPTIONS = [
 
 export function SurveyForm({ applicationId }: { applicationId: string }) {
   const router = useRouter();
-  const inFlight = useRef(false);
-  const [pending, setPending] = useState(false);
+  const { save, pending, error, unknown } = useApplicantChange();
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
   const [score, setScore] = useState("");
   const [note, setNote] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setApplicantActionPending(true);
-    setPending(true);
-    setError("");
-    try {
-      const response = await authorizedFetch("/api/applicant/survey", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applicationId, score: Number(score), note }) });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not send feedback"));
-        return;
-      }
-      setSent(true);
-      router.refresh();
-    } catch {
-      setError("Could not send feedback");
-    } finally {
-      inFlight.current = false;
-      setPending(false);
-      setApplicantActionPending(false);
-    }
+    if (!await save({ path: "/api/applicant/survey", data: { applicationId, score: Number(score), note } })) return;
+    setSent(true);
+    router.refresh();
   }
 
+  if (unknown) return <CheckSavedChange />;
   if (sent) {
     return <p className="mt-4 text-sm text-muted">{"Thanks for the feedback. It's anonymous and goes straight to the Board."}</p>;
   }
@@ -310,42 +202,23 @@ export function WithdrawButton({ applicationId }: { applicationId: string }) {
   const router = useRouter();
   const confirmRef = useRef<HTMLParagraphElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
-  const inFlight = useRef(false);
+  const { save, pending, error, clearError, unknown } = useApplicantChange();
   const [confirming, setConfirming] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
   }, [confirming]);
 
+  const [withdrawn, setWithdrawn] = useState(false);
+
   async function withdraw() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setApplicantActionPending(true);
-    setPending(true);
-    setError("");
-    try {
-      const response = await authorizedFetch("/api/applicant/withdraw", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ applicationId }),
-      });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(responseError(body, "Could not withdraw your application"));
-        return;
-      }
-      router.refresh();
-    } catch {
-      setError("Could not withdraw your application");
-    } finally {
-      inFlight.current = false;
-      setApplicantActionPending(false);
-      setPending(false);
-    }
+    if (!await save({ path: "/api/applicant/withdraw", data: { applicationId } })) return;
+    setWithdrawn(true);
+    router.refresh();
   }
 
+  if (unknown) return <CheckSavedChange />;
+  if (withdrawn) return <p role="status">Application withdrawn.</p>;
   if (!confirming) {
     return (
       <div className="mt-5">
@@ -384,7 +257,7 @@ export function WithdrawButton({ applicationId }: { applicationId: string }) {
           disabled={pending}
           onClick={() => {
             setConfirming(false);
-            setError("");
+            clearError();
             requestAnimationFrame(() => openRef.current?.focus());
           }}
           className="button-secondary text-sm"

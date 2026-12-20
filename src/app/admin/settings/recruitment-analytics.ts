@@ -38,21 +38,30 @@ function number(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+function wholeNumber(value: unknown) {
+  const parsed = number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+// The RPC rounds to one decimal place. Compare in percentage points,
+// allowing half a tenth plus floating-point representation error.
+const RATE_TOLERANCE = 0.05 + Number.EPSILON * 100;
+
 function optionalNumber(value: unknown) {
   return value == null ? null : number(value);
 }
 
 function parseSuppressedBlock(value: unknown) {
   const row = record(value);
-  const evaluatorCount = number(row?.evaluatorCount);
+  const evaluatorCount = wholeNumber(row?.evaluatorCount);
   if (!row || typeof row.suppressed !== "boolean" || evaluatorCount === null) return null;
   return { row, evaluatorCount };
 }
 
 export function parseRecruitmentAnalytics(value: unknown): RecruitmentAnalytics | null {
   const root = record(value);
-  const minimumCohort = number(root?.minimumCohort);
-  if (!root || typeof root.available !== "boolean" || minimumCohort === null) return null;
+  const minimumCohort = wholeNumber(root?.minimumCohort);
+  if (!root || typeof root.available !== "boolean" || minimumCohort === null || minimumCohort < 1) return null;
   if (!root.available) {
     return {
       available: false,
@@ -69,30 +78,33 @@ export function parseRecruitmentAnalytics(value: unknown): RecruitmentAnalytics 
 
   const funnel = root.funnel.flatMap((value) => {
     const row = record(value);
-    const count = number(row?.count);
+    const count = wholeNumber(row?.count);
     return row && typeof row.key === "string" && typeof row.label === "string" && count !== null
       ? [{ key: row.key, label: row.label, count }]
       : [];
   });
   const rounds = root.rounds.flatMap((value) => {
     const row = record(value);
-    const assigned = number(row?.assigned);
-    const completed = number(row?.completed);
-    const applicantCount = number(row?.applicantCount);
+    const assigned = wholeNumber(row?.assigned);
+    const completed = wholeNumber(row?.completed);
+    const applicantCount = wholeNumber(row?.applicantCount);
     const completionRate = optionalNumber(row?.completionRate);
-    return row && typeof row.roundName === "string" && assigned !== null && completed !== null && applicantCount !== null && (row.completionRate == null || completionRate !== null)
+    return row && typeof row.roundName === "string" && assigned !== null && completed !== null && applicantCount !== null
+      && completed <= assigned && applicantCount <= assigned
+      && (row.completionRate == null || (assigned > 0 && completionRate !== null && completionRate <= 100
+        && Math.abs(completionRate - completed / assigned * 100) <= RATE_TOLERANCE))
       ? [{ roundName: row.roundName, assigned, completed, applicantCount, completionRate }]
       : [];
   });
   const criteria = root.criteria.flatMap((value) => {
     const row = record(value);
-    const ratingCount = number(row?.ratingCount);
+    const ratingCount = wholeNumber(row?.ratingCount);
     const average = optionalNumber(row?.average);
     const spread = optionalNumber(row?.spread);
     return row && typeof row.roundName === "string" && typeof row.criterionName === "string"
       && typeof row.suppressed === "boolean" && ratingCount !== null
       && (row.average == null || average !== null) && (row.spread == null || spread !== null)
-      && (row.suppressed || average !== null)
+      && (row.suppressed || (average !== null && average >= 1 && average <= 5))
       ? [{ roundName: row.roundName, criterionName: row.criterionName, ratingCount, suppressed: row.suppressed, average, spread }]
       : [];
   });
@@ -104,18 +116,20 @@ export function parseRecruitmentAnalytics(value: unknown): RecruitmentAnalytics 
   const workloadBuckets = Array.isArray(workloadBlock.row.buckets)
     ? workloadBlock.row.buckets.flatMap((value) => {
         const row = record(value);
-        const evaluatorCount = number(row?.evaluatorCount);
+        const evaluatorCount = wholeNumber(row?.evaluatorCount);
         return row && typeof row.label === "string" && evaluatorCount !== null ? [{ label: row.label, evaluatorCount }] : [];
       })
     : undefined;
   if (Array.isArray(workloadBlock.row.buckets) && workloadBuckets?.length !== workloadBlock.row.buckets.length) return null;
   const medianAssignments = number(workloadBlock.row.medianAssignments);
-  if (!workloadBlock.row.suppressed && (medianAssignments === null || !workloadBuckets)) return null;
+  if (!workloadBlock.row.suppressed && (medianAssignments === null || !workloadBuckets ||
+    workloadBuckets.reduce((sum, bucket) => sum + bucket.evaluatorCount, 0) !== workloadBlock.evaluatorCount)) return null;
   const medianConsistency = number(signalBlock.row.medianConsistency);
   const medianAbsoluteDrift = number(signalBlock.row.medianAbsoluteDrift);
-  const highVarianceCount = number(signalBlock.row.highVarianceCount);
-  const highDriftCount = number(signalBlock.row.highDriftCount);
-  if (!signalBlock.row.suppressed && (medianConsistency === null || medianAbsoluteDrift === null || highVarianceCount === null || highDriftCount === null)) return null;
+  const highVarianceCount = wholeNumber(signalBlock.row.highVarianceCount);
+  const highDriftCount = wholeNumber(signalBlock.row.highDriftCount);
+  if (!signalBlock.row.suppressed && (medianConsistency === null || medianAbsoluteDrift === null || highVarianceCount === null || highDriftCount === null
+    || highVarianceCount > signalBlock.evaluatorCount || highDriftCount > signalBlock.evaluatorCount)) return null;
 
   return {
     available: true,

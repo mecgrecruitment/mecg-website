@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
+import { isCycleRevision, isSettingsReceipt } from "@/lib/cycle-settings";
 import { parseOffsetDateTime } from "@/lib/date-time";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
-import { PIPELINE_STATUSES } from "@/lib/workflow";
+import { parseRoundCloseSummary } from "@/lib/round-close-summary";
+import { canTransitionRound, canTransitionApplication, isPipelineStatus, PIPELINE_STATUSES } from "@/lib/workflow";
 import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createClerkClient } from "@clerk/backend";
 import { CLERK_PASSWORD_MAX_LENGTH, CLERK_PASSWORD_MIN_LENGTH, hasValidClerkPasswordLength } from "@/lib/clerk-password";
@@ -21,7 +23,7 @@ type ApplicationStatus = Database["rush"]["Enums"]["application_status"];
 type MemberRole = Database["rush"]["Enums"]["member_role"];
 
 const CYCLE_STATUSES = new Set<CycleStatus>(["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"]);
-const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED"]);
+const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]);
 const APPLICATION_STATUSES = new Set<ApplicationStatus>(PIPELINE_STATUSES);
 const MEMBER_ROLES = ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"] satisfies readonly MemberRole[];
 const COMMITTEE_DENIED_STATUSES = new Set(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
@@ -204,9 +206,65 @@ export async function POST(req: NextRequest) {
     if (!assignmentId || !evaluatorId) return NextResponse.json({ error: "An assignment and evaluator are required" }, { status: 400 });
     ({ data, error } = await supabase.rpc("reassign_evaluator", { target_assignment_id: assignmentId, replacement_evaluator_id: evaluatorId }));
   } else if (action === "SET_ROUND_STATUS") {
-    ({ data, error } = await supabase.rpc("set_round_status", { target_round_id: String(body.roundId ?? ""), next_status: status as RoundStatus }));
-  } else if (action === "SET_CYCLE_STATUS") {
-    ({ data, error } = await supabase.rpc("set_cycle_status", { target_cycle_id: cycleId, next_status: status as CycleStatus }));
+    const { roundId, expectedStatus } = body;
+    const review = parseRoundCloseSummary(body.review);
+    if (typeof roundId !== "string" || !roundId || roundId.length > 200 || roundId.trim() !== roundId
+      || typeof expectedStatus !== "string" || !ROUND_STATUSES.has(expectedStatus as RoundStatus)
+      || expectedStatus === status || !canTransitionRound(expectedStatus, status)
+      || (status === "FROZEN" ? !review || review.roundId !== roundId || review.roundStatus !== expectedStatus : body.review !== undefined)) {
+      return NextResponse.json({ error: "Review the current round before changing its status." }, { status: 400 });
+    }
+    ({ data, error } = await supabase.rpc("set_reviewed_round_status", {
+      target_cycle_id: cycleId, target_round_id: roundId, expected_status: expectedStatus as RoundStatus,
+      next_status: status as RoundStatus, ...(review && { reviewed_coverage: review }),
+    }));
+    if (error?.code === "55000") {
+      return NextResponse.json({ error: "Round status or coverage changed. Review the latest counts before continuing." }, { status: 409 });
+    }
+    if (!error) {
+      if (!data || typeof data !== "object" || Array.isArray(data) || !("cycleId" in data) || data.cycleId !== cycleId
+        || !("roundId" in data) || data.roundId !== roundId || !("previousStatus" in data) || data.previousStatus !== expectedStatus
+        || !("status" in data) || data.status !== status) {
+        return NextResponse.json({ error: "Couldn’t confirm this change. Reload the round before continuing." }, { status: 502 });
+      }
+      return NextResponse.json({ ok: true, action, cycleId, roundId, previousStatus: expectedStatus, status }, { status: 201 });
+    }
+  } else if (action === "SET_CYCLE_STATUS" || action === "SET_CYCLE_WINDOW" || action === "SET_APPLICATION_QUESTIONS") {
+    if (!isCycleRevision(body.expectedRevision)) {
+      return NextResponse.json({ error: "Reload the saved settings before making a change." }, { status: 400 });
+    }
+    let change: Json;
+    if (action === "SET_CYCLE_WINDOW") {
+      const opensAt = parseOffsetDateTime(body.opensAt);
+      const closesAt = parseOffsetDateTime(body.closesAt);
+      if (!opensAt || !closesAt || closesAt <= opensAt) {
+        return NextResponse.json({ error: "Applications must have a valid opening and later closing time" }, { status: 400 });
+      }
+      change = { action, opensAt: opensAt.toISOString(), closesAt: closesAt.toISOString() };
+    } else if (action === "SET_APPLICATION_QUESTIONS") {
+      if (!Array.isArray(body.questions)) return NextResponse.json({ error: "Questions must be a list" }, { status: 400 });
+      change = { action, questions: body.questions as Json };
+    } else {
+      change = { action, status };
+    }
+    ({ data, error } = await supabase.rpc("save_cycle_settings", {
+      target_cycle_id: cycleId, expected_revision: body.expectedRevision, change,
+    }));
+    if (error?.code === "55000") {
+      const reason = error.message === "cycle settings changed"
+        ? "Someone changed these settings. Copy any unsaved edits, reload the saved version and review it before saving."
+        : error.message === "applications already submitted" ? "Submissions have started. The questions are locked."
+        : error.message === "rounds remain open" ? "Freeze or finalize every round before decision lock."
+        : "This change isn’t available in the current phase. Reload the cycle to check its status.";
+      return NextResponse.json({ error: reason }, { status: 409 });
+    }
+    if (!error) {
+      if (!isSettingsReceipt(data, cycleId, action, body.expectedRevision, action === "SET_CYCLE_STATUS" ? status : undefined)) {
+        return NextResponse.json({ error: "Couldn’t confirm the change. Reload the saved settings." }, { status: 502 });
+      }
+      return NextResponse.json({ ok: true, action, cycleId, status: data.status,
+        previousRevision: data.previousRevision, revision: data.revision }, { status: 201 });
+    }
   } else if (action === "SET_HASH_STAGE") {
     // Only an explicit null closes the stage. A malformed start request
     // must never remove the room's current openings.
@@ -255,23 +313,6 @@ export async function POST(req: NextRequest) {
   } else if (action === "SET_HASH_PRESENTING") {
     // null clears the cursor; the RPC checks the applicant belongs to the cycle.
     ({ data, error } = await supabase.rpc("set_hash_presenting", { target_cycle_id: cycleId, target_application_id: body.applicationId === null ? null : String(body.applicationId ?? "") }));
-  } else if (action === "SET_CYCLE_WINDOW") {
-    const opensAt = parseOffsetDateTime(body.opensAt);
-    const closesAt = parseOffsetDateTime(body.closesAt);
-    if (!opensAt || !closesAt || closesAt <= opensAt) {
-      return NextResponse.json({ error: "Applications must have a valid opening and later closing time" }, { status: 400 });
-    }
-    ({ data, error } = await supabase.rpc("set_cycle_application_window", {
-      target_cycle_id: cycleId,
-      application_opens_at: opensAt.toISOString(),
-      application_closes_at: closesAt.toISOString(),
-    }));
-  } else if (action === "SET_APPLICATION_QUESTIONS") {
-    // Shape only. The RPC re-validates every field and owns the real rules
-    // (key format, prompt length, input type, duplicate keys, and the refusal
-    // to edit once a cohort has started submitting).
-    if (!Array.isArray(body.questions)) return NextResponse.json({ error: "Questions must be a list" }, { status: 400 });
-    ({ data, error } = await supabase.rpc("set_application_questions", { target_cycle_id: cycleId, questions: body.questions as Json }));
   } else if (action === "SET_RUBRIC_CRITERIA") {
     // Shape only again. The RPC owns the round-status gate, the version bump
     // when a rubric has already been scored against, and every field rule.
@@ -283,12 +324,32 @@ export async function POST(req: NextRequest) {
     if (!name || name.length > 120) return NextResponse.json({ error: "A cycle name is required" }, { status: 400 });
     ({ data, error } = await supabase.rpc("clone_cycle", { source_cycle_id: cycleId, cycle_name: name }));
   } else if (action === "SET_APPLICATION_STATUS") {
-    ({ data, error } = await supabase.rpc("set_application_status", { target_application_id: String(body.applicationId ?? ""), next_status: status as ApplicationStatus }));
+    const { applicationId, expectedStatus } = body;
+    if (typeof applicationId !== "string" || !applicationId.trim() || applicationId.length > 100
+      || typeof expectedStatus !== "string" || !isPipelineStatus(expectedStatus)
+      || expectedStatus === status || !isPipelineStatus(status) || !canTransitionApplication(expectedStatus, status)
+      || status === "INVITED") {
+      return NextResponse.json({ error: "Refresh the roster and select a valid stage change." }, { status: 400 });
+    }
+    ({ data, error } = await supabase.rpc("move_application_stage", {
+      target_cycle_id: cycleId, target_application_id: applicationId, expected_status: expectedStatus, next_status: status,
+    }));
+    if (error?.code === "55000") {
+      return NextResponse.json({ error: "The stage or round setup changed. Refresh the roster and check the current stage." }, { status: 409 });
+    }
+    if (!error) {
+      if (!data || typeof data !== "object" || !("cycleId" in data) || data.cycleId !== cycleId
+        || !("applicationId" in data) || data.applicationId !== applicationId
+        || !("previousStatus" in data) || data.previousStatus !== expectedStatus || !("status" in data) || data.status !== status) {
+        return NextResponse.json({ error: "Couldn’t confirm the stage change. Reload the roster." }, { status: 502 });
+      }
+      return NextResponse.json({ ok: true, action, cycleId, applicationId, previousStatus: expectedStatus, status }, { status: 201 });
+    }
   } else if (action === "ADVANCE_SPEED_DATING") {
-    const applicationIds = Array.isArray(body.applicationIds)
-      ? body.applicationIds.filter((value): value is string => typeof value === "string" && value.length > 0)
-      : [];
-    if (applicationIds.length === 0 || applicationIds.length > 200 || new Set(applicationIds).size !== applicationIds.length) {
+    const applicationIds = body.applicationIds;
+    if (!Array.isArray(applicationIds) || !applicationIds.length || applicationIds.length > 200
+      || !applicationIds.every((value) => typeof value === "string" && value.length > 0 && value.length <= 100 && value.trim() === value)
+      || new Set(applicationIds).size !== applicationIds.length) {
       return NextResponse.json({ error: "Select between 1 and 200 distinct applicants" }, { status: 400 });
     }
     ({ data, error } = await (supabase.rpc as unknown as (

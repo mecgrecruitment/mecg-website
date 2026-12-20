@@ -28,7 +28,7 @@ const ROUND_STATUS: Record<string, string> = {
 
 const APPLICATION_STATUS: Record<string, string> = {
   DRAFT: "Started, not sent",
-  SUBMITTED: "Application in",
+  SUBMITTED: "Submitted",
   NEEDS_INFO: "Waiting on applicant",
   ELIGIBLE: "Passed application round",
   INVITED: "Speed Dating",

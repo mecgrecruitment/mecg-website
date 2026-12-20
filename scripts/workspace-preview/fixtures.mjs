@@ -1,13 +1,16 @@
 // Fictional, process-local data for inspecting actual page components. No database.
+import { syntheticCycleReport, syntheticReviewEvidence } from './synthetic-legibility.mjs';
+
+const scenario = process.env.PREVIEW_SCENARIO;
 export const cycle = { id: 'preview-cycle', name: 'Fall recruitment · Sample cycle', status: 'IN_PROCESS', hash_stage: 'GROUP_CASE', hash_quorum: 2, hash_presenting_application_id: null, opens_at: '2026-09-01T12:00:00Z', closes_at: '2026-11-01T03:59:00Z', created_at: '2026-09-01T12:00:00Z' };
 const names = ['Alex Chen', 'Jordan Patel', 'Sam Rivera', 'Taylor Brooks', 'Casey Nguyen', 'Riley Morgan'];
 const criteria = [{ id: 'collaboration', key: 'collaboration', name: 'Team Collaboration', description: 'Build on others’ ideas and use observed evidence.', weight: 75, required: true, position: 0 }, { id: 'communication', key: 'communication', name: 'Presentation & Communication', description: 'Explain a clear, supported recommendation.', weight: 25, required: false, position: 1 }];
 const rubric = { id: 'preview-rubric', version: 1, minimum_observed_criteria: 1, rubric_criteria: criteria };
 const rounds = [{ id: 'preview-speed', cycle_id: cycle.id, name: 'Speed Dating', kind: 'SPEED_DATING', status: 'ACTIVE', weight: 40, closes_at: '2026-11-01T00:00:00Z', rubrics: [rubric] }, { id: 'preview-group', cycle_id: cycle.id, name: 'Group Case', kind: 'GROUP_CASE', status: 'ACTIVE', weight: 60, closes_at: '2026-11-05T00:00:00Z', rubrics: [rubric] }];
-const applications = names.map((name, i) => ({ id: `preview-app-${i + 1}`, cycle_id: cycle.id, pnm_id: `preview-person-${i + 1}`, status: ['SUBMITTED', 'ELIGIBLE', 'INVITED', 'GROUP_CASE', 'GROUP_CASE', 'FINAL_REVIEW'][i], submitted_at: '2026-10-15T15:00:00Z', resume_storage_path: null, headshot_storage_path: null, answers: { motivation: 'I want to work through practical engineering problems with a thoughtful team.' }, pnms: { normalized_contact: `applicant${i + 1}@example.invalid`, id: `preview-person-${i + 1}`, name, contact: `applicant${i + 1}@example.invalid`, major: ['Mechanical Engineering', 'Computer Science', 'Industrial Engineering'][i % 3], class_year: 'JUNIOR', grad_term: 'Winter 2028', college: 'Engineering', phone: '', uniqname: `sample${i + 1}` }, evaluation_assignments: [] }));
+const applications = names.map((name, i) => ({ id: `preview-app-${i + 1}`, cycle_id: cycle.id, pnm_id: `preview-person-${i + 1}`, status: ['SUBMITTED', 'ELIGIBLE', 'INVITED', 'GROUP_CASE', 'GROUP_CASE', 'FINAL_REVIEW'][i], submitted_at: '2026-10-15T15:00:00Z', resume_storage_path: i === 0 ? null : `synthetic/${i}/resume.pdf`, headshot_storage_path: null, answers: { motivation: 'I want to work through practical engineering problems with a thoughtful team.' }, pnms: { normalized_contact: `applicant${i + 1}@example.invalid`, id: `preview-person-${i + 1}`, name, contact: `applicant${i + 1}@example.invalid`, major: ['Mechanical Engineering', 'Computer Science', 'Industrial Engineering'][i % 3], class_year: 'JUNIOR', grad_term: 'Winter 2028', college: 'Engineering', phone: '', uniqname: `sample${i + 1}` }, evaluation_assignments: [] }));
 const members = ['Morgan Member', 'Bailey Board', 'Parker Panelist', 'Olivia Owner'].map((name, i) => ({ id: `preview-membership-${i}`, user_id: i === 0 ? 'preview-user' : `preview-member-${i}`, cycle_id: cycle.id, role: ['MEMBER', 'BOARD', 'PANEL', 'OWNER'][i], active: true, profiles: { display_name: name, primary_email: `member${i}@example.invalid`, major: 'Engineering', grad_term: 'Winter 2028', bio: 'Fictional member for the local walkthrough.' } }));
 const event = { id: 'preview-event', cycle_id: cycle.id, name: 'Group Case evening', status: 'PUBLISHED', starts_at: '2026-10-28T22:00:00Z', ends_at: '2026-10-29T00:00:00Z', location: 'GG Brown · Sample room', kind: 'GROUP_CASE', visibility: 'INVITE', checkin_opens_at: '2026-10-28T21:45:00Z', checkin_closes_at: '2026-10-29T00:00:00Z', checkins: [{ count: 4 }], event_slots: [{ capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }, { id: 'rsvp-2' }] }] };
-const assignments = applications.slice(2, 5).map((a, i) => ({ id: `preview-assignment-${i}`, evaluator_id: 'preview-user', round_id: 'preview-group', status: i === 0 ? 'SUBMITTED' : 'ASSIGNED', updated_at: '2026-10-16T16:00:00Z', applications: a, rounds: rounds[1], evaluations: [], application_id: a.id }));
+const assignments = applications.slice(3, 6).map((a, i) => ({ id: `preview-assignment-${i}`, evaluator_id: 'preview-user', round_id: 'preview-group', status: i === 0 ? 'SUBMITTED' : 'ASSIGNED', updated_at: '2026-10-16T16:00:00Z', applications: a, rounds: rounds[1], evaluations: [], application_id: a.id }));
 const response = 'In a sample design project, I compared two prototype approaches, asked the team to test the uncertain assumptions, and changed the recommendation after reviewing their observations.';
 const packets = applications.map((a, i) => ({ id: `preview-packet-${i}`, code: `MECG-${101 + i}`, applicantName: a.pnms.name, status: 'APPROVED', content: { responses: [{ question: 'Tell us about a problem you worked through with a team.', answer: response }] } }));
 const applicationResponses = applications.flatMap(application => [
@@ -24,7 +27,43 @@ const coffeeChats = [
   { id: 'chat-2', cycle_id: 'preview-cycle', name: 'Another Student', email: 'student2@example.invalid', uniqname: null, major: 'Computer Science', topics: null, availability: 'Tuesdays after 3', status: 'MATCHED', matched_with: 'Morgan Member', created_at: '2026-11-30T15:00:00Z' },
 ];
 const previewProjects = [['preview-project-1', 'Fleet electrification study', 'Fall 2026'], ['preview-project-2', 'Plant layout review', 'Fall 2026'], ['preview-project-3', 'Battery supplier scan', 'Winter 2027']].map(([id, title, semester], i) => ({ id, slug: id, title, semester, client_label: '', industry: '', decision: '', context: '', handoff: '', methods: [], deliverables: [], constraints: [], member_work: [], is_public: false, sort_order: i }));
-const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: [], calibration_acknowledgements: [] };
+// Synthetic delivery states exercise the same trace and retry controls without
+// exposing a provider or a writable endpoint. Use relative dates for live work.
+const previewAt = Date.now();
+const sampleTime = minutes => new Date(previewAt + minutes * 60_000).toISOString();
+if (scenario === 'review-evidence') {
+  applications[3].evaluation_assignments = syntheticReviewEvidence(rubric.id);
+}
+if (scenario === 'cycle-report') {
+  cycle.name = 'Sample cycle · Synthetic report';
+  cycle.status = 'CLOSED';
+  cycle.hash_stage = null;
+  rounds.forEach(round => { round.status = 'FINALIZED'; });
+} else if (process.env.PREVIEW_ACTIVE_ROUNDS === '1') {
+  event.starts_at = sampleTime(24 * 60);
+  event.ends_at = sampleTime(26 * 60);
+  event.checkin_opens_at = sampleTime(24 * 60 - 15);
+  event.checkin_closes_at = event.ends_at;
+  event.checkins = [{ count: 0 }];
+  rounds.forEach((round, i) => { round.closes_at = sampleTime((i + 1) * 24 * 60); });
+}
+const outbox = [
+  ['FAILED', 'PROVIDER_UNCONFIRMED', 5, 'DECISION_RELEASED'],
+  ['FAILED', 'HTTP_422', 1, 'APPLICATION_RECEIVED'],
+  ['PENDING', 'HTTP_429', 1, 'SPEED_DATING_INVITATION'],
+  ['PROCESSING', null, 1, 'EVALUATION_ASSIGNED'],
+  ['SENT', null, 1, 'EVENT_CANCELLED'],
+].map(([status, error, attempts, template], i) => ({
+  id: 'synthetic-email-' + (i + 1), cycle_id: cycle.id, status, recipient: 'applicant' + (i + 1) + '@example.invalid',
+  last_error_category: error, attempt_count: attempts, max_attempts: 5, template_key: template,
+  next_attempt_at: sampleTime(status === 'PROCESSING' ? 8 : -30), last_attempt_at: sampleTime(status === 'PROCESSING' ? -2 : -40),
+  created_at: sampleTime(-180 - i), provider_message_id: status === 'SENT' ? 'synthetic-provider' : null,
+  sent_at: status === 'SENT' ? sampleTime(-40) : null, uncertain_since: error === 'PROVIDER_UNCONFIRMED' ? sampleTime(-40) : null,
+}));
+const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: outbox, mutation_receipts: [{
+  actor_id: 'preview-user', operation: 'BULK_MESSAGE', mutation_key: 'message:75d4137a-29f2-4aea-8d9e-677557263cf2',
+  created_at: sampleTime(-45), result: { cycleId: cycle.id, total: 2, accepted: 1, recorded: 2 },
+}], calibration_acknowledgements: [] };
 const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCount: 3, openEvaluationCount: 2, openCalibrationCount: 0, openLiveEventCount: 0, openTaskCount: 2, hasGradingEvent: false, hasSpeedDatingRound: true, hasGroupCaseWork: true };
 const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
 const engagementTracker = { canManage: true, projects: [
@@ -123,6 +162,10 @@ const alumniEntries = [
 ];
 function rpc(name) {
   switch (name) {
+    case 'notification_delivery_summary': return {
+      checkedAt: sampleTime(0), pending: 1, processing: 1, sent: 1, failed: 2, held: 1, due: 1, oldestDueAt: sampleTime(-30),
+      worker: { startedAt: sampleTime(-40), finishedAt: sampleTime(-39), lastSuccessAt: sampleTime(-1480), outcome: 'DEGRADED' },
+    };
     case 'workspace_context': return context;
     case 'placements_map': return process.env.PREVIEW_PLACEMENTS_EMPTY ? { canManageAll: false, entries: [], alumni: [] } : { canManageAll: true, entries: placementEntries, alumni: placementAlumni };
     case 'alumni_directory': return process.env.PREVIEW_ALUMNI_UNLISTED ? { canRemoveOthers: true, mine: null, defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries.filter(entry => !entry.isMine) } : { canRemoveOthers: true, mine: alumniEntries[2], defaults: { gradTerm: 'Winter 2027', major: 'Industrial and Operations Engineering' }, entries: alumniEntries };
@@ -138,6 +181,11 @@ function rpc(name) {
     case 'engagement_leads_any': return true;
     case 'client_closeout_overview': return closeoutOverview;
     case 'client_feedback_form': return { projectTitle: 'Campus dining demand model', clientLabel: 'Sample university office', expiresAt: '2026-12-07T20:00:00Z' };
+    case 'cycle_settings_snapshot': return {
+      cycleId: cycle.id, status: cycle.status, opensAt: cycle.opens_at, closesAt: cycle.closes_at,
+      questions: [{ key: 'motivation', prompt: 'Why are you interested in MECG?', inputType: 'long_text', options: [], required: true, maxWords: 200 }],
+      windowRevision: '1'.repeat(64), questionsRevision: '2'.repeat(64), phaseRevision: '3'.repeat(64),
+    };
     case 'is_active_screening_reviewer': return false;
     case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'cycle_application_questions': return [];
     case 'is_decision_ready': case 'can_start_application': return false;
@@ -168,7 +216,7 @@ function rpc(name) {
         referral_count: tableData.referrals.length,
       };
     }
-    case 'recruitment_analytics': return { available: false, minimumCohort: 5 };
+    case 'recruitment_analytics': return scenario === 'cycle-report' ? syntheticCycleReport : { available: false, minimumCohort: 5 };
     case 'applicant_prior_cycles': return [];
     case 'intake_schema': return { open: true, cycleId: cycle.id, cycleName: cycle.name, questions: [{ key: 'motivation', prompt: 'Why MECG?', inputType: 'long_text', required: true, options: [], maxWords: 250 }, { key: 'problem', prompt: 'Tell us about a problem you worked through with a team.', inputType: 'long_text', required: true, options: [], maxWords: 250 }], draft: null };
     case 'is_applicant': return false;
@@ -186,7 +234,7 @@ function rpc(name) {
     }
     case 'my_offer_deadlines': return process.env.PREVIEW_APPLICANT_OUTCOME === 'OFFER' ? { 'preview-app-4': new Date(Date.now() + 3 * 864e5).toISOString() } : {};
     case 'my_member_onboarding': return process.env.PREVIEW_APPLICANT_OUTCOME === 'ACCEPTED' ? ['CONTACT_CONFIRMATION', 'PROFILE_SETUP', 'ORIENTATION', 'COMMUNICATIONS_CHANNEL', 'BOARD_HANDOFF'].map((key, i) => ({ applicationId: 'preview-app-4', key, completedAt: i === 0 ? '2026-11-20T15:00:00Z' : null, ownerName: i > 1 ? 'Bailey Board' : null, contact: 'board@example.invalid', cycleName: cycle.name })) : [];
-    case 'applicant_schedule': return { rsvps: [{ slotId: 'preview-slot', eventId: event.id, eventName: event.name, startsAt: event.starts_at, endsAt: event.ends_at, location: event.location }], slots: [], buddies: [] };
+    case 'applicant_schedule': return { rsvps: [{ slotId: 'preview-slot', eventId: event.id, eventName: event.name, startsAt: event.starts_at, endsAt: event.ends_at, location: event.location }], openSlots: [], openBuddy: [], buddies: [] };
     // PREVIEW_RUSH_WEEK=1 shows rush-week mode: a fictional event later today and one in three days.
     case 'public_recruitment': return process.env.PREVIEW_RUSH_WEEK === '1'
       ? { cycle: { name: 'Sample rush', status: 'OPEN', opensAt: null, closesAt: new Date(Date.now() + 5 * 86400000 + 4 * 3600000).toISOString() }, events: [
@@ -210,10 +258,13 @@ export function fixtureResponse(req, res) {
     if (['select', 'order', 'limit', 'offset'].includes(key) || key.includes('.')) continue;
     if (filter.startsWith('eq.')) rows = rows.filter(row => !(key in row) || String(row[key]) === filter.slice(3));
     if (filter.startsWith('neq.')) rows = rows.filter(row => !(key in row) || String(row[key]) !== filter.slice(4));
+    if (filter.startsWith('in.(')) rows = rows.filter(row => !(key in row) || filter.slice(4, -1).split(',').includes(String(row[key])));
+    if (filter.startsWith('lte.')) rows = rows.filter(row => !(key in row) || row[key] <= filter.slice(4));
     if (filter === 'not.is.null') rows = rows.filter(row => row[key] != null);
   }
   res.setHeader('Content-Range', `0-${Math.max(0, rows.length - 1)}/${rows.length}`);
   if (req.method === 'HEAD') { res.end(); return; }
+  if (url.searchParams.has('offset')) rows = rows.slice(Number(url.searchParams.get('offset')));
   if (url.searchParams.has('limit')) rows = rows.slice(0, Number(url.searchParams.get('limit')));
   const single = String(req.headers.accept).includes('application/vnd.pgrst.object+json');
   res.end(JSON.stringify(single ? rows[0] ?? null : rows));

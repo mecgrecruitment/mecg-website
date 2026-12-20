@@ -1,0 +1,149 @@
+/* The reading pane contains the application. The rail uses two distinct
+   scales: weighted scores out of 100 and individual ratings out of five. */
+.workspace-stack.applicant-dossier {
+  container: dossier / inline-size;
+  --workspace-page-gap: 20px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.applicant-dossier > header > div { min-width: 0; }
+.file-heading, .file-navigation, .file-siblings, .file-round-heading, .file-combined {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.file-heading .workspace-title { margin: 0; }
+.file-identity { display: flex; gap: 4px 20px; flex-wrap: wrap; margin-top: 8px; color: var(--workspace-muted); font-size: var(--workspace-data-text); }
+.file-navigation { justify-content: space-between; gap: 12px 20px; }
+.file-siblings { gap: 8px; }
+.file-siblings > * { text-align: center; white-space: normal; }
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.file-actions > details { min-width: 0; }
+.file-actions .reading-profile { flex: 1 1 19rem; }
+.file-actions .reading-profile[open], .file-actions .file-stage-control[open] { flex: 1 1 100%; }
+.file-stage-control {
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius-control);
+  background: white;
+  padding-inline: 16px;
+}
+.file-stage-control summary {
+  cursor: pointer;
+  min-height: var(--workspace-control-touch);
+  color: var(--color-mecg-blue);
+  font-weight: 600;
+  padding-block: 12px;
+}
+.file-stage-fields { min-width: 0; container: stage-form / inline-size; padding-bottom: 16px; }
+.file-stage-fields form { margin: 0; }
+.file-stage-fields .pipeline-stage-fields { width: 100%; grid-template-columns: minmax(0, 18rem) auto auto; justify-content: start; }
+.file-stage-fields .pipeline-stage-fields :is(button, select) { min-height: var(--workspace-control-touch); font-size: var(--text-sm); }
+@container stage-form (width < 38rem) {
+  .file-stage-fields .pipeline-stage-fields { grid-template-columns: auto 1fr; }
+  .file-stage-fields .pipeline-stage-fields select { grid-column: 1/-1; font-size: var(--text-base); }
+  .file-stage-fields .pipeline-stage-fields button { grid-column: auto; }
+  .file-stage-fields .pipeline-stage-fields button:only-of-type { grid-column: 1/-1; }
+}
+@container stage-form (width < 18rem) {
+  .file-stage-fields .pipeline-stage-fields { grid-template-columns: minmax(0,1fr); }
+}
+.file-access-flag { color: var(--color-mecg-orange-ink); margin-inline-start: 12px; }
+.applicant-dossier .reading-profile summary { font-size: var(--workspace-data-text); }
+.applicant-dossier .reading-profile dl { grid-template-columns: repeat(auto-fit,minmax(min(100%, 15rem),1fr)); gap: 20px 24px; padding-bottom: 20px; }
+.applicant-dossier .reading-profile dd { margin-top: 4px; font-size: var(--workspace-data-text); line-height: 1.55; }
+.applicant-dossier .file-contents { align-items: start; justify-content: space-between; gap: 4px 16px; padding-block: 8px; }
+.file-tools-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.applicant-dossier .file-review-jump {
+  display: none;
+  align-items: center;
+  min-height: var(--workspace-control-touch);
+  color: var(--color-mecg-blue);
+  font-weight: 600;
+}
+.file-contents summary, .file-evaluations summary {
+  min-height: var(--workspace-control-touch);
+  padding-block: 12px;
+  color: var(--color-mecg-blue);
+  cursor: pointer;
+  font-size: var(--workspace-data-text);
+  font-weight: 600;
+}
+.file-contents details[open] { flex: 1 1 20rem; }
+.file-contents a { min-height: var(--workspace-control-touch); font-size: var(--workspace-data-text); padding-block: 8px; }
+.file-contents li { border-top: 1px solid var(--workspace-border); }
+.file-contents summary:hover, .file-evaluations summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.applicant-dossier .reading-response { padding-block: 36px; }
+.applicant-dossier .reading-response .reading-answer + p { margin-top: 16px; }
+.applicant-dossier .board-review-rail .reading-tool-section { margin-top: 20px; }
+.applicant-dossier .reading-tool-section > summary { padding-block: 16px; font-size: var(--text-lg); font-weight: 700; }
+.applicant-dossier .reading-tool-content { padding-block: 0; }
+.applicant-dossier .reading-tool-content > div > .rounded-xl { padding: 12px; border-radius: var(--workspace-radius-control); }
+.file-round { padding-block: 20px; }
+.file-round:first-child { padding-top: 0; }
+.file-round:has(> .file-evaluations) { padding-bottom: 0; }
+.file-combined, .file-round + .file-round, .file-evaluation + .file-evaluation { border-top: 1px solid var(--workspace-border); }
+.file-round-heading, .file-combined { align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.file-round-heading h3, .file-combined { font-size: var(--text-base); font-weight: 700; }
+.file-combined { border: 0; background: var(--color-paper); padding: 16px; border-radius: var(--workspace-radius-control); }
+.file-round-heading > span, .file-round-heading strong span, .file-combined strong span,
+.file-review-count, .file-spread { color: var(--workspace-muted); font-size: var(--text-sm); font-weight: 500; }
+.file-round > .file-round-heading strong, .file-combined strong { font-size: var(--text-xl); color: var(--color-public-deep); }
+.file-review-count, .file-spread { margin-top: 8px; }
+.file-spread[data-review] { color: var(--color-mecg-orange-ink); font-weight: 700; }
+.file-evaluation { padding-block: 16px; }
+.file-evaluation dl > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 8px;
+  margin-top: 12px;
+  font-size: var(--workspace-data-text);
+}
+.file-evaluation dt { font-weight: 500; }
+.file-evaluation dd { display: contents; }
+.file-evaluation dd span { font-weight: 700; }
+.file-evaluation dd p { grid-column: 1/-1; line-height: 1.55; white-space: pre-wrap; color: var(--workspace-muted); }
+.applicant-dossier .board-reading-layout { margin-top: 0; grid-template-columns: minmax(0,1fr) minmax(22rem, 33%); }
+.applicant-dossier .application-document { scroll-margin-top: 16px; }
+@container dossier (width < 59rem) {
+  .applicant-dossier .board-reading-layout { grid-template-columns: minmax(0,1fr); }
+  .applicant-dossier .board-review-rail { position: static; max-height: none; overflow: visible; }
+  .applicant-dossier .file-review-jump { display: inline-flex; }
+  .applicant-dossier .file-contents {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: white;
+    border-radius: var(--workspace-radius-panel) var(--workspace-radius-panel) 0 0;
+  }
+  .applicant-dossier .file-contents:has(details[open]) { position: static; }
+}
+@container dossier (width < 38rem) {
+  .file-siblings { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .applicant-dossier .file-siblings > * { padding-inline: 8px; }
+  .applicant-dossier .application-document { padding-inline: 16px; }
+  .applicant-dossier .reading-response { padding-block: 28px; }
+  .file-heading { gap: 8px; }
+  .file-navigation { row-gap: 8px; }
+  .file-actions { gap: 8px; }
+  .file-actions .reading-profile { flex-basis: 10rem; }
+  .file-actions > details:not([open]) { padding-inline: 12px; }
+  .file-actions > details:not([open]) summary { font-size: var(--text-sm); }
+  .applicant-dossier .reading-profile:not([open]) .file-profile-summary { display: none; }
+  .applicant-dossier .reading-profile[open] .file-profile-summary { display: block; margin: 4px 0 0; font-size: var(--text-sm); }
+  .file-access-flag { display: block; margin-left: 0; }
+  .applicant-dossier .file-contents { gap: 0 8px; padding-block: 4px; }
+  .applicant-dossier .file-contents :is(a, summary) { font-size: var(--text-sm); }
+  .applicant-dossier .file-contents details[open] { flex-basis: 100%; }
+}
+@container dossier (width < 20rem) {
+  .file-actions > details { flex-basis: 100%; }
+  .applicant-dossier .file-contents { position: static; }
+}
+@media (max-width: 639px) {
+  .workspace-stack.applicant-dossier { --workspace-page-gap: 16px; }
+}

@@ -139,3 +139,29 @@ test("shared navigation and applicant refresh provide 44px touch targets", async
   await menu.click();
   expect((await page.getByRole("link", { name: "Back to public site", exact: true }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
+
+test("page finder searches the current cohort and restores focus without stealing form shortcuts", async ({ page }) => {
+  await open(page);
+  const trigger = page.getByRole("button", { name: "Find a page", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Find a workspace page" });
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toBeFocused();
+  await search.fill("delivery");
+  await expect(dialog.getByText(/No pages match/)).toBeVisible();
+  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await search.fill("Speed Dating");
+  const result = dialog.getByRole("link");
+  await expect(result).toHaveAttribute("href", "/member/speed-dating?cycleId=sample-a");
+  await page.keyboard.press("ArrowDown");
+  await expect(result).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  const field = page.locator("textarea:visible").first();
+  await field.focus();
+  await page.keyboard.press("Control+k");
+  await expect(dialog).not.toBeVisible();
+  await expect(field).toBeFocused();
+});

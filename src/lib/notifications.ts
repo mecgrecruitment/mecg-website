@@ -1,3 +1,4 @@
+import { parseDatabaseDateTime } from "@/lib/date-time";
 import { escapeHtml, sendEmailDetailed, wrapEmail } from "@/lib/email";
 
 type RpcResult = { data: unknown; error: { code?: string; message: string } | null };
@@ -58,15 +59,18 @@ function parseClaimedNotification(value: unknown): ClaimedNotification | null {
       && row.templateKey !== "EVALUATION_ASSIGNED")
     || row.templateVersion !== 1
     || typeof row.attemptCount !== "number"
-    || typeof row.idempotencyKey !== "string"
+    || !Number.isSafeInteger(row.attemptCount) || row.attemptCount < 1 || row.attemptCount > 8
+    || typeof row.idempotencyKey !== "string" || !row.idempotencyKey.trim()
+    || !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(row.recipient)
     || typeof row.applicantName !== "string"
   ) return null;
   if (row.templateKey === "APPLICATION_RECEIVED") return row as ClaimedNotification;
-  if (row.templateKey === "DECISION_RELEASED" && typeof row.decisionOutcome === "string") return row as ClaimedNotification;
-  if (row.templateKey === "EVENT_CANCELLED" && typeof row.eventName === "string" && typeof row.eventStartsAt === "string"
+  if (row.templateKey === "DECISION_RELEASED" && typeof row.decisionOutcome === "string"
+    && ["OFFER", "WAITLIST", "REJECT", "PROCEDURAL_REVIEW"].includes(row.decisionOutcome)) return row as ClaimedNotification;
+  if (row.templateKey === "EVENT_CANCELLED" && typeof row.eventName === "string" && parseDatabaseDateTime(row.eventStartsAt)
     && (typeof row.eventLocation === "string" || row.eventLocation === null)) return row as ClaimedNotification;
   const isNullableTimestamp = (field: unknown) => field === null
-    || (typeof field === "string" && field.length > 0 && !Number.isNaN(Date.parse(field)));
+    || parseDatabaseDateTime(field) !== null;
   const hasRoundFields = typeof row.roundName === "string"
     && isNullableTimestamp(row.roundOpensAt)
     && isNullableTimestamp(row.roundClosesAt);
@@ -174,13 +178,18 @@ function notificationEmail(notification: ClaimedNotification) {
 }
 
 export async function deliverNotification(client: NotificationClient, notificationId: string): Promise<NotificationDelivery> {
-  const claimedResult = await client.rpc("claim_notification", { target_notification_id: notificationId });
+  const claimedResult = await client.rpc("claim_notification_attempt", { target_notification_id: notificationId });
   if (claimedResult.error) throw new Error(`claim_notification failed: ${claimedResult.error.code ?? "unknown"}`);
   if (claimedResult.data === null) return { attempted: false, delivered: false, status: "NOT_DUE" };
-  const notification = parseClaimedNotification(claimedResult.data);
-  if (!notification) {
-    // An invalid boundary response is a server/schema mismatch. The ten-minute
-    // claim lease makes it retryable without trusting malformed data.
+  const claim = claimedResult.data;
+  if (typeof claim === "object" && claim && !Array.isArray(claim)
+    && "id" in claim && claim.id === notificationId && "status" in claim && claim.status === "FAILED"
+    && "attempted" in claim && claim.attempted === false && Object.keys(claim).length === 3) {
+    return { attempted: false, delivered: false, status: "FAILED" };
+  }
+  const notification = parseClaimedNotification(claim);
+  if (!notification || notification.id !== notificationId) {
+    // Never use a malformed or mismatched row to select the recipient.
     throw new Error("claim_notification returned an invalid payload");
   }
 
@@ -191,17 +200,21 @@ export async function deliverNotification(client: NotificationClient, notificati
     html: content.html,
     idempotencyKey: notification.idempotencyKey,
   });
+  const accepted = result.delivered && Boolean(result.providerMessageId?.trim());
+  const missingReceipt = result.delivered && !accepted;
   const completed = await client.rpc("complete_notification", {
     target_notification_id: notification.id,
-    was_delivered: result.delivered,
+    expected_attempt: notification.attemptCount,
+    was_delivered: accepted,
     provider_id: result.providerMessageId,
-    error_category: result.errorCategory,
-    should_retry: result.retryable,
+    error_category: missingReceipt ? "MISSING_RECEIPT" : result.errorCategory,
+    should_retry: missingReceipt || result.retryable,
   });
   if (completed.error) throw new Error(`complete_notification failed: ${completed.error.code ?? "unknown"}`);
   const status = completed.data;
   if (status !== "SENT" && status !== "PENDING" && status !== "FAILED") {
     throw new Error("complete_notification returned an invalid status");
   }
-  return { attempted: true, delivered: result.delivered, status };
+  if ((status === "SENT") !== accepted) throw new Error("complete_notification returned a conflicting receipt");
+  return { attempted: true, delivered: accepted, status };
 }

@@ -172,78 +172,65 @@ Motion is implemented with CSS only; no animation or 3D runtime is installed. Do
 - On shared presentation screens, offer a visible presentation motion control. A tab-local preference may reduce motion further; it must never override the operating system's reduced-motion setting. Turning motion off removes decorative delays as well as animation. Display real counts directly.
 - When application copies disagree, pause saving, emphasize changed fields and let the applicant choose each exact version. Keep whole-copy choices available. Offer a private download of both copies before discard; identify personal information and clarify that attachment bytes are excluded. Combining answers is an explicit user action and still uses the current server revision and a fresh submission consent.
 
-## 9. Private workspace replacement (October 17, 2026)
+## 9. Reading and working in the private workspace
 
-The previous private interface was rejected as confusing, dated and bulky. The
-private workspace now follows a compact application layout. This section
-supersedes the earlier workspace-specific hero, pill-navigation and outer-card
-exceptions; the public marketing identity remains unchanged.
+Updated December 19, 2026. See the [release runbook](runbooks/private-workspaces.md) for access, write confirmations and recovery. These rules supersede earlier workspace sizing and
+navigation guidance. Public marketing pages keep their own typography.
 
-- Board, committee, panel, member and owner pages use a persistent 232px neutral
-  sidebar. Keep the existing permission checks and selected-cycle URLs. Primary
-  work, personal tools and administration remain separate groups. Small screens
-  use a labeled Menu button with Escape support and focus return.
-- Page headers are plain 28px titles with 12px cycle context and a short 13px
-  description, separated from content by one hairline. No navy hero, floating
-  pill bar, decorative shadow or page entrance animation.
-- The canvas is `--workspace-canvas` (#f8f9fb), sidebar
-  `--workspace-sidebar-surface` (#f0f2f5), border `--workspace-border` (#e2e5eb),
-  and secondary text `--workspace-muted` (#596271). Retain navy text and actions;
-  orange ink indicates attention and the current destination. Data remains
-  server-derived, with no decorative growth charts or fabricated comparisons.
-- Recruitment puts its applicant list beside attention queues and upcoming
-  events. Applicant rows have one Open file action. Manual stage updates remain
-  in the applicant file and stage board; cohort advancement appears after
-  selection, including hidden-selection and exact-review safeguards.
-- My work presents the next actionable task first. Do not show an empty legacy
-  assignment section beside active grading tasks. Closed Group Case work keeps
-  its explicit read-only review link; submitted evaluations remain immutable.
-- Grading uses a compact search-and-roster surface with 6px corners, quiet
-  hairlines, and visible progress. Keep observed-evidence requirements, drafts,
-  save acknowledgements, conflicts and recovery controls intact.
-- Applicants use a compact top bar, plain status heading, next action, application
-  and schedule columns. No internal sidebar or Board tools. Application intake
-  uses a quiet step guide and a bordered editing surface, retaining all recovery,
-  consent, validation and submission behavior.
+- Board, committee, panel, member and owner pages share a navy sidebar. At the
+  default text size it occupies 268px on desktop. The account area scrolls with
+  the links when there is little vertical space. A labeled Menu control replaces
+  the sidebar below 1024px. Support Escape and return focus to the control.
+- Start each page with the task name. Put the selected cycle and status below it.
+  Keep the live Hash shortcut available to the roles that can use it.
+- Give the applicant list the full content width. Group stages, event times,
+  referrals and evaluation progress in Cycle overview. Stage links filter the
+  same roster. The list shows queue links or a native picker, depending on the
+  room available. The stage board has its own stage selector.
+- Align names, majors, stages, dates and resume status in wide lists. As space
+  narrows, keep contact and major with the name and let long values wrap. A
+  record opens through the name link. The checkbox remains an independent
+  control. Show previous selections hidden by filters and list the exact names
+  for review before advancing anyone.
+- Lead applicant files with identity or panel code, current stage and queue
+  position. Keep accessibility requests visible for authorized readers. Use
+  disclosures for profile details and stage changes. Put the review tools beside
+  the responses only when the content area has at least 59rem. On narrower
+  screens link between the document and the review without unmounting forms.
+- My work leads with the next assignment. Show due dates and saved progress
+  beside the task. Preserve draft recovery, save feedback, conflict handling
+  and read-only access to closed submissions.
+- In Communications, group recipients, status, attempts and next actions by
+  message. Keep provider acceptance distinct from delivery. Move the guidance
+  below its record when the available width cannot fit three columns.
+- The applicant portal has a separate top bar, current status, next action,
+  application and schedule. Keep staff navigation and restricted data out of
+  this flow. Preserve consent, validation and submission recovery.
 
-## 10. Shared private-workspace geometry
+## 10. Shared private workspace sizing
 
-The private workspace uses App Designer Pro's layout/type/finish review process,
-adapted to a responsive web product. Its native device chrome, glass, store
-assets, paywalls and default direction exploration are outside this refinement.
-The uploaded reference files match the installed skill's layout, typography,
-finish and critique references. The shared design-system workflow retains MECG's
-palette, task structure and data/permission contracts.
+Use the roles in `src/app/workspace.css` and `src/app/workspace-navigation.css`.
+Scope utility text sizes to the private workspace, application editor and portal.
+Use rem units for text to respect the reader's settings. The following sizes
+assume the default 16px root.
 
-The source of geometry is `src/app/workspace.css`, imported by `globals.css`.
-Use semantic tokens and shared component roles when refining another private
-page. Do not append a new local radius or control height to correct a screenshot.
-
-- Spacing: 4, 8, 12, 16, 20, 24, 32, 48px. Use 4–12px inside a related group,
-  16px within dense rows, 24px between sections and inside panels, 32px desktop
-  page gutters, and 20px narrow-screen gutters.
-- Shapes: 8px controls/navigation, 12px panels/grouped lists, round badges and
-  avatars. A segmented group uses 12px outside, 4px inset, and 8px inside.
-- Sizes: 40px standard desktop controls, 36px compact secondary controls,
-  44px controls on narrow screens or coarse pointers. Text inputs use 16px type
-  on narrow screens; they can grow when content needs more space.
-- Type roles: 12px metadata, 14px body/control labels, 16px section/row emphasis,
-  20px emphasized values and 28px page titles. Use 1.5 body leading, 1.25 for
-  headings, 400 body and 600 emphasis. System font fallback remains explicit.
-- Inputs: white surfaces, one shared neutral edge, navy focus outline, an
-  explicit red invalid state and a muted disabled surface. Preserve native
-  controls, labels, entered values and error recovery.
-- Panels: `workspace-panel` supplies 24px padding, a 12px radius, a neutral
-  hairline and white surface. This role applies to interactive form groups;
-  ordinary section headings and metadata need no box.
-
-The geometry values are MECG design decisions. WCAG 2.2's minimum target-size
-criterion is 24 × 24 CSS pixels with stated exceptions; the 44px touch height is
-our more generous default, not a claim that every inline link must be 44px.
-
-References: App Designer Pro `references/layout.md`, `type.md`, `finish.md`,
-`critique.md`; MDN CSS custom properties; W3C Understanding SC 2.5.8.
-
+- Set supporting text at 15–16px, values and controls at 17–18px, and roster
+  names and written responses at 20px. Use 22px questions, 20–24px section
+  headings and 32–40px page titles. Use Public Sans for the work itself and
+  Schibsted Grotesk for page titles and prominent headings.
+- Set data at 1.5 line height and answers at 1.65. Limit long answers to 68ch.
+  Let timestamps, status text and long names wrap. Use tabular numerals when
+  comparing counts and scores.
+- Use a 4px rhythm. Leave 4–8px between related lines, 16–20px inside records,
+  24px between main sections and 32px for desktop gutters. Use 16–20px gutters
+  on smaller screens. A full-size control starts at 48px high and a compact
+  control at 44px. Allow extra height when a label wraps.
+- Use the existing white surfaces, 8px control corners, 12px panels and navy
+  focus outlines. Reserve orange ink for exceptions and use text to identify the
+  issue. Keep native keyboard controls, readable labels, and recovery actions.
+- Choose columns based on the space left after navigation and padding. Check
+  both staff and code-only views, long values, narrow phones, short laptops and
+  enlarged text. Horizontal scrolling stays inside the optional all-stages board.
 
 ## 11. Homepage refinement — October 17, 2026
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { secondaryDestinationLabel, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
+import { findWorkspacePages, workspaceGroups, secondaryDestinationLabel, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
 
 test("live member tools expose screening, voting, and event tasks with the open count", () => {
   assert.deepEqual(workspaceMemberTools({
@@ -92,4 +92,19 @@ test("only current project leads see the projects-I-lead link, after live tasks"
   assert.equal(workspaceMemberTools(base).some(([href]) => href === "/member/projects"), false);
   const links = workspaceMemberTools({ ...base, leadsProject: true });
   assert.deepEqual(links.slice(0, 2), [["/member/event", "Live event"], ["/member/projects", "Projects I lead"]]);
+});
+
+test("search aliases work only for pages already visible to this role", () => {
+  const member = workspaceGroups([], [["/member/screening", "Read applications · 3"], ["/member/refer", "Refer someone"]], []);
+  assert.deepEqual(member.map(({ label }) => label), ["My assignments", "Club"]);
+  assert.deepEqual(findWorkspacePages(member, "DELiVERY"), []);
+  assert.deepEqual(findWorkspacePages(member, "Operations"), []);
+  assert.equal(findWorkspacePages(member, "révïewer  rubric")[0].href, "/member/screening");
+  const admin = workspaceGroups([["/admin/messages", "Email"]], [], [
+    ["/admin/settings", "Cycle settings"], ["/admin/links", "Join links"], ["/admin/standing", "Standing"],
+  ]);
+  assert.deepEqual(admin.map(({ label }) => label), ["Recruitment", "Board", "Administration"]);
+  assert.equal(findWorkspacePages(admin, "  delivery queue")[0].href, "/admin/messages");
+  assert.equal(findWorkspacePages(admin, "deadline")[0].href, "/admin/settings");
+  assert.equal(findWorkspacePages(admin, "").length, 4);
 });

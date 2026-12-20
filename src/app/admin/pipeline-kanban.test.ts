@@ -4,6 +4,7 @@ import {
   KANBAN_TRACK_CLASS_NAME,
   canMoveApplication,
   kanbanDropStatuses,
+  stageDestinations,
   moveApplicationInBoard,
   moveApplicationRequest,
 } from "./pipeline-kanban.ts";
@@ -48,15 +49,25 @@ test("optimistic moves change only the selected application", () => {
 });
 
 test("moves to INVITED enroll through ADVANCE_SPEED_DATING, other moves flip status", () => {
-  assert.deepEqual(moveApplicationRequest("cycle", "app", "INVITED"), {
+  assert.deepEqual(moveApplicationRequest("cycle", "app", "INVITED", "ELIGIBLE"), {
     action: "ADVANCE_SPEED_DATING",
     cycleId: "cycle",
     applicationIds: ["app"],
   });
-  assert.deepEqual(moveApplicationRequest("cycle", "app", "GROUP_CASE"), {
+  assert.deepEqual(moveApplicationRequest("cycle", "app", "GROUP_CASE", "INVITED"), {
     action: "SET_APPLICATION_STATUS",
     cycleId: "cycle",
     applicationId: "app",
     status: "GROUP_CASE",
+    expectedStatus: "INVITED",
   });
+});
+
+test("the file offers a stage picker only for a permitted change", () => {
+  assert.deepEqual(stageDestinations("SUBMITTED", false), ["NEEDS_INFO", "ELIGIBLE"]);
+  assert.deepEqual(stageDestinations("ELIGIBLE", true), ["INVITED"]);
+  assert.deepEqual(stageDestinations("ELIGIBLE", false), []);
+  assert.deepEqual(stageDestinations("FINAL_REVIEW", true), []);
+  assert.deepEqual(stageDestinations("OFFERED", true), []);
+  assert.deepEqual(stageDestinations("UNKNOWN", true), []);
 });

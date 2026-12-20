@@ -13,7 +13,7 @@ Run this procedure before Gate A, then once per semester. Never restore a test b
 
 1. Restore the encrypted backup with the approved Supabase procedure.
 2. Link the repository to the isolated target.
-3. Run `npm run supabase:verify-project` only after updating the verifier for the isolated target or using an approved staging verifier. Do not weaken the production-project check in committed code.
+3. For the dedicated MECG staging project, run `npm run supabase:verify-staging` with its isolated environment and CLI link. This read-only check stops on mismatched or unverifiable keys. `npm run supabase:verify-project` still targets production. A different recovery project needs its own approved verifier.
 4. Compare the migration ledger with `supabase/migrations`.
 5. Run `npm run supabase:lint`.
 6. Run `npm run test:supabase`.

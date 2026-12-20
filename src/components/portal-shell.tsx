@@ -26,13 +26,27 @@ export default function PortalShell({
     return (
       <main className="applicant-shell">
         <header className="applicant-topbar">
-          <Link href="/home" className="workspace-wordmark" aria-label="MECG home"><Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={36} /></Link>
-          <nav aria-label="Applicant navigation"><a href="#current-application">My application</a><a href="#applicant-schedule">Schedule</a><Link href="/home">Public site</Link>{headerAction}</nav>
+          <Link href="/home" className="workspace-wordmark" aria-label="MECG home">
+            <Image src="/logos/mecg-color.svg" alt="MECG" width={150} height={45} style={{ width: "auto" }} />
+          </Link>
+          <nav aria-label="Applicant navigation">
+            <a href="#current-application">My application</a>
+            <a href="#applicant-schedule">Schedule</a>
+            <Link href="/home">Public site</Link>
+          </nav>
+          {headerAction}
         </header>
         <div className="applicant-hero" data-photo={heroPhoto ? "true" : undefined}>
           <div className="applicant-page-heading">
-            <div className="applicant-hero-copy">{eyebrow && <p>{eyebrow}</p>}<h1>{title}</h1>{description && <p>{description}</p>}{heroExtra}</div>
-            {heroPhoto ? <div className="applicant-hero-photo"><Image src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="(max-width: 900px) 100vw, 480px" /></div> : null}
+            <div className="applicant-hero-copy">
+              {eyebrow && <p>{eyebrow}</p>}
+              <h1>{title}</h1>
+              {description && <p>{description}</p>}
+              {heroPhoto && heroExtra}
+            </div>
+            {heroPhoto
+              ? <div className="applicant-hero-photo"><Image src={heroPhoto.src} alt={heroPhoto.alt} fill preload sizes="(max-width: 900px) 100vw, 480px" /></div>
+              : heroExtra}
           </div>
         </div>
         <div className="applicant-page-content">{children}</div>

@@ -34,3 +34,8 @@ test("empty and whitespace-only input return nothing", () => {
   assert.equal(canonicalMajor(""), "");
   assert.equal(canonicalMajor("   "), "");
 });
+
+test("unfamiliar text always returns a string even when it names an inherited property", () => {
+  assert.equal(canonicalMajor("Constructor"), "Constructor");
+  assert.equal(canonicalMajor("__proto__"), "__proto__");
+});

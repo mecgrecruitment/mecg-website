@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { getSupabasePublicEnv, getSupabaseServiceRoleKey } from "@/lib/env";
@@ -13,6 +14,7 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const requestId = randomUUID();
   let publicSupabase = false;
   try {
     getSupabasePublicEnv();
@@ -44,6 +46,7 @@ export async function GET() {
   } catch (error) {
     operationalLog("error", {
       event: "operations.database_probe_failed",
+      requestId,
       code: error instanceof Error ? error.name : "UNKNOWN",
       durationMs: Date.now() - started,
     });
@@ -53,6 +56,7 @@ export async function GET() {
   if (!ready) {
     operationalLog("warn", {
       event: "operations.degraded",
+      requestId,
       durationMs: Date.now() - started,
       detail: { database, ...configuration },
     });
@@ -61,6 +65,7 @@ export async function GET() {
   return NextResponse.json(
     {
       ready,
+      requestId,
       checkedAt: new Date().toISOString(),
       database: { ok: database, latencyMs: Date.now() - started },
       configuration,

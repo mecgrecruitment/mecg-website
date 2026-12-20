@@ -122,10 +122,14 @@ This uses the same synthetic API fixtures and local-only harness as Chromium.
 It adds Linux engine coverage; it does not prove physical-device, macOS Safari,
 hosted identity/storage/email integration or real-user acceptance.
 
+## Recruitment workspace changes
+
+See the [workspace release runbook](docs/runbooks/private-workspaces.md) for migration order, role checks and recovery. The [local verification record](docs/reviews/2026-12-workspaces.md) separates synthetic checks from release evidence. The offline transaction check is `npm run verify:notification-recovery`. It uses disposable PostgreSQL and never sends mail.
+
 ## Private page walkthrough
 
 Run `npm run preview:workspaces`, then open `http://localhost:3010/admin`. The
-preview copies the current page code into ignored `.audit/workspace-preview-app`
+preview rejects linked source and destination directories. It copies the current page code into ignored `.audit/workspace-preview-app`
 and serves fictional data from a process-local HTTP fixture. It needs no account
 or hosted database. The top bar switches between Board, Member, application
 reviewer, Hash panel, Applicant and Owner views; “Browse all sample pages” opens
@@ -137,7 +141,14 @@ or live integrations. Authentication replacement exists only in the generated
 copy; application source and production authentication are untouched. External
 service credentials are removed from the child process. Never deploy the generated
 preview app. Set `WORKSPACE_PREVIEW_PORT` to change the local port. Restart the
-command after source changes to refresh the copied pages.
+command after source changes to refresh the copied pages. Use
+`PREVIEW_ACTIVE_ROUNDS=1 npm run preview:workspaces` to place sample event
+and grading deadlines relative to the time the preview starts.
+
+Two additional synthetic scenarios exercise the [information layout](docs/reviews/2026-12-legibility.md). Run one at a time.
+
+- `PREVIEW_SCENARIO=review-evidence npm run preview:workspaces` adds four sample evaluations to `/admin/applications/preview-app-4`. Compare the Board and Hash panel views. One round includes a large gap between ratings.
+- `PREVIEW_SCENARIO=cycle-report npm run preview:workspaces` exposes **Cycle report** on Recruitment and in **Cycle settings**. The fictional historical totals are independent of the six sample files in the roster. They exercise an unassigned round and a group too small to display.
 
 ## Member project tools
 
