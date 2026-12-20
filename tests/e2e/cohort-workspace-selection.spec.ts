@@ -6,6 +6,7 @@ test("explicit synthetic draft survives navigation targets without losing filter
   await expect(page.getByRole("link", { name: "Recruitment", exact: true })).toHaveAttribute("href", "/admin?filter=pending&cycleId=draft-cycle#applicants");
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "/admin/settings?section=dates&cycleId=draft-cycle#window");
   await expect(page.getByText(/Only one unfinished cycle is allowed/)).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "New cycle name" })).toHaveAccessibleDescription(/Only one unfinished cycle is allowed/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("authorized-cohort-switcher.png"), fullPage: true });
 });

@@ -460,6 +460,7 @@ export function CycleControls({ cycleId, cycleStatus, revision, blockedRounds = 
 // no applicant data at all. Owner-only, and the RPC re-checks that.
 export function CloneCycleForm({ cycleId, cycleName }: ControlProps & { cycleName: string }) {
   const { act, pending, error } = useRushAction(cycleId);
+  const cycleRuleId = useId();
   return (
     <section className="flex flex-col gap-3">
       <JsonActionForm
@@ -469,11 +470,14 @@ export function CloneCycleForm({ cycleId, cycleName }: ControlProps & { cycleNam
         <h2>Start the next cycle</h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
           Copies the rounds, each round&rsquo;s current scoring guide, the application questions, and everyone&rsquo;s access from
-          {" "}{cycleName}. The new draft excludes applicants, evaluations, decisions and events. Close the active cycle before starting the next one.
+          {" "}{cycleName}. The new draft excludes applicants, evaluations, decisions and events.
+        </p>
+        <p id={cycleRuleId} className="mt-3 max-w-2xl text-sm leading-6 text-mecg-navy">
+          <strong>Only one unfinished cycle is allowed.</strong> Close the current cycle before creating another draft.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div className="min-w-0 flex-1 basis-64">
-            <FormField label="New cycle name" name="name" required placeholder="Winter 2027" />
+            <FormField label="New cycle name" name="name" required placeholder="Winter 2027" aria-describedby={cycleRuleId} />
           </div>
           <button type="submit" disabled={pending} className="button-primary">
             {pending ? "Cloning\u2026" : "Clone this cycle"}
