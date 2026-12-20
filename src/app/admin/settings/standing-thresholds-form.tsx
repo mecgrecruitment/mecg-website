@@ -43,7 +43,7 @@ export default function StandingThresholdsForm({ cycleId, thresholds }: { cycleI
 
   return (
     <section id="member-standing" className="workspace-panel rounded-xl bg-paper p-5">
-      <p className="text-sm font-semibold text-muted">Member standing thresholds</p>
+      <h2>Member standing thresholds</h2>
       <p className="mt-1 text-sm leading-6 text-muted">
         Member standing flags a member as at risk when they miss any of these for this cycle. Set a value to 0, or untick onboarding, to stop checking it.
       </p>

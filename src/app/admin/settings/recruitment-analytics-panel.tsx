@@ -1,97 +1,176 @@
 import type { RecruitmentAnalytics } from "./recruitment-analytics";
+import "./cycle-report.css";
 
 function Suppressed({ count, minimum }: { count: number; minimum: number }) {
-  return <p className="text-sm text-muted">Suppressed: {count} eligible reviewers. At least {minimum} are required for a privacy-safe aggregate.</p>;
+  return <p className="cycle-report-note">
+    {count} {count === 1 ? "reviewer qualified" : "reviewers qualified"}. Results are hidden for groups smaller than {minimum}.
+  </p>;
+}
+
+// Counts share a zero baseline. These milestones can overlap, so they must
+// never be stacked or used to imply a conversion from one row to the next.
+function CountRows({ items, unit }: { items: Array<{ label: string; count: number }>; unit: "applications" | "reviewers" }) {
+  const max = unit === "reviewers"
+    ? Math.max(1, items.reduce((total, bucket) => total + bucket.count, 0))
+    : items.reduce((largest, item) => Math.max(largest, item.count), 1);
+  return (
+    <div className="cycle-counts">
+      <div className="cycle-count-heading" aria-hidden="true">
+        <span>{unit === "applications" ? "Milestone" : "Assignments each"}</span>
+        <span>{unit === "applications" ? "Applications" : "Reviewers"}</span>
+      </div>
+      <dl>
+        {items.map(({ label, count }, index) => (
+          <div key={index}>
+            <dt>{label}{unit === "reviewers" && <span className="sr-only"> assignments each</span>}</dt>
+            <dd>
+              <meter min={0} max={max} value={count} aria-hidden="true" />
+              <strong>{count}<span className="sr-only"> {count === 1 ? unit.slice(0, -1) : unit}</span></strong>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function ReviewCompletion({ rounds }: Pick<RecruitmentAnalytics, "rounds">) {
+  return (
+    <section>
+      <h3>Review completion</h3>
+      {rounds.length === 0 ? <p className="cycle-report-note">No rounds recorded.</p> : (
+        <ul className="cycle-completion">
+          {rounds.map((round, index) => (
+            <li key={index}>
+              <div>
+                <strong>{round.roundName}</strong>
+                {round.assigned > 0 && round.completionRate !== null && <b>{round.completionRate.toFixed(1)}%</b>}
+              </div>
+              {round.assigned > 0 ? (
+                <>
+                  <p>{round.completed} of {round.assigned} assignments complete · {round.applicantCount} {round.applicantCount === 1 ? "applicant" : "applicants"}</p>
+                  <progress max={round.assigned} value={round.completed} aria-hidden="true" />
+                </>
+              ) : <p>No assignments</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ReviewerPatterns({ analytics }: { analytics: RecruitmentAnalytics }) {
+  const { workload, evaluatorSignals: signals, minimumCohort } = analytics;
+  const workloadMinimum = Math.max(minimumCohort, workload.minimumCohort ?? 0);
+  const signalsMinimum = Math.max(minimumCohort, signals.minimumCohort ?? 0);
+  return <>
+    <section>
+      <h3>Reviewer workload</h3>
+      {workload.suppressed || workload.evaluatorCount < workloadMinimum ? (
+        <Suppressed count={workload.evaluatorCount} minimum={workloadMinimum} />
+      ) : (
+        <>
+          <p className="cycle-report-note">Median of <strong>{workload.medianAssignments?.toFixed(1)}</strong> assignments per reviewer across {workload.evaluatorCount} reviewers.</p>
+          <CountRows unit="reviewers" items={(workload.buckets ?? []).map((bucket) => ({
+            label: bucket.label, count: bucket.evaluatorCount,
+          }))} />
+        </>
+      )}
+    </section>
+    <section>
+      <h3>Scoring patterns</h3>
+      {signals.suppressed || signals.evaluatorCount < signalsMinimum ? (
+        <Suppressed count={signals.evaluatorCount} minimum={signalsMinimum} />
+      ) : (
+        <>
+          <p className="cycle-report-note">Across {signals.evaluatorCount} reviewers with at least six scored reviews each.</p>
+          <dl className="cycle-signal-list">
+            <div><dt>Median score spread</dt><dd>{signals.medianConsistency?.toFixed(2)} points</dd></div>
+            <div><dt>Median shift between halves</dt><dd>{signals.medianAbsoluteDrift?.toFixed(2)} points</dd></div>
+            <div><dt>Spread of 0.80 points or more</dt><dd>{signals.highVarianceCount} of {signals.evaluatorCount}</dd></div>
+            <div><dt>Shift of 0.50 points or more</dt><dd>{signals.highDriftCount} of {signals.evaluatorCount}</dd></div>
+          </dl>
+          <details className="cycle-report-method">
+            <summary>How to read these figures</summary>
+            <p>Spread is the sample standard deviation of a reviewer’s weighted scores. Shift is the absolute difference between their average scores in the first and second halves of their reviews, in time order. The mix of applicants can also affect these values.</p>
+          </details>
+        </>
+      )}
+    </section>
+  </>;
+}
+
+function Criteria({ criteria, minimumCohort }: Pick<RecruitmentAnalytics, "criteria" | "minimumCohort">) {
+  return (
+    <section className="cycle-criteria" aria-labelledby="cycle-criteria-title">
+      <h3 id="cycle-criteria-title">Rubric ratings</h3>
+      {criteria.length === 0 ? <p className="cycle-report-note">No ratings recorded.</p> : (
+        <>
+          <p className="cycle-report-note" id="cycle-criteria-note">Ratings use a 1–5 scale. Spread is the sample standard deviation. Results with fewer than {minimumCohort} ratings stay private.</p>
+          <table aria-labelledby="cycle-criteria-title" aria-describedby="cycle-criteria-note">
+            <thead><tr>
+              <th scope="col">Criterion and round</th>
+              <th scope="col">Average</th><th scope="col">Spread</th><th scope="col">Ratings</th>
+            </tr></thead>
+            <tbody>
+              {criteria.map((item, index) => (
+                <tr key={index}>
+                  <th scope="row">{item.criterionName}<span>{item.roundName}</span></th>
+                  {item.suppressed || item.ratingCount < minimumCohort ? (
+                    <td colSpan={3}>Too few ratings</td>
+                  ) : (
+                    <>
+                      <td><span aria-hidden="true">Average</span>{item.average?.toFixed(2) ?? "Unavailable"}</td>
+                      <td><span aria-hidden="true">Spread</span>{item.spread?.toFixed(2) ?? "Unavailable"}</td>
+                      <td><span aria-hidden="true">Ratings</span>{item.ratingCount}</td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </section>
+  );
 }
 
 export default function RecruitmentAnalyticsPanel({ analytics }: { analytics: RecruitmentAnalytics | null }) {
+  if (!analytics?.available) {
+    return (
+      <section className="workspace-panel" id="cycle-report">
+        <h2>Post-cycle analytics</h2>
+        {analytics
+          ? <p className="cycle-report-note">Application totals, reviewer workload and rubric ratings appear when the cycle closes.</p>
+          : <p role="status" className="cycle-report-note">Couldn’t load analytics. Refresh to try again.</p>}
+      </section>
+    );
+  }
   return (
-    <details className="group border-y border-line py-4">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 marker:content-none">
-        <span>
-          <span className="block text-lg font-semibold text-mecg-navy">Post-cycle analytics</span>
-          <span className="mt-1 block text-sm font-normal text-muted">Aggregate advisory signals for improving the next recruitment cycle.</span>
-        </span>
-        <span className="text-sm text-muted transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
-      </summary>
-      <div className="mt-4 border-l-2 border-line pl-4">
-        {!analytics ? (
-          <p className="text-sm text-mecg-orange-ink">Analytics could not be loaded safely.</p>
-        ) : !analytics.available ? (
-          <p className="text-sm text-muted">Analytics unlock after the cycle closes. No live-cycle rankings are produced.</p>
-        ) : (
-          <div className="flex flex-col gap-5">
-            <p className="text-xs leading-5 text-muted">These signals describe process quality only. They never adjust applicant scores or identify an applicant or evaluator.</p>
-            <div>
-              <h3 className="text-sm font-semibold text-mecg-navy">Cycle funnel</h3>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-                {analytics.funnel.map((stage) => (
-                  <div key={stage.key}>
-                    <dt className="text-xs text-muted">{stage.label}</dt>
-                    <dd className="tabular text-xl font-semibold text-mecg-navy">{stage.count}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <details>
-              <summary className="cursor-pointer text-sm font-semibold text-mecg-navy">Round completion</summary>
-              <div className="mt-2 divide-y divide-line">
-                {analytics.rounds.map((round, index) => (
-                  <div key={`${index}-${round.roundName}`} className="grid gap-1 py-2 text-sm sm:grid-cols-[1fr_auto_auto] sm:gap-5">
-                    <span className="font-medium text-mecg-navy">{round.roundName}</span>
-                    <span className="text-muted">{round.completed}/{round.assigned} complete</span>
-                    <span className="tabular text-muted">{round.completionRate == null ? "No assignments" : `${round.completionRate.toFixed(1)}%`}</span>
-                  </div>
-                ))}
-                {!analytics.rounds.length && <p className="py-2 text-sm text-muted">No rounds recorded.</p>}
-              </div>
-            </details>
-            <details>
-              <summary className="cursor-pointer text-sm font-semibold text-mecg-navy">Reviewer workload</summary>
-              <div className="mt-2">
-                {analytics.workload.suppressed ? (
-                  <Suppressed count={analytics.workload.evaluatorCount} minimum={analytics.workload.minimumCohort ?? analytics.minimumCohort} />
-                ) : (
-                  <>
-                    <p className="text-sm text-muted">Median {analytics.workload.medianAssignments?.toFixed(1)} assignments across {analytics.workload.evaluatorCount} reviewers.</p>
-                    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-                      {analytics.workload.buckets?.map((bucket) => <li key={bucket.label}>{bucket.label} assignments: {bucket.evaluatorCount} reviewers</li>)}
-                    </ul>
-                  </>
-                )}
-              </div>
-            </details>
-            <details>
-              <summary className="cursor-pointer text-sm font-semibold text-mecg-navy">Rubric criteria</summary>
-              <div className="mt-2 divide-y divide-line">
-                {analytics.criteria.map((criterion, index) => (
-                  <div key={`${index}-${criterion.roundName}-${criterion.criterionName}`} className="grid gap-1 py-2 text-sm sm:grid-cols-[1fr_auto] sm:gap-5">
-                    <span className="text-mecg-navy"><span className="font-medium">{criterion.criterionName}</span> <span className="text-muted">· {criterion.roundName}</span></span>
-                    <span className="text-muted">{criterion.suppressed ? `Suppressed below ${analytics.minimumCohort} ratings` : `${criterion.average?.toFixed(2)} average · ${criterion.spread?.toFixed(2) ?? "—"} spread · ${criterion.ratingCount} ratings`}</span>
-                  </div>
-                ))}
-                {!analytics.criteria.length && <p className="py-2 text-sm text-muted">No locked rubric ratings recorded.</p>}
-              </div>
-            </details>
-            <details>
-              <summary className="cursor-pointer text-sm font-semibold text-mecg-navy">Reviewer consistency and drift</summary>
-              <div className="mt-2">
-                {analytics.evaluatorSignals.suppressed ? (
-                  <Suppressed count={analytics.evaluatorSignals.evaluatorCount} minimum={analytics.evaluatorSignals.minimumCohort ?? analytics.minimumCohort} />
-                ) : (
-                  <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div><dt className="text-xs text-muted">Median score spread</dt><dd className="tabular font-semibold text-mecg-navy">{analytics.evaluatorSignals.medianConsistency?.toFixed(2)}</dd></div>
-                    <div><dt className="text-xs text-muted">Median first/second-half drift</dt><dd className="tabular font-semibold text-mecg-navy">{analytics.evaluatorSignals.medianAbsoluteDrift?.toFixed(2)}</dd></div>
-                    <div><dt className="text-xs text-muted">High-variance reviewers</dt><dd className="tabular font-semibold text-mecg-navy">{analytics.evaluatorSignals.highVarianceCount}</dd></div>
-                    <div><dt className="text-xs text-muted">High-drift reviewers</dt><dd className="tabular font-semibold text-mecg-navy">{analytics.evaluatorSignals.highDriftCount}</dd></div>
-                  </dl>
-                )}
-                <p className="mt-2 text-xs leading-5 text-muted">Use these cohort-level signals to plan calibration. Do not infer individual performance or alter scores automatically.</p>
-              </div>
-            </details>
-          </div>
-        )}
+    <section className="cycle-report" id="cycle-report" aria-labelledby="cycle-report-title">
+      <header>
+        <div className="cycle-report-heading">
+          <h2 id="cycle-report-title">Post-cycle analytics</h2>
+          <nav aria-label="Jump to cycle section">
+            <a href="#cycle-criteria-title">Rubric ratings <span aria-hidden="true">↓</span></a>
+            <a href="#cycle-checks-title">Cycle checks <span aria-hidden="true">↓</span></a>
+          </nav>
+        </div>
+        <p className="cycle-report-note">Use these group results to plan the next cycle. They don’t affect applicant scores or rank reviewers.</p>
+      </header>
+      <div className="cycle-report-grid">
+        <section>
+          <h3>Applications</h3>
+          {analytics.funnel.length ? <>
+            <p className="cycle-report-note">Each application can appear at several milestones.</p>
+            <CountRows items={analytics.funnel} unit="applications" />
+          </> : <p className="cycle-report-note">No milestones recorded.</p>}
+        </section>
+        <ReviewCompletion rounds={analytics.rounds} />
+        <ReviewerPatterns analytics={analytics} />
+        <Criteria criteria={analytics.criteria} minimumCohort={analytics.minimumCohort} />
       </div>
-    </details>
+    </section>
   );
 }

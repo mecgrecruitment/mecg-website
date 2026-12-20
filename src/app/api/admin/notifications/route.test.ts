@@ -12,11 +12,11 @@ function user(role: "BOARD" | "RECRUITMENT_COMMITTEE") {
   };
 }
 
-function request(notificationId = "notification-1") {
+function request(notificationId = "notification-1", expectedAttempt = 1) {
   return new NextRequest("http://localhost/api/admin/notifications", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ notificationId }),
+    body: JSON.stringify({ notificationId, expectedAttempt }),
   });
 }
 
@@ -30,7 +30,8 @@ function client() {
           eq: () => ({ maybeSingle: async () => ({ data: { cycle_id: "cycle-1" }, error: null }) }),
         }),
       }),
-      rpc: async (name: string) => {
+      rpc: async (name: string, args: unknown) => {
+        assert.deepEqual(args, { target_notification_id: "notification-1", expected_attempt: 1 });
         calls.push(name);
         return { data: null, error: null };
       },
@@ -112,4 +113,17 @@ test("readback cannot expose another cycle's notification to a committee member"
   const response = await GET(new NextRequest("http://localhost/api/admin/notifications?notificationId=notification-1"));
   assert.equal(response.status, 403);
   assert.deepEqual(fake.calls, []);
+});
+
+test("a stale retry cannot deliver or reset a different attempt", async (t) => {
+  const fake = client();
+  const value = { ...fake.value, rpc: async () => ({ data: null, error: { code: "55000" } }) };
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => user("BOARD") } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("must not send"); } } });
+  t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("must not send"); } } });
+  const { POST } = await importRoute("changed-attempt");
+  assert.equal((await POST(request())).status, 409);
+  assert.equal((await POST(request("notification-1",8))).status, 400);
+  assert.equal((await POST(request("notification-1",1.5))).status, 400);
 });

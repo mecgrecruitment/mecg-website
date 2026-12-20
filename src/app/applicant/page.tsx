@@ -3,21 +3,20 @@ import Link from "@/components/workspace-link";
 import { redirect } from "next/navigation";
 import { currentDestination, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import type { Json } from "@/lib/supabase/database.types";
 import PortalShell from "@/components/portal-shell";
 import LogoutButton from "@/components/logout-button";
-import { BuddyButton, OfferButtons, SlotButton, SurveyForm, WithdrawButton } from "./actions";
+import { OfferButtons, SurveyForm, WithdrawButton } from "./actions";
 import ApplicantStatusRefresh from "./status-refresh";
 import HeadshotUpload from "./headshot-upload";
 import ResumeReplace from "./resume-replace";
-import { formatEasternDateTime, parseOffsetDateTime } from "@/lib/date-time";
+import { formatEasternDateTime, parseDatabaseDateTime } from "@/lib/date-time";
 import { decisionOutcomeLabel } from "@/lib/labels";
 import ApplicantOnboarding from "./onboarding";
 import { ONBOARDING_LABELS, onboardingRpc, parseApplicantOnboarding } from "./onboarding-data";
-import ScheduleActionButton from "./schedule-action";
+import ScheduleView from "./schedule-view";
 import { applicationEditAccess, editableApplicationNextAction, editableApplicationStatus } from "./application-status";
-import { mapSearchUrl, safeHumanLocation } from "./safe-location";
-import { scheduleNextAction, type ApplicantSchedule, type ApplicantScheduleState, type NextAction } from "./next-action";
+import { confirmedBooking, readSchedule, recruitmentDates, submissionReceipt } from "./portal-data";
+import { scheduleNextAction, type NextAction } from "./next-action";
 
 export const metadata: Metadata = { title: "Applicant portal" };
 
@@ -31,33 +30,6 @@ function pipelineStage(displayStatus: string, released: boolean) {
   return 0; // Submitted applications; editable states do not render this stepper.
 }
 
-function easternDay(value: string) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
-}
-
-function easternTime(value: string) {
-  return `${new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" }).format(new Date(value))} ET`;
-}
-
-function DateTimeRange({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
-  const sameDay = easternDay(startsAt) === easternDay(endsAt);
-  return (
-    <>
-      <time dateTime={startsAt}>{formatEasternDateTime(startsAt)}</time>
-      {" to "}
-      <time dateTime={endsAt}>{sameDay ? easternTime(endsAt) : formatEasternDateTime(endsAt)}</time>
-    </>
-  );
-}
-
-// A calendar page for a booking: month over day, in Eastern time.
-function DateTile({ value }: { value: string }) {
-  const date = new Date(value);
-  const month = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", month: "short" }).format(date);
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", day: "numeric" }).format(date);
-  return <span className="applicant-date-tile" aria-hidden="true"><span>{month}</span><b>{day}</b></span>;
-}
-
 function applicationHeadline(application: { display_status: string; released_outcome: string | null; offer_response?: string | null }) {
   const editable = editableApplicationStatus(application);
   if (editable) return editable.headline;
@@ -68,14 +40,10 @@ function applicationHeadline(application: { display_status: string; released_out
   if (application.released_outcome === "WAITLIST") return "You're on the waitlist.";
   if (application.released_outcome === "REJECT") return "We won't be extending an offer this cycle.";
   if (application.released_outcome) return decisionOutcomeLabel(application.released_outcome);
-  return "Your application is moving through review.";
-}
-
-function LocationLink({ location }: { location: string | null | undefined }) {
-  const safeLocation = safeHumanLocation(location);
-  const mapUrl = mapSearchUrl(location);
-  if (!safeLocation || !mapUrl) return null;
-  return <a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">{safeLocation} · Map</a>;
+  if (application.display_status === "SUBMITTED") return "Application submitted";
+  if (application.display_status === "FINAL_REVIEW") return "Application in final review";
+  if (IN_REVIEW_STATUSES.has(application.display_status)) return "Application in review";
+  return "Your application";
 }
 
 function NextActionCard({ action }: { action: NextAction }) {
@@ -93,42 +61,15 @@ function NextActionCard({ action }: { action: NextAction }) {
   );
 }
 
-function scheduleFromJson(value: Json): ApplicantSchedule {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as ApplicantSchedule : {};
-}
-
 function StatusStepper({ stage, dark = false }: { stage: number; dark?: boolean }) {
   return (
-    <ol className={`mt-5 flex items-start ${dark ? "applicant-progress" : ""}`} aria-label="Application progress">
+    <ol className="applicant-progress" data-dark={dark || undefined} aria-label="Application progress">
       {STAGE_LABELS.map((label, index) => {
         const state = index < stage ? "done" : index === stage ? "current" : "upcoming";
         return (
-          <li key={label} aria-current={state === "current" ? "step" : undefined} className="flex flex-1 items-start last:flex-none">
-            <div className="flex flex-col items-center gap-2">
-              <span
-                className={`grid size-8 shrink-0 place-items-center rounded-full tabular text-xs ${
-                  state === "current"
-                    ? "bg-mecg-orange font-semibold text-mecg-navy"
-                    : state === "done"
-                      ? dark ? "bg-white text-mecg-navy" : "bg-mecg-navy text-white"
-                      : dark ? "bg-white/10 text-white/70" : "bg-mecg-navy/10 text-muted"
-                }`}
-              >
-                {state === "done" ? "✓" : index + 1}
-              </span>
-              <span
-                className={`text-center text-xs font-medium ${
-                  state === "current"
-                    ? dark ? "text-white" : "text-mecg-navy"
-                    : state === "done"
-                      ? dark ? "text-white" : "text-muted"
-                      : dark ? "text-white/70" : "text-muted"
-                }`}
-              >
-                {label}{state === "current" && <span className="block font-semibold">Current</span>}
-              </span>
-            </div>
-            {index < STAGE_LABELS.length - 1 && <div className={`mx-2 mt-4 h-px flex-1 ${index < stage ? (dark ? "bg-white/25" : "bg-mecg-navy/25") : (dark ? "bg-white/10" : "bg-mecg-navy/10")}`} />}
+          <li key={label} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+            <span aria-hidden="true">{state === "done" ? "✓" : index + 1}</span>
+            <span>{label}{state === "current" && <span className="sr-only"> · Current</span>}</span>
           </li>
         );
       })}
@@ -172,63 +113,62 @@ function OutcomeCard({ outcome }: { outcome: string }) {
   );
 }
 
-export default async function ApplicantDashboard({ searchParams }: { searchParams: Promise<{ submitted?: string; action?: string }> }) {
-  const { submitted, action } = await searchParams;
+export default async function ApplicantDashboard({ searchParams }: { searchParams: Promise<{ submitted?: string; action?: string; slot?: string }> }) {
+  const { submitted, action, slot } = await searchParams;
   await requireUser();
   const destination = await currentDestination();
   // /apply is allowed through. A past applicant with a newly open cycle is now
   // routed there on login, but must still be able to open their own history.
   if (destination !== "/applicant" && destination !== "/apply") redirect(destination ?? "/login");
   const supabase = await createClient();
-  const [{ data: applications, error }, { data: schedule, error: scheduleError }, { data: canStartApplication }, messagesResult, deadlinesResult, recruitmentResult] = await Promise.all([
+  const [dashboard, schedule, intake, deadlinesResult, recruitment, onboardingResult] = await Promise.all([
     supabase.rpc("applicant_dashboard"),
     supabase.rpc("applicant_schedule"),
     supabase.rpc("can_start_application"),
-    // messages_read_internal already lets an applicant read their own rows, so
-    // this needs no new access path. Removes the "check your spam folder"
-    // support load: what we sent is visible where they already are.
-    supabase.from("messages").select("id,kind,subject,created_at,application_id").order("created_at", { ascending: false }),
     supabase.rpc("my_offer_deadlines"),
-    // Same public RPC the /join page uses. The stepper says which of four
-    // stages they are in; this says what actually happens next and when.
     supabase.rpc("public_recruitment"),
+    onboardingRpc<unknown>(supabase, "my_member_onboarding"),
   ]);
-  if (error) throw error;
-  if (!applications?.length) redirect("/apply");
-  let editableIntake: unknown = null;
-  let ownedEditableApplications: unknown = null;
-  const editableIds = applications.filter((application) => editableApplicationStatus(application)).map((application) => application.application_id);
-  if (editableIds.length > 0) {
-    try {
-      const [intakeResult, ownedResult] = await Promise.all([
-        supabase.rpc("intake_schema"),
-        supabase.from("applications").select("id,cycle_id,status").in("id", editableIds),
-      ]);
-      if (intakeResult.error) console.error("applicant editing access lookup failed", intakeResult.error);
-      if (ownedResult.error) console.error("applicant application identity lookup failed", ownedResult.error);
-      editableIntake = intakeResult.error ? null : intakeResult.data;
-      ownedEditableApplications = ownedResult.error ? null : ownedResult.data;
-    } catch (accessError) { console.error("applicant editing access lookup failed", accessError); }
-  }
-  const onboardingResult = await onboardingRpc<unknown>(supabase, "my_member_onboarding");
-  if (onboardingResult.error) console.error("member onboarding lookup failed", onboardingResult.error);
-  if (scheduleError) console.error("applicant schedule lookup failed", scheduleError);
-  if (messagesResult.error) console.error("applicant message lookup failed", messagesResult.error);
-  if (deadlinesResult.error) console.error("offer deadline lookup failed", deadlinesResult.error);
-  if (recruitmentResult.error) console.error("recruitment schedule lookup failed", recruitmentResult.error);
-  const recruitment = recruitmentResult.data && typeof recruitmentResult.data === "object" && !Array.isArray(recruitmentResult.data)
-    ? recruitmentResult.data as { events?: Array<{ id: string; name: string; startsAt: string; location?: string | null }> }
-    : {};
+  if (dashboard.error) throw dashboard.error;
+  const dashboardApplications = dashboard.data;
+  if (!dashboardApplications?.length) redirect("/apply");
+  const heroApplication = dashboardApplications[0];
+  const heroEditable = editableApplicationStatus(heroApplication);
+  const needsReceipt = !heroEditable && heroApplication.display_status !== "WITHDRAWN";
+  const editableIds = dashboardApplications.filter((item) => editableApplicationStatus(item)).map((item) => item.application_id);
+  // Scope every follow-up lookup to the authenticated dashboard, never to a URL.
+  const [messagesResult, receiptResult, intakeResult, ownedResult] = await Promise.all([
+    supabase.from("messages").select("id,kind,subject,created_at,application_id")
+      .in("application_id", dashboardApplications.map((item) => item.application_id))
+      .order("created_at", { ascending: false }),
+    needsReceipt ? supabase.from("applications").select("id,status,submitted_at")
+      .eq("id", heroApplication.application_id).maybeSingle() : null,
+    editableIds.length ? supabase.rpc("intake_schema") : null,
+    editableIds.length ? supabase.from("applications").select("id,cycle_id,status").in("id", editableIds) : null,
+  ]);
+  const editableIntake = intakeResult?.error ? null : intakeResult?.data;
+  const ownedEditableApplications = ownedResult?.error ? null : ownedResult?.data;
+  const receipt = !receiptResult?.error && needsReceipt
+    ? submissionReceipt(receiptResult?.data, heroApplication.application_id) : null;
+  const submissionConfirmed = Boolean(receipt && submitted === receipt.id);
+  const canStartApplication = !intake.error && intake.data;
   const now = new Date().getTime();
-  const timeline = (recruitment.events ?? [])
-    .filter((event) => typeof event?.startsAt === "string" && typeof event?.name === "string")
-    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const scheduleState = readSchedule(schedule.data, Boolean(schedule.error));
+  const bookingNotice = confirmedBooking(scheduleState, action, slot, now);
+  const timeline = recruitment.error ? [] : recruitmentDates(recruitment.data);
+  for (const [resource, problem] of [
+    ["applicant schedule", scheduleState.kind === "unavailable"],
+    ["applicant editing access", intakeResult?.error], ["applicant application identity", ownedResult?.error],
+    ["member onboarding", onboardingResult.error], ["applicant message", messagesResult.error],
+    ["applicant receipt", needsReceipt && !receipt], ["offer deadline", deadlinesResult.error],
+    ["recruitment schedule", recruitment.error], ["current application availability", intake.error],
+  ] as const) if (problem) console.error(`${resource} lookup failed`);
   const deadlineData: unknown = deadlinesResult.data;
   const deadlines: Record<string, string | null> = {};
   let deadlinesAvailable = !deadlinesResult.error && !!deadlineData && typeof deadlineData === "object" && !Array.isArray(deadlineData);
   if (deadlinesAvailable && deadlineData && typeof deadlineData === "object") {
     for (const [applicationId, value] of Object.entries(deadlineData)) {
-      if (value === null || (typeof value === "string" && parseOffsetDateTime(value))) deadlines[applicationId] = value;
+      if (value === null || (typeof value === "string" && parseDatabaseDateTime(value))) deadlines[applicationId] = value;
       else deadlinesAvailable = false;
     }
   }
@@ -241,28 +181,10 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
     existing.push(message);
     messagesByApplication.set(message.application_id, existing);
   }
-  const dashboardApplications = applications;
-  const scheduleState: ApplicantScheduleState = scheduleError
-    ? { kind: "unavailable" }
-    : { kind: "loaded", plan: scheduleFromJson(schedule) };
-  const plan = scheduleState.kind === "loaded" ? scheduleState.plan : {};
-  const confirmedSlotIds = new Set((plan.rsvps ?? []).map((item) => item.slotId));
-  const confirmedBookingsByEvent = new Map((plan.rsvps ?? []).map((item) => [item.eventId, item]));
-  const confirmedBuddies = plan.buddies ?? (plan.buddy ? [plan.buddy] : []);
-  const buddyByCycle = new Map(confirmedBuddies.map((item) => [item.cycleId, item]));
   const releasedSurveyApplication = dashboardApplications.find((application) => application.released_outcome);
-  const heroApplication = dashboardApplications[0];
-  let submissionConfirmed = false;
-  if (submitted && dashboardApplications.some((application) => application.application_id === submitted)) {
-    try {
-      const receipt = await supabase.from("applications").select("id,status,submitted_at").eq("id", submitted).maybeSingle();
-      submissionConfirmed = !receipt.error && receipt.data?.id === submitted && !!receipt.data.submitted_at && !["DRAFT", "NEEDS_INFO", "WITHDRAWN"].includes(receipt.data.status);
-    } catch { /* Keep the independently loaded dashboard; an uncertain receipt is not success. */ }
-  }
-  const onboardingItems = parseApplicantOnboarding(onboardingResult.data).filter((item) => item.applicationId === heroApplication.application_id);
+  const onboardingItems = parseApplicantOnboarding(onboardingResult.error ? null : onboardingResult.data).filter((item) => item.applicationId === heroApplication.application_id);
   const onboardingRemaining = onboardingItems.filter((item) => !item.completedAt).length;
   const applicantOnboardingRemaining = onboardingItems.filter((item) => !item.completedAt && ONBOARDING_LABELS[item.key]?.selfCompletable).length;
-  const heroEditable = editableApplicationStatus(heroApplication);
   const heroEditAccess = applicationEditAccess({ applicationId: heroApplication.application_id, intake: editableIntake, ownedApplications: ownedEditableApplications });
   const offerDeadline = deadlines[heroApplication.application_id];
   const offerExpired = offerDeadline ? new Date(offerDeadline).getTime() <= now : false;
@@ -290,6 +212,13 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
       href: "mailto:mecg-board@umich.edu",
       label: "Contact the Board",
     };
+  } else if (heroApplication.offer_response === "ACCEPTED" && onboardingResult.error) {
+    nextAction = {
+      eyebrow: "Acceptance recorded",
+      title: "Onboarding steps unavailable",
+      detail: "We couldn’t load your checklist. Reload this page or contact the Board before assuming you’re finished.",
+      href: "mailto:mecg-board@umich.edu", label: "Contact the Board",
+    };
   } else if (heroApplication.offer_response === "ACCEPTED" && onboardingRemaining > 0) {
     nextAction = {
       eyebrow: "Member onboarding",
@@ -312,6 +241,12 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
       href: "/apply",
       label: "Start application",
     };
+  } else if (heroApplication.display_status === "WITHDRAWN" && !heroApplication.released_outcome) {
+    nextAction = {
+      eyebrow: "Application closed",
+      title: "Withdrawal recorded",
+      detail: "You don’t need to submit anything else for this cycle.",
+    };
   } else if (heroApplication.released_outcome) {
     nextAction = {
       eyebrow: "No action needed",
@@ -330,9 +265,9 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
 
   return (
     <PortalShell
-      eyebrow={heroApplication.applicant_name}
+      eyebrow={heroApplication.cycle_name}
       title={applicationHeadline(heroApplication)}
-      description={`${heroApplication.cycle_name} · Attendance and coffee chats are never scores.`}
+      description={heroApplication.applicant_name}
       workspace
       headerAction={<LogoutButton />}
       heroPhoto={heroApplication.released_outcome === "OFFER" && heroApplication.offer_response !== "DECLINED" ? { src: "/mecg/formal-group-2026.jpeg", alt: "MECG members together at the 2026 club formal" } : undefined}
@@ -345,17 +280,12 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
       <div className="applicant-dashboard-layout">
         <div className="applicant-main">
         {submissionConfirmed && (
-          <section role="status" className="panel-seat rounded-xl bg-success-wash p-6 text-success inset-ring inset-ring-success/15">
-            <p className="text-sm text-success">Application received</p>
-            <h2 className="mt-3 text-2xl font-semibold">You are all set.</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-900/70">MECG received your application. Your written packet omits profile identifiers. Assigned reviewers may view your original resume, which can identify you. Released updates will appear on this page.</p>
+          <section role="status" className="applicant-submitted">
+            <h2>Application received</h2>
+            <p className="mt-2 text-sm leading-6">Your written packet omits profile identifiers. Assigned reviewers may view your original resume, which can identify you. Released updates will appear on this page.</p>
           </section>
         )}
-        {(action === "rsvp" || action === "buddy" || action === "schedule") && (
-          <section role="status" className="panel-seat rounded-xl bg-success-wash p-4 text-sm text-success inset-ring inset-ring-success/15">
-            {action === "rsvp" ? "Your RSVP is confirmed." : action === "buddy" ? "Your member chat is booked." : "Your schedule was updated."}
-          </section>
-        )}
+        {bookingNotice && <p role="status" className="applicant-booking-notice">{bookingNotice}</p>}
         <NextActionCard action={nextAction} />
         {onboardingItems.length > 0 && <ApplicantOnboarding items={onboardingItems} />}
         {dashboardApplications.map((application) => {
@@ -363,12 +293,14 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
           const editable = editableApplicationStatus(application);
           const editAccess = applicationEditAccess({ applicationId: application.application_id, intake: editableIntake, ownedApplications: ownedEditableApplications });
           const withdrawn = application.display_status === "WITHDRAWN" && !application.released_outcome;
+          const deadline = deadlines[application.application_id];
+          const expired = Boolean(deadline && Date.parse(deadline) <= now);
           const isCurrentApplication = application.application_id === heroApplication.application_id;
           return (
             <details id={isCurrentApplication ? "current-application" : undefined} key={application.application_id} open={isCurrentApplication} className="applicant-application scroll-mt-6">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 marker:content-none">
                 <span>
-                  <span className="applicant-card-title">{isCurrentApplication ? "Your application" : "Earlier application"}</span>
+                  <span className="applicant-card-title">{isCurrentApplication ? receipt ? "Submission details" : "Your application" : "Earlier application"}</span>
                   <span className="mt-1 block text-sm text-muted">{application.cycle_name}{editable ? ` · ${editable.label}` : ""}</span>
                 </span>
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="disclosure-chevron shrink-0 text-mecg-blue" aria-hidden="true">
@@ -376,6 +308,15 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                 </svg>
               </summary>
               <div className="disclosure-panel">
+              {isCurrentApplication && receipt && (
+                <dl className="applicant-receipt">
+                  <div><dt>Submitted</dt><dd><time dateTime={receipt.submittedAt}>{formatEasternDateTime(receipt.submittedAt)}</time></dd></div>
+                  <div><dt>Application reference</dt><dd><code>{receipt.id}</code></dd></div>
+                </dl>
+              )}
+              {isCurrentApplication && needsReceipt && !receipt && (
+                <p className="message-warning" role="status">We couldn’t verify your submission receipt. Reload this page or <a href="mailto:mecg-board@umich.edu" className="underline">contact recruitment</a> before submitting again.</p>
+              )}
               {editable ? (
                 <>
                   <p className="mt-3 text-2xl font-semibold">{editable.headline}</p>
@@ -398,13 +339,13 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                 <>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">No final outcome has been released yet. Check for updates here.</p>
                   {application.application_id !== heroApplication.application_id && <StatusStepper stage={pipelineStage(application.display_status, false)} />}
-                  <ApplicantStatusRefresh />
+                  {isCurrentApplication && <ApplicantStatusRefresh />}
                 </>
               )}
               {/* The RPCs refuse a replacement once a screening packet exists or
                   the window closes; this only hides the control for files that
                   are already finished either way. */}
-              {!withdrawn && !editable && !application.released_outcome && application.display_status !== "REJECTED" ? (
+              {isCurrentApplication && !withdrawn && !editable && !application.released_outcome && application.display_status !== "REJECTED" ? (
                 <div className="applicant-files">
                   <h3>Your files</h3>
                   <div className="applicant-file">
@@ -422,7 +363,6 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
               {application.released_outcome === "OFFER" && (
                 <>
                   {(() => {
-                    const deadline = deadlines[application.application_id];
                     if (application.offer_response) return null;
                     if (!deadlinesAvailable) return (
                       <div role="alert" className="mt-4 rounded-xl bg-warning-wash px-4 py-3 text-sm text-warning">
@@ -432,7 +372,6 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                       </div>
                     );
                     if (!deadline) return null;
-                    const expired = new Date(deadline).getTime() <= Date.now();
                     return (
                       <p className={`mt-4 rounded-xl px-4 py-3 text-sm font-medium ${expired ? "bg-danger-wash text-danger" : "bg-mecg-orange/15 text-mecg-orange-ink"}`}>
                         {expired ? "This offer expired on " : "Respond by "}
@@ -443,9 +382,10 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                       </p>
                     );
                   })()}
-                  {(deadlinesAvailable || application.offer_response) && <OfferButtons applicationId={application.application_id} initialResponse={application.offer_response as "ACCEPTED" | "DECLINED" | null} />}
+                  {(application.offer_response || (deadlinesAvailable && !expired)) && <OfferButtons applicationId={application.application_id} initialResponse={application.offer_response as "ACCEPTED" | "DECLINED" | null} />}
                 </>
               )}
+              {isCurrentApplication && messagesResult.error && <p className="mt-4 text-sm text-muted">Message history is unavailable. Reload to check again.</p>}
               {(messagesByApplication.get(application.application_id)?.length ?? 0) > 0 && (
                 <details className="applicant-record-disclosure mt-5">
                   <summary className="min-h-11 cursor-pointer font-semibold">Message history</summary>
@@ -459,7 +399,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-xs text-muted">These are message records, not confirmation of inbox delivery. Check spam if a message is missing.</p>
+                  <p className="mt-2 text-xs text-muted">These records show which messages MECG logged. If one is missing from your inbox, check your spam folder.</p>
                 </details>
               )}
               {responses.length > 0 && (
@@ -479,6 +419,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
                   so the option only appears when it would actually work. An
                   answered offer is already a final decision either way. */}
               {!withdrawn
+                && application.released_outcome !== "REJECT"
                 && !["DRAFT", "REJECTED"].includes(application.display_status)
                 && !application.offer_response && (
                 <div className="applicant-withdraw"><WithdrawButton applicationId={application.application_id} /></div>
@@ -489,86 +430,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
         })}
         </div>
         <div className="applicant-side">
-        <section id="applicant-schedule" className="scroll-mt-6 rounded-xl p-6 inset-ring inset-ring-line">
-          <h2 className="text-lg font-semibold">Your schedule</h2>
-          <p className="mt-1 text-sm text-muted">All times are Eastern. Calendar downloads are a snapshot of the event.</p>
-          {scheduleState.kind === "unavailable" ? (
-            <div role="alert" className="mt-4">
-              <p className="font-semibold">Your schedule could not be loaded</p>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">We could not check your bookings or available times. Retry the lookup, or contact the recruitment team if this continues.</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <form action="/applicant#applicant-schedule" method="get">
-                  <button type="submit" className="button-primary text-sm">Retry schedule lookup</button>
-                </form>
-                <a href="mailto:mecg-board@umich.edu" className="button-secondary text-sm">Contact recruitment team</a>
-              </div>
-            </div>
-          ) : (
-            <>
-              <p className="applicant-schedule-label">Confirmed</p>
-              <ul className="mt-2 space-y-3">
-                {(plan.rsvps ?? []).map((item) => (
-                  <li key={item.slotId} className="applicant-booking">
-                    <DateTile value={item.startsAt} />
-                    <div className="min-w-0"><span className="applicant-booking-name">{item.eventName}</span><span className="applicant-booking-when"><DateTimeRange startsAt={item.startsAt} endsAt={item.endsAt} /></span><div className="applicant-booking-links"><LocationLink location={item.location} /><a href={`/api/events/${item.eventId}/ics`} className="inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">Add to calendar</a></div></div>
-                    {new Date(item.startsAt).getTime() > now && <ScheduleActionButton action="CANCEL_RSVP" currentSlotId={item.slotId} label="Cancel RSVP" confirmationText={`${item.eventName} · ${formatEasternDateTime(item.startsAt)}. This removes your booking.`} />}
-                  </li>
-                ))}
-                {!plan.rsvps?.length && <li className="text-sm text-muted">No RSVPs yet.</li>}
-              </ul>
-              {plan.group && <p className="mt-4 text-sm"><span className="font-medium">{plan.group.name}.</span> {plan.group.prompt}</p>}
-              {confirmedBuddies.map((buddy) => <div key={buddy.slotId} className="mt-2 flex flex-col gap-3 rounded-xl bg-wash px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"><span>Member chat: <DateTimeRange startsAt={buddy.startsAt} endsAt={buddy.endsAt} /></span>{new Date(buddy.startsAt).getTime() > now && <ScheduleActionButton action="CANCEL_BUDDY" currentSlotId={buddy.slotId} label="Cancel chat" confirmationText={`Member chat · ${formatEasternDateTime(buddy.startsAt)}. This removes your booking.`} />}</div>)}
-              {(Boolean(plan.openSlots?.some((slot) => slot.remaining > 0 && !confirmedSlotIds.has(slot.id))) || Boolean(plan.openBuddy?.length)) && (
-                <>
-                  <p className="mt-5 text-sm text-muted">Open slots</p>
-                  <div className="mt-2 space-y-2">
-                    {(plan.openSlots ?? []).filter((slot) => slot.remaining > 0 && !confirmedSlotIds.has(slot.id)).map((slot) => {
-                      const booked = confirmedBookingsByEvent.get(slot.eventId);
-                      return <div key={slot.id} className="flex flex-col items-start justify-between gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line sm:flex-row sm:items-center">
-                        <span>{slot.eventName} · <DateTimeRange startsAt={slot.startsAt} endsAt={slot.endsAt} /></span>
-                        {booked
-                          ? <ScheduleActionButton action="RESCHEDULE_RSVP" currentSlotId={booked.slotId} nextSlotId={slot.id} label="Change to this time" confirmationText={`${slot.eventName}: ${formatEasternDateTime(booked.startsAt)} → ${formatEasternDateTime(slot.startsAt)}. Your current booking is replaced only if this change succeeds.`} />
-                          : <SlotButton id={slot.id} />}
-                      </div>;
-                    })}
-                    {(plan.openBuddy ?? []).map((slot) => {
-                      const booked = buddyByCycle.get(slot.cycleId);
-                      return <div key={slot.id} className="flex flex-col items-start justify-between gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line sm:flex-row sm:items-center">
-                        <span>Member chat · <DateTimeRange startsAt={slot.startsAt} endsAt={slot.endsAt} /></span>
-                        {booked
-                          ? <ScheduleActionButton action="RESCHEDULE_BUDDY" currentSlotId={booked.slotId} nextSlotId={slot.id} label="Change to this time" confirmationText={`Member chat: ${formatEasternDateTime(booked.startsAt)} → ${formatEasternDateTime(slot.startsAt)}. Your current booking is replaced only if this change succeeds.`} />
-                          : <BuddyButton id={slot.id} />}
-                      </div>;
-                    })}
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </section>
-        {timeline.length > 0 && (
-          <details className="applicant-timeline rounded-xl bg-wash p-6 inset-ring inset-ring-line">
-            <summary className="min-h-11 cursor-pointer font-semibold">Recruitment dates</summary>
-            <ol className="mt-4 flex flex-col gap-2">
-              {timeline.map((event) => {
-                const past = new Date(event.startsAt).getTime() < now;
-                return (
-                  <li key={event.id} className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line ${past ? "opacity-50" : ""}`}>
-                    <span className="text-sm font-semibold text-mecg-navy">{event.name}</span>
-                    <span className="text-right text-xs text-muted">
-                      <time dateTime={event.startsAt}>
-                        {formatEasternDateTime(event.startsAt)}
-                      </time>
-                      {safeHumanLocation(event.location) && <> · <LocationLink location={event.location} /></>}
-                      {!past && <a href={`/api/events/${event.id}/ics`} className="ml-3 inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">Add to calendar</a>}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            <p className="mt-3 text-xs text-muted">Published recruitment dates. Your confirmed bookings and available times are in Your schedule.</p>
-          </details>
-        )}
+        <ScheduleView schedule={scheduleState} now={now} timeline={timeline} />
         {releasedSurveyApplication && (
           <section className="rounded-xl p-6 inset-ring inset-ring-line">
             <h2 className="text-lg font-semibold">How was this cycle?</h2>

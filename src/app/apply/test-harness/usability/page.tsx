@@ -15,7 +15,10 @@ export default async function UsabilityHarness({ searchParams }: { searchParams:
   const { cycleId = "sample-a" } = await searchParams;
   const cycles = [{ id: "sample-a", name: "Sample A", status: "Active" }, { id: "sample-b", name: "Sample B", status: "Draft" }];
   return <main className="workspace-private workspace-stack mx-auto flex max-w-7xl flex-col">
-    <WorkspaceSidebar current="/member" cycle="Sample A" account="Sample member" signOut={<span>Fictional session</span>} groups={[{ label: "My work", links: [["/member", "My work"]] }]} switcher={<WorkspaceCycleSwitcher cycleId={cycleId} cycles={cycles} />} />
+    <WorkspaceSidebar current="/member" home={`/member?cycleId=${cycleId}`} cycle="Sample A" role="Member"
+      account="Sample member" signOut={<span>Fictional session</span>}
+      groups={[{ label: "My assignments", links: [[`/member/speed-dating?cycleId=${cycleId}`, "Speed Dating"]] }]}
+      switcher={<WorkspaceCycleSwitcher cycleId={cycleId} cycles={cycles} />} />
     <h1>Fictional usability checks</h1>
     <ConflictForm applications={[{ id: "sample-app", name: "Sample Applicant" }]} />
     <BuddySlotForm cycleId={cycleId} />

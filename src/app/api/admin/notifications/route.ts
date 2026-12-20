@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
+import { notificationFailureCategory } from "@/lib/notification-worker";
+import { operationalLog } from "@/lib/operational-log";
 import { deliverNotification } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -19,6 +21,10 @@ export async function POST(request: NextRequest) {
     : "";
   if (!notificationId) return NextResponse.json({ error: "Notification is required" }, { status: 400 });
 
+  const { expectedAttempt } = parsed.data as Record<string, unknown>;
+  if (typeof expectedAttempt !== "number" || !Number.isSafeInteger(expectedAttempt) || expectedAttempt < 0 || expectedAttempt >= 8) {
+    return NextResponse.json({ error: "Refresh to review the current attempt." }, { status: 400 });
+  }
   const supabase = await createClient();
   const { data: notification, error: lookupError } = await supabase
     .from("notification_outbox")
@@ -26,14 +32,14 @@ export async function POST(request: NextRequest) {
     .eq("id", notificationId)
     .maybeSingle();
   if (lookupError) {
-    console.error("notification lookup failed", lookupError);
+    operationalLog("error", { event: "notification.lookup_failed", code: "UNAVAILABLE" });
     return NextResponse.json({ error: "Notification lookup is unavailable" }, { status: 503 });
   }
   if (!notification?.cycle_id || !hasPermission(user.memberships, notification.cycle_id, "MANAGE_CYCLE")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { error: retryError } = await supabase.rpc("retry_notification", { target_notification_id: notificationId });
+  const { error: retryError } = await supabase.rpc("retry_notification", { target_notification_id: notificationId, expected_attempt: expectedAttempt });
   if (retryError) {
     const mapped = mapRpcError(retryError);
     return NextResponse.json(mapped.body, { status: mapped.status });
@@ -42,10 +48,7 @@ export async function POST(request: NextRequest) {
     const result = await deliverNotification(createAdminClient(), notificationId);
     return NextResponse.json({ notificationId, ...result });
   } catch (error) {
-    console.error("manual notification retry failed", {
-      notificationId,
-      category: error instanceof Error ? error.message : "unknown",
-    });
+    operationalLog("error", { event: "notification.retry_unconfirmed", resourceId: notificationId, code: notificationFailureCategory(error) });
     return NextResponse.json({ notificationId, status: "UNCONFIRMED" }, { status: 202 });
   }
 }
@@ -58,10 +61,11 @@ export async function GET(request: NextRequest) {
   if (!notificationId) return NextResponse.json({ error: "Notification is required" }, { status: 400 });
   const supabase = await createClient();
   const { data: notification, error } = await supabase.from("notification_outbox")
-    .select("id,cycle_id,status").eq("id", notificationId).maybeSingle();
+    .select("id,cycle_id,status,uncertain_since,provider_message_id").eq("id", notificationId).maybeSingle();
   if (error) return NextResponse.json({ error: "Notification status is unavailable" }, { status: 503 });
   if (!notification?.cycle_id || !hasPermission(user.memberships, notification.cycle_id, "MANAGE_CYCLE")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  return NextResponse.json({ notificationId: notification.id, status: notification.status }, { headers: { "Cache-Control": "no-store" } });
+  const held = notification.status === "FAILED" && (notification.uncertain_since || notification.provider_message_id);
+  return NextResponse.json({ notificationId: notification.id, status: held ? "UNCONFIRMED" : notification.status }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -6,219 +6,100 @@ import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
+import { optionalWorkspaceRead, readWorkspaceRows, reportWorkspaceReadError } from "@/lib/workspace-read";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
+import WorkspaceRefresh from "@/components/workspace-refresh";
 import { cycleStatusLabel, statusLabel } from "@/lib/labels";
-import ComposeForm from "./compose-form";
 import { formatEasternDateTime } from "@/lib/date-time";
-import RetryButton from "../notifications/retry-button";
+import ComposeForm from "./compose-form";
+import Delivery from "./delivery";
+import RecentSends from "./recent-sends";
+import { messagePage } from "./delivery-summary";
+import MessagePages, { MESSAGE_PAGE_SIZE } from "./message-pages";
 
 export const metadata: Metadata = { title: "Communications" };
 
-const LOG_PAGE_SIZE = 50;
-const OUTBOX_PAGE_SIZE = 100;
-
-type CommunicationsView = "compose" | "history" | "delivery";
-
-function selectedView(value: string | string[] | undefined): CommunicationsView {
-  const selected = Array.isArray(value) ? value[0] : value;
-  return selected === "history" || selected === "delivery" ? selected : "compose";
+async function Compose({ cycleId }: { cycleId: string }) {
+  const supabase = await createClient();
+  const counts: Record<string, number> = {};
+  // Match the send endpoint without loading any addresses into the composer.
+  const rows = await optionalWorkspaceRead(cycleId, "message_audience", readWorkspaceRows((after, size) => {
+    const query = supabase.from("applications").select("id,status,pnms!inner(id)")
+      .eq("cycle_id", cycleId).neq("status", "DRAFT").order("id").limit(size);
+    return after ? query.gt("id", after) : query;
+  }));
+  if (!rows) return <p role="alert" className="message-warning">Couldn’t load the recipient counts. Refresh before composing a message.</p>;
+  for (const row of rows) counts[row.status] = (counts[row.status] ?? 0) + 1;
+  return <ComposeForm key={cycleId} cycleId={cycleId} counts={counts} />;
 }
 
-export default async function MessagesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ view?: string | string[] }>;
-}) {
-  const [user, { view: requestedView }] = await Promise.all([requireAdmin(), searchParams]);
+async function History({ cycleId, page }: { cycleId: string; page: number }) {
+  const supabase = await createClient();
+  const start = (page - 1) * MESSAGE_PAGE_SIZE;
+  const { data, error } = await supabase.from("messages")
+    .select("id,kind,recipient,subject,delivered,created_at")
+    .eq("cycle_id", cycleId).order("created_at", { ascending: false }).order("id")
+    .range(start, start + MESSAGE_PAGE_SIZE);
+  if (error && error.code !== "PGRST103") {
+    reportWorkspaceReadError(error, cycleId, "message_log");
+    return <p role="alert" className="message-warning">Message history is unavailable. Refresh to check recent sends before sending again.</p>;
+  }
+  const rows = data ?? [];
+  return <section className="message-panel" aria-labelledby="message-history">
+    <header>
+      <h2 id="message-history">Message history</h2>
+      <p>One record per recipient in this cycle.</p>
+    </header>
+    <ul>
+      {rows.slice(0, MESSAGE_PAGE_SIZE).map((message) => (
+        <li key={message.id} className="delivery-row">
+          <div><strong>{message.subject}</strong><p>{statusLabel(message.kind)} · {message.recipient}</p></div>
+          <div>
+            <strong data-attention={!message.delivered || undefined}>{message.delivered ? "Accepted by provider" : "Send unconfirmed"}</strong>
+            <p><time dateTime={message.created_at}>{formatEasternDateTime(message.created_at)}</time></p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    {!rows.length && <p className="message-empty">{page === 1 ? "No messages recorded for this cycle." : "No more messages on this page."}</p>}
+    <MessagePages page={page} more={rows.length > MESSAGE_PAGE_SIZE} cycleId={cycleId} />
+  </section>;
+}
+
+type Params = { view?: string; queue?: string; page?: string };
+
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const [user, params] = await Promise.all([requireAdmin(), searchParams]);
   const cycleId = await selectWorkspaceCycle(user.memberships, "RECRUITMENT_OPERATIONS");
   if (!cycleId || !hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS")) redirect("/admin");
-  const canManageDelivery = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
-  const view = selectedView(requestedView);
-  if (view === "delivery" && !canManageDelivery) redirect(withWorkspaceCycle("/admin/messages", cycleId));
-
+  const canManage = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
+  const canReadHistory = canManage || hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS");
+  const view = params.view === "history" || params.view === "delivery" ? params.view : "compose";
+  if (view === "delivery" && !canManage) redirect(withWorkspaceCycle("/admin/messages", cycleId));
   const supabase = await createClient();
-  const [cycleResult, appsResult, logResult] = await Promise.all([
-    supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single(),
-    supabase.from("applications").select("status").eq("cycle_id", cycleId).neq("status", "DRAFT"),
-    supabase
-      .from("messages")
-      .select("id,kind,recipient,subject,delivered,created_at")
-      .eq("cycle_id", cycleId)
-      .order("created_at", { ascending: false })
-      .limit(LOG_PAGE_SIZE),
-  ]);
-  if (cycleResult.error) throw cycleResult.error;
-  if (appsResult.error) throw appsResult.error;
-  if (logResult.error) console.error("message log lookup failed", logResult.error);
-  const cycle = cycleResult.data;
+  const { data: cycle, error } = await supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single();
+  if (error) throw error;
   if (!cycle) redirect("/admin");
 
-  const deliveryResults = view === "delivery"
-    ? await Promise.all([
-      supabase
-        .from("notification_outbox")
-        .select("id,recipient,status,attempt_count,max_attempts,last_error_category,next_attempt_at,last_attempt_at,sent_at,created_at")
-        .eq("cycle_id", cycleId)
-        .eq("status", "FAILED")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("notification_outbox")
-        .select("id,recipient,status,attempt_count,max_attempts,last_error_category,next_attempt_at,last_attempt_at,sent_at,created_at")
-        .eq("cycle_id", cycleId)
-        .order("created_at", { ascending: false })
-        .limit(OUTBOX_PAGE_SIZE),
-    ])
-    : null;
-  if (deliveryResults?.[0].error) throw deliveryResults[0].error;
-  if (deliveryResults?.[1].error) throw deliveryResults[1].error;
-
-  const counts = (appsResult.data ?? []).reduce<Record<string, number>>((totals, application) => {
-    totals[application.status] = (totals[application.status] ?? 0) + 1;
-    return totals;
-  }, {});
-  const log = logResult.data ?? [];
-  const failedCount = log.filter((message) => !message.delivered).length;
-  const needsAttention = deliveryResults?.[0].data ?? [];
-  const deliveryLog = deliveryResults?.[1].data ?? [];
-  const tabs: Array<readonly [href: string, label: string, tab: CommunicationsView]> = [
-    ["/admin/messages", "Compose", "compose"],
-    ["/admin/messages?view=history", "History", "history"],
-    ...(canManageDelivery
-      ? [["/admin/messages?view=delivery", "Delivery", "delivery"] as const]
-      : []),
-  ];
-
+  const page = messagePage(params.page);
+  const sections = [["compose", "Compose"], ["history", "History"], ...(canManage ? [["delivery", "Delivery"]] : [])];
   return (
-    <main className="workspace-stack mx-auto flex max-w-5xl flex-col">
-      <WorkspaceHeader
-        eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`}
-        title="Communications"
-        description="Write to applicants, review sent messages, and review provider-send failures."
-      />
+    <main className="workspace-stack communications mx-auto flex max-w-6xl flex-col">
+      <WorkspaceHeader eyebrow={`${cycle.name} · ${cycleStatusLabel(cycle.status)}`} title="Communications" action={<WorkspaceRefresh />} />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/messages" />
-      <nav aria-label="Communication sections" className="scroll-cue overflow-x-auto border-b border-line">
-        <div className="flex min-w-max gap-1">
-          {tabs.map(([href, label, tab]) => (
-            <Link
-              key={tab}
-              href={withWorkspaceCycle(href, cycleId)}
-              aria-current={view === tab ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold transition-colors duration-150 ${
-                view === tab
-                  ? "border-mecg-navy text-mecg-navy"
-                  : "border-transparent text-muted hover:text-mecg-navy"
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
+      <nav aria-label="Communication sections" className="message-tabs">
+        {sections.map(([key, label]) => (
+          <Link key={key} href={withWorkspaceCycle(key === "compose" ? "/admin/messages" : `/admin/messages?view=${key}`, cycleId)}
+            aria-current={key === view ? "page" : undefined}>{label}</Link>
+        ))}
       </nav>
-
-      {view === "compose" && <ComposeForm cycleId={cycleId} counts={counts} />}
-
-      {view === "history" && <section>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-muted">Recent sends</p>
-            <p className="mt-1 text-sm text-muted">Up to {LOG_PAGE_SIZE} recent messages for this cycle. Sent to provider confirms provider acceptance, not inbox delivery.</p>
-          </div>
-          {failedCount > 0 && (
-            <span className="inline-flex items-center rounded-full bg-danger-wash px-3 py-1 text-sm font-semibold text-danger">
-              {failedCount} failed
-            </span>
-          )}
-        </div>
-        <div className="mt-3 flex flex-col gap-2">
-          {logResult.error && <p role="alert" className="text-sm text-danger">Message history is unavailable. Reload to check recent sends before sending again.</p>}
-          {log.map((message) => (
-            <article key={message.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-mecg-navy">{message.subject}</p>
-                <p className="mt-0.5 truncate text-xs text-muted">{statusLabel(message.kind)} · {message.recipient}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-sm font-semibold ${message.delivered ? "bg-success-wash text-success" : "bg-danger-wash text-danger"}`}>
-                  {message.delivered ? "Sent to provider" : "Send failed"}
-                </span>
-                <time dateTime={message.created_at} className="tabular text-xs text-muted">
-                  {formatEasternDateTime(message.created_at)}
-                </time>
-              </div>
-            </article>
-          ))}
-          {!logResult.error && !log.length && (
-            <p className="rounded-xl border-[1.5px] border-dashed border-line p-7 text-center text-sm text-muted">
-              Nothing has been sent from this system yet.
-            </p>
-          )}
-        </div>
-      </section>}
-
-      {view === "delivery" && (
-        <>
-          <section aria-labelledby="failed-notifications">
-            <div className="flex items-baseline justify-between gap-4">
-              <div>
-                <h2 id="failed-notifications" className="text-lg font-semibold text-mecg-navy">Needs attention</h2>
-                <p className="mt-1 text-sm text-muted">Terminal failures stay here. Temporary failures retry automatically.</p>
-              </div>
-              <span className="rounded-full bg-danger-wash px-3 py-1 tabular text-xs font-semibold text-danger">{needsAttention.length} failed</span>
-            </div>
-            <div className="mt-3 flex flex-col gap-2">
-              {needsAttention.map((item) => (
-                <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-mecg-navy">{item.recipient}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {statusLabel(item.last_error_category ?? "UNKNOWN")} · attempt {item.attempt_count} of {item.max_attempts}
-                    </p>
-                  </div>
-                  {item.attempt_count < 8 && <RetryButton notificationId={item.id} />}
-                </article>
-              ))}
-              {!needsAttention.length && (
-                <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-                  No failed notifications.
-                </p>
-              )}
-            </div>
-          </section>
-
-          <section aria-labelledby="delivery-history">
-            <div>
-              <h2 id="delivery-history" className="text-lg font-semibold text-mecg-navy">Delivery history</h2>
-              <p className="mt-1 text-sm text-muted">Up to {OUTBOX_PAGE_SIZE} recent automated emails and texts for this cycle. Sent to provider confirms provider acceptance, not inbox delivery.</p>
-            </div>
-            <div className="mt-3 flex flex-col gap-2">
-              {deliveryLog.map((item) => (
-                <article key={item.id} className="flex flex-wrap items-baseline justify-between gap-3 rounded-xl bg-white px-4 py-3 inset-ring inset-ring-line">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-mecg-navy">{item.recipient}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Attempt {item.attempt_count} of {item.max_attempts}{item.last_error_category ? ` · ${statusLabel(item.last_error_category)}` : ""}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.status === "SENT" ? "bg-success-wash text-success" : item.status === "FAILED" ? "bg-danger-wash text-danger" : "bg-warning-wash text-warning"}`}>
-                      {item.status === "SENT" ? "Sent to provider" : statusLabel(item.status)}
-                    </span>
-                    <time className="ml-3 tabular text-xs text-muted" dateTime={item.sent_at ?? item.next_attempt_at}>
-                      {formatEasternDateTime(item.sent_at ?? item.next_attempt_at)}
-                    </time>
-                  </div>
-                </article>
-              ))}
-              {!deliveryLog.length && (
-                <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
-                  No automated deliveries yet.
-                </p>
-              )}
-            </div>
-          </section>
-        </>
-      )}
+      {view === "compose" && <Compose cycleId={cycleId} />}
+      {view === "history" && <>
+        <RecentSends cycleId={cycleId} actorId={user.id} />
+        {canReadHistory && <History cycleId={cycleId} page={page} />}
+      </>}
+      {view === "delivery" && <Delivery cycleId={cycleId} page={page} requestedQueue={params.queue} />}
     </main>
   );
 }

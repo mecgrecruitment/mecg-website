@@ -25,8 +25,14 @@ const groupAssignment = { id: "observation", status: "SUBMITTED", updated_at: "2
 const roster = { roundId: "group-case-round", roundName: "Group Case", roundStatus: "ACTIVE", canSeeSpeedDating: false, criteria: [], progress: { scored: 0, total: 0 }, groups: [] };
 
 type RoundFixture = { id: string; status: string; closes_at: string | null };
-function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; openBallots?: string[]; sealedBallots?: string[]; liveStage?: string; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown } = {}) {
+function setup(t: test.TestContext, options: { round?: RoundFixture | null; speedDating?: RoundFixture | null; hashStage?: string | null; assignments?: unknown[]; screening?: boolean; committee?: boolean; rpcError?: boolean; openBallots?: string[]; sealedBallots?: string[]; liveStage?: string; votes?: { application_id: string; vote: string }[]; speedRoster?: unknown; unavailable?: string[]; denied?: string; events?: { event_id: string; event_name: string; grading_open: boolean }[] } = {}) {
   const seenStatuses: unknown[] = [];
+  const reads = new Set<string>();
+  function failure(source: string) {
+    reads.add(source);
+    if (options.denied === source) return { code: "42501", message: "Permission denied" };
+    return options.unavailable?.includes(source) ? { code: "08006", message: "Private upstream details" } : null;
+  }
   t.mock.module("next/image", { defaultExport: function ImageStub() { return null; } });
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers() } });
@@ -35,9 +41,10 @@ function setup(t: test.TestContext, options: { round?: RoundFixture | null; spee
   const client = { from(table: string) {
     let roundKind = "GROUP_CASE";
     const data = table === "evaluation_assignments" ? options.assignments ?? [groupAssignment] : table === "rounds" ? suppliedRound : table === "profiles" ? {} : table === "hash_votes" ? options.votes ?? [] : [];
-    const result = { data, error: null };
+    const error = failure(table);
+    const result = { data: error ? null : table === "events" ? [{ id: "one" }, { id: "two" }, { id: "three" }] : data, error };
     const query = {
-      select(fields: string) { if (table === "hash_votes") assert.equal(fields, "application_id"); return query; }, eq(key: string, value: string) { if (key === "kind") roundKind = value; return query; }, order() { return query; }, limit() { return query; },
+      select(fields: string) { if (table === "hash_votes") assert.equal(fields, "application_id"); return query; }, not() { return query; }, eq(key: string, value: string) { if (key === "kind") roundKind = value; return query; }, order() { return query; }, limit() { return query; },
       in(_key: string, statuses: unknown) { if (roundKind !== "SPEED_DATING") seenStatuses.push(statuses); return query; },
       maybeSingle() { return Promise.resolve(table === "rounds" && roundKind === "SPEED_DATING" ? { data: options.speedDating ? { ...options.speedDating, kind: "SPEED_DATING" } : null, error: null } : result); },
       then: Promise.resolve(result).then.bind(Promise.resolve(result)),
@@ -46,13 +53,13 @@ function setup(t: test.TestContext, options: { round?: RoundFixture | null; spee
   }, rpc: async (name: string) => ({ data: name === "member_hash_live" ? {
     stage: options.liveStage ?? options.hashStage, openApplicationIds: options.openBallots ?? [], sealedApplicationIds: options.sealedBallots ?? [],
     presenting: null, applicationId: null, notes: [],
-  } : [], error: null }) };
+  } : name === "my_grading_events" ? options.events ?? [] : [], error: failure(name) }) };
   t.mock.module("@/lib/auth", { namedExports: { requireMember: async () => options.committee ? { ...user, memberships: [{ ...user.memberships[0], role: "RECRUITMENT_COMMITTEE" }] } : { ...user, memberships: [{ ...user.memberships[0], cycle: { ...user.memberships[0].cycle, hash_stage: options.hashStage ?? null } }] } } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/workspace-context", { namedExports: { loadWorkspaceContext: async () => ({ data: { isScreeningReviewer: options.screening === true, hasSpeedDatingRound: false }, error: null }) } });
   t.mock.module("./calibration/load", { namedExports: { loadCalibrationStates: async () => [] } });
   t.mock.module("@/lib/screening-rpc", { namedExports: { screeningRpc: async (_client: unknown, name: string) => name === "group_case_roster_v2" ? { data: { ...roster, roundStatus: suppliedRound?.status }, error: options.rpcError ? { message: "roster unavailable" } : null } : name === "my_speed_dating_roster" ? { data: options.speedRoster ?? null, error: null } : { data: [], error: null } } });
-  return { seenStatuses };
+  return { seenStatuses, reads };
 }
 
 async function memberMarkup(caseName: string) {
@@ -200,4 +207,55 @@ test("members do not receive the committee-only application Hash task", async (t
 test("committee-only members receive neither member grading tasks nor preparation", async (t) => {
   setup(t, { committee: true, speedDating: { id: "speed", status: "ACTIVE", closes_at: null } });
   assert.doesNotMatch(await memberMarkup("committee-work"), /Grade Speed Dating|Continue Group Case observations|Prepare for Speed Dating/);
+});
+
+test("My work includes every open observation in the selected cycle and no other event", async (t) => {
+  setup(t, { round: null, events: [
+    { event_id: "one", event_name: "Morning group", grading_open: true },
+    { event_id: "two", event_name: "Evening group", grading_open: true },
+    { event_id: "three", event_name: "Closed group", grading_open: false },
+    { event_id: "other", event_name: "Other cycle", grading_open: true },
+  ] });
+  const html = await memberMarkup("several-events");
+  assert.match(html, /Morning group/);
+  assert.match(html, /Evening group/);
+  assert.match(html, /2 assigned tasks/);
+  assert.doesNotMatch(html, /Closed group|Other cycle/);
+});
+
+test("unavailable member tools explain each failure and do not hide active work", async (t) => {
+  setup(t, { unavailable: ["profiles", "buddy_slots", "member_applicants"] });
+  const html = await memberMarkup("partial-tools");
+  assert.match(html, /Continue Group Case observations/);
+  assert.match(html, /load your profile/);
+  assert.match(html, /load existing times/);
+  assert.match(html, /load applicants/);
+  assert.doesNotMatch(html, /Private upstream/);
+});
+
+test("missing event progress cannot produce a false all-clear or zero assignments", async (t) => {
+  setup(t, { round: null, unavailable: ["my_grading_events"] });
+  const html = await memberMarkup("event-unavailable");
+  assert.match(html, /Work list incomplete/);
+  assert.match(html, /Event observations/);
+  assert.doesNotMatch(html, /No assigned work waiting|0 assigned/);
+});
+
+test("screeners never request named evaluation and conflict lists", async (t) => {
+  const { reads } = setup(t, { screening: true });
+  const html = await memberMarkup("blind-reads");
+  assert.ok(!reads.has("evaluation_assignments") && !reads.has("member_applicants"));
+  assert.doesNotMatch(html, /Report a conflict|Submitted and locked/);
+});
+
+test("failed vote read never looks like a fresh ballot", async (t) => {
+  setup(t, { hashStage: "GROUP_CASE", openBallots: ["open"], unavailable: ["hash_votes"] });
+  const html = await memberMarkup("unavailable-votes");
+  assert.match(html, /check saved votes/);
+  assert.doesNotMatch(html, /Voted 0 of 1|Ballot complete/);
+});
+
+test("permission errors propagate from secondary member reads", async (t) => {
+  setup(t, { denied: "profiles" });
+  await assert.rejects(memberMarkup("denied"), { code: "42501" });
 });

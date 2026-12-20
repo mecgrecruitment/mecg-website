@@ -1,5 +1,10 @@
 @import "tailwindcss";
 @import "./workspace.css";
+@import "./workspace-navigation.css";
+@import "./member/work.css";
+@import "./admin/messages/communications.css";
+@import "./admin/settings/cycle.css";
+@import "./applicant/portal.css";
 
 :root {
   --background: #ffffff;

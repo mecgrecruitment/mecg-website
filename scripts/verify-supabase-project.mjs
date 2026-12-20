@@ -7,18 +7,7 @@ import {
   requireServiceRoleKey,
 } from "./lib/supabase-env.mjs";
 
-const MECG_RECRUITMENT_PROJECT = {
-  ref: "chrxtsohxazngabdcpzb",
-  name: "mecgrecruitment's Project",
-};
-
-function projectRefFromUrl(value) {
-  try {
-    return new URL(value).hostname.match(/^([a-z0-9]+)\.supabase\.co$/u)?.[1];
-  } catch {
-    return undefined;
-  }
-}
+import { checkProjectKeys, checkedOrigin, checkedProject, supabaseTarget } from "./lib/supabase-target.mjs";
 
 function fail(message) {
   console.error(`Supabase project check failed: ${message}`);
@@ -26,30 +15,17 @@ function fail(message) {
 }
 
 const root = resolve(import.meta.dirname, "..");
+let target;
 let env;
+let origin;
 try {
+  target = supabaseTarget(process.argv.slice(2));
   env = loadSupabaseEnv(root);
+  const link = resolve(root, "supabase/.temp/project-ref");
+  if (!existsSync(link)) throw new Error("No CLI project is linked");
+  origin = checkedOrigin(target, env.url, readFileSync(link, "utf8").trim());
 } catch (error) {
   fail(error.message);
-}
-const configuredRef = projectRefFromUrl(env.url);
-
-if (configuredRef !== MECG_RECRUITMENT_PROJECT.ref) {
-  fail(
-    `NEXT_PUBLIC_SUPABASE_URL must point to MECG Recruitment (${MECG_RECRUITMENT_PROJECT.ref}), not ${configuredRef ?? "an invalid or missing URL"}`,
-  );
-}
-
-const linkedRefPath = resolve(root, "supabase/.temp/project-ref");
-if (!existsSync(linkedRefPath)) {
-  fail("the Supabase CLI is not linked; run npm run supabase:link");
-}
-
-const linkedRef = readFileSync(linkedRefPath, "utf8").trim();
-if (linkedRef !== MECG_RECRUITMENT_PROJECT.ref) {
-  fail(
-    `the CLI is linked to ${linkedRef || "no project"}, not MECG Recruitment (${MECG_RECRUITMENT_PROJECT.ref})`,
-  );
 }
 
 let projects;
@@ -65,13 +41,11 @@ try {
   fail("the CLI could not confirm the linked project with Supabase");
 }
 
-const project = projects.find(({ ref }) => ref === MECG_RECRUITMENT_PROJECT.ref);
-if (!project) fail("MECG Recruitment is not available to the current Supabase account");
-if (project.name !== MECG_RECRUITMENT_PROJECT.name) {
-  fail(`project ${project.ref} is named ${project.name}, expected ${MECG_RECRUITMENT_PROJECT.name}`);
-}
-if (project.status !== "ACTIVE_HEALTHY") {
-  fail(`MECG Recruitment reports status ${project.status}`);
+let project;
+try {
+  project = checkedProject(target, projects);
+} catch (error) {
+  fail(error.message);
 }
 
 let projectKeys;
@@ -83,7 +57,7 @@ try {
         "projects",
         "api-keys",
         "--project-ref",
-        MECG_RECRUITMENT_PROJECT.ref,
+        target.ref,
         "--output",
         "json",
       ],
@@ -98,20 +72,18 @@ try {
   fail("the CLI could not confirm the MECG Recruitment API keys");
 }
 
-if (!projectKeys.some(({ api_key: key, type }) => type === "publishable" && key === env.anonKey)) {
-  fail("NEXT_PUBLIC_SUPABASE_ANON_KEY is not MECG Recruitment's publishable key; run npm run supabase:sync-env");
-}
-
 let serviceRoleKey;
 try {
   serviceRoleKey = requireServiceRoleKey(env.serviceRoleKey);
+  checkProjectKeys(target, projectKeys, env.anonKey, serviceRoleKey);
 } catch (error) {
   fail(error.message);
 }
 
 let schemaResponse;
 try {
-  schemaResponse = await fetchWithTimeout(`${env.url}/rest/v1/rush_cycles?select=id&limit=0`, {
+  schemaResponse = await fetchWithTimeout(`${origin}/rest/v1/rush_cycles?select=id&limit=0`, {
+    redirect: "error",
     headers: {
       apikey: serviceRoleKey,
       Authorization: `Bearer ${serviceRoleKey}`,
@@ -127,5 +99,5 @@ if (!schemaResponse.ok) {
 }
 
 console.log(
-  `Verified ${project.name} (${project.ref}) is linked, configured, ${project.status}, and serving the rush schema.`,
+  `Verified MECG ${target.environment} (${project.ref}) is linked, configured, ${project.status}, and serving the rush schema.`,
 );

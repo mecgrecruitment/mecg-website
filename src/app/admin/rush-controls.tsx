@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "@/components/workspace-link";
 import RoundStatusControl from "./round-status-control";
 import { AccountProvisioningRecovery, useAccountProvisioning } from "./account-provisioning";
+import type { RoundCloseSummary } from "@/lib/round-close-summary";
 import { requestRoundClose } from "./round-close-request";
 import FormField from "@/components/form-field";
 import { CLERK_PASSWORD_MIN_LENGTH } from "@/lib/clerk-password";
+import { requestCycleChange } from "./settings/cycle-request";
 import { canTransitionCycle } from "@/lib/workflow";
 import { cycleStatusLabel, memberRoleLabel } from "@/lib/labels";
 import { clonedCycleDestination, withWorkspaceCycle } from "@/lib/workspace-cycle-url";
@@ -102,10 +104,10 @@ function useRushAction(cycleId: string) {
     }
   }
 
-  async function closeRound(roundId: string) {
+  async function closeRound(roundId: string, review: RoundCloseSummary) {
     setPending(true);
     setError("");
-    try { return await requestRoundClose(cycleId, roundId); }
+    try { return await requestRoundClose(cycleId, roundId, review); }
     finally { setPending(false); }
   }
 
@@ -385,34 +387,72 @@ export function RoundControls({
   );
 }
 
-export function CycleControls({ cycleId, cycleStatus }: ControlProps & { cycleStatus: string }) {
-  const { act, pending, error } = useRushAction(cycleId);
-  const nextStatuses = CYCLE_STATUSES.filter((status) => canTransitionCycle(cycleStatus, status));
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="workspace-panel rounded-xl bg-paper p-5">
-        <p className="text-sm font-semibold text-muted">Cycle status</p>
-        <p className="mt-1 text-sm text-muted">
-          Currently {cycleStatusLabel(cycleStatus)}. Only the transitions the workflow allows are listed.
-        </p>
-        <JsonActionForm
-          className="mt-3 flex items-center gap-2"
-          onSubmitData={(data) => void act({ action: "SET_CYCLE_STATUS", status: data.get("status") })}
-        >
-          <select
-            name="status"
-            aria-label="Cycle status"
-            defaultValue={cycleStatus}
-            className="select-control flex-1 text-sm sm:max-w-xs"
-          >
-            {nextStatuses.map((status) => <option key={status} value={status}>{cycleStatusLabel(status)}</option>)}
-          </select>
-          <button type="submit" disabled={pending} className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10">Save</button>
-        </JsonActionForm>
-      </div>
-      <ErrorNotice error={error} />
-    </section>
-  );
+const STATUS_EFFECTS: Record<string, string> = {
+  OPEN: "Applicants can submit whenever the application window allows.",
+  IN_PROCESS: "This closes public submissions and locks the application dates.",
+  DECISION_LOCK: "Voting and decision work can begin. Releasing an outcome remains a separate action.",
+  CLOSED: "This closes recruitment for the cycle. Check outstanding decisions and messages first.",
+  ARCHIVED: "This is the last phase. Check the cycle records before archiving.",
+};
+
+export function CycleControls({ cycleId, cycleStatus, revision, blockedRounds = [], openingSummary }: ControlProps & {
+  cycleStatus: string; revision: string; blockedRounds?: string[]; openingSummary: string;
+}) {
+  const router = useRouter();
+  const next = CYCLE_STATUSES.find((status) => status !== cycleStatus && canTransitionCycle(cycleStatus, status));
+  const [phase, setPhase] = useState<"ready" | "review" | "pending" | "unknown" | "saved">("ready");
+  const [error, setError] = useState("");
+  const sending = useRef(false);
+  const reviewHeading = useRef<HTMLParagraphElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (phase === "review") reviewHeading.current?.focus(); }, [phase]);
+
+  async function advance() {
+    if (!next || sending.current || phase !== "review") return;
+    sending.current = true;
+    setPhase("pending");
+    setError("");
+    const result = await requestCycleChange(cycleId, { action: "SET_CYCLE_STATUS", status: next, expectedRevision: revision });
+    sending.current = false;
+    if (result.kind === "saved") {
+      setPhase("saved");
+      router.refresh();
+    } else {
+      setPhase(result.kind === "rejected" ? "ready" : "unknown");
+      setError(result.reason);
+    }
+  }
+
+  return <section className="cycle-progress" aria-labelledby="cycle-progress-title">
+    <h2 id="cycle-progress-title">Cycle status</h2>
+    <ol>
+      {CYCLE_STATUSES.map((status, i) => <li key={status} aria-current={cycleStatus === status ? "step" : undefined}
+        data-past={i < CYCLE_STATUSES.indexOf(cycleStatus) || undefined}>
+        <span aria-hidden="true">{i + 1}</span>{cycleStatusLabel(status)}
+      </li>)}
+    </ol>
+    {next && <div className="cycle-advance">
+      {next === "DECISION_LOCK" && blockedRounds.length > 0 ? <>
+        <p><strong>Before decision lock</strong><br />Freeze or finalize {blockedRounds.join(", ")}.</p>
+        <Link className="button-secondary" href={withWorkspaceCycle("/admin/rounds", cycleId)}>Review interviews →</Link>
+      </> : phase === "saved" ? <p role="status">Saved. Updating cycle status…</p>
+        : phase === "unknown" ? <button type="button" className="button-secondary" onClick={() => window.location.reload()}>Reload cycle</button>
+        : phase === "review" || phase === "pending" ? <>
+          <p ref={reviewHeading} tabIndex={-1}><strong>Move to {cycleStatusLabel(next)}?</strong><br />
+            {STATUS_EFFECTS[next]} {next === "OPEN" && openingSummary} This transition can’t be reversed here.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="button-secondary" disabled={phase === "pending"}
+              onClick={() => { setPhase("ready"); requestAnimationFrame(() => trigger.current?.focus()); }}>Cancel</button>
+            <button type="button" className="button-primary" disabled={phase === "pending"} onClick={advance}>
+              {phase === "pending" ? "Updating…" : "Confirm change"}</button>
+          </div>
+        </> : <>
+          <p><strong>Next · {cycleStatusLabel(next)}</strong><br />{STATUS_EFFECTS[next]}</p>
+          <button ref={trigger} type="button" className="button-secondary" onClick={() => setPhase("review")}>Review change →</button>
+        </>}
+    </div>}
+    <ErrorNotice error={error} />
+  </section>;
 }
 
 // Cloning is how next semester starts. It carries the rounds, the current
@@ -426,13 +466,13 @@ export function CloneCycleForm({ cycleId, cycleName }: ControlProps & { cycleNam
         className="workspace-panel rounded-xl bg-paper p-5"
         onSubmitData={(data, form) => void act({ action: "CLONE_CYCLE", name: data.get("name") }, form)}
       >
-        <p className="text-sm font-semibold text-muted">Start the next cycle</p>
+        <h2>Start the next cycle</h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">
           Copies the rounds, each round&rsquo;s current scoring guide, the application questions, and everyone&rsquo;s access from
-          {" "}{cycleName}. No applicants, evaluations, decisions, or events come across. The new cycle starts as a draft. Only one unfinished cycle is allowed; close the current cycle before starting the next.
+          {" "}{cycleName}. The new draft excludes applicants, evaluations, decisions and events. Close the active cycle before starting the next one.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <div className="min-w-64 flex-1">
+          <div className="min-w-0 flex-1 basis-64">
             <FormField label="New cycle name" name="name" required placeholder="Winter 2027" />
           </div>
           <button type="submit" disabled={pending} className="button-primary">

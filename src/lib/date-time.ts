@@ -65,3 +65,11 @@ export function parseOffsetDateTime(value: unknown): Date | null {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
+
+// PostgreSQL can return six fractional digits. Keep the stricter contract for
+// mutation inputs and validate the calendar day after reducing read precision.
+export function parseDatabaseDateTime(value: unknown): Date | null {
+  return typeof value === "string"
+    ? parseOffsetDateTime(value.replace(/(\.\d{3})\d{1,3}(?=Z$|[+-]\d\d:\d\d$)/, "$1"))
+    : null;
+}

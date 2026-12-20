@@ -1,233 +1,193 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "@/components/workspace-link";
+import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { PIPELINE_STATUSES } from "@/lib/workflow";
 import { applicationStatusLabel } from "@/lib/labels";
-import { authorizedFetch } from "@/lib/client-fetch";
+import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import {
+  confirmedMessageReceipt, MAX_MESSAGE_RECIPIENTS, parseMessageReview, type MessageReview, type MessageReceipt,
+} from "@/lib/message-contract";
 
-// Bulk send to a pipeline segment. Deliberately plain text rather than a rich
-// editor: the wrapper supplies the layout, and an editor here would be a second
-// place for HTML to go wrong in an email client.
+type Phase = "edit" | "preview" | "review" | "send" | "unknown" | "read" | "done";
+
 export default function ComposeForm({ cycleId, counts }: { cycleId: string; counts: Record<string, number> }) {
-  const router = useRouter();
   const [statuses, setStatuses] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [reviewing, setReviewing] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [phase, setPhase] = useState<Phase>("edit");
+  const [review, setReview] = useState<MessageReview | null>(null);
+  const [receipt, setReceipt] = useState<MessageReceipt | null>(null);
   const [error, setError] = useState("");
-  const [errorField, setErrorField] = useState<"subject" | "body" | null>(null);
-  const reviewHeading = useRef<HTMLHeadingElement>(null);
-  const subjectInput = useRef<HTMLInputElement>(null);
-  const messageInput = useRef<HTMLTextAreaElement>(null);
-  const focusSubjectOnEdit = useRef(false);
-
-  const recipients = statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusMessage = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  const inFlight = useRef(false);
+  const total = statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+  const busy = phase === "preview" || phase === "send" || phase === "read";
+  const checking = phase === "unknown" || phase === "read";
+  const history = withWorkspaceCycle("/admin/messages?view=history", cycleId);
 
   useEffect(() => {
-    if (reviewing) {
-      reviewHeading.current?.focus();
-    } else if (focusSubjectOnEdit.current) {
-      focusSubjectOnEdit.current = false;
-      subjectInput.current?.focus();
+    if (phase === "review" || phase === "done" || phase === "unknown") heading.current?.focus();
+    if (phase === "edit" && focusMessage.current) {
+      field.current?.focus();
+      focusMessage.current = false;
     }
-  }, [reviewing]);
+  }, [phase]);
 
-  function returnToEdit() {
-    focusSubjectOnEdit.current = true;
-    setReviewing(false);
-  }
-
-  function beginReview() {
-    const normalizedSubject = subject.trim();
-    const normalizedMessage = message.trim();
-    if (!normalizedSubject) {
-      setError("Enter a subject before reviewing this message.");
-      setErrorField("subject");
-      subjectInput.current?.focus();
-      return;
-    }
-    if (!normalizedMessage) {
-      setError("Enter a message before reviewing it.");
-      setErrorField("body");
-      messageInput.current?.focus();
-      return;
-    }
-    setSubject(normalizedSubject);
-    setMessage(normalizedMessage);
-    setReviewing(true);
-  }
-
-  async function send() {
-    setPending(true);
-    setError("");
-    setErrorField(null);
-    setNotice("");
-    try {
-      const response = await authorizedFetch("/api/admin/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cycleId, statuses, subject, body: message }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok) {
-        setError(result?.error ?? "Could not send the message");
-        return;
-      }
-      setNotice(result?.failed
-        ? `Sent ${result.sent} to the provider. ${result.failed} sends failed; check History for details.`
-        : `Sent ${result?.sent ?? 0} message${result?.sent === 1 ? "" : "s"} to the provider. Inbox delivery is not confirmed.`);
+  function edit(clear = false) {
+    if (clear) {
       setStatuses([]);
       setSubject("");
       setMessage("");
-      setReviewing(false);
-      router.refresh();
+    }
+    setReview(null);
+    setError("");
+    setReceipt(null);
+    focusMessage.current = true;
+    setPhase("edit");
+  }
+
+  async function request(action: "review" | "send" | "read") {
+    if (inFlight.current || (action !== "review" && !review)) return;
+    inFlight.current = true;
+    setPhase(action === "review" ? "preview" : action);
+    setError("");
+    const path = "/api/admin/messages";
+    try {
+      const { response, body } = action === "read"
+        ? await fetchJsonWithTimeout(`${path}?${new URLSearchParams({ cycleId, reviewId: review!.reviewId })}`,
+          { method: "GET", cache: "no-store" }, 12_000, authorizedFetch)
+        : await fetchJsonWithTimeout(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action, cycleId, statuses, subject: subject.trim(), body: message.trim(),
+            ...(action === "send" ? { reviewId: review!.reviewId, snapshot: review!.snapshot } : {}),
+          }),
+        }, action === "review" ? 15_000 : 60_000, authorizedFetch);
+      if (!response.ok && (action === "review" || (action === "send" && [400, 401, 403, 412, 413].includes(response.status)))) {
+        edit();
+        setError(body && typeof body === "object" && "error" in body && typeof body.error === "string"
+          ? body.error : "Couldn’t confirm your recipient list. Review the message again.");
+        return;
+      }
+      if (!response.ok) throw new Error("Unavailable");
+      if (action === "review") {
+        const snapshot = parseMessageReview(body);
+        if (!snapshot || snapshot.recipients.some((r) => !statuses.includes(r.status))) throw new Error("Invalid review");
+        setReview(snapshot);
+        setSubject(subject.trim());
+        setMessage(message.trim());
+        setPhase("review");
+        return;
+      }
+      const result = confirmedMessageReceipt(body, cycleId, review!);
+      if (!result) throw new Error("Missing receipt");
+      setReceipt(result);
+      setPhase(result.accepted === result.total ? "done" : "unknown");
     } catch {
-      setError("Could not confirm the send. Check History before sending again.");
+      if (action === "review") {
+        setPhase("edit");
+        setError("Couldn’t load your review. Your draft is here and no email was sent.");
+      } else {
+        setPhase("unknown");
+        setError("The send couldn’t be confirmed. Check the record and the provider before starting another send.");
+      }
     } finally {
-      setPending(false);
+      inFlight.current = false;
     }
   }
 
-  return (
-    <form
-      className="rounded-xl bg-paper p-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setError("");
-        setErrorField(null);
-        setNotice("");
-        if (reviewing) void send();
-        else beginReview();
-      }}
-    >
-      {reviewing ? (
-        <section aria-labelledby="message-review-title">
-          <p className="text-sm font-semibold text-mecg-orange-ink">Final review</p>
-          <h2
-            id="message-review-title"
-            ref={reviewHeading}
-            tabIndex={-1}
-            className="mt-2 text-2xl font-semibold tracking-heading text-mecg-navy focus:outline-2 focus:outline-offset-3 focus:outline-mecg-navy"
-          >
-            Review before sending
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            This sends immediately and cannot be undone. Each applicant is greeted by name automatically.
-          </p>
+  if (review) return <section className="message-panel message-review" aria-labelledby="message-review-title">
+    <header>
+      <h2 id="message-review-title" tabIndex={-1} ref={heading}>
+        {checking ? "Check this send" : phase === "done" ? "Provider accepted your messages" : "Review before sending"}
+      </h2>
+      <p>{review.recipients.length} individual {review.recipients.length === 1 ? "email" : "emails"}. Each applicant sees only their own address.</p>
+    </header>
+    {receipt && <p role="status" className={phase === "done" ? "message-confirmation" : "message-warning"}>
+      {receipt.accepted} of {receipt.total} accepted by the provider.
+      {receipt.recorded > receipt.accepted && ` ${receipt.recorded - receipt.accepted} unconfirmed.`}
+      {receipt.total > receipt.recorded && ` ${receipt.total - receipt.recorded} without a recorded outcome.`}
+      {" "}Inbox delivery is unconfirmed.
+    </p>}
+    {error && <p className="message-warning" role="alert">{error}</p>}
+    <div className="message-review-body">
+      <div>
+        <p className="message-subject">{subject}</p>
+        <p className="message-greeting">Hi {review.recipients[0].name},</p>
+        <p className="whitespace-pre-wrap">{message}</p>
+        <p className="message-note">Each email includes the applicant’s name and a link to their portal.</p>
+      </div>
+      <details open>
+        <summary>Recipients · {review.recipients.length}</summary>
+        <ul>{review.recipients.map((r) => <li key={r.email}>
+          <strong>{r.name}</strong><span>{r.email}</span><span>{applicationStatusLabel(r.status)}</span>
+        </li>)}</ul>
+      </details>
+    </div>
+    <div className="message-buttons">
+      {checking || phase === "done" ? <>
+        {checking && <button type="button" className="button-secondary" disabled={busy} onClick={() => void request("read")}>
+          {busy ? "Checking…" : "Check send status"}
+        </button>}
+        <Link href={history} className="button-secondary">Message history</Link>
+        {phase === "done" && <button className="button-primary" type="button" onClick={() => edit(true)}>New message</button>}
+        <span>Reference <code>{review.reviewId}</code></span>
+      </> : <>
+        <button type="button" className="button-secondary" disabled={busy} onClick={() => edit()}>Back to edit</button>
+        <button type="button" className="button-primary" disabled={busy} aria-busy={busy} onClick={() => void request("send")}>
+          {busy ? "Sending…" : `Send ${review.recipients.length} ${review.recipients.length === 1 ? "email" : "emails"}`}
+        </button>
+      </>}
+    </div>
+  </section>;
 
-          <dl className="mt-5 grid gap-px overflow-hidden rounded-xl bg-mecg-navy/10 sm:grid-cols-2">
-            <div className="bg-white p-4">
-              <dt className="text-xs font-semibold text-muted">Recipients</dt>
-              <dd className="mt-1 text-xl font-semibold text-mecg-navy">{recipients} applicant{recipients === 1 ? "" : "s"}</dd>
-            </div>
-            <div className="bg-white p-4">
-              <dt className="text-xs font-semibold text-muted">Selected segments</dt>
-              <dd className="mt-1 text-sm font-semibold leading-6 text-mecg-navy">
-                {statuses.map((status) => `${applicationStatusLabel(status)} (${counts[status] ?? 0})`).join(", ")}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-4 rounded-xl bg-white p-4 inset-ring inset-ring-line">
-            <p className="text-xs font-semibold text-muted">Subject</p>
-            <p className="mt-1 font-semibold text-mecg-navy">{subject}</p>
-            <div className="my-4 border-t border-line" />
-            <p className="text-xs font-semibold text-muted">Message</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-mecg-navy">{message}</p>
-          </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={returnToEdit} disabled={pending} className="button-secondary">Back to edit</button>
-            <button type="submit" disabled={pending} aria-busy={pending} className="button-primary">
-              {pending ? "Sending…" : `Send ${recipients} message${recipients === 1 ? "" : "s"}`}
-            </button>
-          </div>
-        </section>
-      ) : (
-        <>
-          <p className="text-sm font-semibold text-muted">Send to a segment</p>
-          <p className="mt-1 text-sm text-muted">Send attempts are recorded on the applicant&rsquo;s dossier. Provider acceptance does not confirm inbox delivery.</p>
-
-          <fieldset className="mt-4">
-            <legend className="text-sm font-medium">Application status</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {PIPELINE_STATUSES.map((status) => {
-                const checked = statuses.includes(status);
-                const count = counts[status] ?? 0;
-                return (
-                  <label
-                    key={status}
-                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold ${checked ? "bg-mecg-navy text-white" : "text-muted inset-ring inset-ring-line-strong"} ${count ? "" : "opacity-45"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={checked}
-                      disabled={!count}
-                      onChange={(event) => setStatuses((current) => event.target.checked ? [...current, status] : current.filter((item) => item !== status))}
-                    />
-                    {applicationStatusLabel(status)} · {count}
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <label className="mt-4 block text-sm font-medium">
-            Subject
-            <input
-              ref={subjectInput}
-              name="subject"
-              required
-              maxLength={200}
-              value={subject}
-              onChange={(event) => {
-                setSubject(event.target.value);
-                if (errorField === "subject") {
-                  setError("");
-                  setErrorField(null);
-                }
-              }}
-              aria-invalid={errorField === "subject"}
-              aria-describedby={errorField === "subject" ? "message-compose-error" : undefined}
-              placeholder="Your group interview time is confirmed"
-              className="mt-2 min-h-11 w-full rounded-xl bg-white px-3 text-sm inset-ring inset-ring-line-strong outline-none focus:shadow-[inset_0_0_0_2px_var(--color-mecg-navy)]"
-            />
-          </label>
-          <label className="mt-3 block text-sm font-medium">
-            Message
-            <textarea
-              ref={messageInput}
-              name="body"
-              required
-              rows={7}
-              maxLength={5000}
-              value={message}
-              onChange={(event) => {
-                setMessage(event.target.value);
-                if (errorField === "body") {
-                  setError("");
-                  setErrorField(null);
-                }
-              }}
-              aria-invalid={errorField === "body"}
-              aria-describedby={errorField === "body" ? "message-compose-error" : undefined}
-              placeholder={"Each applicant is greeted by name automatically.\n\nBlank lines start a new paragraph."}
-              className="mt-2 w-full rounded-xl bg-white p-3 text-sm inset-ring inset-ring-line-strong outline-none focus:shadow-[inset_0_0_0_2px_var(--color-mecg-navy)]"
-            />
-          </label>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={!recipients} className="button-primary">Review message</button>
-            {!recipients && <p className="text-sm text-muted">Pick at least one status with applicants in it.</p>}
-          </div>
-        </>
-      )}
-      {error && <p id="message-compose-error" role="alert" className="mt-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="mt-3 text-sm text-success">{notice}</p>}
-    </form>
-  );
+  return <form className="message-composer" onSubmit={(event) => {
+    event.preventDefault();
+    if (!busy && total && total <= MAX_MESSAGE_RECIPIENTS && subject.trim() && message.trim()) void request("review");
+  }}>
+    <fieldset className="message-panel message-audience" disabled={busy}>
+      <legend className="sr-only">Application status</legend>
+      <header>
+        <h2>Recipients</h2>
+        <p aria-live="polite">{total} {total === 1 ? "applicant" : "applicants"} selected</p>
+      </header>
+      {PIPELINE_STATUSES.map((status) => {
+        const count = counts[status] ?? 0;
+        return <label key={status} data-empty={!count || undefined}>
+          <input type="checkbox" checked={statuses.includes(status)} disabled={!count} onChange={(event) => {
+            const checked = event.target.checked;
+            setStatuses((current) => checked ? [...current, status] : current.filter((item) => item !== status));
+          }} />
+          {applicationStatusLabel(status)} <span>{count}</span>
+        </label>;
+      })}
+    </fieldset>
+    <section className="message-panel message-draft">
+      <header>
+        <h2>Write an email</h2>
+        <p>Review the exact names and addresses before sending.</p>
+      </header>
+      <label>Subject
+        <input ref={field} name="subject" required disabled={busy} maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} />
+      </label>
+      <label>Message
+        <textarea name="body" required disabled={busy} rows={10} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </label>
+      <p className="message-note">We add a personal greeting and a link to the applicant portal.</p>
+      {error && <p className="message-warning" role="alert">{error}</p>}
+      <div className="message-buttons">
+        <button type="submit" className="button-primary"
+          disabled={busy || !total || total > MAX_MESSAGE_RECIPIENTS || !subject.trim() || !message.trim()}>
+          {busy ? "Checking recipients…" : "Review message"}
+        </button>
+        {!total && <span>Choose a stage with applicants.</span>}
+        {total > MAX_MESSAGE_RECIPIENTS && <span>Choose up to {MAX_MESSAGE_RECIPIENTS} recipients.</span>}
+      </div>
+    </section>
+  </form>;
 }

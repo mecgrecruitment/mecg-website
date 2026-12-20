@@ -39,7 +39,7 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
         has_resume: true, responses: [{ key: "why", prompt: "Why MECG?", answer: "Applicant response stays visible." }],
       }], error: null };
       if (name === "applicant_schedule") return {
-        data: scheduleFailed ? null : {},
+        data: scheduleFailed ? null : { rsvps: [], openSlots: [], openBuddy: [] },
         error: scheduleFailed ? { code: "503", message: "Schedule service unavailable" } : null,
       };
       if (name === "my_offer_deadlines") return { data: omitDeadline ? {} : { "app-1": deadline }, error: deadlineFailed ? { message: "unavailable" } : null };
@@ -50,7 +50,7 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
     },
     from(table: string) {
       if (table === "applications") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: receiptRow, error: null }) }) }) };
-      return { select() { return { async order() { return { data: [], error: null }; } }; } }; },
+      return { select() { return { in(column: string, ids: string[]) { assert.equal(column, "application_id"); assert.deepEqual(ids, ["app-1"]); return this; }, async order() { return { data: [], error: null }; } }; } }; },
   };
   const empty = () => null;
   t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({}), currentDestination: async () => "/applicant" } });
@@ -119,6 +119,11 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
     receiptRow = { id: "app-1", status: "SUBMITTED", submitted_at: "2026-10-16T12:00:00Z" };
     assert.doesNotMatch(await render("1"), /Application received/);
     assert.doesNotMatch(await render("forged-application"), /Application received/);
+    const returning = await render();
+    assert.match(returning, /Application reference/);
+    assert.match(returning, /<code>app-1<\/code>/);
+    assert.match(returning, /2026-10-16T12:00:00Z/);
+    assert.doesNotMatch(returning, /Application received/);
     const received = await render("app-1");
     assert.match(received, /Application received/);
     assert.match(received, /Assigned reviewers may view your original resume, which can identify you/);

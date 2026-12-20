@@ -1,348 +1,613 @@
-.recruitment-dashboard {
-  container: recruitment / inline-size;
-}
-
+.recruitment-dashboard { container: recruitment / inline-size; }
 .recruitment-dashboard > .workspace-page-header {
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
   padding-bottom: 0;
   border: 0;
 }
-
-.workspace-stack.recruitment-dashboard > .recruitment-room {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  padding: 12px 16px;
-  border-radius: var(--workspace-radius-panel);
-  color: white;
-  background: radial-gradient(ellipse 18rem 6rem at 0 50%, var(--color-mecg-blue), transparent), var(--color-mecg-navy);
-}
-
-.recruitment-room-art { flex: none; width: 72px; }
-.recruitment-room-copy { flex: 1 1 15rem; }
-.recruitment-room-copy h2 { font-size: var(--text-base); font-weight: 700; }
-.recruitment-room-copy p { color: var(--color-on-dark-muted); font-size: var(--text-sm); }
+.recruitment-dashboard .workspace-page-header > div:first-of-type { display: contents; }
+.recruitment-dashboard .workspace-page-context { grid-column: 1/-1; margin: 0; }
+.recruitment-dashboard .workspace-page-actions { grid-area: 1 / 2; justify-content: flex-end; }
+.recruitment-dashboard .workspace-page-actions .button-secondary { gap: 8px; background: white; }
+.recruitment-dashboard .workspace-page-actions .button-secondary:is(:hover, [aria-expanded="true"]) { background: var(--workspace-selected); }
+.recruitment-stage-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .recruitment-room-link {
   display: inline-flex;
-  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 8px 16px;
-  border-radius: var(--workspace-radius-control);
-  background: var(--color-mecg-orange);
-  color: var(--color-mecg-navy);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-.recruitment-room-link:hover { background: color-mix(in srgb, var(--color-mecg-orange) 80%, white); }
-.recruitment-room-link:focus-visible { outline-color: white; }
-
-.recruitment-overview-heading,
-.applicant-workbench-heading,
-.applicant-roster-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-.recruitment-overview-heading { margin-bottom: 8px; }
-.recruitment-overview-heading h2,
-.recruitment-rail h2 { font-size: var(--text-sm); font-weight: 700; }
-.recruitment-overview-heading p { color: var(--workspace-muted); font-size: var(--text-xs); }
-.recruitment-stages {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(7.75rem, 1fr);
-  gap: 1px;
-  border: 1px solid var(--workspace-border);
-  border-radius: var(--workspace-radius-panel);
-  overflow-x: auto;
-  scroll-snap-type: inline proximity;
-  background: var(--workspace-border);
-}
-.recruitment-stage {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 68px;
-  scroll-snap-align: start;
-  padding: 8px 12px;
-  background: white;
+  min-height: var(--workspace-control-touch);
+  padding: 8px 20px;
+  border-radius: var(--workspace-radius-round);
+  background: var(--color-public-deep);
+  color: white;
+  font-size: var(--workspace-text-body);
+  font-weight: 600;
   transition: background-color var(--t-control);
 }
-.recruitment-stage strong {
-  font: 800 24px/1 var(--font-display), var(--font-ui);
+.recruitment-room-link:hover { background: var(--color-mecg-blue); }
+.recruitment-room-live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--color-mecg-orange); }
+
+.recruitment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--workspace-page-gap);
+  align-items: start;
+}
+.recruitment-main { min-width: 0; }
+.recruitment-overview, .applicant-workbench {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius-panel);
   font-variant-numeric: tabular-nums;
 }
-.recruitment-stage span {
-  color: var(--workspace-muted);
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  overflow-wrap: normal;
+/* The overview can expand without reducing the width of a single record. */
+.recruitment-dashboard:has(.recruitment-stage-toggle[aria-expanded="false"]) .recruitment-overview { display: none; }
+.recruitment-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  overflow-wrap: anywhere;
 }
-.recruitment-stage[data-empty] strong { color: var(--workspace-muted); font-weight: 600; }
-.recruitment-stage[data-attention] { background: color-mix(in srgb, var(--color-mecg-orange) 12%, white); }
-.recruitment-stage[data-attention] strong { color: var(--color-mecg-orange-ink); }
-.recruitment-stage:is(:hover, :focus-visible) { background: var(--workspace-selected); }
-.recruitment-stage:focus-visible { outline-offset: -3px; }
-
-.recruitment-layout { display: grid; gap: 16px; }
-.recruitment-main { min-width: 0; }
-.recruitment-priorities-heading {
+.recruitment-overview-heading, .recruitment-evaluation-heading,
+.applicant-roster-pagination, .applicant-roster-results, .applicant-list-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  align-items: baseline;
+  gap: 4px 12px;
   justify-content: space-between;
-  gap: 0 8px;
 }
-.recruitment-jump {
+.recruitment-overview-heading { padding: 24px 24px 12px; align-items: baseline; }
+.recruitment-overview-heading span { color: var(--workspace-muted); font-size: var(--text-sm); }
+.recruitment-referrals, .recruitment-schedule, .recruitment-return {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  align-self: flex-start;
+  min-height: var(--workspace-control-touch);
+  font-size: var(--workspace-text-body);
   color: var(--color-mecg-blue);
-  font-size: var(--text-xs);
   font-weight: 600;
 }
-.recruitment-jump:hover { text-decoration: underline; }
-.recruitment-rail {
-  min-width: 0;
-  align-self: start;
-  background: white;
-  border: 1px solid var(--workspace-border);
-  border-radius: var(--workspace-radius-panel);
+.recruitment-return, .recruitment-referrals { padding-inline: 24px; }
+.recruitment-return { width: 100%; border-top: 1px solid var(--workspace-border); }
+.recruitment-schedule { display: none; }
+:is(.recruitment-referrals,.recruitment-return,.recruitment-schedule):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.recruitment-rail > section { padding: 16px; }
-.recruitment-rail > section + section { border-top: 1px solid var(--workspace-border); }
-.recruitment-rail h2 { margin-bottom: 8px; }
-.recruitment-evaluation-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0 8px;
-}
-.recruitment-evaluation-open {
-  color: var(--color-mecg-orange-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.recruitment-queue {
+.recruitment-stages { padding: 0 12px 12px; }
+.recruitment-stage {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 2fr) minmax(2.5rem, 1fr) minmax(3ch, auto);
   align-items: center;
-  padding: 8px;
-  margin-inline: -8px;
-  border-radius: var(--workspace-radius-control);
+  min-height: var(--workspace-control-touch);
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--workspace-radius-inset);
+  transition: background-color var(--t-control);
 }
-.recruitment-queue:is(:hover, :focus-visible) { background: var(--color-paper); }
-.recruitment-queue:is(:hover, :focus-visible) strong { text-decoration: underline; }
-.recruitment-queue > span:first-child {
-  display: grid;
-  place-items: center;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px;
-  border-radius: var(--workspace-radius-control);
-  background: color-mix(in srgb, var(--color-mecg-orange) 16%, white);
-  color: var(--color-mecg-orange-ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.recruitment-stage strong { font-size: var(--text-base); text-align: right; font-weight: 700; }
+.recruitment-stage span { font-size: var(--workspace-text-body); font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.recruitment-stage[data-empty] { color: var(--workspace-muted); }
+.recruitment-stage[data-empty] strong { font-weight: 500; }
+.recruitment-stage[data-attention] { --progress-color: var(--color-mecg-orange-ink); }
+.recruitment-stage[data-attention] :is(strong,span) { color: var(--color-mecg-orange-ink); font-weight: 700; }
+.recruitment-stage:is(:hover,:focus-visible) { background-color: var(--color-paper); }
+.recruitment-stage:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.recruitment-referrals { width: 100%; border-top: 1px solid var(--workspace-border); justify-content: space-between; }
+:is(.recruitment-stage,.recruitment-evaluations,.interview-overview) progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  border-radius: var(--workspace-radius-inset);
+  overflow: hidden;
+  background: var(--color-paper);
+  width: 100%;
+  height: 5px;
+  margin-top: 8px;
+  accent-color: var(--progress-color, var(--color-mecg-blue));
 }
-.recruitment-queue strong { display: block; font-size: var(--text-sm); }
-.recruitment-queue p,
-.recruitment-event p { color: var(--workspace-muted); font-size: var(--text-xs); }
-.recruitment-event { padding: 8px 0; }
-.recruitment-event a { color: var(--color-mecg-blue); font-size: var(--text-sm); font-weight: 600; }
-.recruitment-event a:hover { text-decoration: underline; }
-.recruitment-rail summary,
-.recruitment-manual summary { cursor: pointer; }
+:is(.recruitment-stage,.recruitment-evaluations,.interview-overview) progress::-webkit-progress-bar { background: var(--color-paper); }
+:is(.recruitment-stage,.recruitment-evaluations,.interview-overview) progress::-webkit-progress-value { background: var(--progress-color, var(--color-mecg-blue)); }
+:is(.recruitment-stage,.recruitment-evaluations,.interview-overview) progress::-moz-progress-bar { background: var(--progress-color, var(--color-mecg-blue)); }
+.recruitment-stage progress { margin: 0; height: 8px; }
+.recruitment-overview-heading h2, .recruitment-activity-title, .applicant-workbench-heading h2 {
+  font: 750 var(--text-xl)/1.25 var(--font-display), var(--font-ui);
+  letter-spacing: var(--tracking-heading);
+}
+.recruitment-activity { border-top: 1px solid var(--workspace-border); }
+.recruitment-activity-title { padding: 24px 24px 0; }
+.recruitment-activity > section { padding: 20px 24px; }
+.recruitment-activity > section + section { border-top: 1px solid var(--workspace-border); }
+.recruitment-activity h3 { font-size: var(--text-lg); font-weight: 700; }
+.recruitment-disclosure { margin-top: 4px; }
+.recruitment-disclosure summary::-webkit-details-marker { display: none; }
+.recruitment-disclosure summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 4px;
+  border-right: 1.5px solid var(--color-mecg-blue);
+  border-bottom: 1.5px solid var(--color-mecg-blue);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--t-control);
+}
+.recruitment-disclosure[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.recruitment-disclosure summary, .recruitment-manual summary {
+  cursor: pointer;
+  min-height: var(--workspace-control-touch);
+  font-size: var(--workspace-text-body);
+  font-weight: 600;
+}
+.recruitment-disclosure summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+.recruitment-evaluation-open { color: var(--color-mecg-orange-ink); font-size: var(--text-sm); font-weight: 700; }
+.recruitment-quiet, .recruitment-event p { display: block; margin-top: 4px; color: var(--workspace-muted); font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.recruitment-evaluations { margin-top: 8px; }
+.recruitment-evaluations li > *, .recruitment-event { display: block; padding-block: 12px; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.recruitment-evaluations li + li, .recruitment-event + .recruitment-event { border-top: 1px solid var(--workspace-border); }
+.recruitment-evaluations .recruitment-quiet { font-size: var(--text-sm); }
+.recruitment-evaluations strong, .recruitment-event a { font-size: var(--text-base); font-weight: 600; }
+.recruitment-evaluations a .recruitment-evaluation-heading, .recruitment-event a { color: var(--color-mecg-blue); }
+.recruitment-evaluations a:hover strong, .recruitment-event a:hover { text-decoration: underline; }
 .recruitment-manual { margin-top: 12px; }
-.recruitment-manual summary { min-height: 44px; padding: 12px 0; font-size: var(--text-sm); font-weight: 600; }
+.recruitment-manual summary { padding-block: 12px; }
 
-.applicant-workbench {
-  container: roster / inline-size;
-  scroll-margin-top: 16px;
-  min-width: 0;
-  border: 1px solid var(--workspace-border);
-  border-radius: var(--workspace-radius-panel);
-  background: white;
+@container recruitment (min-width: 52rem) {
+  .recruitment-overview { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .recruitment-activity { border-top: 0; border-left: 1px solid var(--workspace-border); }
 }
-.applicant-workbench-heading,
-.applicant-list-actions,
-.applicant-roster-toolbar { padding: 12px 16px; }
-.applicant-workbench-heading { padding-top: 16px; }
-.applicant-workbench-heading h2 {
-  font: 750 var(--text-xl)/1.2 var(--font-display), var(--font-ui);
-  color: var(--color-mecg-navy);
+@container recruitment (width < 59rem) {
+  .recruitment-dashboard .recruitment-new-event { display: none; }
+  .recruitment-schedule { display: inline-flex; }
 }
-.applicant-search { position: relative; flex: 0 1 17rem; min-width: 0; }
-.applicant-search svg {
-  position: absolute;
-  inset: 50% auto auto 12px;
-  width: 18px;
-  transform: translateY(-50%);
-  color: var(--workspace-muted);
-  pointer-events: none;
+@container recruitment (width < 49rem) {
+  .recruitment-dashboard .workspace-page-header { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 12px; }
+  .recruitment-dashboard .workspace-page-actions { display: contents; }
+  .recruitment-dashboard .workspace-refresh { grid-area: 1/2; justify-content: center; justify-self: end; min-width: var(--workspace-control-touch); z-index: 1; }
+  .recruitment-dashboard .workspace-refresh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .recruitment-dashboard .workspace-page-header h1 { grid-area: 1/1/2/-1; padding-inline-end: 52px; }
+  .recruitment-dashboard .workspace-page-actions :is(.button-secondary, .recruitment-room-link) {
+    font-size: var(--text-sm);
+    padding-inline: 12px;
+    margin-top: 12px;
+    gap: 8px;
+    text-align: center;
+  }
 }
-.applicant-search input.field-control { margin: 0; padding-inline-start: 36px; }
-
-.applicant-list-actions {
-  display: flex;
-  flex-wrap: wrap;
+@container recruitment (width < 30rem) {
+  .recruitment-dashboard .workspace-page-header { column-gap: 8px; }
+  .recruitment-dashboard .workspace-page-actions :is(.button-secondary, .recruitment-room-link) { padding-inline: 8px; gap: 4px; }
+  .recruitment-activity-title, .recruitment-overview-heading, .recruitment-activity > section, .recruitment-return, .recruitment-referrals { padding-inline: 16px; }
+  .recruitment-stages { padding-inline: 4px; }
+  .recruitment-stage { gap: 8px; }
+  .recruitment-room-live { width: 6px; height: 6px; }
+}
+@container recruitment (width < 20rem) {
+  .recruitment-dashboard .workspace-page-actions :is(.button-secondary, .recruitment-room-link) { grid-column: 1/-1; }
+}
+/* The list and stage board share queues, search and bulk-review controls. */
+.applicant-workbench { container: roster / inline-size; scroll-margin-top: 16px; }
+.applicant-workbench-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 12px;
-  padding-block: 0 8px;
+  gap: 12px 24px;
+  padding: 12px 24px;
   border-bottom: 1px solid var(--workspace-border);
 }
-.applicant-view-switch > div {
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--workspace-border);
-  border-radius: var(--workspace-radius-control);
-  background: var(--workspace-canvas);
-}
+.applicant-view-switch { grid-column: 2; grid-row: 1; }
+.applicant-list-actions { padding: 20px 24px; }
+.panel-privacy { padding: 16px 24px 0; font-size: var(--text-sm); color: var(--workspace-muted); }
+.applicant-view-switch > div { display: flex; gap: 4px; padding: 4px; border-radius: var(--workspace-radius-control); background: var(--color-paper); }
 .applicant-view-switch button {
-  flex: 0 1 auto;
-  white-space: nowrap;
-  padding-inline: 12px;
-  border-radius: var(--workspace-radius-inset);
-  font-size: var(--text-xs);
-  box-shadow: none;
-}
-.applicant-view-switch button[aria-pressed="true"] { background: var(--color-mecg-blue); color: white; }
-.applicant-view-switch button[aria-pressed="false"]:hover { background: var(--workspace-selected); }
-.applicant-text-action,
-.applicant-open {
   display: inline-flex;
-  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex: auto;
+  min-height: var(--workspace-control-compact);
+  padding-inline: 16px;
+  border-radius: var(--workspace-radius-inset);
+  font-size: var(--text-sm);
+  box-shadow: none;
+  color: var(--workspace-muted);
+}
+.applicant-view-switch button[aria-pressed="true"] { background: white; color: var(--color-mecg-navy); box-shadow: 0 1px 3px var(--color-line); }
+.applicant-view-switch button[aria-pressed="false"]:hover { color: var(--color-mecg-blue); }
+.review-queues { min-width: 0; }
+.review-queue-picker, .review-queue-picker > span { display: none; }
+.review-queue-picker select { margin: 0; }
+.review-queues ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.review-queue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  color: var(--workspace-muted);
+  font-size: var(--workspace-text-body);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -4px;
+}
+.review-queue:hover { color: var(--color-mecg-blue); }
+.review-queue-count {
+  min-width: 28px;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 8px;
+  border-radius: var(--workspace-radius-inset);
+  background: var(--color-paper);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+.review-queue[aria-current] { border-color: var(--color-mecg-blue); color: var(--color-mecg-blue); font-weight: 700; }
+.review-queue[aria-current] .review-queue-count { background: var(--workspace-selected); color: var(--color-mecg-blue); }
+.applicant-text-action {
+  display: inline-flex;
+  min-height: var(--workspace-control-touch);
   align-items: center;
   gap: 4px;
   color: var(--color-mecg-blue);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 .applicant-text-action:disabled { color: var(--workspace-muted); opacity: .7; }
-.applicant-text-action:enabled:hover,
-a.applicant-text-action:hover,
-.applicant-open:hover { text-decoration: underline; text-underline-offset: 3px; }
-.applicant-select-matches { margin-inline-start: auto; }
-
-.applicant-roster-toolbar {
+.applicant-text-action:enabled:hover, a.applicant-text-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+.applicant-search { position: relative; display: block; min-width: 0; }
+.applicant-search svg { position: absolute; inset: 50% auto auto 12px; width: 18px; transform: translateY(-50%); color: var(--workspace-muted); pointer-events: none; }
+.applicant-search input.field-control { margin: 0; padding-inline-start: 40px; }
+.applicant-list-actions .applicant-search { flex: 1 1 18rem; max-width: 28rem; }
+.applicant-roster-toolbar { padding: 20px 24px 8px; }
+.applicant-roster-filters {
   display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 12px;
+}
+.applicant-search input.field-control::placeholder { color: var(--workspace-muted); opacity: 1; }
+.applicant-filter-toggle {
+  display: inline-flex;
   gap: 8px;
+  align-items: center;
+  min-height: var(--workspace-control-touch);
+  padding-inline: 12px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-mecg-navy);
+  background: white;
+  border: 1px solid var(--workspace-control-border);
+  border-radius: var(--workspace-radius-control);
+}
+.applicant-filter-toggle:hover { border-color: var(--workspace-control-hover); }
+.applicant-filter-toggle[aria-expanded="true"] { background: var(--workspace-selected); border-color: var(--color-mecg-blue); }
+.applicant-filter-fields { display: grid; grid-column: 1/-1; gap: 12px; grid-template-columns: minmax(0,1fr); }
+.applicant-filter-toggle[aria-expanded="false"] + .applicant-filter-fields { display: none; }
+.applicant-filter-summary { grid-column: 1/-1; color: var(--color-mecg-navy); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.applicant-roster-filters select { width: 100%; margin: 0; padding-inline-start: 12px; }
+.applicant-roster-filters label { min-width: 0; }
+.applicant-roster-pagination { min-height: var(--workspace-control-touch); margin-top: 4px; }
+.applicant-roster-results { justify-content: flex-start; }
+.applicant-roster-pagination .button-secondary { padding-inline: 12px; font-size: var(--text-sm); }
+.applicant-roster-pagination button[aria-disabled="true"] { cursor: default; }
+/* At narrow widths a record reads from top to bottom. Reserve space for
+   selection only when a checkbox actually exists. */
+.applicant-roster-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "identity open" "major major" "stage stage" "resume resume" "date date";
+  align-items: center;
+  gap: 8px 12px;
+  padding: 20px 24px;
+  font-size: var(--workspace-data-text);
+  line-height: 1.5;
+  border-top: 1px solid var(--workspace-border);
+  overflow-wrap: anywhere;
+}
+.applicant-roster-row:has(.applicant-select) {
+  grid-template-columns: 24px minmax(0,1fr) auto;
+  grid-template-areas: "select identity open" ". major major" ". stage stage" ". resume resume" ". date date";
+}
+.applicant-roster-row.applicant-roster-columns, .applicant-major[data-unknown] { display: none; }
+.applicant-roster-row:is(:hover, :focus-within) { background: var(--workspace-canvas); }
+.applicant-roster-row[data-selected] { background: var(--workspace-selected); }
+.applicant-roster-row:last-child { border-radius: 0 0 var(--workspace-radius-panel) var(--workspace-radius-panel); }
+.applicant-select {
+  grid-area: select;
+  display: grid;
+  min-height: var(--workspace-control-touch);
+  min-width: var(--workspace-control-touch);
+  justify-self: center;
+  place-items: center;
+  cursor: pointer;
+}
+.applicant-select input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--color-mecg-blue); }
+.applicant-identity { grid-area: identity; min-width: 0; }
+.applicant-contact, .applicant-date { color: var(--workspace-muted); font-size: var(--text-sm); }
+.applicant-contact { margin-top: 4px; }
+.applicant-major { grid-area: major; }
+.applicant-major[data-unknown] { color: var(--workspace-muted); }
+.applicant-stage { grid-area: stage; min-width: 0; }
+.applicant-stage .status-pill {
+  max-width: 100%;
+  white-space: normal;
+  letter-spacing: normal;
+  font-weight: 600;
+  border-radius: var(--workspace-radius-inset);
+  text-align: left;
+}
+.applicant-stage[data-status]:not([data-status="FINAL_REVIEW"]) .status-pill {
+  background: var(--color-paper);
+  color: var(--color-public-deep);
+}
+.applicant-date { grid-area: date; }
+.applicant-resume { grid-area: resume; display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: var(--text-sm); }
+.applicant-resume.text-mecg-orange-ink { font-weight: 700; }
+.applicant-resume svg { flex: none; width: 18px; height: 18px; }
+.applicant-open { grid-area: open; justify-self: end; }
+.applicant-field-label { font-weight: 500; }
+
+/* Keep queue, view and search in reading order at every width. */
+@container roster (width < 58rem) {
+  .review-queues ul { display: none; }
+  .review-queue-picker { display: block; max-width: 24rem; }
+}
+@container roster (width < 68rem) {
+  .applicant-view-switch button { padding-inline: 12px; }
+  .applicant-view-switch svg { display: none; }
+  .review-queues ul { gap: 4px 16px; }
+  .review-queue { font-size: var(--text-sm); }
+  .applicant-workbench-heading { column-gap: 12px; }
+}
+@container roster (width < 34rem) {
+  .applicant-workbench-heading, .applicant-list-actions, .panel-privacy, .applicant-roster-toolbar, .applicant-roster-row { padding-inline: 16px; }
+  .applicant-workbench-heading { padding-block: 12px 0; border: 0; }
+  .applicant-workbench-heading h2 { font-size: var(--text-lg); }
+  /* The native picker opens over a wrapping caption, so long queue names
+     never disappear behind a select's clipped single line. */
+  .review-queue-picker { position: relative; border-radius: var(--workspace-radius-inset); }
+  .review-queue-picker > span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--workspace-control-touch);
+    line-height: 1.35;
+    font-size: var(--workspace-text-body);
+    font-weight: 700;
+    color: var(--color-mecg-blue);
+    overflow-wrap: anywhere;
+  }
+  .review-queue-picker svg { flex: none; }
+  .review-queue-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .review-queue-picker:focus-within { outline: 2px solid var(--color-mecg-blue); outline-offset: 2px; }
+  .applicant-view-switch button { padding-inline: 8px; }
+  .applicant-roster-pagination { gap: 4px 12px; }
+  .applicant-roster-toolbar { padding-block: 12px 8px; }
+  .applicant-roster-filters { gap: 8px; }
+  .applicant-roster-filters .applicant-filter-toggle { padding-inline: 12px; }
+  .applicant-filter-toggle svg { display: none; }
+  .applicant-roster-row {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    grid-template-areas: "identity identity" "major major" "stage stage" "resume resume" "date open";
+  }
+  .applicant-roster-row:has(.applicant-select) {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    grid-template-areas: "identity select" "major major" "stage stage" "resume resume" "date open";
+  }
+  .applicant-select { align-self: start; }
+  .applicant-stage { margin-block: 4px; }
+}
+@container roster (width < 23rem) {
+  .applicant-search svg { display: none; }
+  .applicant-search input.field-control { padding-inline-start: 12px; }
+}
+@container roster (width < 19rem) {
+  .applicant-workbench-heading { column-gap: 8px; }
+  .applicant-workbench-heading h2, .review-queue-picker > span { font-size: var(--text-sm); }
+  .applicant-view-switch button { padding-inline: 8px; }
+  .review-queue-picker > span { flex-wrap: wrap; }
+  .applicant-roster-filters { grid-template-columns: minmax(0,1fr); }
+  .applicant-filter-toggle { justify-content: center; }
+  .applicant-roster-pagination { padding-block: 8px; }
+}
+@container roster (min-width: 34rem) and (width < 47rem) {
+  .applicant-roster-row {
+    grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) 1.25rem;
+    grid-template-areas: "identity stage open" "major resume open" "date date open";
+  }
+  .applicant-roster[data-selectable] .applicant-roster-row {
+    grid-template-columns: 24px minmax(0,1.3fr) minmax(0,1fr) 1.25rem;
+    grid-template-areas: "select identity stage open" ". major resume open" ". date date open";
+  }
+}
+@container roster (min-width: 47rem) {
+  .applicant-roster-row.applicant-roster-columns {
+    display: grid;
+    padding-block: 16px;
+    background: var(--color-paper);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-public-deep);
+  }
+  .applicant-roster-columns :is(.applicant-date,.applicant-resume) { color: inherit; font-weight: inherit; }
+  .applicant-roster-columns .applicant-major { display: none; }
+  .applicant-roster-row {
+    column-gap: 16px;
+    grid-template-columns: minmax(0,1.35fr) minmax(0,1fr) 7.5rem 6.25rem 1.25rem;
+    grid-template-areas: "identity stage date resume open" "major stage date resume open";
+    row-gap: 4px;
+  }
+  :is(.applicant-roster[data-selectable] .applicant-roster-row, .applicant-roster-columns[data-selectable]) {
+    grid-template-columns: 24px minmax(0,1.35fr) minmax(0,1fr) 7.5rem 6.25rem 1.25rem;
+    grid-template-areas: "select identity stage date resume open" "select major stage date resume open";
+  }
+  .applicant-workbench[data-blind] .applicant-roster-row {
+    grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) 9rem 1.25rem;
+    grid-template-areas: "identity stage date open";
+  }
+  .applicant-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .applicant-resume > span::first-letter { text-transform: uppercase; }
+}
+@container roster (min-width: 43rem) and (width < 59rem) {
+  .applicant-filter-fields { grid-template-columns: 1.6fr 1fr 1fr; }
+  .applicant-workbench[data-blind] .applicant-filter-fields { grid-template-columns: 1fr 1fr; }
+}
+@container roster (min-width: 59rem) {
+  .applicant-roster-filters { grid-template-columns: minmax(0,1fr) 17rem 11.5rem 10rem; }
+  .applicant-workbench[data-blind] .applicant-roster-filters { grid-template-columns: minmax(0,1fr) 17rem 11rem; }
+  .applicant-filter-fields, .applicant-filter-toggle[aria-expanded="false"] + .applicant-filter-fields { display: contents; }
+  .applicant-filter-toggle, .applicant-filter-summary { display: none; }
+}
+@container roster (min-width: 58rem) {
+  .applicant-workbench:not([data-blind]) .applicant-roster-row {
+    grid-template-columns: minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.2fr) 7.5rem 6.25rem 1.25rem;
+    grid-template-areas: "identity major stage date resume open";
+    column-gap: 20px;
+  }
+  .applicant-workbench:not([data-blind]) :is(.applicant-roster[data-selectable] .applicant-roster-row, .applicant-roster-columns[data-selectable]) {
+    grid-template-columns: 24px minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.2fr) 7.5rem 6.25rem 1.25rem;
+    grid-template-areas: "select identity major stage date resume open";
+  }
+  .applicant-major[data-unknown], .applicant-roster-columns .applicant-major { display: block; }
+}
+@container roster (min-width: 58rem) and (width < 64rem) {
+  .applicant-workbench:not([data-blind]) .applicant-roster-row { padding-inline: 20px; column-gap: 12px; }
+}
+@container roster (width < 47rem) {
+  .applicant-workbench[data-blind] .applicant-roster-row {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "identity open" "stage stage" "date date";
+  }
+}
+/* The whole row opens the file; the name carries the link. */
+.applicant-roster-row:not(.applicant-roster-columns) { position: relative; }
+.applicant-name { color: var(--color-mecg-navy); font-size: var(--text-lg); font-weight: 700; line-height: 1.4; }
+.applicant-name::after { content: ""; position: absolute; inset: 0; }
+.applicant-name:focus-visible { outline: none; }
+.applicant-roster-row:has(.applicant-name:focus-visible) { outline: 2px solid var(--color-mecg-blue); outline-offset: -2px; }
+.applicant-roster-row:hover .applicant-name { text-decoration: underline; text-underline-offset: 3px; }
+.applicant-select { position: relative; z-index: 1; }
+svg.applicant-open { align-self: center; color: var(--workspace-muted); }
+.applicant-roster-row:hover svg.applicant-open { color: var(--color-mecg-blue); }
+
+/* Selection stays in reach while scrolling a long queue. */
+.applicant-bulk-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  max-height: calc(100dvh - 24px);
+  margin: 12px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-pop);
+}
+
+/* Stage view: one stage at a time, or the full board. */
+.pipeline-stage-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
   background: var(--color-paper);
   border-bottom: 1px solid var(--workspace-border);
 }
-.applicant-roster-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.applicant-roster-filters label:last-child { grid-column: 1 / -1; }
-.applicant-roster-filters select { width: 100%; min-height: 44px; margin: 0; }
-.applicant-roster-pagination { justify-content: space-between; }
-.applicant-roster-pagination p { font-size: var(--text-xs); }
-.applicant-roster-results { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
-.applicant-roster-pagination .button-secondary {
-  min-height: 44px;
-  padding-inline: 12px;
-  border-radius: var(--workspace-radius-control);
-  font-size: var(--text-xs);
-}
-.applicant-roster-pagination button[aria-disabled="true"] { cursor: default; }
-
-.applicant-roster-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "identity open" "stage resume";
+.pipeline-stage-option {
+  display: inline-flex;
   align-items: center;
-  gap: 4px 12px;
-  padding: 12px 16px;
-}
-.applicant-roster[data-selectable] .applicant-roster-row {
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  grid-template-areas: "select identity open" ". stage resume";
-}
-.applicant-roster-row.applicant-roster-columns { display: none; }
-.applicant-roster-row + .applicant-roster-row { border-top: 1px solid var(--workspace-border); }
-.applicant-roster-row:is(:hover, :focus-within) { background: var(--color-paper); }
-.applicant-roster-row[data-selected] { background: var(--workspace-selected); }
-.applicant-select { grid-area: select; display: grid; min-height: 44px; place-items: center; }
-.applicant-identity { grid-area: identity; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.applicant-initials {
-  display: none;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
+  gap: 8px;
+  min-height: var(--workspace-control-touch);
+  padding: 8px 12px;
+  border: 1px solid var(--workspace-border);
   border-radius: var(--workspace-radius-control);
-  background: var(--workspace-selected);
-  color: var(--color-mecg-blue);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  background: white;
+  color: var(--color-mecg-navy);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
-.applicant-stage { grid-area: stage; }
-.applicant-resume { grid-area: resume; }
-.applicant-open { grid-area: open; justify-self: end; white-space: nowrap; }
+.pipeline-stage-option:last-child { padding-inline-end: 12px; }
+.pipeline-stage-option:hover { border-color: var(--color-line-strong); }
+.pipeline-stage-option[data-empty] { color: var(--workspace-muted); }
+.pipeline-stage-option-count {
+  min-width: 22px;
+  padding: 1px 4px;
+  border-radius: var(--workspace-radius-inset);
+  background: var(--workspace-canvas);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pipeline-stage-option[data-attention] .pipeline-stage-option-count { background: color-mix(in srgb, var(--color-mecg-orange) 16%, white); color: var(--color-mecg-orange-ink); }
+.pipeline-stage-option[aria-pressed="true"] { border-color: var(--color-mecg-navy); background: var(--color-mecg-navy); color: white; }
+.pipeline-stage-option[aria-pressed="true"] .pipeline-stage-option-count { background: color-mix(in srgb, white 16%, transparent); color: white; }
+.pipeline-applicant { container: stage-card / inline-size; overflow-wrap: anywhere; }
+.pipeline-contact { color: var(--workspace-muted); font-size: var(--text-sm); line-height: 1.5; }
+.pipeline-applicant form { margin-top: auto; padding-top: 4px; }
+.pipeline-applicant .pipeline-stage-fields :is(button, select) { min-height: var(--workspace-control-touch); font-size: var(--text-sm); }
+@container stage-card (width < 22rem) {
+  .pipeline-applicant .pipeline-stage-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .pipeline-applicant .pipeline-stage-fields select, .pipeline-stage-select select { font-size: var(--text-base); }
+}
+.pipeline-focus { padding: 20px; }
+.pipeline-stage-grid, .pipeline-decided-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,19rem), 1fr)); gap: 16px; }
+.pipeline-decided-list > div { min-width: 0; overflow-wrap: anywhere; }
+.pipeline-decided-list .rounded-lg { flex-wrap: wrap; }
+/* Keep absolute form labels inside the scrolling lanes' coordinate space. */
+.pipeline-track { position: relative; padding: 16px 20px; scroll-padding-inline: 20px; }
+.pipeline-contact p + p { margin-top: 4px; }
+@container roster (width < 34rem) {
+  .pipeline-focus, .pipeline-track { padding: 12px; }
+  .applicant-list-actions { padding-block: 12px; }
+  .pipeline-focus .pipeline-lane { background: white; padding: 0; box-shadow: none; }
+  .pipeline-focus .pipeline-applicant { padding: 12px; }
+}
+.pipeline-board-hint { padding: 12px 16px 0; color: var(--workspace-muted); font-size: var(--text-sm); }
+.pipeline-decided { margin: 0 16px 16px; }
 
-@container recruitment (max-width: 32rem) {
-  .recruitment-room-art { display: none; }
-  .recruitment-room-link { width: 100%; }
+
+
+.applicant-bulk-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.applicant-bulk-secondary { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; }
+.applicant-bulk-secondary button {
+  min-height: var(--workspace-control-compact);
+  color: var(--color-on-dark-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-@container recruitment (min-width: 44rem) {
-  .recruitment-stages { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .recruitment-stage { padding-inline: 8px; }
-  .recruitment-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(13rem, 25%, var(--workspace-rail-width));
-    grid-template-rows: auto 1fr;
-  }
-  .recruitment-priorities { grid-column: 2; grid-row: 1; }
-  .recruitment-follow-up { grid-column: 2; grid-row: 2; }
-  .recruitment-main { grid-column: 1; grid-row: 1 / 3; }
-  .recruitment-jump { display: none; }
+.applicant-bulk-secondary button:enabled:hover,
+.applicant-bulk-secondary button[aria-pressed="true"] { color: white; }
+.applicant-bulk-secondary button:disabled { opacity: .5; }
+
+/* Phones pick a stage from a list; wider rosters show every stage and count at once. */
+.pipeline-stage-select { display: none; padding: 12px 16px; background: var(--color-paper); border-bottom: 1px solid var(--workspace-border); }
+.pipeline-stage-select select { margin: 0; min-height: var(--workspace-control-touch); }
+@container roster (width < 47rem) {
+  .pipeline-stage-select { display: block; }
+  .pipeline-stage-picker { display: none; }
 }
-@container roster (min-width: 30rem) {
-  .applicant-initials { display: grid; }
-  .applicant-roster-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .applicant-roster-filters label:last-child { grid-column: auto; }
-  .applicant-roster-row {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-    grid-template-areas: "identity stage open" "identity resume open";
-  }
-  .applicant-roster[data-selectable] .applicant-roster-row {
-    grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) auto;
-    grid-template-areas: "select identity stage open" "select identity resume open";
-  }
+
+.interview-overview .workspace-panel { background-color: white; }
+.interview-overview .workspace-panel > .border-y { border-bottom: 0; }
+.interview-overview .workspace-panel li:last-child > a { padding-bottom: 8px; }
+.interview-overview .workspace-panel a { overflow-wrap: anywhere; }
+.interview-overview .workspace-panel h2 { font-family: var(--font-display), var(--font-ui); }
+
+.interview-overview progress { min-width: 0; max-width: 100%; height: 8px; }
+.interview-coverage .interview-row { font-variant-numeric: tabular-nums; }
+.interview-coverage h3 { font-size: var(--text-lg); line-height: 1.35; }
+.interview-row > div > p.font-semibold:not(.mb-1) { font-size: var(--workspace-data-text); }
+.interview-forms-note { padding: 16px 12px; border-top: 1px solid var(--workspace-border); color: var(--workspace-muted); font-size: var(--text-sm); }
+@media (max-width: 639px) {
+  .interview-overview .interview-row { grid-template-columns: minmax(0,1fr); }
+  .interview-overview .interview-row > * { grid-column: 1; }
+  .interview-forms-note { padding-inline: 0; }
+  .interview-row .tabular { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 }
-@container roster (min-width: 45rem) {
-  .applicant-roster-toolbar { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .applicant-roster-row.applicant-roster-columns {
-    display: grid;
-    padding-block: 8px;
-    border-bottom: 1px solid var(--workspace-border);
-    background: var(--color-paper);
-    color: var(--workspace-muted);
-    font-size: var(--text-xs);
-    font-weight: 700;
-  }
-  .applicant-roster-row {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, .85fr) minmax(6rem, .55fr) 4rem;
-    grid-template-areas: "identity stage resume open";
-  }
-  :is(.applicant-roster[data-selectable] .applicant-roster-row, .applicant-roster-columns[data-selectable]) {
-    grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, .85fr) minmax(6rem, .55fr) 4rem;
-    grid-template-areas: "select identity stage resume open";
-  }
-}
-@media (max-width: 639px), (pointer: coarse) {
-  .applicant-workbench :is(input[type="search"], select) { font-size: var(--text-base); }
+@media (max-width: 640px) {
+  .workspace-stack.interview-overview .workspace-panel { padding: var(--workspace-space-4); }
+  .interview-overview .workspace-panel li > a { padding-inline: 0; gap: 12px; }
+  .interview-overview .workspace-panel li > a > div { min-width: 0; }
 }

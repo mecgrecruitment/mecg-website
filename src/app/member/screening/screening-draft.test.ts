@@ -30,5 +30,5 @@ test("validates reviewer-only progress and formats its deadline", () => {
   });
   assert.equal(parseScreeningProgress({ completed: 6, total: 5, deadline: null, publishedAt: null }), null);
   assert.equal(screeningDeadlineLabel(null), "No deadline is set");
-  assert.match(screeningDeadlineLabel("2026-09-08T22:00:00Z"), /^Due /);
+  assert.match(screeningDeadlineLabel("2026-09-08T22:00:00Z"), /^Due .*6:00 PM EDT/);
 });

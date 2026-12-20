@@ -69,6 +69,7 @@ export function screeningDeadlineLabel(deadline: string | null) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "America/Detroit",
     timeZoneName: "short",
   }).format(date)}`;
 }

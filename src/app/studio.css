@@ -1,27 +1,2 @@
 /* Open studio: expressive public identity, quieter working surfaces. */
 [class~="bg-mecg-blue"] :focus-visible { outline-color: white; }
-.member-community { margin-top: 32px; }
-.member-community-image {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--workspace-radius-panel);
-}
-.member-community-image img { object-fit: cover; }
-.member-community figcaption {
-  margin-top: 12px;
-  color: var(--workspace-muted);
-  font-size: var(--workspace-text-meta);
-  line-height: 1.5;
-}
-.member-community a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--workspace-control-touch);
-  color: var(--color-mecg-blue);
-  font-weight: 600;
-  font-size: var(--workspace-text-meta);
-}
-@media (max-width: 639px) {
-  .member-community { max-width: 360px; }
-}

@@ -12,8 +12,9 @@ type LoadHook = (url: string, context: unknown, next: (url: string, context: unk
 const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
 registerHooks({ load(url, context, next) {
   const path = url.split("?")[0]!;
+  if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
-  if (path.endsWith("/workspace-nav.tsx") || path.endsWith("/logout-button.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;}" };
+  if (path.endsWith("/workspace-refresh.tsx") || path.endsWith("/workspace-nav.tsx") || path.endsWith("/logout-button.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;}" };
   return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
 } });
 
@@ -40,7 +41,7 @@ function setup(t: test.TestContext, options: { failure?: string; emptyAssignment
     const assignments = [...groupAssignments.map((row, i) => ({ ...row, id: `group-${i}`, round_id: "group" })), ...speedAssignments.map((row, i) => ({ ...row, id: `speed-${i}`, round_id: "speed" }))];
     const data = table === "rush_cycles" ? { id: "cycle", name: "Synthetic cycle", status: "IN_PROCESS" } : table === "rounds" ? rounds : table === "applications" ? applications : table === "evaluation_assignments" ? (options.emptyAssignments ? [] : assignments) : options.events ?? [];
     const result = { data, error: table === options.failure ? new Error("Staffing service unavailable") : null };
-    const query = { select(fields: string) { selections.push(fields); return query; }, eq() {return query;}, neq() {return query;}, order() {return query;}, single() {return Promise.resolve(result);}, then: Promise.resolve(result).then.bind(Promise.resolve(result)) };
+    const query = { select(fields: string) { selections.push(fields); return query; }, eq() {return query;}, neq() {return query;}, limit() {return query;}, order() {return query;}, single() {return Promise.resolve(result);}, then: Promise.resolve(result).then.bind(Promise.resolve(result)) };
     return query;
   } }) } });
   return selections;
@@ -63,7 +64,9 @@ test("actual rounds overview separates round-specific staffing from evidence val
   assert.match(speed, />2<\/span> applicants need evaluator assignments/);
   assert.match(speed, /2 of 4<\/span> have 2\+ assigned/);
   assert.match(speed, /2 of 5<\/span> submitted/);
-  assert.match(group, /submitted<\/p><p[^>]*>Forms may include partial observations/);
+  assert.equal(html.match(/Forms may include partial observations/g)?.length, 1);
+  assert.match(html, /aria-describedby="round-forms-note"/);
+  assert.match(html, /id="round-forms-note"[^>]*>Forms may include partial observations/);
   assert.doesNotMatch(html, /valid evidence ready/i);
   assert.ok(selections.every((fields) => !fields.includes("scores") && !fields.includes("evaluations(")), "overview does not acquire scoring/evaluation evidence access");
 });
@@ -105,5 +108,16 @@ test("agenda shows live and upcoming events before recent history, with booking 
 
 test("failed assignment data does not render a false zero-coverage overview", async (t) => {
   setup(t, { failure: "evaluation_assignments" });
-  await assert.rejects(markup("staffing-failure"), /Staffing service unavailable/);
+  const html = await markup("staffing-failure");
+  assert.match(html, /Staffing counts are unavailable/);
+  assert.match(html, /Recruitment events/);
+  assert.doesNotMatch(html, /have 2\+ assigned|No forms assigned|applicants need evaluator assignments/);
+});
+
+test("event errors do not hide round links or become an empty schedule", async (t) => {
+  setup(t, { failure: "events" });
+  const html = await markup("events-failure");
+  assert.match(html, /Couldn’t load the event schedule/);
+  assert.match(html, /Group Case round/);
+  assert.doesNotMatch(html, /No upcoming events/);
 });

@@ -30,7 +30,7 @@ test("recruitment roster keeps applicants beyond the PostgREST row limit", async
     return Response.json(rows.filter((row) => !cursor || row.id > cursor).slice(0, Number(searchParams.get("limit"))));
   });
 
-  const applications = await loadRecruitmentRoster(supabase, "selected-cycle", true);
+  const applications = await loadRecruitmentRoster(supabase, "selected-cycle", "operator");
 
   assert.equal(requests.length, 2);
   assert.match(requests[0].get("select") ?? "", /headshot_storage_path/);
@@ -58,11 +58,11 @@ test("legacy roster retries a missing headshot column and keeps photo lookups op
     }]);
   });
 
-  const operator = await loadRecruitmentRoster(supabase, "selected-cycle", true);
-  const panel = await loadRecruitmentRoster(supabase, "selected-cycle", false);
+  const operator = await loadRecruitmentRoster(supabase, "selected-cycle", "operator");
+  const navigation = await loadRecruitmentRoster(supabase, "selected-cycle", "navigation");
 
   assert.equal(operator[0].hasHeadshot, false);
-  assert.deepEqual(operator, panel);
+  assert.deepEqual(operator, navigation);
   assert.deepEqual(fields.map((field) => field.includes("headshot_storage_path")), [true, false, false]);
 });
 
@@ -110,4 +110,51 @@ test("missing summary RPC falls back to narrow counts while authorization errors
   fallback = false;
   const neverLookUpEvent = async () => assert.fail("Authorization failure must not trigger a legacy lookup");
   await assert.rejects(loadRecruitmentSummary(supabase, "selected-cycle", now, neverLookUpEvent), { code: "42501" });
+});
+
+test("synthetic panel roster never selects or forwards identity, resume or photo fields", async (t) => {
+  t.mock.module("server-only", {});
+  const { loadRecruitmentRoster } = await import("./recruitment-dashboard-data");
+  const { applicantCode } = await import("@/lib/applicant-code");
+  const supabase = client(async (input) => {
+    const { searchParams } = new URL(input.toString());
+    assert.equal(searchParams.get("select"), "id,status,submitted_at");
+    assert.equal(searchParams.get("cycle_id"), "eq.selected-cycle");
+    return Response.json([{
+      id: "synthetic-1", status: "FINAL_REVIEW", submitted_at: "2026-12-01T00:00:00Z",
+      resume_storage_path: "private-resume", headshot_storage_path: "private-photo",
+      pnms: { name: "PRIVATE", contact: "private@example.invalid", major: "PRIVATE" },
+    }]);
+  });
+  assert.deepEqual(await loadRecruitmentRoster(supabase, "selected-cycle", "panel"), [{
+    id: "synthetic-1", status: "FINAL_REVIEW", submittedAt: "2026-12-01T00:00:00Z",
+    name: applicantCode("synthetic-1"), contact: "", major: "", hasResume: false, hasHeadshot: false,
+  }]);
+});
+
+test("panel dossiers request the approved projection only, even if the transport returns extra fields", async (t) => {
+  t.mock.module("server-only", {});
+  const { loadDossierProfile, loadDossierEvaluations } = await import("./applications/[id]/dossier-data");
+  const { applicantCode } = await import("@/lib/applicant-code");
+  const requested: string[] = [];
+  const supabase = client(async (input) => {
+    const { searchParams } = new URL(input.toString());
+    assert.equal(searchParams.get("cycle_id"), "eq.fall");
+    assert.equal(searchParams.get("id"), "eq.one");
+    const select = searchParams.get("select") ?? "";
+    requested.push(select);
+    return Response.json([{
+      id: "one", cycle_id: "fall", pnm_id: "person", status: "SUBMITTED", evaluation_assignments: [],
+      headshot_storage_path: "PRIVATE", resume_storage_path: "PRIVATE",
+      pnms: { name: "PRIVATE", contact: "PRIVATE", phone: "PRIVATE", linkedin_url: "PRIVATE",
+        accessibility_notes: "PRIVATE", preferred_name: "PRIVATE", class_year: "JUNIOR", major: "Engineering" },
+    }]);
+  });
+  const profile = await loadDossierProfile(supabase, "fall", "one", "panel");
+  assert.equal(profile?.pnms.name, applicantCode("one"));
+  assert.equal(profile?.pnms.major, "Engineering");
+  assert.doesNotMatch(JSON.stringify(profile), /PRIVATE/);
+  await loadDossierEvaluations(supabase, "fall", "one", true);
+  assert.equal(requested.length, 2);
+  assert.doesNotMatch(requested.join(","), /name|contact|phone|accessibility|linkedin|resume|headshot|profiles/);
 });

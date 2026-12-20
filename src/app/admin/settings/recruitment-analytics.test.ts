@@ -39,3 +39,15 @@ test("database analytics stay Board or Owner gated and omit identity keys", () =
   assert.doesNotMatch(migration, /'(?:applicant|evaluator|reviewer)(?:Id|Name)'/);
   assert.match(migration, /minimum_cohort constant integer := 5/);
 });
+
+test("prevents count bars and percentages from contradicting their totals", () => {
+  const round = valid.rounds[0];
+  for (const changes of [{ completed: 41 }, { applicantCount: 41 }, { completionRate: 65 }, { completed: 38.1 }]) {
+    assert.equal(parseRecruitmentAnalytics({ ...valid, rounds: [{ ...round, ...changes }] }), null);
+  }
+  assert.ok(parseRecruitmentAnalytics({ ...valid, rounds: [{ ...round, assigned: 3, completed: 2, applicantCount: 2, completionRate: 66.7 }] }));
+  assert.ok(parseRecruitmentAnalytics({ ...valid, rounds: [{ ...round, assigned: 0, completed: 0, applicantCount: 0, completionRate: null }] }));
+  assert.equal(parseRecruitmentAnalytics({ ...valid, workload: { ...valid.workload, evaluatorCount: 9 } }), null);
+  assert.equal(parseRecruitmentAnalytics({ ...valid, evaluatorSignals: { ...valid.evaluatorSignals, highDriftCount: 9 } }), null);
+  assert.equal(parseRecruitmentAnalytics({ ...valid, criteria: [{ ...valid.criteria[0], average: 6 }] }), null);
+});

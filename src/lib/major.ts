@@ -40,5 +40,5 @@ export function canonicalMajor(raw: string) {
     .replace(/\s+/g, " ")
     .split(/ - | — | \(/)[0]
     .trim();
-  return MAJOR_ALIASES[normalized] ?? trimmed;
+  return Object.hasOwn(MAJOR_ALIASES, normalized) ? MAJOR_ALIASES[normalized] : trimmed;
 }

@@ -44,7 +44,7 @@ test("advancement cancellation returns keyboard focus and confirmation focuses i
   let writes = 0;
   await page.route("**/api/admin/rush", (route) => { writes += 1; return route.fulfill({ status: 201, json: { id: { roundId: "synthetic-speed", selectedApplications: 1, newAssignments: 2, notificationsEnqueued: 1 } } }); });
   await page.goto("/apply/test-harness/pipeline");
-  await page.getByRole("button", { name: "Select eligible shown", exact: true }).click();
+  await page.getByRole("button", { name: "Select eligible (1)", exact: true }).click();
   const trigger = page.getByRole("button", { name: "Review advancement", exact: true });
   await trigger.focus(); await page.keyboard.press("Enter");
   const review = page.getByRole("region", { name: "Review advancement to Speed Dating" });
@@ -55,7 +55,7 @@ test("advancement cancellation returns keyboard focus and confirmation focuses i
   expect(writes).toBe(0);
   await page.keyboard.press("Enter"); await expect(review).toBeFocused();
   await page.keyboard.press("Tab"); await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Confirm 1 applicants to Speed Dating", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Confirm 1 applicant to Speed Dating", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Advanced 1 applicant, created 2 assignments" })).toBeFocused();
   expect(writes).toBe(1);
@@ -74,9 +74,9 @@ for (const outcome of ["malformed", "lost", "stalled"] as const) {
       else await route.abort("connectionreset").catch(() => {});
     });
     await page.goto("/apply/test-harness/pipeline");
-    await page.getByRole("button", { name: "Select eligible shown", exact: true }).click();
+    await page.getByRole("button", { name: "Select eligible (1)", exact: true }).click();
     await page.getByRole("button", { name: "Review advancement", exact: true }).click();
-    await page.getByRole("button", { name: "Confirm 1 applicants to Speed Dating", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm 1 applicant to Speed Dating", exact: true }).click();
     await expect.poll(() => writes).toBe(1);
     if (outcome === "stalled") await page.clock.fastForward(15_001);
     await expect(page.getByRole("alert").filter({ hasText: "Advancement could not be confirmed" })).toBeFocused();

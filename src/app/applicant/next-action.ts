@@ -1,9 +1,10 @@
 import { formatEasternDateTime } from "@/lib/date-time";
+import { scheduleForDisplay } from "./portal-data";
 import { safeHumanLocation } from "./safe-location";
 
 export type ApplicantSchedule = {
   rsvps?: { slotId: string; eventId: string; eventName: string; startsAt: string; endsAt: string; location: string | null }[];
-  group?: { name: string; prompt: string } | null;
+  group?: { name: string; prompt: string | null } | null;
   buddy?: { slotId: string; cycleId: string; startsAt: string; endsAt: string } | null;
   buddies?: { slotId: string; cycleId: string; startsAt: string; endsAt: string }[];
   openSlots?: { id: string; eventId: string; eventName: string; startsAt: string; endsAt: string; remaining: number }[];
@@ -22,13 +23,11 @@ export type ApplicantScheduleState =
   | { kind: "unavailable" }
   | { kind: "loaded"; plan: ApplicantSchedule };
 
-function nextConfirmedScheduleItem(plan: ApplicantSchedule, now: number) {
-  const buddies = plan.buddies ?? (plan.buddy ? [plan.buddy] : []);
+function nextConfirmedScheduleItem({ rsvps, buddies }: ReturnType<typeof scheduleForDisplay>) {
   const confirmed = [
-    ...(plan.rsvps ?? []).map((item) => ({ label: item.eventName, startsAt: item.startsAt, location: safeHumanLocation(item.location) })),
+    ...rsvps.map((item) => ({ label: item.eventName, startsAt: item.startsAt, location: safeHumanLocation(item.location) })),
     ...buddies.map((item) => ({ label: "Member chat", startsAt: item.startsAt, location: null })),
   ]
-    .filter((item) => new Date(item.startsAt).getTime() > now)
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   return confirmed[0] ?? null;
 }
@@ -43,12 +42,12 @@ export function scheduleNextAction({ schedule, now }: { schedule: ApplicantSched
       label: "View retry options",
     };
   }
-  const { plan } = schedule;
-  const openSlotCount = (plan.openSlots ?? []).filter((slot) => slot.remaining > 0).length + (plan.openBuddy ?? []).length;
-  const nextConfirmed = nextConfirmedScheduleItem(plan, now);
+  const plan = scheduleForDisplay(schedule.plan, now);
+  const openSlotCount = plan.openSlots.length + plan.openBuddy.length;
+  const nextConfirmed = nextConfirmedScheduleItem(plan);
   if (nextConfirmed) {
     return {
-      eyebrow: "Next up",
+      eyebrow: Date.parse(nextConfirmed.startsAt) <= now ? "Happening now" : "Next up",
       title: nextConfirmed.label,
       detail: `${formatEasternDateTime(nextConfirmed.startsAt)}${nextConfirmed.location ? ` · ${nextConfirmed.location}` : ""}`,
       href: "#applicant-schedule",

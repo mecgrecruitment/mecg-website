@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasValidCronAuthorization } from "@/lib/cron-auth";
 import { deliverNotification } from "@/lib/notifications";
+import { notificationFailureCategory, parseNotificationBatch } from "@/lib/notification-worker";
 import { operationalLog } from "@/lib/operational-log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -14,50 +15,46 @@ async function run(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("notification_outbox")
-    .select("id")
-    .in("status", ["PENDING", "PROCESSING"])
-    .lte("next_attempt_at", new Date().toISOString())
-    .order("next_attempt_at")
-    .limit(25);
-  if (error) {
-    console.error("notification retry queue lookup failed", error);
-    return NextResponse.json({ error: "Could not load notification queue" }, { status: 500 });
+  const { data, error } = await supabase.rpc("begin_notification_run");
+  const batch = error ? null : parseNotificationBatch(data);
+  if (!batch) {
+    operationalLog("error", { event: "cron.notifications_degraded", code: "QUEUE_UNAVAILABLE" });
+    return NextResponse.json({ error: "Could not load notification queue" }, { status: 503 });
   }
+  if (batch === "busy") return NextResponse.json({ busy: true, processed: 0 });
 
   let delivered = 0;
   let deferred = 0;
   let failed = 0;
   let skipped = 0;
-  let category: string | null = null; // last thrown category, a sample rather than a tally
-  for (const item of data ?? []) {
+  let category: string | null = null;
+  for (const notificationId of batch.ids) {
     try {
-      const result = await deliverNotification(supabase, item.id);
+      const result = await deliverNotification(supabase, notificationId);
       if (result.delivered) delivered += 1;
       else if (result.status === "FAILED") failed += 1;
       else if (result.status === "PENDING") deferred += 1;
       else skipped += 1;
     } catch (deliveryError) {
       failed += 1;
-      category = deliveryError instanceof Error ? deliveryError.message : "unknown";
-      console.error("notification retry worker failed", {
-        notificationId: item.id,
-        category: deliveryError instanceof Error ? deliveryError.message : "unknown",
-      });
+      category = notificationFailureCategory(deliveryError);
+      operationalLog("warn", { event: "notification.attempt_unconfirmed", requestId: batch.runId, resourceId: notificationId, code: category });
     }
   }
-  if (deferred > 0 || failed > 0) {
+
+  const counts = { processed: batch.ids.length, delivered, deferred, failed, skipped, held: batch.held };
+  const healthy = !failed && !deferred && !batch.held;
+  const finished = await supabase.rpc("finish_notification_run", { target_run_id: batch.runId, healthy });
+  const recorded = !finished.error && finished.data === true;
+  if (!healthy || !recorded) {
     operationalLog("error", {
       event: "cron.notifications_degraded",
-      code: failed > 0 ? "DELIVERY_FAILED" : "DEFERRED",
-      detail: { processed: (data ?? []).length, delivered, deferred, failed, skipped, category },
+      requestId: batch.runId,
+      code: !recorded ? "FINISH_UNCONFIRMED" : failed ? "DELIVERY_FAILED" : batch.held ? "REVIEW_REQUIRED" : "DEFERRED",
+      detail: { ...counts, category },
     });
   }
-  return NextResponse.json(
-    { processed: (data ?? []).length, delivered, deferred, failed, skipped },
-    { status: deferred > 0 || failed > 0 ? 503 : 200 },
-  );
+  return NextResponse.json(counts, { status: healthy && recorded ? 200 : 503 });
 }
 
 export async function GET(request: NextRequest) { return run(request); }

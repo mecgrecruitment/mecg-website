@@ -270,24 +270,26 @@ test("reassignment requires both assignment and replacement evaluator", async (t
 });
 
 test("board can set a validated application window through the audited RPC", async (t) => {
-  const fake = client();
+  const expectedRevision = "1".repeat(64);
+  const receipt = { cycleId: "cycle-1", action: "SET_CYCLE_WINDOW", status: "OPEN", previousRevision: expectedRevision, revision: "2".repeat(64) };
+  const fake = client(receipt);
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
   const { POST } = await route("cycle-window");
   const response = await POST(request({
-    action: "SET_CYCLE_WINDOW",
+    action: "SET_CYCLE_WINDOW", expectedRevision,
     cycleId: "cycle-1",
     opensAt: "2026-09-08T23:30:00.000Z",
     closesAt: "2026-09-11T15:00:00.000Z",
   }));
   assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { ok: true, ...receipt });
   assert.deepEqual(fake.calls, [{
-    name: "set_cycle_application_window",
+    name: "save_cycle_settings",
     args: {
-      target_cycle_id: "cycle-1",
-      application_opens_at: "2026-09-08T23:30:00.000Z",
-      application_closes_at: "2026-09-11T15:00:00.000Z",
+      target_cycle_id: "cycle-1", expected_revision: expectedRevision,
+      change: { action: "SET_CYCLE_WINDOW", opensAt: "2026-09-08T23:30:00.000Z", closesAt: "2026-09-11T15:00:00.000Z" },
     },
   }]);
 });
@@ -299,7 +301,7 @@ test("application window rejects malformed or reversed dates before the RPC", as
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
   const { POST } = await route("cycle-window-invalid");
   const response = await POST(request({
-    action: "SET_CYCLE_WINDOW",
+    action: "SET_CYCLE_WINDOW", expectedRevision: "1".repeat(64),
     cycleId: "cycle-1",
     opensAt: "2026-09-11T15:00:00.000Z",
     closesAt: "not-a-date",
@@ -583,3 +585,112 @@ for (const acknowledgement of ["new-text-rubric-id", null, "", { ok: true }]) {
     }
   });
 }
+
+test("only a cycle owner can grant Board access", async (t) => {
+  let actor = BOARD;
+  const fake = client("membership-1");
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => actor } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  const { POST } = await route("board-assignment");
+  const change = { action: "SET_MEMBER_ROLE", cycleId: "cycle-1", userId: "synthetic-1", role: "BOARD" };
+
+  assert.equal((await POST(request(change))).status, 403);
+  assert.deepEqual(fake.calls, []);
+
+  actor = OWNER;
+  assert.equal((await POST(request(change))).status, 201);
+  assert.deepEqual(fake.calls, [{
+    name: "set_membership_role",
+    args: { target_user_id: "synthetic-1", target_cycle_id: "cycle-1", target_role: "BOARD" },
+  }]);
+});
+
+test("a manual move locks the reviewed stage in the selected cycle and validates the receipt", async (t) => {
+  const receipt = { cycleId: "cycle-1", applicationId: "one", previousStatus: "SUBMITTED", status: "ELIGIBLE" };
+  const fake = client(receipt);
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("unused"); } } });
+  const { POST } = await route("manual-move");
+  const change = { action: "SET_APPLICATION_STATUS", cycleId: "cycle-1", applicationId: "one", expectedStatus: "SUBMITTED", status: "ELIGIBLE" };
+  for (const extra of [{ expectedStatus: null }, { applicationId: null }, { expectedStatus: "GROUP_CASE" },
+    { expectedStatus: "ELIGIBLE", status: "INVITED" }, { status: "OFFERED" }]) {
+    assert.equal((await POST(request({ ...change, ...extra }))).status, 400);
+  }
+  assert.equal((await POST(request({ ...change, cycleId: "cycle-2" }))).status, 403);
+  assert.equal((await POST(request({ ...change, action: "ADVANCE_SPEED_DATING", applicationIds: ["one", null] }))).status, 400);
+  assert.deepEqual(fake.calls, []);
+  const saved = await POST(request(change));
+  assert.deepEqual(await saved.json(), { ok: true, action: change.action, ...receipt });
+  assert.deepEqual(fake.calls, [{ name: "move_application_stage", args: {
+    target_cycle_id: "cycle-1", target_application_id: "one", expected_status: "SUBMITTED", next_status: "ELIGIBLE",
+  } }]);
+  receipt.applicationId = "other";
+  assert.equal((await POST(request(change))).status, 502);
+});
+
+const review = {
+  roundId: "group-case", roundStatus: "ACTIVE", checkedAt: "2026-12-19T21:00:00Z", applicants: 3,
+  applicantsReady: 1, applicantsIncomplete: 2, submittedEvaluations: 5, validEvaluations: 3, openAssignments: 2,
+};
+const freeze = { action: "SET_ROUND_STATUS", cycleId: "cycle-1", roundId: review.roundId, expectedStatus: "ACTIVE", status: "FROZEN", review };
+
+test("closing grading requires a fresh, scoped review and checks the exact receipt", async (t) => {
+  const receipt = { cycleId: freeze.cycleId, roundId: review.roundId, previousStatus: "ACTIVE", status: "FROZEN" };
+  const fake = client(receipt);
+  let actor = COMMITTEE;
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => actor } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => assert.fail("privileged client") } });
+  const { POST } = await route("verified-round");
+  assert.equal((await POST(request(freeze))).status, 403);
+  actor = BOARD;
+  for (const change of [{ review: null }, { roundId: "other" }, { review: { ...review, applicantsReady: 5 } },
+    { expectedStatus: "PUBLISHED" }, { review: { ...review, roundStatus: "PUBLISHED" } }, { expectedStatus: null }]) {
+    assert.equal((await POST(request({ ...freeze, ...change }))).status, 400);
+  }
+  assert.equal(fake.calls.length, 0);
+  const response = await POST(request({ ...freeze, review: { ...review, name: "not sent to RPC" } }));
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { ok: true, action: freeze.action, ...receipt });
+  assert.deepEqual(fake.calls, [{ name: "set_reviewed_round_status", args: {
+    target_cycle_id: "cycle-1", target_round_id: review.roundId, expected_status: "ACTIVE", next_status: "FROZEN", reviewed_coverage: review,
+  } }]);
+  receipt.cycleId = "other";
+  assert.equal((await POST(request(freeze))).status, 502);
+});
+
+test("a grading change after review requires another confirmation", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({
+    rpc: async () => ({ data: null, error: { code: "55000", message: "private detail" } }),
+  }) } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => assert.fail("privileged client") } });
+  const { POST } = await route("stale-round");
+  const response = await POST(request(freeze));
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /Review the latest counts/);
+});
+
+test("a changed settings revision requires review and preserves the existing prompts", async (t) => {
+  let calls = 0;
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => OWNER } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => assert.fail("privileged client") } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({
+    rpc: async (name: string) => {
+      calls += 1;
+      assert.equal(name, "save_cycle_settings");
+      return { data: null, error: { code: "55000", message: "cycle settings changed" } };
+    },
+  }) } });
+  const { POST } = await route("settings-stale");
+  for (const change of [{ action: "SET_CYCLE_STATUS", status: "OPEN" }, { action: "SET_APPLICATION_QUESTIONS", questions: [] }]) {
+    const base = { ...change, cycleId: "cycle-1" };
+    assert.equal((await POST(request(base))).status, 400);
+    const response = await POST(request({ ...base, expectedRevision: "1".repeat(64) }));
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /Copy any unsaved edits/);
+  }
+  assert.equal(calls, 2);
+});

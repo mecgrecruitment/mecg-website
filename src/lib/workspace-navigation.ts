@@ -70,3 +70,57 @@ export function secondaryDestinationLabel(
   const currentPath = current.split(/[?#]/, 1)[0];
   return links.find(([href]) => href.split(/[?#]/, 1)[0] === currentPath)?.[1];
 }
+
+export type WorkspaceGroup = { label: string; links: readonly WorkspaceNavLink[] };
+
+// Only group links the server has already authorized. The page finder consumes
+// the same list, so searching cannot discover another role's destinations.
+export function workspaceGroups(
+  recruitment: WorkspaceNavLink[],
+  personal: WorkspaceNavLink[],
+  administration: WorkspaceNavLink[],
+): WorkspaceGroup[] {
+  const work = new Set(["/member/speed-dating", "/member/group-case", "/member/hash", "/member/screening", "/member/event", "/member/projects"]);
+  const outreach = new Set(["/admin/links", "/admin/coffee-chats"]);
+  const board = new Set(["/admin/projects", "/admin/standing", "/admin/budget", "/admin/decisions", "/admin/handoffs", "/admin/consulting", "/admin/insights"]);
+  const groups: WorkspaceGroup[] = [
+    { label: "Recruitment", links: [...recruitment, ...administration.filter(([href]) => outreach.has(href))] },
+    { label: "My assignments", links: personal.filter(([href]) => work.has(href)) },
+    { label: "Club", links: personal.filter(([href]) => !work.has(href)) },
+    { label: "Board", links: administration.filter(([href]) => board.has(href)) },
+    { label: "Administration", links: administration.filter(([href]) => !board.has(href) && !outreach.has(href)) },
+  ];
+  return groups.filter(({ links }) => links.length);
+}
+
+const SEARCH_TERMS: Record<string, string> = {
+  "/admin": "applicants roster applications pipeline eligibility",
+  "/admin/screening": "screening rankings assignments rubric",
+  "/admin/rounds": "rounds events attendance check in calendar schedule scoring",
+  "/admin/hash": "hash vote ballot deliberation evidence release offers",
+  "/admin/messages": "email mail messages send history communications delivery queue failures",
+  "/admin/people": "directory members accounts",
+  "/admin/projects": "client engagement",
+  "/admin/records": "archive export retention",
+  "/admin/settings": "cycle cohort questions deadline portal dates",
+  "/admin/operations": "readiness health configuration database",
+  "/admin/provisioning": "accounts recovery",
+  "/admin/audit": "audit log changes",
+  "/member": "home tasks assignments",
+  "/member/placements": "placements internship jobs",
+  "/member/budget": "reimbursement budget",
+  "/member/screening": "screening reviewer rubric",
+};
+
+function searchable(label: string) {
+  return label.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+export function findWorkspacePages(groups: readonly WorkspaceGroup[], query: string) {
+  const terms = searchable(query).split(" ");
+  return groups.flatMap(({ label: group, links }) => links.flatMap(([href, label]) => {
+    const path = href.split(/[?#]/, 1)[0];
+    const index = searchable([label, group, SEARCH_TERMS[path]].join(" "));
+    return terms.every((term) => index.includes(term)) ? [{ href, label, group }] : [];
+  }));
+}
