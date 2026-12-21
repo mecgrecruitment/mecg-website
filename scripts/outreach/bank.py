@@ -3,8 +3,8 @@ import argparse
 import datetime as dt
 import hashlib
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 
@@ -32,6 +32,38 @@ def verify(page, domain, quote, today):
     if norm(quote) not in norm(text):
         return "Passage missing from this page"
     return ""
+
+
+def date_near_passage(text, quote, stamp):
+    """Look for a full date beside one exact occurrence, never a substring of another date."""
+    # Month names allow dates printed in either order. Only add new numeric
+    # US forms when the day cannot be a month. Keep the original M.D.YY form.
+    months = {stamp.strftime("%B"), stamp.strftime("%b"), stamp.strftime("%b.")}
+    if stamp.month == 9:
+        months.update({"Sept", "Sept."})
+    suffix = "th" if 11 <= stamp.day <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(stamp.day % 10, "th")
+    forms = {stamp.isoformat(), stamp.strftime("%-m.%-d.%y")}
+    for day in {str(stamp.day), stamp.strftime("%d")}:
+        for month in months:
+            for sep in (", ", " "):
+                forms.update({f"{month} {day}{sep}{stamp.year}", f"{month} {day}{suffix}{sep}{stamp.year}",
+                              f"{day} {month}{sep}{stamp.year}", f"{day}{suffix} {month}{sep}{stamp.year}"})
+        if stamp.day > 12:
+            for month in {str(stamp.month), stamp.strftime("%m")}:
+                for sep in ("/", "."):
+                    for year in (stamp.strftime("%y"), str(stamp.year)):
+                        forms.add(sep.join([month,day,year]))
+    # A weekday can resolve an otherwise ambiguous US date. Without it,
+    # a bare 11/05 might equally mean 11 May or November 5.
+    if stamp.day <= 12:
+        alternative = stamp.replace(month=stamp.day, day=stamp.month)
+        if alternative == stamp or alternative.weekday() != stamp.weekday():
+            for weekday in (stamp.strftime("%A"), stamp.strftime("%a")):
+                forms.add(f"{weekday}, {stamp:%m/%d/%Y}")
+    dates = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, forms)) + r")(?!\w)", re.I)
+    text = norm(text)
+    return any(dates.search(text, max(0, hit.start()-180), hit.end()+180)
+               for hit in re.finditer(re.escape(norm(quote)), text))
 
 
 def review(record, note, today):
@@ -63,13 +95,11 @@ def review(record, note, today):
     result.update(quote=quote, url=page["url"], checked=page["checked"], digest=page["digest"], fact=fact)
     if published:
         stamp=dt.date.fromisoformat(published)
-        text=norm(page["text"])
-        nearby=" ".join(text[max(0,m.start()-180):m.end()+180] for m in re.finditer(re.escape(norm(quote)),text)).casefold()
-        if not any(stamp.strftime(fmt).casefold() in nearby for fmt in ("%B %-d, %Y","%b %-d, %Y","%Y-%m-%d","%-m.%-d.%y")):
+        if not date_near_passage(page["text"], quote, stamp):
             issues.append("Date missing near passage. Check original article.")
             return result
         result["published"]=published
-        if not 0 <= age(published,today) <= 365:
+        if stamp > dt.date.fromisoformat(page["checked"][:10]) or not 0 <= age(published,today) <= 365:
             issues.append("Outside the activity window. Find a current source.")
             return result
     else:

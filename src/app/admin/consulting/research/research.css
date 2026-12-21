@@ -1,25 +1,35 @@
 .directory {
-  font: 16px/1.5 var(--font-ui);
+  container: research / inline-size;
+  font: 1.0625rem/1.5 var(--font-ui);
   color: var(--foreground);
   overflow-wrap: anywhere;
   min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
-.directory :is(.tools, .pager, .roster button) {
+.directory [hidden] {
+  display: none;
+}
+.directory
+  :where(
+    .pager,
+    .roster > div > button,
+    .research-nav,
+    .research-context,
+    .research-count,
+    .research-actions,
+    .research-by,
+    .research-lead,
+    .research-work button
+  ) {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
   justify-content: space-between;
 }
-.directory .scopes {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 20px 0;
-}
-.directory :is(button, input, select) {
-  min-height: 44px;
-  padding: 12px;
-  border: 1px solid var(--color-line-strong);
+.directory :is(button, input, textarea, select) {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--workspace-control-border);
   border-radius: 8px;
   background: var(--background);
   color: inherit;
@@ -27,33 +37,139 @@
   font: inherit;
   max-width: 100%;
 }
-.directory button {
+.directory :is(button, summary, select) {
   cursor: pointer;
 }
 .directory button:disabled {
   cursor: default;
-  opacity: 0.5;
-}
-.directory button:hover {
+  color: var(--color-muted);
   background: var(--paper);
 }
-.directory .scopes strong {
-  display: block;
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
+.directory button:enabled:hover {
+  background: var(--paper);
+  border-color: var(--color-mecg-blue);
 }
-.directory .scopes [aria-pressed="true"] {
+.directory :is(button, select, input, textarea, summary, a):focus-visible {
+  outline: 3px solid var(--color-mecg-navy);
+  outline-offset: 3px;
+}
+.directory :is(.research-primary:enabled, .research-nav [aria-pressed="true"]) {
+  color: var(--background);
   background: var(--color-mecg-navy);
-  color: white;
+  border-color: var(--color-mecg-navy);
+  font-weight: 650;
+}
+.directory button.research-primary:enabled:hover,
+.directory .research-nav button[aria-pressed="true"]:hover {
+  background: var(--color-mecg-blue);
+}
+.directory .research-primary {
+  text-align: center;
+  flex-shrink: 0;
+}
+.directory .research-nav {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-line-strong);
+  margin-bottom: 24px;
+}
+.directory .research-nav button {
+  font-weight: 650;
+  border-color: transparent;
+}
+.directory .research-nav button[aria-pressed="true"] {
   box-shadow: inset 0 -4px var(--color-mecg-orange);
 }
-.directory .tools {
-  flex-wrap: wrap;
-  margin-bottom: 12px;
+.directory h2 {
+  font:
+    750 1.5rem/1.25 var(--font-display),
+    var(--font-ui);
+  margin: 0 0 8px;
+  text-wrap: balance;
 }
-.directory input {
-  flex: 1;
-  min-width: min(260px, 100%);
+.directory h3,
+.directory summary {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  margin: 20px 0 4px;
+}
+.directory summary {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line-strong);
+  min-height: 48px;
+}
+.directory :is(small, em) {
+  display: block;
+  color: var(--color-muted);
+  font: 400 1rem/1.5 var(--font-ui);
+}
+.directory .retention {
+  border-top: 1px solid var(--color-line);
+  margin-top: 32px;
+  padding-top: 16px;
+}
+.directory .caution {
+  color: var(--color-mecg-orange-ink);
+  font-weight: 650;
+}
+.directory :is(.flag, a) {
+  color: var(--color-mecg-blue);
+  font-weight: 650;
+}
+.directory a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.directory a:hover {
+  color: var(--color-mecg-navy);
+}
+.directory
+  :is(
+    .research-context,
+    .research-count,
+    .research-actions,
+    .pager,
+    .research-by
+  ) {
+  flex-wrap: wrap;
+}
+.directory .research-count {
+  margin: 12px 0;
+  min-height: 48px;
+}
+.directory .research-context {
+  margin-bottom: 20px;
+}
+.directory :is(.research-context, .research-count) button {
+  color: var(--color-mecg-blue);
+  font-weight: 600;
+  min-height: 44px;
+}
+.directory .tools {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 0.9fr)
+    minmax(0, 1.2fr);
+  gap: 16px;
+}
+.directory .tools label {
+  font-weight: 650;
+  font-size: var(--text-sm);
+  min-width: 0;
+}
+.directory .tools :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: var(--workspace-data-text);
+  font-weight: 400;
+  margin-top: 4px;
+  padding-inline: 12px;
+}
+.directory input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 .directory .layout {
   display: grid;
@@ -61,60 +177,48 @@
   border-radius: 12px;
   overflow: hidden;
   background: var(--background);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
 }
 .directory :is(.roster, .wide) {
   overflow: auto;
-  max-height: 68vh;
+  max-height: max(28rem, 68vh);
+  scrollbar-color: var(--workspace-control-border) var(--paper);
 }
 .directory .roster {
   border-right: 1px solid var(--color-line);
 }
-.directory .roster button {
+.directory .roster > div > button {
   width: 100%;
   border: none;
   border-radius: 0;
   border-bottom: 1px solid var(--color-line);
   padding: 16px;
 }
-.directory .roster [aria-pressed="true"] {
-  box-shadow: inset 4px 0 var(--color-mecg-blue);
-  background: var(--paper);
+.directory .roster > div > button:focus-visible {
+  outline-offset: -4px;
 }
-.directory :is(small, em) {
-  display: block;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-style: normal;
+.directory .roster strong {
+  font-size: 1.25rem;
+  line-height: 1.3;
 }
 .directory .roster em {
   text-align: right;
   flex-shrink: 0;
+  max-width: 45%;
+}
+.directory .roster [aria-pressed="true"] {
+  box-shadow: inset 4px 0 var(--color-mecg-blue);
+  background: var(--paper);
 }
 .directory .file {
   padding: 24px;
+  line-height: 1.65;
 }
-.directory h2 {
-  font-size: 26px;
-  font-weight: 700;
-  margin: 4px 0;
+.directory .file h2 {
+  margin-top: 4px;
 }
-.directory h3,
-.directory summary {
-  font-weight: 650;
-  margin: 20px 0 4px;
-}
-.directory summary {
-  cursor: pointer;
-}
-.directory .flag,
-.directory a {
-  color: var(--color-mecg-blue);
-  font-weight: 600;
-}
-.directory a {
+.directory .file a {
   display: block;
-  text-decoration: underline;
   font-size: var(--text-sm);
   margin-top: 8px;
 }
@@ -124,7 +228,8 @@
   margin: 16px 0;
   border-left: 4px solid var(--color-mecg-orange);
 }
-.directory :is(.source, .pager) {
+.directory .source,
+.directory .pager {
   padding: 12px 0;
   border-top: 1px solid var(--color-line);
   margin-top: 12px;
@@ -132,9 +237,182 @@
 .directory .narrow {
   display: none;
 }
-@media (max-width: 800px) {
-  .directory .layout,
-  .directory .narrow {
+.directory .research-limit {
+  margin: 20px 0 8px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.directory .research-report {
+  max-width: 65rem;
+  margin-inline: auto;
+}
+.directory .research-lead {
+  background: var(--paper);
+  padding: 24px;
+  gap: 24px;
+  border-radius: 12px;
+}
+.directory .research-report section + section {
+  margin-top: 32px;
+}
+.directory .research-report p,
+.directory .research-method p {
+  max-width: 68ch;
+}
+.directory
+  .research-report
+  :is(p + p, ol + p, p + small, .research-actions + p),
+.directory .research-method p + p {
+  margin-top: 12px;
+}
+.directory .research-report ol {
+  padding-inline-start: 24px;
+  list-style: decimal;
+  margin-top: 16px;
+}
+.directory .research-report li {
+  max-width: 68ch;
+  margin-top: 8px;
+  padding-inline-start: 8px;
+}
+.directory :is(.research-goal-head, .research-goal) {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 7rem;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 12px;
+  text-align: right;
+}
+.directory .research-goal-head {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  padding-bottom: 8px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+.directory :is(.research-goal-head, .research-goal) > span:first-child {
+  text-align: left;
+}
+.directory .research-goal {
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--color-line-strong);
+}
+.directory .research-goal strong {
+  color: var(--color-mecg-blue);
+  font-size: 1.1875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.directory .research-goal span:first-child small {
+  margin-top: 4px;
+}
+.directory .research-goal > span:not(:first-child) {
+  font-size: 1.375rem;
+  font-weight: 650;
+}
+.directory .research-goal > span:last-child {
+  font-weight: 450;
+}
+.directory .research-goal > span:not(:first-child) small {
+  display: none;
+}
+.directory .research-goal + small {
+  border-top: 1px solid var(--color-line-strong);
+  padding-top: 16px;
+  max-width: 75ch;
+}
+.directory .research-calendar {
+  margin-top: 1.25rem;
+  max-width: 70ch;
+}
+.directory .research-work div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.directory .research-work button {
+  padding-block: 16px;
+}
+.directory .research-work button strong {
+  font-size: 1.25rem;
+}
+.directory .research-rates {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  margin: 20px 0;
+}
+.directory .research-rates :is(th, td) {
+  vertical-align: top;
+  padding: 16px 12px;
+  border-bottom: 1px solid var(--color-line-strong);
+}
+.directory .research-rates th {
+  font-weight: 650;
+}
+.directory .research-rates :is(th, td):last-child {
+  text-align: right;
+}
+.directory .research-rates thead th,
+.directory .research-rates caption {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  padding-bottom: 8px;
+  text-align: left;
+}
+.directory .research-rates thead th:last-child {
+  text-align: right;
+}
+.directory .research-rates caption {
+  font-weight: 600;
+}
+.directory .research-rates .unmeasured {
+  color: var(--color-muted);
+}
+.directory .research-rates strong {
+  font-size: var(--text-base);
+}
+.directory .research-rates.breakdown td > span:first-child {
+  display: none;
+}
+.directory .research-actions,
+.directory .research-by {
+  margin-top: 16px;
+  justify-content: flex-start;
+}
+.directory .research-actions a {
+  padding-block: 12px;
+  min-height: 48px;
+}
+.directory .csv-guide dl {
+  max-width: 68ch;
+}
+.directory .csv-guide dl div {
+  display: contents;
+}
+.directory .csv-guide dt {
+  font-weight: 650;
+  margin-top: 16px;
+}
+.directory .csv-guide dd {
+  margin-top: 4px;
+}
+.directory .csv-guide dl + p {
+  margin-top: 16px;
+}
+
+@container research (max-width:68rem) {
+  .directory .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container research (max-width:56rem) {
+  .directory :is(.layout, .narrow) {
     display: block;
   }
   .directory .wide {
@@ -142,14 +420,408 @@
   }
   .directory .roster {
     max-height: none;
+    border-right: 0;
   }
   .directory .file {
-    padding: 16px;
+    padding: 20px 16px;
+    border-bottom: 1px solid var(--color-line-strong);
   }
-  .directory .scopes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .directory .roster button {
+  .directory .roster > div > button {
     flex-wrap: wrap;
   }
+}
+@container research (max-width:43rem) {
+  .directory .research-lead {
+    align-items: start;
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+  }
+  .directory .research-work div,
+  .directory .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .directory .research-goal-head {
+    display: none;
+  }
+  .directory .research-goal {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    text-align: left;
+    padding: 16px 0;
+  }
+  .directory .research-goal > span:first-child {
+    grid-column: 1/-1;
+  }
+  .directory .research-goal > span:not(:first-child) small {
+    display: block;
+  }
+  .directory .research-report p + .research-goal-head + button {
+    margin-top: 16px;
+  }
+  .directory .research-nav {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .directory .research-nav button {
+    padding-inline: 8px;
+  }
+  .directory .research-rates:not(.breakdown) :is(th, td) {
+    padding: 12px 4px;
+    font-size: var(--text-sm);
+  }
+  .directory .research-rates:not(.breakdown) :is(th, td):last-child {
+    width: 27%;
+  }
+  .directory .research-rates:not(.breakdown) :is(th, td):nth-child(2) {
+    width: 39%;
+  }
+  .directory .research-rates.breakdown :is(tbody, tr) {
+    display: block;
+  }
+  .directory .research-rates.breakdown thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(100%);
+  }
+  .directory .research-rates.breakdown tr {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  .directory .research-rates.breakdown :is(td, th) {
+    display: block;
+    text-align: left;
+    border: none;
+    padding: 4px 0;
+  }
+  .directory .research-rates.breakdown td > span:first-child {
+    display: block;
+    font-weight: 600;
+  }
+}
+
+.directory .audit-facts {
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.directory .audit-facts :is(p + p, small) {
+  margin-top: 4px;
+}
+.directory .packet-match {
+  margin-top: 20px;
+  border-top: 1px solid var(--color-line-strong);
+}
+.directory .packet-match :is(p + p, small) {
+  margin-top: 8px;
+}
+.directory .jump-record {
+  margin-top: 12px;
+  min-height: 44px;
+  color: var(--color-mecg-blue);
+  font-weight: 650;
+}
+.directory .priority-warning {
+  font-size: var(--text-sm);
+  padding: 8px 0 0;
+  border: 0;
+  min-height: 44px;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--color-mecg-blue);
+}
+.directory .query-controls > summary {
+  margin-top: 0;
+  border-top: none;
+  color: var(--color-mecg-blue);
+}
+.directory .review-overview,
+.directory .review-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.directory :is(.review-overview, .review-method) :is(small, p) {
+  max-width: 68ch;
+  margin-top: 8px;
+}
+.directory .review-overview .research-actions {
+  margin: 0;
+}
+.directory .review-method {
+  margin-bottom: 16px;
+}
+.directory .review-filters {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
+}
+.directory .review-step {
+  margin: 20px 0 12px;
+}
+.directory .review-step h3 {
+  margin: 0;
+  scroll-margin-top: 16px;
+}
+.directory .review-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 0.48fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 16px;
+}
+.directory .review-pair .file {
+  border-radius: 12px;
+  border: 1px solid var(--color-line-strong);
+}
+.directory .review-verdict {
+  position: sticky;
+  top: 16px;
+}
+.directory .review-verdict h3 {
+  margin: 0 0 8px;
+}
+.directory .review-verdict small {
+  margin: 8px 0 16px;
+}
+.directory .review-verdict button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.directory .review-verdict button[aria-pressed="true"] {
+  color: var(--color-mecg-blue);
+  border: 2px solid var(--color-mecg-blue);
+  font-weight: 650;
+}
+.directory .review-step + p:not(:empty) {
+  padding: 8px 0;
+  color: var(--color-mecg-blue);
+}
+.directory .review-step + p.caution:not(:empty) {
+  color: var(--color-mecg-orange-ink);
+}
+@container research (max-width:53rem) {
+  .directory .review-pair,
+  .directory .review-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .directory .review-verdict {
+    position: static;
+  }
+}
+@container research (max-width:35rem) {
+  .directory .review-step h3 {
+    order: -1;
+    width: 100%;
+  }
+  .directory .research-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+  .directory .research-nav button {
+    padding-inline: 4px;
+    text-align: center;
+    font-size: var(--text-sm);
+  }
+  .directory .research-nav button:first-child {
+    grid-column: span 1;
+  }
+  .directory .research-nav {
+    grid-template-columns: 1.4fr 0.8fr 1fr 1fr;
+  }
+  .directory .research-actions {
+    gap: 8px;
+  }
+  .directory .research-context {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+}
+@container research (max-width:21rem) {
+  .directory .research-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.directory .propose-source {
+  margin-bottom: 12px;
+}
+.directory .propose-source summary {
+  margin-top: 0;
+  color: var(--color-mecg-blue);
+}
+.directory .propose-source :is(input, textarea, select, label) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.directory .propose-source :is(input, textarea, select) {
+  margin-top: 4px;
+}
+.directory .propose-source textarea {
+  resize: vertical;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+  min-height: 4.5em;
+}
+.directory .propose-source .caution {
+  margin-bottom: 12px;
+}
+.directory .review-verdict:has(.propose-source[open]) {
+  position: static;
+}
+
+.directory .audit-facts :is(.flag-review, .listing-note) {
+  border-left: 3px solid var(--color-line-strong);
+  padding-inline-start: 16px;
+  margin-block: 16px;
+}
+.directory .audit-facts .flag-review p,
+.directory .audit-facts .listing-note p {
+  margin-block: 8px;
+}
+.directory .audit-facts .listing-note a {
+  display: inline;
+}
+.directory .research-work h3 {
+  font: 700 1.2rem/1.3 var(--font-display);
+  margin: 28px 0 8px;
+}
+
+.directory .project-context {
+  margin-top: 12px;
+  border-inline-start: 3px solid var(--color-mecg-blue);
+  padding-inline-start: 16px;
+}
+
+.directory .project-test {
+  border-block-start: 1px solid var(--color-line-strong);
+  margin-top: 16px;
+  padding-top: 4px;
+}
+
+.directory .project-test dt {
+  font-weight: 700;
+  margin-top: 12px;
+}
+
+.directory .project-test dd {
+  margin: 4px 0 0;
+  line-height: 1.55;
+}
+
+.directory .campus-context {
+  margin-block: 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--color-line-strong);
+}
+.directory .campus-context summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.directory .campus-context small {
+  margin-top: 8px;
+}
+.directory .discussion-note {
+  margin-block: 20px;
+  padding: 16px 20px;
+  background: var(--paper);
+  border-radius: 8px;
+}
+.directory .discussion-note h3 {
+  margin-top: 0;
+}
+.directory .discussion-note small {
+  margin-top: 8px;
+}
+.directory .review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-start;
+  margin-block: 8px;
+}
+.directory .review-links button {
+  color: var(--color-mecg-blue);
+  min-height: 44px;
+}
+.directory .check-fit .fit-answer {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+  min-height: 48px;
+  margin-bottom: 16px;
+  font-weight: 450;
+}
+.directory .check-fit .fit-answer input {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 2px 0;
+  accent-color: var(--color-mecg-blue);
+}
+.directory .check-fit .fit-answer input:focus-visible {
+  outline: 3px solid var(--color-mecg-navy);
+  outline-offset: 3px;
+}
+.directory .review-verdict:has(details[open]) {
+  position: static;
+}
+.directory .compare-filters {
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.directory .cohort :is(label, select) {
+  display: block;
+  width: 100%;
+  margin-block: 8px;
+}
+.directory .cohort dt {
+  margin-top: 16px;
+  font-weight: 650;
+}
+.directory .cohort dd {
+  margin: 4px 0 12px;
+}
+
+.directory .staffing-review small {
+  display: block;
+  margin-top: 8px;
+}
+
+.directory .find-passage {
+  color: var(--foreground);
+  user-select: all;
+}
+
+.directory .cross-check,
+.directory .second-status {
+  margin-block: 20px;
+  border-block: 1px solid var(--color-line);
+  padding-block: 16px;
+}
+.directory .cross-check > h3:first-child {
+  margin-top: 0;
+}
+.directory :is(.second-status, .cross-check) small {
+  display: block;
+  margin-top: 8px;
+}
+.directory .cross-check details {
+  margin-top: 12px;
+}
+.directory .cross-check summary {
+  color: var(--color-mecg-blue);
+  font-weight: 600;
+  cursor: pointer;
 }
