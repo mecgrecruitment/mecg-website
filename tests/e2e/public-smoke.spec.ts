@@ -23,7 +23,7 @@ test("the public entry point serves a usable home page directly", async ({ page 
   await expect(page.getByRole("heading", { level: 2, name: "How MECG started" })).toBeAttached();
   await expect(page.getByRole("heading", { level: 2, name: /A semester on one client/ })).toBeAttached();
   // The member count is published in the story; the visible digits count up, the accessible value is final.
-  await expect(page.locator(".story-stats").getByText("80+", { exact: true }).first()).toBeAttached();
+  await expect(page.locator(".story-number").getByText("80+", { exact: true }).first()).toBeAttached();
   expect(externalFontRequests).toEqual([]);
 });
 
