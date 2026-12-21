@@ -225,7 +225,18 @@ export type Enrollment = {
   outOfOffice: boolean;
   sequenceId: string;
 };
-export type Approval = { id: string; actor: string; at: string; digest: string; confirmations: number };
+export type Approval = {
+  id: string;
+  actor: string;
+  at: string;
+  digest: string;
+  confirmations: number;
+  senderApproverId?: string;
+};
+export function deliveryConfirmed(approval: Approval, senderApproverId?: string) {
+  if (senderApproverId) return approval.senderApproverId === senderApproverId;
+  return !approval.senderApproverId && approval.confirmations === 2;
+}
 export type ProviderFields = {
   stage?: string;
   owner?: string;
@@ -271,7 +282,15 @@ export type Config = {
     matched: number;
   } | null;
   registerConfirmation: { digest: string; by: string; at: string } | null;
-  delivery: { slots: 1 | 2; limit: number; other: number; zones: string[]; exact: boolean } | null;
+  delivery: {
+    slots: 1 | 2;
+    limit: number;
+    other: number;
+    zones: string[];
+    exact: boolean;
+    senderApproverId?: string;
+    senderDigest?: string;
+  } | null;
 };
 export type Timeline = {
   id: string;

@@ -303,7 +303,10 @@ export function Sequence() {
                 <strong>{approval.actor}</strong> · {formatDate(approval.at, true)}
               </p>
               <p className="ow-meta">
-                Sequence {approval.digest.slice(0, 12)} · {approval.confirmations} of 2 delivery permissions
+                Sequence {approval.digest.slice(0, 12)} ·{" "}
+                {approval.senderApproverId
+                  ? "Approved by the verified sender"
+                  : approval.confirmations + " of 2 delivery permissions"}
               </p>
               {approval.digest !== digest && (
                 <p className="ow-warning">
@@ -311,6 +314,7 @@ export function Sequence() {
                 </p>
               )}
               {w.actor.principal &&
+                !approval.senderApproverId &&
                 approval.confirmations < 2 &&
                 row.stage === "Approved" &&
                 approval.digest === digest && (

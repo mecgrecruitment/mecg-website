@@ -69,16 +69,31 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
           and revision=${row.version} and digest=${hash} and packet_id=${row.packet!.id}`;
         check(receipt, "Individually review the current messages and packet for every company first.", 409);
         pairs.add([...mail.cases].sort().join("+"));
+        const senderApproverId = b.config.delivery?.senderApproverId;
+        if (senderApproverId)
+          check(
+            senderApproverId === actor.id && !b.senderConflict,
+            "Only the verified sender can authorize this sequence.",
+            403,
+          );
+        const snapshot = senderApproverId ? { ...mail, senderApproverId } : mail;
         const [approval] =
           await db`insert into approvals(mecg_id,actor_id,actor_name,receipt,digest,revision,snapshot,created_at)
-          values(${row.id},${actor.id},${actor.name},${item.receipt},${hash},${row.version},${asJson(db, mail)},${ctx.now}) returning id`;
+          values(${row.id},${actor.id},${actor.name},${item.receipt},${hash},${row.version},${asJson(db, snapshot)},${ctx.now}) returning id`;
+        if (senderApproverId)
+          await job(db, "enroll", row.id, "enroll:" + approval.id, { approval: approval.id, digest: hash });
         await db`update companies set stage='Approved',reason='',version=version+1,updated_at=${ctx.now} where mecg_id=${row.id}`;
         await audit(
           ctx,
           row.id,
           "Sequence approved",
           null,
-          { approval: approval.id, digest: hash, cases: mail.cases },
+          {
+            approval: approval.id,
+            digest: hash,
+            cases: mail.cases,
+            senderApproverId: senderApproverId ?? null,
+          },
           row.version + 1,
         );
       }
@@ -89,7 +104,11 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
       return { approved: cmd.items.length };
     }
     case "confirm": {
-      check(actor.principal, "Only the designated account owner may confirm delivery.", 403);
+      check(
+        actor.principal && !b.config.delivery?.senderApproverId,
+        "Only a delegated delivery requires account owner confirmation.",
+        403,
+      );
       const row = rowAt(b, cmd.id, cmd.version);
       const { mail, hash } = getPreview(ctx, b, row);
       const a = row.approval;

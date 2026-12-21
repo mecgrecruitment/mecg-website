@@ -1,5 +1,5 @@
 import { object, str, type ApiObject, type Apollo } from "./apollo.ts";
-import { check, type Row } from "./contract.ts";
+import { check, deliveryConfirmed, type Row } from "./contract.ts";
 import {
   asJson,
   audit,
@@ -169,7 +169,7 @@ export async function pull(env: Runtime, api: Apollo) {
           const variables = object(signed?.snapshot?.variables);
           if (
             ["active", "paused"].includes(status) &&
-            (row.approval.confirmations !== 2 ||
+            (!deliveryConfirmed(row.approval, s.senderApproverId) ||
               Object.entries(variables).some(([k, v]) => v !== summary.custom[k]))
           )
             events.push(

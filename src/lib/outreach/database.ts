@@ -197,6 +197,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
     db`select c.*,c.retain_until::text expiry,ct.id as cid,ct.person,ct.apollo_contact_id,ct.apollo_status,pr.details,
         m.manifest,m.id as packet_id,e.id as eid,e.status as estate,e.next_at,e.step,e.out_of_office,e.sequence_id,
         a.id as aid,a.actor_name,a.digest as signed_digest,a.created_at as approved_at,
+        case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver,
         (select count(*)::int from confirmations cf where cf.approval_id=a.id) as confirmations
       from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
       left join projects pr on pr.mecg_id=c.mecg_id
@@ -262,6 +263,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
             digest: c.signed_digest,
             at: stamp(c.approved_at)!,
             confirmations: c.confirmations,
+            ...(c.sender_approver ? { senderApproverId: c.sender_approver } : {}),
           }
         : null,
     };
@@ -364,6 +366,12 @@ export async function book(ctx: Context) {
   if (!config.sender?.monitored) blockers.push("Confirm the sender and monitored reply inbox.");
   if (!approver || !people.some((u) => u.principal && u.active))
     blockers.push("Bind both designated signers.");
+  const senderConflict =
+    !!config.delivery?.senderApproverId &&
+    (approver?.id !== config.delivery.senderApproverId ||
+      approver.name !== config.sender?.name ||
+      config.delivery.senderDigest !== digest(config.sender));
+  if (senderConflict) blockers.push("The approver and pinned sending mailbox no longer match.");
   if (!sampleComplete) blockers.push("Finish the random fit review.");
   if (missing.length) blockers.push(`${missing.length} acceptance results still need independent evidence.`);
   if (!config.release || config.release.manifest !== manifest || config.release.by !== approver?.id)
@@ -377,6 +385,7 @@ export async function book(ctx: Context) {
     byId,
     results,
     approver,
+    senderConflict,
     guard: {
       plan,
       sampleNeeded,
@@ -411,6 +420,7 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
       !!row.enrollment && ["reserved", "uncertain", "active", "paused"].includes(row.enrollment.status),
   });
   const delivery = b.config.delivery;
+  if (b.senderConflict) mail.problems.push("Verify this sender and mailbox again before review.");
   if (delivery) {
     if (mail.cases.length !== delivery.slots)
       mail.problems.push(
@@ -431,6 +441,7 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
   // Exclude volatile status, version and relative rank; include the actual tier.
   const hash = digest({
     manifest: b.guard.manifest,
+    senderApproverId: delivery?.senderApproverId ?? null,
     id: row.id,
     company: row.name,
     domain: row.domain,

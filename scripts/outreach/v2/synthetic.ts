@@ -223,7 +223,7 @@ export async function fixture() {
     now: () => now,
   };
   const agentEnv = { ...env, sql: worker };
-  async function reset() {
+  async function reset(approverName = approver.name) {
     await root.begin(async (db) => {
       await scoped(db);
       await db`truncate table users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log restart identity cascade`;
@@ -231,7 +231,7 @@ export async function fixture() {
       await db`update settings set sender=${asJson(db, sender)}`;
       for (const u of team)
         await db`insert into users(id,display_name,email_digest,role,approver,principal)
-        values(${u.id},${u.name},${fingerprint(env.key, "user", u.email)},${u.role},${u.approver},${u.principal})`;
+        values(${u.id},${u.approver ? approverName : u.name},${fingerprint(env.key, "user", u.email)},${u.role},${u.approver},${u.principal})`;
     });
     now = new Date(clockStart);
   }

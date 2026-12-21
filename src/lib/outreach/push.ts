@@ -1,4 +1,4 @@
-import { check, type Row } from "./contract.ts";
+import { check, deliveryConfirmed, type Row } from "./contract.ts";
 import { object, str, num, type ApiObject, type Apollo, type Credits } from "./apollo.ts";
 import {
   asJson,
@@ -284,7 +284,9 @@ async function authorized(
       b.config.providerManifest === ctx.env.binding &&
       b.config.sender &&
       row.stage === "Approved" &&
-      row.approval?.confirmations === 2 &&
+      row.approval &&
+      deliveryConfirmed(row.approval, api.settings.senderApproverId) &&
+      api.settings.senderApproverId === b.config.delivery?.senderApproverId &&
       row.approval.id === task.payload.approval &&
       row.contactId &&
       row.contact &&

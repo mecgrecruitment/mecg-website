@@ -263,6 +263,13 @@ export function Admin() {
               </div>
             ))}
           </dl>
+          {cfg.delivery && (
+            <p className="ow-meta">
+              {cfg.delivery.senderApproverId
+                ? "Ayaan is the verified sender. Each approved sequence still needs release clearance."
+                : "The account owner must confirm the reviewed draft and final delivery separately."}
+            </p>
+          )}
           {!cfg.delivery && (
             <p className="ow-meta">Planning only. Verify other mailbox traffic before enabling Apollo.</p>
           )}

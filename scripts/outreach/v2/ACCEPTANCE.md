@@ -25,7 +25,7 @@ The right column identifies the minimum evidence surface allowed by the import g
 | T6 | Tie two otherwise eligible scores. Confirm alumni priority, five-point promotion and the tier cap. | Isolated database |
 | T7 | Insert prohibited pricing, compensation phrases and invented numbers in editable copy. Confirm each block. | Isolated database |
 | T8 | Blank the Tier A opening or edit it under a different author. Both fail review. | Isolated database |
-| T9 | Withhold approval, then alter an approved record. No contact creation, update or enrollment for either. | Controlled Apollo |
+| T9 | Withhold approval, then alter an approved record. No contact creation, update or enrollment for either. Check the verified sender and delegated paths separately. Reject a mismatched sender or missing delegation evidence. A protected account requires both separate confirmations. | Controlled Apollo |
 | T10 | Check actual same-thread delivery Dec 23, Jan 5 and Jan 14 in each tested local time zone, including the PDF on step 1 only. | Controlled Apollo |
 | T11 | Inspect provider activity and controlled inboxes from Dec 24 through Jan 4 inclusive. No sends in that window. | Controlled Apollo |
 | T12 | Reply after step 1. The dashboard shows Replied, Ayaan receives the alert within 15 minutes and later steps never arrive. | Controlled Apollo |

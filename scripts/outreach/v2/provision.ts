@@ -111,7 +111,10 @@ export type Binding = { manifest: ApolloSettings; contract: SequenceContract };
 export function proofDirectory(dir: string, settings: ApolloSettings) {
   check(isAbsolute(dir), "Use a private proof folder.");
   for (const [name, sum] of Object.entries(settings.proof)) {
-    check(hashFile(resolve(dir, name + ".proof")) === sum, "The private evidence differs for " + name + ".");
+    check(
+      !!sum && hashFile(resolve(dir, name + ".proof")) === sum,
+      "The private evidence differs for " + name + ".",
+    );
   }
 }
 export async function bind(ctx: Context, { manifest, contract }: Binding) {
@@ -132,6 +135,22 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
     "Pin the sequence revision confirmed during the provider test.",
   );
   for (const zone of contract.zones) checkContract(manifest, contract, cfg.sender, zone, cfg.wave);
+  if (manifest.senderApproverId) {
+    // A shared mailbox also needs explicit evidence that this sequence
+    // is sent by the approver personally. It cannot be another user's account.
+    const [signer] = await db`select id, display_name from users where id=${manifest.senderApproverId}
+      and role='admin' and active and approver and not principal`;
+    const [other] = await db`select 1 from users where id<>${manifest.senderApproverId} and
+      (email_digest=${fingerprint(env.key, "user", cfg.sender.email)} or (principal and lower(display_name)=lower(${cfg.sender.name}))) limit 1`;
+    check(
+      signer &&
+        signer.display_name === cfg.sender.name &&
+        !other &&
+        manifest.proof.approverMailbox &&
+        cfg.sender.replyTo.toLowerCase() === cfg.sender.email.toLowerCase(),
+      "The verified sender must be the designated approver using their own authorized sending and reply mailbox.",
+    );
+  }
   if (binding !== cfg.providerManifest) {
     await db`update approvals set revoked_at=${ctx.now},revocation_reason='Provider changed' where revoked_at is null and mecg_id in
       (select mecg_id from companies where stage='Approved')`;
@@ -139,6 +158,9 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
     await db`update settings set provider_manifest=${asJson(db, {
       digest: binding,
       delivery: {
+        ...(manifest.senderApproverId
+          ? { senderApproverId: manifest.senderApproverId, senderDigest: digest(cfg.sender) }
+          : {}),
         slots: manifest.casesPerTemplate,
         limit: manifest.contactLimit,
         other: contract.scheduledTraffic,

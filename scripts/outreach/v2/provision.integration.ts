@@ -67,7 +67,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
   const noNetwork = t.mock.method(globalThis, "fetch", never);
   const mock = isolatedProvider();
   const m = mock.s;
-  const binding = boundSettings.parse({ manifest: m, contract });
+  const originalBinding = boundSettings.parse({ manifest: m, contract });
   const env = { ...f.env, binding: digest(m), test: false, connected: true };
   const worker = { ...env, sql: f.agentEnv.sql };
   const op = <T>(fn: Parameters<typeof ownerTransaction<T>>[2]) => ownerTransaction(f.root, env, fn);
@@ -224,7 +224,9 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.equal((await report())[3].status, "hold");
     },
   );
-  async function releaseFixture() {
+  async function releaseFixture(m = mock.s) {
+    const binding = m.senderApproverId ? boundSettings.parse({ manifest: m, contract }) : originalBinding;
+    env.binding = worker.binding = digest(m);
     await f.reset();
     await f.seed(row);
     await assert.rejects(
@@ -236,6 +238,24 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     await assert.rejects(
       op((ctx) => bind(ctx, { ...binding, contract: { ...contract, zones: ["America/Chicago"] } })),
     );
+    if (m.senderApproverId) {
+      // A private proof is mandatory. A signer whose name differs from the
+      // monitored mailbox is rejected, even when the entire contract matches.
+      await assert.rejects(
+        op((ctx) => bind(ctx, binding)),
+        /verified sender/,
+      );
+      // Seed a new, matching fixture instead of editing a protected identity.
+      await f.reset(sender.name);
+      await f.seed(row);
+      const wrong = { ...binding, manifest: { ...binding.manifest, senderApproverId: owner.id } };
+      env.binding = digest(wrong.manifest);
+      await assert.rejects(
+        op((ctx) => bind(ctx, wrong)),
+        /verified sender/,
+      );
+      env.binding = worker.binding;
+    }
     const bound = await op((ctx) => bind(ctx, binding));
     const results = {
       manifest: bound.manifest,
@@ -303,7 +323,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     assert.equal(mock.calls.length, 0);
   });
   async function readyToDispatch(mock: ReturnType<typeof simulator>) {
-    await releaseFixture();
+    await releaseFixture(mock.s);
     // Emulate the manual intake boundary only inside the disposable database.
     await f.root.begin(async (db) => {
       await scoped(db);
@@ -323,13 +343,24 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       digest: approved.digest,
       approval: approved.row.approval!.id,
     };
-    await mutate(env, owner, { ...confirm, step: 1 });
-    await f.root.begin(async (db) => {
-      await scoped(db);
-      assert.equal((await db`select * from jobs where kind='enroll'`).length, 0);
-    });
-    f.setNow("2026-12-22T16:01:00Z");
-    await mutate(env, owner, { ...confirm, step: 2 });
+    if (mock.s.senderApproverId) {
+      assert.equal(approved.row.approval?.senderApproverId, approver.id);
+      assert.equal(approved.row.approval?.confirmations, 0);
+      await assert.rejects(mutate(env, owner, { ...confirm, step: 1 }));
+      await f.root.begin(async (db) => {
+        await scoped(db);
+        assert.equal((await db`select * from jobs where kind='enroll'`).length, 1);
+        assert.equal((await db`select * from confirmations`).length, 0);
+      });
+    } else {
+      await mutate(env, owner, { ...confirm, step: 1 });
+      await f.root.begin(async (db) => {
+        await scoped(db);
+        assert.equal((await db`select * from jobs where kind='enroll'`).length, 0);
+      });
+      f.setNow("2026-12-22T16:01:00Z");
+      await mutate(env, owner, { ...confirm, step: 2 });
+    }
     const controls = async () => (await readWorkspace(env, owner)).config;
     const resume = async () =>
       mutate(env, owner, { op: "resume", version: (await controls()).version, acknowledge: true });
@@ -399,6 +430,24 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       });
       lost.deliver("2026-12-23T14:00:00Z");
       assert.equal(lost.messages.length, 0);
+    },
+  );
+  await t.test(
+    "T9 · a verified sender's single approval covers the sequence only when the pinned mailbox belongs to that approver",
+    async () => {
+      const direct = isolatedProvider();
+      direct.s.senderApproverId = approver.id;
+      assert.throws(() => boundSettings.parse({ manifest: direct.s, contract }), /separate proof/);
+      direct.s.proof.approverMailbox = digest("synthetic sender identity verification");
+      const sync = await readyToDispatch(direct);
+      assert.equal((await sync()).status, "ok");
+      assert.equal(direct.contacts.length, 1);
+      assert.equal((await sync()).status, "ok");
+      assert.equal(direct.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
+      const enrolled = await readCompany(env, owner, id);
+      assert.equal(enrolled.row.stage, "Enrolled");
+      assert.equal(enrolled.row.approval?.senderApproverId, approver.id);
+      assert.equal(enrolled.row.approval?.confirmations, 0);
     },
   );
   assert.equal(noNetwork.mock.callCount(), 0);

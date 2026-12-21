@@ -34,6 +34,9 @@ export const manifestSchema = z
     test: z.boolean(),
     dateMode: z.enum(["verified-pause", "verified-exact"]),
     firstStep: z.literal("manual_email"),
+    // Only the private account binding can designate the actual sender as
+    // the approver. An unbound or delegated sender retains both confirmations.
+    senderApproverId: z.uuid().optional(),
     casesPerTemplate: z.union([z.literal(1), z.literal(2)]),
     templateHash: sha,
     contractHash: sha,
@@ -45,6 +48,7 @@ export const manifestSchema = z
     proof: z.strictObject({
       apiEntitlement: sha,
       mailbox: sha,
+      approverMailbox: sha.optional(),
       manualAttachment: sha,
       holidaySchedule: sha,
       replyAndStop: sha,
@@ -55,6 +59,11 @@ export const manifestSchema = z
     }),
   })
   .superRefine((m, ctx) => {
+    if (!!m.senderApproverId !== !!m.proof.approverMailbox)
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide separate proof tying this sending mailbox to the designated approver.",
+      });
     for (const record of [m.fields, m.stageIds])
       if (new Set(Object.values(record)).size !== Object.keys(record).length)
         ctx.addIssue({ code: "custom", message: "IDs must be distinct." });
