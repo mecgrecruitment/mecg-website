@@ -1,0 +1,155 @@
+.directory {
+  font: 16px/1.5 var(--font-ui);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.directory :is(.tools, .pager, .roster button) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.directory .scopes {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 20px 0;
+}
+.directory :is(button, input, select) {
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 8px;
+  background: var(--background);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  max-width: 100%;
+}
+.directory button {
+  cursor: pointer;
+}
+.directory button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.directory button:hover {
+  background: var(--paper);
+}
+.directory .scopes strong {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.directory .scopes [aria-pressed="true"] {
+  background: var(--color-mecg-navy);
+  color: white;
+  box-shadow: inset 0 -4px var(--color-mecg-orange);
+}
+.directory .tools {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.directory input {
+  flex: 1;
+  min-width: min(260px, 100%);
+}
+.directory .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--background);
+  border: 1px solid var(--color-line);
+}
+.directory :is(.roster, .wide) {
+  overflow: auto;
+  max-height: 68vh;
+}
+.directory .roster {
+  border-right: 1px solid var(--color-line);
+}
+.directory .roster button {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-line);
+  padding: 16px;
+}
+.directory .roster [aria-pressed="true"] {
+  box-shadow: inset 4px 0 var(--color-mecg-blue);
+  background: var(--paper);
+}
+.directory :is(small, em) {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-style: normal;
+}
+.directory .roster em {
+  text-align: right;
+  flex-shrink: 0;
+}
+.directory .file {
+  padding: 24px;
+}
+.directory h2 {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+.directory h3,
+.directory summary {
+  font-weight: 650;
+  margin: 20px 0 4px;
+}
+.directory summary {
+  cursor: pointer;
+}
+.directory .flag,
+.directory a {
+  color: var(--color-mecg-blue);
+  font-weight: 600;
+}
+.directory a {
+  display: block;
+  text-decoration: underline;
+  font-size: var(--text-sm);
+  margin-top: 8px;
+}
+.directory blockquote {
+  padding: 16px;
+  background: var(--paper);
+  margin: 16px 0;
+  border-left: 4px solid var(--color-mecg-orange);
+}
+.directory :is(.source, .pager) {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+  margin-top: 12px;
+}
+.directory .narrow {
+  display: none;
+}
+@media (max-width: 800px) {
+  .directory .layout,
+  .directory .narrow {
+    display: block;
+  }
+  .directory .wide {
+    display: none;
+  }
+  .directory .roster {
+    max-height: none;
+  }
+  .directory .file {
+    padding: 16px;
+  }
+  .directory .scopes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .directory .roster button {
+    flex-wrap: wrap;
+  }
+}

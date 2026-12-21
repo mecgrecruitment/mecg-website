@@ -1,4 +1,5 @@
 // design-owner: client:mecg because it uses the MECG workspace design system (docs/DESIGN.md).
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireBoard } from "@/lib/auth";
@@ -26,6 +27,7 @@ export default async function ConsultingHubPage({ searchParams }: { searchParams
       <WorkspaceHeader
         eyebrow="Board only"
         title="Consulting hub"
+        action={process.env.CONSULTING_HUB_KEY ? <Link prefetch={false} className="font-semibold text-mecg-blue underline" href="/admin/consulting/research">Company research</Link> : undefined}
         description="Every consulting plan, packet, prospect list, and campaign the board has drafted for Winter 2027. Nothing here has been sent or approved."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current={HUB_ROOT} />

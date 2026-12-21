@@ -91,6 +91,7 @@ const nextConfig: NextConfig = {
     // The board consulting hub reads its encrypted bundle from disk at request time.
     "/admin/consulting": ["./content/consulting-hub.enc"],
     "/admin/consulting/**": ["./content/consulting-hub.enc"],
+    "/admin/consulting/research": ["./content/research.enc"],
   },
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   poweredByHeader: false,
