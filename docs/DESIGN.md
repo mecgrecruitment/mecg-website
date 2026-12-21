@@ -232,6 +232,17 @@ assume the default 16px root.
   both staff and code-only views, long values, narrow phones, short laptops and
   enlarged text. Horizontal scrolling stays inside the optional all-stages board.
 
+### Outreach
+
+Use the available space inside the workspace for the pipeline breakpoint. Keep
+company, stage, tier, fit score, service and assignment together on wide screens.
+Switch to stacked rows with a named next action when the sidebar leaves too
+little room. Keep scores and hold reasons readable while the evidence is open.
+On small screens, place sorting in Options and administrative actions in
+Controls. Keep the three-message preview and packet in one reading order.
+Show ownership and waiting time directly on replies. Label synthetic examples
+and never display fit points as the probability of a response.
+
 ## 11. Homepage refinement — October 17, 2026
 
 The homepage retains Precision Instrument and applies App Designer Pro's rendered

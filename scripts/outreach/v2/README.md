@@ -1,0 +1,124 @@
+# MECG consulting outreach · Winter 2027
+
+The [member workspace](../../../src/app/member/outreach/page.tsx) lives at `/member/outreach`. It is private and off by default. No website migration, worker, Apollo sequence, mailbox or scheduled task starts when you install this code. The existing board research directory remains separate.
+
+**Start with the [acceptance plan](ACCEPTANCE.md).** A local rehearsal exercises the implementation with synthetic data. Only the designated VP can sign off on a release after all 25 results have supporting evidence. Review and approval of each company's three messages and exact attachment are separate from release sign-off.
+
+## Rehearse without an account
+
+Use Linux, Node 24, Python 3.11 or later, Docker, the PostgreSQL client, LibreOffice Impress, Liberation Sans and Poppler. Run at the repository root. Use a disk-backed private directory outside the checkout for dependencies, exports and test evidence. The following example uses a new directory for each run.
+
+```sh
+set -eu
+umask 077
+mkdir -p "$HOME/scratch/mecg-website"
+WORK=$(mktemp -d "$HOME/scratch/mecg-website/outreach-review-XXXXXXXX")
+python3 -m venv "$WORK/venv"
+. "$WORK/venv/bin/activate"
+python3 -m pip install -r scripts/outreach/v2/requirements.txt
+npm ci
+npm run verify:outreach
+npm test
+npm run lint
+npm run --silent outreach -- help
+```
+
+[verify.sh](verify.sh) starts an isolated PostgreSQL 17 container without networking, uses a Unix socket, creates two synthetic presentations and checks the PDFs, then runs unit and integration tests against a simulated Apollo API. The container and its own temporary directory are removed on exit. Never point the fixture helpers at an existing database. They truncate fixture tables. On shared infrastructure use the host's capacity scheduler. Keep the normal site CI checks and release gates.
+
+## The daily review
+
+1. Open **Review → First 150**. The order reflects source coverage. A company can still be on hold. Check employer, parent domain, current activity, team size and the service evidence. Read the second source to avoid proposing a product the prospect already has.
+2. Set the company type, project, measure, stop condition, time zone, fit judgment and reason. Review holds and check the client, open-conversation, campaign and permanent suppression lists. A person must clear uncertain evidence. A model judgment requires the designated VP to check a random 20 passes and 20 cuts before tiering.
+3. Ayaan can authorize a **lookup** for up to 150 gate passes against a credit ceiling. Lookup is separate from approval to enroll. It uses an organization lookup, title search and at most one paid person match per attempt. It cannot create a contact in a sequence. Existing documented introductions can be entered manually and must also be verified. Check the dashboard for unmatched titles, insufficient staffing or an invalid address.
+4. Review the score breakdown. The starting weights are 30 for learning, 25 for funding and size, 25 for reachability and 20 for sector fit. Edit the policy in Settings. The score is a ranking, never a predicted reply percentage. The initial Tier A list holds 50. Changing its size to 75 does not raise the 50-message mailbox cap. Michigan is a tiebreaker. Verified alumni in the right role also get the configured five-point promotion window.
+5. Choose a service and packet. Review the suggested case IDs, one or two examples, attached PDF, exact recipient fields and all three messages. Confirm every claim, including the student count, dates, client wording, consent to name clients and the monitored reply address. The list of permitted examples comes from the Dec 21 W27 brief in [cases.ts](../../../src/lib/outreach/cases.ts). Only approved case results may use financial figures. The operations phrase omits “or money” to honor the positioning rule. Ayaan writes or revises each Tier A opening.
+6. Ayaan records each individual preview and may approve up to 20 reviewed companies together. Giada can edit and comment. A changed draft, packet, recipient, conflicting evidence or stale version requires a new review. The protected account owner must separately confirm the exact draft and final permission. For any email sent on Rahil's behalf, show To, Cc, Bcc, subject, complete body and every attachment, then obtain two explicit approvals in separate messages. Repeat both after any change. UI actions do not grant an assistant permission to send.
+7. Check **Replies** oldest first, then **Today** for tasks, paused contacts and calls. Record conversations and projects in the dashboard. Human stages sync to Apollo. Process an opt-out immediately with **Never contact**. Preserve the suppression even when the underlying company expires.
+
+The pipeline supports keyboard search, filters, sorting, saved views, column order, CSV and bulk editing. The board uses the same permitted stage transitions. PMs see the pipeline, create leads and update assigned work. A VP edit locks a research field until it is deliberately unlocked. Record history can reverse ordinary edits, stages, projects, notes and files. It cannot take back a sent email, undo a permanent block or rewrite provider history. Use a new revision and review for a changed approval.
+
+
+## Refresh all companies
+
+`ENGINE` is the private November engine folder. `BANK` contains the saved W27 public pages, `AUDIT` is the December audited JSON input with its adjacent `inputs` directory and `RECEIPTS` is the private file of supplemental public evidence and project hypotheses. See [the directory instructions](../DIRECTORY.md) and [the prior audit](../PRIVATE-REVIEW.md). Use the actual source date in `AS_OF`. Never advance a verification date by rerunning an old snapshot. Use the same approved source as the previous run to reproduce its totals.
+
+```sh
+umask 077
+mkdir -m 700 "$WORK/research"
+python3 -B scripts/outreach/v2/project_bank.py --database "$ENGINE/data/outreach.db" \
+  --bank "$BANK" --audit "$AUDIT" --receipts "$RECEIPTS" \
+  --out "$WORK/research/projection.json"
+node scripts/outreach/v2/triage.ts "$WORK/research/projection.json" "$WORK/research/results" "$AS_OF"
+npm run --silent outreach -- verify "$WORK/research/results/audit.json"
+node scripts/outreach/v2/report.ts "$WORK/research/results/audit.json" "$WORK/research/research.html"
+```
+
+The projection reads company rows, existing claims as conflicts and domain blocks only. It does not import recipient records, old messages or sender claims as approvals. Omit `--receipts` if no new reviewed evidence exists. The HTML copy works offline. Source links leave the file only when opened. Keep the HTML and CSV files in restricted storage. Use `audit.json` for a dashboard refresh. The CSV exports are for review.
+
+## Provision the protected workspace
+
+Use only verified MECG-owned accounts and environments. Never reuse the public or recruitment database, a personal Drive session or a personal Apollo account. Use a separate isolated environment and a separate test sequence for controlled tests. Get written Apollo endpoint entitlement and credit limits before purchasing. No pricing assumptions are used by the code.
+
+1. Review [schema.sql](schema.sql) and apply it once as the database owner in an empty dedicated PostgreSQL database with permission to create the two roles. Configure managed login credentials for `mecg_outreach_web` and `mecg_outreach_worker`. They start as `NOLOGIN`. Neither may own tables, assume the owner role or bypass row-level security. Use direct TLS connections or a session pool that supports reserved sessions and LISTEN. Verify a backup and restore before production use.
+2. Put server settings in your secret store. Every variable in this table has the prefix `MECG_OUTREACH_`. Do not add public client variables. Give each process only the entries it needs.
+
+| Process | Settings |
+| --- | --- |
+| Web, worker, owner | `MODE` set to `test` or `live`, stable `FINGERPRINT_KEY` of at least 32 characters, `CONNECTED` initially false, `MANIFEST_DIGEST` only after pinning |
+| Web only | `WEB_DATABASE_URL`, `ENABLED`, `ORIGIN` as the bare HTTPS origin, independent `SESSION_KEY` of at least 32 characters, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` |
+| Web and trusted packet builder | Independent `PACKET_KEY` of at least 32 characters, `SOFTWARE_DECK_SHA256` and `STRATEGY_DECK_SHA256` for exact approved PPTX bytes |
+| Temporary owner process | `OWNER_DATABASE_URL` |
+| Worker only | `WORKER_DATABASE_URL`, `APOLLO_KEY`, `ALERT_URL`, `ALERT_ORIGIN`, `ALERT_TOKEN` of at least 24 characters, independent `LOOKUPS` and `DISPATCH` flags initially false |
+| Read-only test observer | `MODE=test`, `CONNECTED=true`, `DISPATCH=false`, `TEST_PLAN_DIGEST` and a restricted `APOLLO_KEY` |
+
+Database URLs must have a username, password, host and database without query parameters or fragments. The client enforces certificate verification. Keep the fingerprint key stable across all instances. Losing it breaks identity and suppression comparisons. Back it up separately. Never log provider bodies or pass keys on command lines.
+
+3. Set the university Google OAuth client callback to `/api/member/outreach/identity` at the configured origin. The website requires its normal active member session and a matching verified Google Workspace address at `umich.edu`. This is an additional check for the private tool. After deployment enable `ENABLED=true` only for the intended instance.
+4. Create a private 0600 JSON array in a 0700 directory. Each member has `id` (the existing website user UUID), `email`, `name`, `role` and `authority`. Bind Ayaan to `admin/approver`, Rahil to `admin/principal`, Giada to `vp/member` and confirmed PMs to `pm/member`. Do not invent anyone's identity. Run `npm run --silent outreach -- bootstrap "$MEMBERS"` once. Protected signer changes require owner intervention. Admins maintain the rest in Settings.
+5. Keep enrollment paused. Use `npm run --silent outreach -- import "$AUDIT_RESULT"` to plan a refresh and append `--apply` after reviewing counts. Upload domain and address blocks first using `suppress "$BLOCKS"` with a JSON array of `{kind,value}`. Kinds are `domain`, `parent` and `address`. Append `--apply` to commit. Existing suppressions are permanent.
+6. Use `register "$REGISTER"` to preview all company matches. The private JSON object has `date` (YYYY-MM-DD), `clients`, `conversations` and `campaigns` (arrays of normalized company domains). Supply all current and former clients, including confidential ones. No client names or email addresses belong in this file. Applying a new register with `--apply` invalidates pending approvals and preserves prior client fingerprints. Review active conflicts before applying. Positive matches block immediately. Only Ayaan's confirmation in Settings can clear unmatched domains based on that register. Coverage expires after seven days. Individual checks still work.
+
+## Packet workflow
+
+Use an approved editable PowerPoint source for each packet. Verify both files against the [Software & Engineering reference](https://drive.google.com/file/d/1yUXdvv42sryRTEtT3QZYfzBKQqd_KgdM/view) and [Strategy & Supply Chain reference](https://drive.google.com/file/d/1tOMHueFNGbNis_BObqAw_ZW_eUtlKGJc/view) using the MECG account. The cover needs `[CLIENT COMPANY]`. Both the cover and back page need `[NAME]`, `[TITLE]` and `[email]@umich.edu`. The template must contain accessible text. Use `outreach -- hash` through npm to record each approved source digest. Inspect client names, disclaimers, links and every approved case before pinning.
+
+Select up to 75 companies and choose **Prepare packets**. Save the downloaded order in a private folder and restrict its mode to 0600. The builder settings JSON contains `templates` with the two exact packet names as keys and absolute PPTX paths, `sender` with `name`, `title`, `email`, `replyTo` and `monitored: true`, and `out` for a new private directory. Use the sender the board confirmed.
+
+```sh
+python3 -B scripts/outreach/v2/packet.py --batch "$ORDER" --settings "$PACKET_SETTINGS"
+```
+
+The single-company alternative is `--job "$JOB"` with `template`, `out`, `company`, `sender` and `packet`. The builder preserves text runs, checks the approved source digest, exports via LibreOffice, reads the PDF with two tools and signs its manifest. Inspect for clipping, incorrect formatting and wrong hyperlinks. In the dashboard select the generated `packet-order.json`, PDFs and matching `.pdf.json` files. The server checks each revision, company, sender, packet, issuer signature and extracted text again. Successful uploads are individually logged. After a partial failure reload and select only the remaining companies. Each first email requires the checked PDF on the actual manual Apollo step.
+
+
+## Configure and verify Apollo
+
+Use a dedicated MECG team, mailbox, sequence, sending schedule, label and least-privilege API identity. Get written confirmation for organization enrichment, people search and match, contacts, labels, typed fields, mailbox, schedules, sequences, activity, outreach message search, task search, credit counters and emergency deactivation. Verify the account identity reads too. Never substitute a personal login, disclose a key or scrape Apollo or LinkedIn.
+
+```sh
+npm run --silent outreach -- starter "$WORK/setup.json"
+# Fill the private copy with the verified account values.
+npm run --silent outreach -- prepare "$WORK/setup.json" "$WORK/inactive-sequence.json"
+# Review the inactive sequence, fill the hashes, verified revision and evidence.
+npm run --silent outreach -- pin "$WORK/setup.json" "$WORK/binding.json"
+```
+
+- `starter` deliberately has missing values. `prepare` needs a real monitored sender, sequence name, schedule, ruleset, user, label names, case count, date mode and contract. Omit `verifiedSequenceUpdatedAt` during initial drafting if unknown. Resolve all eight distinct dynamic tags from the actual account. See [Apollo's variable guide](https://knowledge.apollo.io/hc/en-us/articles/4409494161677-Use-Custom-Snippets). Use actual custom field and stage IDs. The 12 fields include the prospect name and referral area for email 3. Supply a verified Apollo thread URL pattern containing `{thread}`.
+- The exported payload is inactive. Review and set up the provider sequence under the authorized MECG account. The worker cannot create or activate a sequence. Use one template variant with one or two case slots. The live name is `MECG W27 Outreach`. Never reuse production contacts in the separate TEST sequence. Use a distinct test label, controlled addresses and a monitored mailbox. Confirm the no-tracking settings, no additional recipients, manual first attachment, native reply and account-level stops, permanent opt-outs, no automatic OOO resume and the 50-message daily maximum. See [schedules](https://knowledge.apollo.io/hc/en-us/articles/4409477927309-Configure-a-Sequence-Sending-Schedule) and [rulesets](https://knowledge.apollo.io/hc/en-us/articles/4409396858509-Create-Sequence-Rulesets).
+- For `verified-pause`, the 0, 5 and 7 delays require a real schedule test. For `verified-exact` supply three ordered ISO timestamps with offsets and test every allowed zone. Either mode requires provider proof of the holiday stop. The [enrollment API](https://docs.apollo.io/reference/add-contacts-to-sequence) describes `auto_unpause_at` for an initially paused contact. The [existing-contact status API](https://docs.apollo.io/reference/update-contact-status-sequence) documents finish, stop and remove. The worker verifies a provider pause after 11 am local on Dec 23. If that pause or the Jan 5 8 am return is absent, it stops the contact and freezes new enrollments. It never manufactures a resume. Verify the exact schedule before enabling delivery.
+- Set `scheduledTraffic` to a conservative number of messages already committed outside this tool on each delivery day. The calendar also counts overlapping approved sequences and sends. With 50 Dec 23 introductions, Jan 5 starts full if everyone still needs a follow-up. Leave capacity for new waves or change the schedule with new review. Do not raise the mailbox limit. The templates are specific to this winter. Replace and reapprove stale claims and calls to action for later starts.
+- Set the account's actual `hourlyRequests` at or below 600, `creditType`, maximum credits per organization and person, and the mailbox limit. Never treat a vendor plan card as a credit guarantee. Use a dedicated account or interpret counter changes as account-level deltas. Use the verified sequence update timestamp. Copy the draft and contract hashes from `prepare`. Prepare again after any change, using a fresh output filename.
+- Each key inside `manifest.proof` maps to a private file named `<key>.proof`. Store the SHA-256 of that actual file. Retain separate receipts for written entitlement, mailbox identity, attachment, schedule, stops, tracking, alert channel, client register and packet sources. `pin` checks the structure and writes a binding without the sender object. Configure its returned `manifestDigest` consistently. It differs from the byte hash of the binding file.
+- While paused set the identical monitored sender in Settings. Use `bind "$BINDING" "$PROOF_DIR"` under the owner identity, then `preflight "$BINDING"` under the worker identity with `CONNECTED=true`. Confirm the sequence, mailbox, fields, stages, revision, rule settings, traffic and credit counter. `inspect` shows the release manifest, outstanding evidence, capacity and pending work. Follow [ACCEPTANCE.md](ACCEPTANCE.md) before any delivery. A controlled test can also be observed before live binding.
+
+## Run and recover
+
+The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run it as one supervised foreground process on the approved private worker host. It uses a database notification listener for admin controls and polls the clock every 30 seconds. Full pulls are due every 15 minutes from 7 am to 11 pm Eastern and hourly overnight. Additional reply checks are due every five minutes. `due` runs only when due, `once` requests a full cycle and `control` processes safety requests. No scheduler is installed by this code. A browser tab is unnecessary. Keep `LOOKUPS` and `DISPATCH` off unless those operations have separately been authorized. The test runtime permits only read-only provider observation and preflight.
+
+**Alert delivery.** Configure a monitored HTTPS relay at the exact approved origin. The relay receives a bearer token and an idempotency key. The JSON contains only `id`, `audience`, `event`, `occurred` and `mecgId`. Route `approver` to Ayaan and `signers` to Ayaan and Rahil. Return success only after accepting delivery, deduplicate on `id` and retain the acknowledgment time. Test receipt time end to end. A local notification or a sync interval does not prove delivery within 15 minutes. A missing relay blocks outbound work. Provider and relay errors leave a durable alert. Monitor the worker separately for process or database downtime.
+
+**Emergency.** Pause new enrollment for ordinary maintenance. This does not stop contacts already in Apollo. Use the admin emergency stop for active delivery. Check provider deactivation, per-contact status and remaining queued sends. An unconfirmed stop is urgent. If credentials are revoked or the worker is unavailable, the designated account administrator must stop the sequence directly in Apollo and verify the queue. Never assume a request succeeded. The code never reactivates a sequence automatically.
+
+**Replay and maintenance.** Inspect run history, approval snapshots and provider IDs before resolving uncertain requests. Never replay a contact write after a lost response. Read the authoritative sequence and credit history first. Reconcile outstanding requests in the private database with the designated operator while enrollment remains frozen. Reconfirm affected drafts. Do not edit audit history or clear a suppression. Use `retention` to see expired records and `retention --apply` after checking the result. Active and uncertain records are withheld. Complete the corresponding provider cleanup and purge expired private copies and backups under the approved retention policy.
+
+**Next semester.** Create a new private test setup and sequence, restore the permanent suppression key and ledger, refresh company sources and client lists, recheck the roster, sender, templates, case permissions, packet hashes and deadlines. Update the winter-specific constants in [schedule.ts](../../../src/lib/outreach/schedule.ts), [mail.ts](../../../src/lib/outreach/mail.ts) and [leads.ts](../../../src/lib/outreach/leads.ts) before repeating the full rehearsal and acceptance process.

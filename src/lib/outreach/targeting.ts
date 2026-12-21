@@ -1,0 +1,382 @@
+import {
+  canonical,
+  exclusions,
+  family,
+  proof,
+  recent,
+  withinMonths,
+  type Contact,
+  type Lead,
+  type Policy,
+  type Tier,
+} from "./policy.ts";
+
+function clean(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+function includes(haystack: string, needle: string) {
+  return (" " + clean(haystack) + " ").includes(" " + clean(needle) + " ");
+}
+export function titleRule(size: number, policy: Policy) {
+  return policy.titleRules.find((rule) => rule.max === null || size <= rule.max)!;
+}
+export function titleMatch(title: string, size: number, policy: Policy) {
+  const rule = titleRule(size, policy);
+  const normalized = clean(title);
+  if (
+    /\b(former|retired|interim assistant|assistant|associate director|deputy|board of directors|office of|chief of staff|advisor|adviser|intern|recruiter|coordinator|executive support|fractional)\b/.test(
+      normalized,
+    )
+  )
+    return false;
+  // A comma may join a title and its function ("Director, Strategy").
+  // Other separators identify distinct roles, so "VP of Sales / Engineering"
+  // cannot borrow a qualifying function from a separate role.
+  const parts = title.split(/[;/|&]|\s+and\s+/i).flatMap((segment) => {
+    const chunks = segment.split(",").map(clean);
+    return chunks.flatMap((part, i) => {
+      const bare = part.replace(/^(executive |senior |sr )/, "");
+      return i + 1 < chunks.length && rule.roles.some((r) => clean(r) === bare)
+        ? [part, part + " " + chunks[i + 1]]
+        : [part];
+    });
+  });
+  return parts.some((part) => {
+    const position = part.replace(/^(executive |senior |sr )/, "");
+    if (!rule.functions.length) return rule.roles.some((role) => position === clean(role));
+    return rule.roles.some((role) => {
+      const r = clean(role);
+      return rule.functions.some((unit) => {
+        const f = clean(unit);
+        return (
+          position === f + " " + r ||
+          position.startsWith(f + " " + r + " ") ||
+          (position.startsWith(r + " ") &&
+            [r + " of ", r + " for ", r + " "].some(
+              (prefix) => position.startsWith(prefix) && includes(position.slice(prefix.length), f),
+            ))
+        );
+      });
+    });
+  });
+}
+export function verified(
+  contact: Contact | null,
+  domains: string[],
+  asOf: string,
+  policy: Policy,
+): contact is Contact {
+  if (
+    !contact?.apolloPersonId ||
+    contact.status !== "verified" ||
+    !recent(contact.verifiedOn, asOf, 30) ||
+    !contact.apolloStaff ||
+    contact.apolloStaff < 10
+  )
+    return false;
+  const domain = contact.address.split("@").at(-1)?.toLowerCase() ?? "";
+  const matches = (d: string) => domains.some((org) => d === org || d.endsWith("." + org));
+  return (
+    !!contact.first.trim() &&
+    !!contact.last.trim() &&
+    matches(domain) &&
+    matches(contact.employer) &&
+    !/^(info|team|sales|press|support|admin|office|help|hello|contact|marketing|jobs|careers|hr|founders|inquiries|partners|partnerships|engineering|ceo|no[._-]?reply)([+@])/i.test(
+      contact.address,
+    ) &&
+    titleMatch(contact.title, contact.apolloStaff, policy)
+  );
+}
+export function domainsOf(c: Pick<Lead, "parent" | "domain" | "aliases">) {
+  return [...new Set([c.parent, c.domain, ...c.aliases].map(canonical).filter(Boolean))];
+}
+export function chooseContact(contacts: Contact[], lead: Lead, asOf: string, policy: Policy) {
+  return (
+    contacts
+      .filter((c) => verified(c, domainsOf(lead), asOf, policy))
+      .sort(
+        (a, b) =>
+          Number(!!b.alumReference) - Number(!!a.alumReference) ||
+          a.apolloPersonId.localeCompare(b.apolloPersonId),
+      )[0] ?? null
+  );
+}
+export function staffEstimate(c: Lead, asOf: string) {
+  const org = c.organization;
+  if (org && domainsOf(c).includes(org.domain) && recent(org.checked, asOf, 30))
+    return { value: org.staff, basis: "Apollo" };
+  if (c.contact?.apolloStaff && recent(c.contact.verifiedOn, asOf, 30))
+    return { value: c.contact.apolloStaff, basis: "Apollo" };
+  const r = c.research;
+  if (r.staff && proof(r.staffSource, asOf)) return { value: r.staff, basis: "Public source" };
+  const band = r.sizeSignal;
+  if (!r.staff && band?.floor && band.domain === c.domain && recent(band.checked, asOf, 30))
+    return { value: band.floor, basis: band.publisher, label: band.label };
+  const entry = r.directoryStaff;
+  if (!r.staff && entry && entry.domain === c.domain && recent(entry.checked, asOf, 30))
+    return { value: entry.count, basis: "YC directory" };
+  return null;
+}
+export type Gate = { status: "pass" | "cut" | "hold" | "community"; reason: string; issues: string[] };
+// Public names authorized in the W27 case library. Never put a confidential
+// client name here. Its domain belongs in the private register.
+const publicClients = new Set([
+  "general motors",
+  "koops automation systems",
+  "accelerated filtration",
+  "amstron power solutions",
+  "accuproducts",
+  "the storehouse",
+]);
+function namedClient(name: string) {
+  return publicClients.has(
+    clean(name).replace(/(?: (?:incorporated|inc|llc|ltd|company|corp|corporation))+$/, ""),
+  );
+}
+const excludedNames: [RegExp, string][] = [
+  [/^atomic object\b/i, "Consulting firm"],
+  [/^(clark hill|fraser treb(ilcock|ilock))\b/i, "Law firm"],
+  [/^huron capital\b/i, "Investor"],
+  [/\b(consultancy|consultants?|consulting)\b/i, "Consulting firm"],
+  [/\b(law firm|attorneys? at law|legal services)\b/i, "Law firm"],
+  [/\b(advertising|design|marketing|creative|digital|recruitment|staffing) agency\b/i, "Agency"],
+  [/\b(venture capital|private equity|investment firm)\b/i, "Investor"],
+];
+export function gate(c: Lead, asOf: string): Gate {
+  const r = c.research,
+    domains = domainsOf(c);
+  const cut = (reason: string): Gate => ({ status: "cut", reason, issues: [reason] });
+  if (c.suppressed) return cut("Permanent suppression");
+  if (!c.retainUntil || c.retainUntil <= asOf) return cut("Retention deadline reached");
+  if (
+    c.screen?.hit === "client" ||
+    r.client ||
+    namedClient(c.name) ||
+    domains.some((d) => ["gm.com", "acelfil.com"].some((host) => d === host || d.endsWith("." + host)))
+  )
+    return cut("Current or former MECG client");
+  if (c.screen?.hit === "conversation" || r.openConversation) return cut("Conversation already open");
+  const excluded =
+    domains.map((d) => exclusions[d] || exclusions[family(d)]).find(Boolean) ??
+    excludedNames.find(([pattern]) => pattern.test(c.name))?.[1];
+  if (excluded) return cut(excluded);
+  if (["consultancy", "agency", "law", "investor"].includes(r.kind))
+    return cut(
+      (
+        { consultancy: "Consulting firm", agency: "Agency", law: "Law firm", investor: "Investor" } as Record<
+          string,
+          string
+        >
+      )[r.kind],
+    );
+  if (r.kind === "nonprofit")
+    return {
+      status: "community",
+      reason: "Separate nonprofit list",
+      issues: [...(r.excluded ? [r.excluded] : []), ...(r.conflict ? [r.conflict] : [])],
+    };
+  if (r.excluded) return cut(r.excluded);
+  const staff = staffEstimate(c, asOf);
+  if ((staff?.value ?? c.organization?.staff ?? r.staff ?? Infinity) < 10)
+    return cut("Fewer than 10 employees");
+  if (r.weeks && r.weeks > 12) return cut("Deliverable exceeds 12 weeks");
+  if (r.judgment !== "unreviewed" && r.reason && !r.service) return cut("No matching service. " + r.reason);
+  const issues: string[] = [];
+  if (c.screen?.hit === "campaign") issues.push("Active campaign in the private register");
+  if (r.conflict || r.otherCampaign) issues.push(r.conflict || "Another campaign is active");
+  if (r.priorHold) issues.push(r.priorHold);
+  if (r.pausedPool) issues.push("Outside-Michigan startup pool is parked");
+  if (!canonical(c.domain) || !canonical(c.parent)) issues.push("Confirm the company and parent domain");
+  if (r.kind !== "company") issues.push("Confirm organization type");
+  if (!r.service || !proof(r.evidence, asOf)) issues.push("Source a service match");
+  if (!r.weeks || r.projectIdea.length < 15 || !r.measure || !r.stop)
+    issues.push("Define a deliverable, measure and stopping point");
+  if (!staff) issues.push("Source at least 10 employees");
+  if (
+    !r.website ||
+    !recent(r.liveOn, asOf, 30) ||
+    !domains.some((d) => {
+      try {
+        const host = canonical(new URL(r.website).hostname);
+        return host === d || host.endsWith("." + d);
+      } catch {
+        return false;
+      }
+    })
+  )
+    issues.push("Verify the company website");
+  if (!proof(r.activity, asOf) || !withinMonths(r.activity.date, asOf, 12))
+    issues.push("Source activity in the last 12 months");
+  if (!recent(r.ledgerCheckedOn, asOf, 7) && !(c.screen?.confirmed && recent(c.screen.date, asOf, 7)))
+    issues.push("Check clients, opt-outs and open conversations");
+  if (r.judgment === "unreviewed" || !r.reason) issues.push("Record the fit decision and reason");
+  return { status: issues.length ? "hold" : "pass", reason: issues[0] ?? r.reason, issues };
+}
+export type Factor = { label: string; points: number; max: number; reason: string };
+export type Result = {
+  id: string;
+  gate: Gate;
+  factors: Factor[];
+  score: number;
+  alum: boolean;
+  verified: boolean;
+  tier: Tier;
+  rank: number | null;
+  reason: string;
+};
+export function assess(c: Lead, asOf: string, p: Policy): Result {
+  const g = gate(c, asOf);
+  const result: Result = {
+    id: c.id,
+    gate: g,
+    factors: [],
+    score: 0,
+    alum: false,
+    verified: false,
+    tier: g.status === "cut" ? "X" : g.status === "community" ? "Community" : "H",
+    rank: null,
+    reason: g.reason,
+  };
+  if (g.status !== "pass") return result;
+  const r = c.research,
+    w = p.weights;
+  const learning = r.depth === "technical" ? w.technical : r.depth === "some" ? w.some : 0;
+  const funded = proof(r.funding, asOf) && withinMonths(r.funding.date, asOf, 24);
+  const size = staffEstimate(c, asOf)!;
+  const n = size.value;
+  const reachable = verified(c.contact, domainsOf(c), asOf, p) && c.contact.apolloStaff === size.value;
+  const warm = !!r.warmReference;
+  const core = p.core.some((s) => clean(s) === clean(r.sector)),
+    adjacent = p.adjacent.some((s) => clean(s) === clean(r.sector));
+  result.verified = reachable;
+  result.alum = !!c.contact?.alumReference && reachable;
+  result.factors = [
+    {
+      label: "Learning",
+      points: learning,
+      max: w.technical,
+      reason: `${r.depth === "unknown" ? "Depth unconfirmed" : r.depth} · ${p.services[r.service!].name}`,
+    },
+    {
+      label: "Paid potential",
+      points: (funded ? w.raised : 0) + (n > 50 ? w.staff : 0),
+      max: w.raised + w.staff,
+      reason: `${size.label ?? n} employees (${size.basis}) · ${funded ? "raise on " + r.funding.date : "no sourced raise in 24 months"}`,
+    },
+    {
+      label: "Reachability",
+      points: (reachable ? w.verified : 0) + (warm ? w.warm : 0),
+      max: w.verified + w.warm,
+      reason: `${reachable ? "Apollo verified · title matches" : "Verified decision-maker needed"} · ${warm ? "introduction documented" : "no warm link recorded"}`,
+    },
+    {
+      label: "Sector",
+      points: core ? w.core : adjacent ? w.adjacent : 0,
+      max: w.core,
+      reason: r.sector || "Sector unconfirmed",
+    },
+  ];
+  result.score = result.factors.reduce((sum, f) => sum + f.points, 0);
+  return result;
+}
+export function rank(leads: Lead[], asOf: string, p: Policy, spotChecked = false): Result[] {
+  const reviewRequired = !spotChecked && leads.some((c) => c.research.judgment === "model");
+  const inputs = new Map(leads.map((c) => [c.id, c]));
+  const scores = leads.map((c) => assess(c, asOf, p));
+  const byMerit = (a: Result, b: Result) =>
+    b.score - a.score ||
+    Number(b.alum) - Number(a.alum) ||
+    Number(inputs.get(b.id)!.research.michigan) - Number(inputs.get(a.id)!.research.michigan) ||
+    a.id.localeCompare(b.id);
+  const passes = scores.filter((r) => r.gate.status === "pass").sort(byMerit);
+  if (reviewRequired) {
+    for (const r of passes) r.reason = "Ayaan must review 20 random passes and 20 random cuts before tiering";
+    return scores;
+  }
+  for (const r of passes) {
+    const c = inputs.get(r.id)!;
+    r.tier = !r.verified || r.score < p.threshold ? "C" : "B";
+    r.reason = !r.verified
+      ? "Needs a verified contact in the right role"
+      : r.score < p.threshold
+        ? "Below the scoring threshold"
+        : "Passed the score and contact checks";
+    if (r.tier === "B" && c.choices.override && c.choices.override !== "A" && c.choices.overrideReason) {
+      r.tier = c.choices.override;
+      r.reason = c.choices.overrideReason;
+    }
+  }
+  const eligible = passes.filter((r) => r.tier === "B");
+  const cutoff = eligible[Math.min(eligible.length, p.capacity) - 1]?.score ?? Infinity;
+  const priority = (r: Result) => {
+    const choice = inputs.get(r.id)!.choices;
+    if (choice.override === "B" && choice.overrideReason) return -1;
+    if (choice.override === "A" && choice.overrideReason) return 2;
+    return r.alum && r.score >= cutoff - p.promotion ? 1 : 0;
+  };
+  const wave = eligible
+    .filter((r) => priority(r) >= 0)
+    .sort((a, b) => priority(b) - priority(a) || byMerit(a, b))
+    .slice(0, p.capacity);
+  for (const r of wave) {
+    r.tier = "A";
+    r.reason =
+      priority(r) === 2
+        ? inputs.get(r.id)!.choices.overrideReason
+        : r.score < cutoff
+          ? "Alum within the promotion window"
+          : `Eligible for one of ${p.capacity} Tier A places`;
+  }
+  let i = 0;
+  for (const tier of ["A", "B", "C"]) {
+    for (const r of passes
+      .filter((row) => row.tier === tier)
+      .sort((a, b) => Number(b.alum) - Number(a.alum) || byMerit(a, b)))
+      r.rank = ++i;
+  }
+  return scores;
+}
+
+// Reuse the same equivalence rules for bulk loads and manual entries. Keep an
+// explicit trail for every absorbed row, including transitive email matches.
+export function groupIdentities<
+  T extends { id: string; domain: string; parent: string; aliases: string[]; address?: string },
+>(items: T[]) {
+  const roots = items.map((_, i) => i),
+    seen = new Map<string, number>();
+  function root(i: number): number {
+    while (roots[i] !== i) {
+      roots[i] = roots[roots[i]];
+      i = roots[i];
+    }
+    return i;
+  }
+  const log: { left: string; right: string; by: "email" | "parent" }[] = [];
+  items.forEach((row, i) => {
+    const keys = domainsOf(row).map((d) => "d:" + family(d));
+    if (row.address?.trim()) keys.unshift("e:" + row.address.trim().toLowerCase());
+    for (const key of keys) {
+      const other = seen.get(key);
+      if (other === undefined) {
+        seen.set(key, i);
+        continue;
+      }
+      const a = root(i),
+        b = root(other);
+      if (a === b) continue;
+      roots[Math.max(a, b)] = Math.min(a, b);
+      log.push({ left: items[other].id, right: row.id, by: key.startsWith("e:") ? "email" : "parent" });
+    }
+  });
+  const groups = new Map<number, T[]>();
+  items.forEach((row, i) => {
+    const k = root(i);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k)!.push(row);
+  });
+  return { groups: [...groups.values()], log };
+}
