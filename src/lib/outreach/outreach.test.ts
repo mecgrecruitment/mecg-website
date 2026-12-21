@@ -4,6 +4,7 @@ import {
   initialPolicy as p,
   packets,
   policySchema,
+  sourcedRaise,
   withinMonths,
   type Contact,
   type Lead,
@@ -186,6 +187,26 @@ test("T5 · seven employees, oversize scope, old activity, missing evidence and 
   assert.ok(withinMonths("2024-02-29", "2026-02-28", 24));
   assert.equal(withinMonths("2024-02-27", "2026-02-28", 24), false);
 });
+test("Funding dates need a current public passage before they count in scores or exports", () => {
+  const lead = synthetic();
+  const original = lead.research.funding;
+  assert.deepEqual(sourcedRaise(original, day), original);
+  assert.ok(sourcedRaise({ ...original, date: "2024-12-22" }, day));
+  for (const change of [
+    { quote: "" },
+    { quote: "Round" },
+    { url: "" },
+    { date: "" },
+    { date: "2024-12-21" },
+    { date: "2026-12-23" },
+    { url: "http://localhost:8080" },
+  ]) {
+    lead.research.funding = { ...original, ...change };
+    assert.equal(sourcedRaise(lead.research.funding, day), undefined);
+    assert.equal(assess(lead, day, p).factors[1]?.points, 10);
+  }
+});
+
 test("T6 · alumni tie, five-point promotion, 50-place cap, transparent factors and no Michigan points", () => {
   const row = synthetic();
   assert.deepEqual(

@@ -4,6 +4,7 @@ import {
   family,
   proof,
   recent,
+  sourcedRaise,
   withinMonths,
   type Contact,
   type Lead,
@@ -298,7 +299,7 @@ export function assess(c: Lead, asOf: string, p: Policy): Result {
   const r = c.research,
     w = p.weights;
   const learning = r.depth === "technical" ? w.technical : r.depth === "some" ? w.some : 0;
-  const funded = proof(r.funding, asOf) && withinMonths(r.funding.date, asOf, 24);
+  const funded = sourcedRaise(r.funding, asOf);
   const size = staffEstimate(c, asOf)!;
   const n = size.value;
   const reachable = verified(c.contact, domainsOf(c), asOf, p) && c.contact.apolloStaff === size.value;
@@ -318,7 +319,7 @@ export function assess(c: Lead, asOf: string, p: Policy): Result {
       label: "Paid potential",
       points: (funded ? w.raised : 0) + (n > 50 ? w.staff : 0),
       max: w.raised + w.staff,
-      reason: `${size.label ?? n} employees (${size.basis}) · ${funded ? "raise on " + r.funding.date : "no sourced raise in 24 months"}`,
+      reason: `${size.label ?? n} employees (${size.basis}) · ${funded ? "raise on " + funded.date : "no sourced raise in 24 months"}`,
     },
     {
       label: "Reachability",

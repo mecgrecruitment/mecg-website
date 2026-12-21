@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { caseSuggestions } from "../../../src/lib/outreach/cases.ts";
-import { choicesSchema, initialPolicy } from "../../../src/lib/outreach/policy.ts";
+import { choicesSchema, initialPolicy, sourcedRaise } from "../../../src/lib/outreach/policy.ts";
 import { rank, sponsorPlan } from "../../../src/lib/outreach/targeting.ts";
 import { jsonFile, location } from "./provision.ts";
 import { verifyAudit, type VerifiedBatch } from "./intake.ts";
@@ -83,7 +83,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       priorSize: p.staffLabel,
       priorSizeSource: r.staffSource.url,
       needsSize: g.gate.issues.includes("Source at least 10 employees"),
-      funding: r.funding.quote ? r.funding : undefined,
+      funding: sourcedRaise(r.funding, summary.asOf),
       fundingBasis: p.fundingBasis,
       service: item?.name,
       sector: r.sector,

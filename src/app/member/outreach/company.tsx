@@ -506,7 +506,14 @@ function Evidence() {
             </p>
           )}
           <Citation title="Staff evidence" source={r.staffSource} />
-          <Citation title="Funding evidence" source={r.funding} />
+          <Citation
+            title={
+              r.funding.date && r.funding.url && r.funding.quote.trim().length >= 10
+                ? "Funding evidence"
+                : "Funding lead · source incomplete"
+            }
+            source={r.funding}
+          />
           {r.funding.quote && hint("fundingBasis") && <small>{hint("fundingBasis")}</small>}
           {c ? (
             <div className="ow-contact">

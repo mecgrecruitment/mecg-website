@@ -8,6 +8,8 @@ import {
   family,
   initialPolicy,
   researchSchema,
+  proof,
+  sourcedRaise,
   withinMonths,
   type Lead,
 } from "../../../src/lib/outreach/policy.ts";
@@ -144,7 +146,7 @@ const summary = {
   verified: grades.filter((g) => g.verified).length,
   confirmedSecond: first.filter((c) => !!(c.provenance as Record<string, unknown>).comparisonVerification)
     .length,
-  confirmedFunding: first.filter((c) => c.research.funding.quote && c.research.funding.date).length,
+  confirmedFunding: first.filter((c) => sourcedRaise(c.research.funding, asOf)).length,
   independentPages: first.filter((c) => !!(c.provenance as Record<string, unknown>).comparisonQuote).length,
   matched: first.filter((c) => c.provenance.priorMatch === "matched").length,
   dates: first.filter((c) => withinMonths(c.research.activity.date, asOf, 12)).length,
@@ -212,6 +214,9 @@ const headers = [
   "Prior company name",
   "Name change source",
   "Name change passage",
+  "Unconfirmed or older funding source",
+  "Unconfirmed or older activity source",
+  "Activity passage",
 ];
 function csv(data: typeof results) {
   return (
@@ -219,6 +224,8 @@ function csv(data: typeof results) {
       headers,
       ...data.map((c) => {
         const r = c.research;
+        const raised = sourcedRaise(r.funding, asOf);
+        const active = proof(r.activity, asOf) && withinMonths(r.activity.date, asOf, 12);
         return [
           c.id,
           c.name,
@@ -232,8 +239,8 @@ function csv(data: typeof results) {
           r.service ? initialPolicy.services[r.service].name : "",
           r.directoryStaff?.url || r.sizeSignal?.url || r.staffSource.url,
           r.directoryStaff?.count ?? r.sizeSignal?.label ?? c.provenance.staffLabel,
-          r.activity.date,
-          r.activity.url,
+          active ? r.activity.date : "",
+          active ? r.activity.url : "",
           r.evidence.quote,
           r.evidence.url,
           r.projectIdea,
@@ -251,9 +258,9 @@ function csv(data: typeof results) {
           c.provenance.sectorTerm ?? "",
           c.packet ?? "",
           c.suggestion.join(" / "),
-          r.funding.date,
-          r.funding.url,
-          r.funding.quote,
+          raised?.date ?? "",
+          raised?.url ?? "",
+          raised?.quote ?? "",
           r.sizeSignal?.note ?? "",
           c.provenance.projectReview ?? "",
           r.sizeSignal?.comparison?.excerpt ?? "",
@@ -261,6 +268,9 @@ function csv(data: typeof results) {
           c.provenance.priorCompanyName ?? "",
           c.provenance.companyNameSource ?? "",
           c.provenance.companyNameQuote ?? "",
+          raised ? "" : r.funding.url,
+          active ? "" : r.activity.url,
+          active ? r.activity.quote : "",
         ];
       }),
     ]

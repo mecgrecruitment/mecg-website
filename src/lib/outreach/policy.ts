@@ -485,6 +485,10 @@ export function proof(s: Source, asOf: string, days?: number) {
     ((days == null && !s.date) || recent(s.date, asOf, days))
   );
 }
+/** Scores, exports and the research view must agree, including on incomplete legacy leads. */
+export function sourcedRaise(claim: Source, asOf: string): Source | undefined {
+  return proof(claim, asOf) && withinMonths(claim.date, asOf, 24) ? claim : undefined;
+}
 export function recent(date: string, asOf: string, days?: number) {
   const delta = Date.parse(asOf) - Date.parse(date);
   return delta >= 0 && (days == null || delta <= days * 86400000);

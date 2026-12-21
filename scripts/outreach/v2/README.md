@@ -61,7 +61,7 @@ node scripts/outreach/v2/report.ts "$WORK/research/results/audit.json" "$WORK/re
 
 An optional `size.comparison` entry keeps the original public staff source alongside a stronger source, with its URL, publisher, excerpt, checked date and reporting period. Do not turn a group total or a conflicting estimate into an employee minimum. An optional `nameChange` accepts a prior name, current name, checked date and a passage naming both on the company site. Search works with either name in the research copy. A saved VP edit survives reimport. A known former company name blocks approval until corrected.
 
-The projection reads company rows, existing claims as conflicts and domain blocks only. It does not import recipient records, old messages or sender claims as approvals. Omit `--receipts` if no new reviewed evidence exists. The HTML copy works offline. Source links leave the file only when opened. Keep the HTML and CSV files in restricted storage. Use `audit.json` for a dashboard refresh. The CSV exports are for review.
+The projection reads company rows, existing claims as conflicts and domain blocks only. It does not import recipient records, old messages or sender claims as approvals. Omit `--receipts` if no new reviewed evidence exists. The HTML copy works offline. Source links leave the file only when opened. Keep the HTML and CSV files in restricted storage. Use `audit.json` for a dashboard refresh. The CSV exports are for review. An activity date needs a source and passage within the last 12 months. A funding date needs the same evidence within 24 months. Older and incomplete leads keep their links in separate columns for follow-up. A missing date or excerpt earns no points.
 
 ## Provision the protected workspace
 
