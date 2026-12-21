@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { PeriodGear } from "./gear-train";
 
 const FLIGHT_MS = 680;
 const LATEST_HANDOFF_MS = 930;
@@ -134,7 +133,7 @@ export default function HomeEntrance() {
     <div ref={overlay} className="rush-home-intro" aria-hidden="true">
       <div className="rush-home-intro-ground" />
       <div className="rush-home-intro-lockup">
-        <span ref={mark} className="rush-home-intro-mark rush-display">MECG<PeriodGear /></span>
+        <span ref={mark} className="rush-home-intro-mark rush-display">MECG<span>.</span></span>
         <p ref={subtitle} className="rush-home-intro-name">Michigan Engineering Consulting Group</p>
       </div>
     </div>

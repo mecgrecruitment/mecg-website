@@ -42,11 +42,6 @@ export function SoloGear({ size, className }: { size: 0 | 1 | 2 | 3; className: 
   );
 }
 
-/** The full stop of "MECG." as a gear. The real full stop stays in the text, so its box and its reading are unchanged. */
-export function PeriodGear() {
-  return <span className="gear-period">.<SoloGear size={0} className="gear-period-mark" /></span>;
-}
-
 /** The closing train: the club's gears wait until the reader's, in orange, rolls in and meshes. */
 export function TurnTrain() {
   return (

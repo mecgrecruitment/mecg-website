@@ -1140,7 +1140,7 @@
     font-size: clamp(78px, min(24vw, 28svh), 240px);
     animation: rush-home-mark-in 540ms var(--ease-out) both;
   }
-  .rush-home-intro-mark .gear-period { animation: rush-home-dot-in 200ms 130ms ease-out both; }
+  .rush-home-intro-mark span { color: var(--rush-orange); animation: rush-home-dot-in 200ms 130ms ease-out both; }
   .rush-home-intro-name {
     position: absolute;
     top: 100%;

@@ -9,14 +9,7 @@
    them there. The club's own gears are blue. All are flat logo colours, with no glow or gradient. */
 .gear-spin { transform: rotate(calc(var(--p, 0) * var(--gear-turn, 540deg) * var(--ratio))); }
 [data-marketing] [data-rush] .rush-reel .rush-hot { color: var(--rush-white); }
-.gear-period { position: relative; color: transparent; }
-.gear-period-mark { position: absolute; left: 0.03em; bottom: 0.255em; width: 0.33em; height: 0.33em; fill: var(--rush-orange); }
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-reel-title .gear-period .gear-spin { animation: gear-roll linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
-  }
-}
-@keyframes gear-roll { to { transform: rotate(360deg); } }
+[data-marketing] [data-rush] .rush-reel .rush-stop { color: var(--rush-orange); }
 
 /* ---------- 1. The story: 2, 50, 80+ ---------- */
 /* Three beats, one number. Two people on quiet navy, a first cohort, then the photo opens to fill the screen. */

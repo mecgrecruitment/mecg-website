@@ -6,7 +6,6 @@ import PhotoTable, { type SparePrint, type TablePhoto } from "@/components/rush/
 import { marketingMetadata } from "@/lib/seo";
 import { getFeaturedPublicProject } from "@/lib/projects/public-projects";
 import { fetchPublicRecruitment, recruitmentAction } from "@/lib/public-recruitment";
-import { PeriodGear } from "@/components/rush/gear-train";
 import { SemesterStage, StoryStage, YourTurn } from "@/components/rush/home-story";
 import "./story.css";
 
@@ -49,7 +48,7 @@ export default async function HomePage() {
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
-        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG<PeriodGear /></span></span></h1>
+        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG<span className="rush-stop">.</span></span></span></h1>
         <div className="rush-reel-side">
           <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
