@@ -1,7 +1,7 @@
 import { type ApiObject, type ApolloSettings, object, str, list, num, threadLink } from "./apollo.ts";
 import type { Row } from "./contract.ts";
 import { check } from "./contract.ts";
-import { asJson, audit, digest, job, suppressionKeys, type Context } from "./database.ts";
+import { asJson, audit, digest, job, persistSuppression, type Context } from "./database.ts";
 import { allowedTime, localClock } from "./schedule.ts";
 import { humanStages } from "./policy.ts";
 import { revoke } from "./leads.ts";
@@ -36,16 +36,21 @@ export function moment(raw: unknown) {
   return Number.isFinite(value) ? new Date(value).toISOString() : null;
 }
 export function replyKind(classification: unknown, body: unknown, other = false): EventKind {
-  const c = str(classification).toLowerCase(),
-    text = str(body)
-      .trim()
-      .toLowerCase()
-      .split(/\n(?:>|on .+wrote:|from:)/)[0];
+  const c = str(classification).trim().toLowerCase().replace(/[ -]+/g, "_");
+  const text = str(body)
+    .toLowerCase()
+    .split(/\r?\n[ \t]*(?:>|on [^\n]+wrote:|from:|-----original message-----)/, 1)[0]
+    .replace(/\s+/g, " ")
+    .trim();
+  const withdrawal = [
+    /\b(?:unsubscribe|opt[ -]?out|remove (?:me|us)|take (?:me|us) off|(?:be|being) removed from (?:the |this |your )?(?:email |mailing |distribution |contact )?list)\b/,
+    /\b(?:do not|don[’']t|never) (?:e-?mail|contact|reach out|follow[ -]?up|send (?:me|us|any))\b/,
+    /\b(?:stop (?:e-?mailing|contacting|sending|following up|reaching out)|no more (?:e-?mails?|messages?|follow[ -]?ups?))\b/,
+    /^(?:please )?stop(?:[.!]|$)/,
+  ];
   if (
-    ["unsubscribe", "unsubscribed", "opt_out", "do_not_contact", "stop"].includes(c) ||
-    /\b(?:unsubscribe|opt[ -]?out|remove (?:me|us)|do not (?:email|contact|reach out)|don[’']t (?:email|contact|reach out)|stop (?:emailing|contacting|sending|following up))\b|^(?:please )?stop[.!\s]*$/.test(
-      text,
-    )
+    ["unsubscribe", "unsubscribed", "opt_out", "opted_out", "do_not_contact", "stop"].includes(c) ||
+    withdrawal.some((pattern) => pattern.test(text))
   )
     return "opt_out";
   if (c === "out_of_office" || c === "ooo") return "out_of_office";
@@ -234,10 +239,10 @@ export function decodeEvents(
           eventFor(c, "hold", id + "-settings", null, { reason: "Tracking or extra recipients detected." }),
         );
     }
-    if (m.replied === true || m.reply_class === "unsubscribe" || m.reply_class === "out_of_office") {
-      // Apollo's outreach message body is OUR sent text. Never classify it
-      // as a recipient reply. Only inspect a supplied, explicit inbound field.
-      const kind = replyKind(m.reply_class, m.reply_body, other);
+    // Apollo's outreach message body is our sent text. Only inspect a
+    // supplied inbound field. Honor an explicit opt-out even without a flag.
+    const kind = replyKind(m.reply_class, m.reply_body, other);
+    if (m.replied === true || kind === "opt_out" || kind === "out_of_office") {
       messageIds.set(id, kind);
       emit(eventFor(c, kind, id, moment(m.replied_at), data, provider));
     }
@@ -279,7 +284,8 @@ export function decodeEvents(
       }),
     );
   }
-  // Terminal events always win over intermediate transitions in a single pull.
+  // Record opt-outs first. An opted-out account ignores all other transitions,
+  // including a reply from the same provider page that would queue an alert.
   const priority = (k: EventKind) =>
     (
       ({
@@ -289,7 +295,7 @@ export function decodeEvents(
         bounce: 4,
         company_reply: 5,
         reply: 5,
-        opt_out: 6,
+        opt_out: -1,
       }) as Partial<Record<EventKind, number>>
     )[k] ?? 0;
   return [...events.values()].sort(
@@ -331,15 +337,14 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
       next = "Opted out";
       reason = "Permanent suppression";
       stop = true;
-      for (const block of suppressionKeys(ctx.env.key, row))
-        await db`insert into suppression(digest,kind,reason,created_at) values(${block.digest},${block.kind},'Opt-out',${now}) on conflict do nothing`;
+      await persistSuppression(ctx, row, "Opt-out");
       await revoke(ctx, row, "Permanent opt-out");
       provider.emailStatus = "opted out";
     }
   } else if (!ignored && (kind === "reply" || kind === "company_reply")) {
     next = protectedStage ? stage : "Replied";
     stop = true;
-    provider.repliedAt = at;
+    provider.repliedAt = when;
     await db`update companies set responded_at=${when},handled_at=null where mecg_id=${row.id}`;
     await db`insert into alerts(mecg_id,audience,event_key,kind,created_at) values(${row.id},'approver',${id},'Reply',${now}) on conflict do nothing`;
   } else if (!ignored && !replied && !protectedStage) {
@@ -365,6 +370,10 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
     } else if (kind === "paused" && stage === "Enrolled") next = "Paused";
     else if (kind === "completed" && stage === "Enrolled") next = "Closed";
   }
+  // An automatic reply remains on the timeline. It must not keep a later
+  // human reply out of the queue, or leave a closed contact in Today.
+  if (stop && ["reply", "company_reply", "opt_out", "bounce"].includes(kind))
+    await db`update enrollments set out_of_office=false where contact_id=${row.contactId} and out_of_office`;
   if (stop && row.apolloId) {
     const key = kind === "opt_out" ? "suppress" : "stop";
     await job(db, key, row.id, key + ":" + id, {

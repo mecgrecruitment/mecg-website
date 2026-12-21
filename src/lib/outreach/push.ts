@@ -9,10 +9,11 @@ import {
   getSettings,
   rowAt,
   suppressionKeys,
+  persistSuppression,
   type Context,
 } from "./database.ts";
 import { agent, trustedRecipient } from "./pull.ts";
-import { campaignStatus, risk, statusCode } from "./events.ts";
+import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
 import { titleRule, titleMatch, domainsOf, verified } from "./targeting.ts";
 import { canonical, contactSchema, type Contact, type Policy } from "./policy.ts";
@@ -213,6 +214,30 @@ export async function enrich(env: Runtime, api: Apollo, task: Job) {
     match.id === preferred.id && (!match.organization_id || match.organization_id === org.id),
     "Apollo returned a different person or employer.",
   );
+  if (match.email_unsubscribed === true) {
+    // Apply a withdrawal before the credit check. A stale edit or an outage
+    // on the billing endpoint must never erase this provider decision.
+    const email = contactSchema.shape.address.safeParse(match.email);
+    await agent(
+      env,
+      async (ctx) => {
+        await persistSuppression(ctx, row, "Opt-out during lookup", email.success ? email.data : undefined);
+        const current = (await book(ctx)).byId.get(row.id);
+        if (current) await applyEvent(ctx, current, eventFor(current, "opt_out", "lookup:" + task.id, null));
+      },
+      true,
+    );
+    const used = creditDiff(before, await api.credits());
+    check(used !== null && used <= ceiling, "Reconcile this credit change before continuing.");
+    await agent(
+      env,
+      async ({ db }) => {
+        await db`update jobs set payload=payload||${asJson(db, { observedAccountDelta: used })} where id=${task.id}`;
+      },
+      true,
+    );
+    return;
+  }
   if (risk(match) || !match.email) return finishLookup("No verified work address. No enrollment.");
   if (row.contact && str(match.email).toLowerCase() !== row.contact.address)
     return finishLookup("The result differs from the manual contact. Check the introduction.");

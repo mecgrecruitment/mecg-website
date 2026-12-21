@@ -7,6 +7,7 @@ import {
   job,
   rowAt,
   suppressionKeys,
+  persistSuppression,
   type Book,
   type Context,
   conflict,
@@ -324,8 +325,7 @@ export async function leadCommands(ctx: Context, b: Book, cmd: Command) {
       leadership(ctx);
       const row = rowAt(b, cmd.id, cmd.version);
       await revoke(ctx, row, "Permanent suppression");
-      for (const key of suppressionKeys(ctx.env.key, row))
-        await db`insert into suppression(digest,kind,reason) values(${key.digest},${key.kind},'Never contact') on conflict do nothing`;
+      await persistSuppression(ctx, row, "Never contact");
       await db`update companies set stage='Opted out',reason='Permanent suppression' where mecg_id=${row.id}`;
       if (row.apolloId) await job(db, "suppress", row.id, "suppress:" + row.id, { contact: row.apolloId });
       await touch(ctx, row);

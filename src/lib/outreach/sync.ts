@@ -26,7 +26,9 @@ export async function sendAlerts(env: Runtime, channel?: AlertChannel) {
   const entries = await agent(
     env,
     ({ db }) =>
-      db`select * from alerts where audience in ('approver','signers') and sent_at is null order by created_at limit 50`,
+      db`select * from alerts a where audience in ('approver','signers') and sent_at is null
+          and (a.kind <> 'Reply' or exists(select 1 from companies c where c.mecg_id=a.mecg_id and c.stage<>'Opted out' and c.handled_at is null))
+          order by created_at limit 50`,
   );
   if (!channel) return entries.length;
   for (const a of entries) {

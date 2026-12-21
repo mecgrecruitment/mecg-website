@@ -147,6 +147,44 @@ test("Apollo contract simulation · network disabled", async (t) => {
       }
     },
   );
+  await t.test(
+    "An Apollo opt-out found during a match is permanent without importing the address",
+    async () => {
+      const m = await prospect();
+      candidate(m);
+      m.data.person.email_unsubscribed = true;
+      assert.equal((await lookup(m)).status, "ok");
+      const d = await readCompany(env, owner, a.id);
+      assert.equal(d.row.contact, null);
+      assert.equal(d.row.stage, "Opted out");
+      assert.equal(d.result.tier, "X");
+      assert.equal(m.contacts.length, 0);
+      await f.root.begin(async (db) => {
+        await scoped(db);
+        assert.equal((await db`select * from suppression`).length, 3);
+        assert.equal((await db`select * from contacts`).length, 0);
+        assert.equal((await db`select * from enrollments`).length, 0);
+      });
+      await assert.rejects(lookup(m));
+      assert.equal(m.data.used, 2);
+    },
+  );
+  await t.test("Credit reporting failure cannot discard an opt-out or import the recipient", async () => {
+    const m = await prospect();
+    candidate(m);
+    m.data.person.email_unsubscribed = true;
+    const read = m.api.credits;
+    m.api.credits = async () => {
+      if (m.data.used === 2) throw Error("Synthetic billing outage");
+      return read();
+    };
+    assert.equal((await lookup(m)).status, "failed");
+    const d = await readCompany(env, owner, a.id);
+    assert.equal(d.row.stage, "Opted out");
+    assert.equal(d.row.contact, null);
+    await assert.rejects(lookup(m));
+    assert.equal(m.data.used, 2);
+  });
   await t.test("Lookup credit ceiling is enforced before chargeable requests", async () => {
     const m = await prospect();
     candidate(m);
@@ -346,6 +384,39 @@ test("Apollo contract simulation · network disabled", async (t) => {
     assert.equal(notices.length, 0);
     m.deliver("2027-01-05T15:00:00Z");
     assert.equal(m.messages.length, 1);
+  });
+  await t.test("A real reply after an automatic absence reaches the queue exactly once", async () => {
+    for (const colleague of [false, true]) {
+      const m = await begin();
+      m.deliver(first);
+      m.respond(m.contacts[0], "out_of_office", reply);
+      f.setNow(next);
+      await run(m);
+      const back = "2026-12-23T16:10:00.000Z";
+      m.respond(m.contacts[0], "willing_to_meet", back, colleague);
+      f.setNow("2026-12-23T16:12:00.000Z");
+      await run(m, "events");
+      await run(m);
+      const d = await readCompany(env, vp, a.id);
+      assert.equal(d.row.stage, "Replied");
+      assert.equal(d.row.respondedAt, back);
+      assert.equal(d.row.handledAt, null);
+      assert.equal(d.row.enrollment?.outOfOffice, false);
+      assert.equal(d.row.enrollment?.status, "finished");
+      assert.equal(notices.length, 1);
+      assert.equal(notices[0].kind, "Reply");
+      assert.equal((await readWorkspace(env, vp)).rows[0].outOfOffice, false);
+    }
+  });
+  await t.test("A simultaneous unsubscribe takes priority over reply alerts", async () => {
+    const m = await begin();
+    m.deliver(first);
+    m.respond(m.contacts[0], "not_interested", reply);
+    m.contacts[0].email_unsubscribed = true;
+    f.setNow(next);
+    await run(m);
+    assert.equal((await readCompany(env, vp, a.id)).row.stage, "Opted out");
+    assert.equal(notices.length, 0);
   });
   await t.test(
     "T15 · hard bounce stops future steps, preserves the old contact and releases the slot",

@@ -162,6 +162,16 @@ export function suppressionKeys(key: string, c: Pick<Row, "parent" | "domain" | 
   if (c.contact) pairs.push(["address", c.contact.address]);
   return pairs.map(([kind, v]) => ({ kind, digest: fingerprint(key, kind, v) }));
 }
+// Keep only keyed fingerprints, including when a lookup discovers an opt-out
+// before there is a contact to store. These survive normal record expiry.
+export async function persistSuppression(ctx: Context, row: Row, reason: string, additionalAddress?: string) {
+  const { db, env, now } = ctx;
+  const blocks = suppressionKeys(env.key, row);
+  if (additionalAddress && additionalAddress !== row.contact?.address)
+    blocks.push({ kind: "address", digest: fingerprint(env.key, "address", additionalAddress) });
+  for (const block of blocks)
+    await db`insert into suppression(digest,kind,reason,created_at) values(${block.digest},${block.kind},${reason},${now}) on conflict do nothing`;
+}
 export function registerKeys(key: string, c: Pick<Row, "parent" | "domain" | "aliases">) {
   const keys = new Set<string>();
   for (const d of domainsOf(c)) {

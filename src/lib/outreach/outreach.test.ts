@@ -341,10 +341,19 @@ test("Unsubscribe language and overnight check cadence", () => {
     "unsubscribe",
     "Please remove me from your list",
     "Do not email me",
+    "Please take us off your list.",
+    "Please stop reaching out to our team.",
+    "No more emails, thanks",
+    "Don't follow up with me.",
+    "I would like to be removed from your distribution list.",
+    "Do not send me any more messages.",
+    "Please stop!\nThank you.",
   ])
     assert.equal(replyKind(null, text), "opt_out");
   assert.equal(replyKind("out_of_office", ""), "out_of_office");
   assert.equal(replyKind("not_interested", "No thank you"), "reply");
+  assert.equal(replyKind(null, "Happy to connect.\n  > Please unsubscribe"), "reply");
+  assert.equal(replyKind(null, "Would the team stop by on Thursday?"), "reply");
   const night = new Date("2027-01-05T08:05:00Z");
   assert.equal(due(night, "2027-01-05T08:00:00Z", "2027-01-05T08:00:00Z"), "events");
   assert.equal(due(night, "2027-01-05T07:05:00Z", "2027-01-05T08:04:00Z"), "full");
