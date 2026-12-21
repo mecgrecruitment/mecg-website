@@ -321,6 +321,7 @@ export type History = {
 export type Note = { id: string; author: string; text: string; mentions: string[]; time: string };
 export type FileMeta = { id: string; name: string; time: string; author: string; bytes: number };
 export type CompanyView = {
+  sponsorPlan: string;
   row: Row;
   result: Result;
   preview: Preview;
@@ -362,6 +363,7 @@ export type SummaryRow = Pick<
   nextAt: string | null;
   verified: boolean;
   sent: boolean;
+  response?: import("./response.ts").WindowStatus;
   replied: boolean;
   bounced: boolean;
   called: boolean;

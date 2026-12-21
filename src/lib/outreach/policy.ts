@@ -30,6 +30,7 @@ const service = z.strictObject({
   name: label,
   deliverable: label,
   signals: terms.min(1),
+  roleOrder: terms.optional(),
   packet: z.enum(packets),
   phrase: label,
   area: label,
@@ -85,6 +86,16 @@ export const initialPolicy: Policy = policySchema.parse({
   services: {
     product: {
       name: "Technical and product strategy",
+      roleOrder: [
+        "product",
+        "engineering",
+        "innovation",
+        "strategy",
+        "CTO",
+        "chief technology officer",
+        "CEO",
+        "chief executive officer",
+      ],
       deliverable: "Roadmap, build vs. buy or feature prioritization",
       signals: ["software or hardware product", "recent launch", "product manager opening"],
       packet: packets[0],
@@ -93,6 +104,16 @@ export const initialPolicy: Policy = policySchema.parse({
     },
     data: {
       name: "Data and analytics",
+      roleOrder: [
+        "engineering",
+        "operations",
+        "innovation",
+        "strategy",
+        "CTO",
+        "chief technology officer",
+        "COO",
+        "chief operating officer",
+      ],
       deliverable: "Dashboard, data pipeline or KPI design",
       signals: ["many suppliers, SKUs or sites", "analyst or data engineer opening"],
       packet: packets[0],
@@ -101,6 +122,17 @@ export const initialPolicy: Policy = policySchema.parse({
     },
     automation: {
       name: "AI and automation",
+      roleOrder: [
+        "engineering",
+        "product",
+        "innovation",
+        "operations",
+        "strategy",
+        "CTO",
+        "chief technology officer",
+        "COO",
+        "chief operating officer",
+      ],
       deliverable: "Scoped prototype or workflow automation",
       signals: ["manual intake or scheduling", "engineering workflow", "AI news or job post"],
       packet: packets[0],
@@ -109,6 +141,16 @@ export const initialPolicy: Policy = policySchema.parse({
     },
     operations: {
       name: "Operations and process",
+      roleOrder: [
+        "operations",
+        "engineering",
+        "strategy",
+        "innovation",
+        "COO",
+        "chief operating officer",
+        "CEO",
+        "chief executive officer",
+      ],
       deliverable: "Process map or manufacturing and supply chain optimization",
       signals: ["manufacturing", "logistics", "field service", "multiple sites"],
       packet: packets[1],
@@ -117,6 +159,15 @@ export const initialPolicy: Policy = policySchema.parse({
     },
     diligence: {
       name: "Market and technical due diligence",
+      roleOrder: [
+        "strategy",
+        "product",
+        "innovation",
+        "engineering",
+        "CEO",
+        "chief executive officer",
+        "founder",
+      ],
       deliverable: "Technical market sizing or competitor teardown",
       signals: ["new product or market", "recent raise", "expansion"],
       packet: packets[1],
@@ -259,8 +310,19 @@ export const sizeSignal = z
     note: z.string().trim().min(8).max(360),
     kind: z.enum(["range", "minimum", "profile", "estimate", "group", "historical"]),
     floor: positive.nullable(),
+    comparison: z
+      .strictObject({
+        url: publicLink.refine((s) => !!s),
+        checked: z.iso.date(),
+        reported: label,
+        publisher: label,
+        excerpt: z.string().trim().min(5).max(300),
+      })
+      .optional(),
   })
   .superRefine((r, ctx) => {
+    if (r.comparison?.url === r.url)
+      ctx.addIssue({ code: "custom", message: "Use a second source for a staffing comparison." });
     const usable = ["range", "minimum", "profile"].includes(r.kind);
     const values = r.excerpt.match(/\d[\d,]*/g)?.map((n) => Number(n.replaceAll(",", ""))) ?? [];
     if (usable !== (r.floor !== null) || (r.floor !== null && (values[0] !== r.floor || r.floor < 10)))

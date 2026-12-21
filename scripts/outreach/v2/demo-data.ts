@@ -59,14 +59,17 @@ export async function demoData() {
     await f.seed(row, stage, i < 2 ? loadPdf(i === 0 ? "Juniper" : "Lakeview").bytes : undefined);
     if (stage === "Review" || stage === "Cut") continue;
     const replied = ["Replied", "Scoped", "Won", "Lost", "Call booked"].includes(stage);
-    const when = new Date(Date.UTC(2026, 11, 22, 13 + (i % 3), (17 * i) % 60));
+    // Show both completed and still-open observation windows in the rehearsal.
+    const month = ["Scoped", "Won", "Lost", "Bounced"].includes(stage) ? 10 : 11;
+    const sent = new Date(Date.UTC(2026, month, 21, 15));
+    const when = new Date(Date.UTC(2026, month, 22, 13 + (i % 3), (17 * i) % 60));
     await f.root.begin(async (db) => {
       await scoped(db);
       if (replied) {
         await db`update companies set responded_at=${when},handled_at=${stage === "Replied" ? null : when} where mecg_id=${row.id}`;
         await db`insert into activities(id,mecg_id,kind,occurred_at,seen_at,data) values(${"reply-" + i},${row.id},'reply',${when},${when},'{}')`;
       }
-      await db`insert into activities(id,mecg_id,kind,occurred_at,seen_at,data) values(${"sent-" + i},${row.id},'sent','2026-12-21T15:00:00Z','2026-12-21T15:00:00Z','{"step":1}')`;
+      await db`insert into activities(id,mecg_id,kind,occurred_at,seen_at,data) values(${"sent-" + i},${row.id},'sent',${sent},${sent},'{"step":1}')`;
       if (stage === "Bounced")
         await db`insert into activities(id,mecg_id,kind,occurred_at,data) values(${"bounce-" + i},${row.id},'bounce',${when},'{}')`;
       if (stage === "Call booked") {

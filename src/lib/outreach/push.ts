@@ -15,7 +15,7 @@ import {
 import { agent, trustedRecipient } from "./pull.ts";
 import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
-import { titleRule, titleMatch, domainsOf, verified } from "./targeting.ts";
+import { titleRule, titleMatch, domainsOf, verified, sponsorOrder } from "./targeting.ts";
 import { canonical, contactSchema, type Contact, type Policy } from "./policy.ts";
 import { allowedTime, localClock } from "./schedule.ts";
 import { checkContract, type SequenceContract } from "./sequence.ts";
@@ -206,6 +206,11 @@ export async function enrich(env: Runtime, api: Apollo, task: Job) {
   );
   // A known alum or warm introduction is kept on the active contact. Never
   // infer an alumni relationship from the company's location or a last name.
+  matches.sort(
+    (a, b) =>
+      sponsorOrder(str(a.title), row, policy) - sponsorOrder(str(b.title), row, policy) ||
+      str(a.id).localeCompare(str(b.id)),
+  );
   const preferred = matches.find((c) => c.id === row.contact?.apolloPersonId) ?? matches[0];
   if (!preferred) return finishLookup("No new contact matches the size and title rules.");
   await agent(env, (ctx) => lookupAllowed(ctx, task));

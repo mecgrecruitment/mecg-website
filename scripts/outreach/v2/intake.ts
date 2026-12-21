@@ -32,6 +32,11 @@ const domain = z.string().refine((v) => !!v && v === canonical(v));
 const notes = [
   "previousTier",
   "previousState",
+  "priorCompanyName",
+  "companyNameSource",
+  "companyNameQuote",
+  "companyNameChecked",
+  "currentCompanyName",
   "source",
   "queue",
   "next",

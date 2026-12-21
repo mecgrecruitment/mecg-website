@@ -79,7 +79,20 @@
     rows.map((r) => [
       r.id,
       keyText(
-        [r.name, r.domain, r.parent, ...r.aliases, r.sector, r.service, r.owner, r.proposal, r.reason, r.id]
+        [
+          r.name,
+          r.rename?.old,
+          r.domain,
+          r.parent,
+          ...r.aliases,
+          r.sector,
+          r.service,
+          r.owner,
+          r.contactSearch,
+          r.proposal,
+          r.reason,
+          r.id,
+        ]
           .filter(Boolean)
           .join(" "),
       ),
@@ -162,6 +175,15 @@
     if (r.checked) dom.append(" · Website checked " + day(r.checked));
     header.append(label, node("h2", r.name), dom);
     detail.append(nav, header);
+    if (r.rename) {
+      const renamed = node("p", undefined, "muted");
+      renamed.append(
+        "Previously " + r.rename.old + " · ",
+        link(r.rename.url, "Company history") || "Check the company name",
+        " · checked " + day(r.rename.checked),
+      );
+      header.append(renamed);
+    }
     const unresolved = node("section", undefined, "gap");
     unresolved.append(
       node(
@@ -194,7 +216,8 @@
       const fields = node("dl");
       pair(fields, "How to test", r.test);
       pair(fields, "When to stop", r.stop);
-      pair(fields, "Possible owner", r.owner);
+      pair(fields, "Possible project owner", r.owner);
+      if (r.contactSearch) pair(fields, "Contact search", r.contactSearch);
       proposal.append(
         fields,
         node("p", "AI-assisted proposal. Confirm the business need and owner on a call.", "muted"),
@@ -260,6 +283,18 @@
           "muted",
         ),
       );
+      if (r.size.comparison) {
+        const cross = r.size.comparison,
+          detail = node("details");
+        detail.append(node("summary", "Compare staffing sources"));
+        const where = node("p");
+        where.append(
+          link(cross.url, cross.publisher) || cross.publisher,
+          " · " + cross.reported + " · checked " + day(cross.checked),
+        );
+        detail.append(where, node("blockquote", cross.excerpt));
+        firm.append(detail);
+      }
     } else {
       const p = node("p", "Current employer size unconfirmed.");
       if (r.priorSize) p.append(" Previous estimate · ", link(r.priorSizeSource, r.priorSize) || r.priorSize);

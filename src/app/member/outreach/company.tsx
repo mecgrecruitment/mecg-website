@@ -287,6 +287,18 @@ function Evidence() {
           )}
         >
           <div className="ow-stack">
+            {hint("companyNameSource") && (
+              <div className="ow-crosscheck">
+                <Citation
+                  title="Company name change"
+                  source={{ url: hint("companyNameSource"), quote: hint("companyNameQuote"), date: "" }}
+                />
+                <p>Current name on the company site · {hint("currentCompanyName")}</p>
+                {row.name !== hint("currentCompanyName") && (
+                  <p className="ow-warning">Check the saved name before preparing the packet.</p>
+                )}
+              </div>
+            )}
             <Citation
               title={same ? "Service match and recent activity" : "Service match"}
               source={r.evidence}
@@ -435,6 +447,16 @@ function Evidence() {
                   : "Awaiting confirmation"}
             </p>
           )}
+          {co!.sponsorPlan && !["X", "Community"].includes(result.tier) && (
+            <div>
+              <h4>Suggested contact search</h4>
+              <p>{co!.sponsorPlan}</p>
+              <p className="ow-meta">
+                A verified Michigan alum in an eligible role comes first. Confirm the project owner
+                separately.
+              </p>
+            </div>
+          )}
           {row.organization && (
             <p className="ow-meta">
               Apollo · {formatDate(row.organization.checked, true)} · {row.organization.outcome}
@@ -456,6 +478,19 @@ function Evidence() {
               </p>
               <blockquote>{staffSignal.excerpt}</blockquote>
               <p>{staffSignal.note}</p>
+              {staffSignal.comparison && (
+                <details>
+                  <summary>Compare staffing sources</summary>
+                  <p>
+                    <SourceLink url={staffSignal.comparison.url}>
+                      {staffSignal.comparison.publisher}
+                    </SourceLink>{" "}
+                    · {staffSignal.comparison.reported} · checked{" "}
+                    {formatDate(staffSignal.comparison.checked, true)}
+                  </p>
+                  <blockquote>{staffSignal.comparison.excerpt}</blockquote>
+                </details>
+              )}
               <small>
                 {staffSignal.floor
                   ? "Supports an initial size check."

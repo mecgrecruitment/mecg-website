@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { requireMember, type CurrentUser } from "@/lib/auth";
+import { currentUser as websiteUser, type CurrentUser } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import { check } from "./contract.ts";
 import { withActor, fingerprint, equal, type Runtime } from "./database.ts";
@@ -48,7 +48,11 @@ export function unseal(value?: string): Record<string, string> | null {
   }
 }
 export async function teamSession(requireGoogle = true) {
-  const user = await requireMember();
+  // Request handlers need an actual authentication error instead of a
+  // page redirect. selectWorkspaceMembership enforces workspace access.
+  check(process.env.MECG_OUTREACH_ENABLED === "true", "Outreach is unavailable.", 404);
+  const user = await websiteUser();
+  check(user, "Sign in to the member workspace.", 401);
   const actor = await outreachRole(user);
   check(actor, "Access to this board workspace is restricted.", 403);
   const [membership, clerk, profile, jar] = await Promise.all([

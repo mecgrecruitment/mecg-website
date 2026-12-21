@@ -381,10 +381,37 @@ def apply_public_receipts(items, path):
             "funding",
             "comparison",
             "classification",
+            "nameChange",
         }:
             raise ValueError("Unrecognized domain or receipt field")
         row = index[domain]
         r, p = row["research"], row["provenance"]
+        change = receipt.get("nameChange")
+        if change:
+            # Only an explicit old-to-new statement on the company site can
+            # update the suggested display name. A VP's saved name is separate.
+            url = link(change.get("url"))
+            host = (urlparse(url).hostname or "").removeprefix("www.")
+            excerpt = safe(change.get("excerpt"))
+            current = safe(change.get("current"), 160)
+            if (
+                not current
+                or current == row["name"]
+                or change.get("old") != row["name"]
+                or row["name"] not in excerpt
+                or current not in excerpt
+                or host != domain.removeprefix("www.")
+                or not day(change.get("checked"))
+            ):
+                raise ValueError("Verify the new name at the company domain")
+            p.update(
+                priorCompanyName=row["name"],
+                companyNameSource=url,
+                companyNameQuote=excerpt,
+                companyNameChecked=change["checked"],
+                currentCompanyName=current,
+            )
+            row["name"] = current
         size = receipt.get("size")
         if size:
             if (
@@ -394,6 +421,14 @@ def apply_public_receipts(items, path):
                 or not safe(size["excerpt"])
             ):
                 raise ValueError("Incomplete size receipt")
+            other = size.get("comparison")
+            if other and (
+                not link(other.get("url"))
+                or other["url"] == size["url"]
+                or not day(other.get("checked"))
+                or not safe(other.get("excerpt"))
+            ):
+                raise ValueError("Check the second employer-size source")
             r["sizeSignal"] = size
         funding = receipt.get("funding")
         if funding:

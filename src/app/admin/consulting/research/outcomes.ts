@@ -1,4 +1,6 @@
+import { rate } from "../../../../lib/outreach/response.ts";
 import { day, services } from "./quality";
+export { rate };
 
 // One campaign at a time. A random code identifies a parent across all of its
 // subsidiaries and follow-ups. Only closed categories can enter this report.
@@ -190,24 +192,6 @@ export const targets = [
   { key: "booked", name: "Meetings booked", goal: 5 },
   { key: "bounce", name: "Hard bounces", goal: 2 },
 ] as const;
-
-// Wilson score interval for an observed proportion. The range reflects sample
-// size only. Selection effects and gaps in the source data remain possible.
-export function rate(count: number, total: number) {
-  if (total === 0) return null;
-  const z = 1.959963984540054;
-  const p = count / total;
-  const center = p + (z * z) / (2 * total);
-  const spread = z * Math.sqrt((p * (1 - p) + (z * z) / (4 * total)) / total);
-  const scale = 1 + (z * z) / total;
-  return {
-    count,
-    total,
-    fraction: p,
-    low: Math.max(0, (center - spread) / scale),
-    high: Math.min(1, (center + spread) / scale),
-  };
-}
 
 export function summarize(rows: Outcome[]) {
   const complete = rows.filter((row) => row.progress === "complete");

@@ -94,6 +94,14 @@ export function verified(
 export function domainsOf(c: Pick<Lead, "parent" | "domain" | "aliases">) {
   return [...new Set([c.parent, c.domain, ...c.aliases].map(canonical).filter(Boolean))];
 }
+// Preferences only break ties among titles that already passed the employer
+// size rule. Neither a desired function nor an alumni link expands that rule.
+export function sponsorOrder(title: string, lead: Lead, policy: Policy) {
+  const line = lead.research.service;
+  const terms = line ? (policy.services[line].roleOrder ?? []) : [];
+  const order = terms.findIndex((term) => includes(title, term));
+  return order < 0 ? terms.length : order;
+}
 export function chooseContact(contacts: Contact[], lead: Lead, asOf: string, policy: Policy) {
   return (
     contacts
@@ -101,6 +109,7 @@ export function chooseContact(contacts: Contact[], lead: Lead, asOf: string, pol
       .sort(
         (a, b) =>
           Number(!!b.alumReference) - Number(!!a.alumReference) ||
+          sponsorOrder(a.title, lead, policy) - sponsorOrder(b.title, lead, policy) ||
           a.apolloPersonId.localeCompare(b.apolloPersonId),
       )[0] ?? null
   );
@@ -120,6 +129,50 @@ export function staffEstimate(c: Lead, asOf: string) {
   if (!r.staff && entry && entry.domain === c.domain && recent(entry.checked, asOf, 30))
     return { value: entry.count, basis: "YC directory" };
   return null;
+}
+// This is a conditional search plan, never a verification or a person.
+// Do not use a minimum or broad range as an exact employee count.
+export function sponsorPlan(c: Lead, asOf: string, p: Policy): string {
+  if (!c.research.service) return "";
+  const estimate = staffEstimate(c, asOf);
+  if (!estimate || estimate.value < 10) return "Confirm at least 10 employees at the right business first.";
+  const observation = c.research.sizeSignal;
+  let upper = estimate.value;
+  if (observation && estimate.basis === observation.publisher) {
+    if (observation.kind === "minimum") upper = Infinity;
+    if (observation.kind === "range") {
+      const end = observation.excerpt.match(/[\d,]+\s*(?:-|–|—|to)\s*([\d,]+)/i)?.[1];
+      upper = end ? Number(end.replaceAll(",", "")) : Infinity;
+      if (upper < estimate.value) upper = Infinity;
+    }
+  }
+  const lower = titleRule(estimate.value, p);
+  const candidate = (rule: typeof lower) => {
+    const preferred = (terms: string[]) =>
+      [...terms].sort((a, b) => sponsorOrder(a, c, p) - sponsorOrder(b, c, p))[0];
+    const role = rule.functions.length ? rule.roles[0] : preferred(rule.roles);
+    const name = role.charAt(0).toUpperCase() + role.slice(1);
+    if (!rule.functions.length) return name;
+    const area = preferred(rule.functions);
+    return name + " of " + area.charAt(0).toUpperCase() + area.slice(1);
+  };
+  const higher = titleRule(upper, p);
+  if (lower !== higher) {
+    const choices = p.titleRules
+      .slice(p.titleRules.indexOf(lower), p.titleRules.indexOf(higher) + 1)
+      .map(candidate);
+    return "Size crosses title bands. Check Apollo before choosing between " + choices.join(" and ") + ".";
+  }
+  const chosen = candidate(lower);
+  const index = p.titleRules.indexOf(lower);
+  const start = index ? (p.titleRules[index - 1].max ?? 9) + 1 : 10;
+  const band =
+    lower.max === null
+      ? start.toLocaleString("en-US") + "+"
+      : start.toLocaleString("en-US") + "–" + lower.max.toLocaleString("en-US");
+  return estimate.basis === "Apollo"
+    ? chosen + " · Apollo reports " + estimate.value.toLocaleString("en-US") + " employees."
+    : chosen + " if Apollo confirms " + band + " employees.";
 }
 export type Gate = { status: "pass" | "cut" | "hold" | "community"; reason: string; issues: string[] };
 // Public names authorized in the W27 case library. Never put a confidential

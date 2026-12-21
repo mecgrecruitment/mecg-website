@@ -273,10 +273,15 @@ export function resetFilters(v: SavedView): SavedView {
 export function isColumn(value: unknown): value is Column {
   return columns.some((c) => c === value);
 }
-export function pipelineGroups(rows: SummaryRow[], key: "tier" | "packet" | "service", w: Workspace) {
+export function pipelineGroups(
+  rows: SummaryRow[],
+  key: "tier" | "packet" | "service",
+  w: Workspace,
+  closedWindow = false,
+) {
   const map = new Map<string, { sent: number; replied: number; calls: number; delivery: number }>();
   for (const r of rows) {
-    if (!r.sent) continue;
+    if (!r.sent || (closedWindow && r.response !== "reply" && r.response !== "none")) continue;
     const k =
       r.sentGroup?.[key] ||
       (w.test
@@ -289,7 +294,7 @@ export function pipelineGroups(rows: SummaryRow[], key: "tier" | "packet" | "ser
     const stats = map.get(k) ?? { sent: 0, replied: 0, calls: 0, delivery: 0 };
     stats.sent++;
     if (!r.bounced) stats.delivery++;
-    if (r.replied) stats.replied++;
+    if (closedWindow ? r.response === "reply" : r.replied) stats.replied++;
     if (r.called) stats.calls++;
     map.set(k, stats);
   }

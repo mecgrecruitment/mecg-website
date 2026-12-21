@@ -3,6 +3,7 @@ import { humanStages, stages } from "../../../lib/outreach/vocabulary.ts";
 import { useState } from "react";
 import type { Stage } from "../../../lib/outreach/policy.ts";
 import type { SummaryRow } from "../../../lib/outreach/contract.ts";
+import { rate, responseDays } from "../../../lib/outreach/response.ts";
 import { localClock } from "../../../lib/outreach/schedule.ts";
 import { Action, Badge, Block, Choice, Empty, RowName, SourceLink, namedUser, useDesk } from "./interface";
 import { elapsed, formatDate, personName, pipelineGroups, service } from "./grid-data";
@@ -342,14 +343,28 @@ function Rate({ n, base }: { n: number; base: number }) {
     </span>
   );
 }
+function ReplyRange({ n, base }: { n: number; base: number }) {
+  const observed = rate(n, base);
+  if (!observed) return <span className="ow-meta">No completed windows</span>;
+  return (
+    <span className="ow-numeric">
+      {(observed.low * 100).toFixed(1)}–{(observed.high * 100).toFixed(1)}%
+    </span>
+  );
+}
 export function Metrics() {
   const { w, navigate, setView, view } = useDesk();
   const [key, setKey] = useState<"tier" | "packet" | "service">("tier");
-  const stats = pipelineGroups(w.rows, key, w);
+  const [closed, setClosed] = useState(false);
+  const stats = pipelineGroups(w.rows, key, w, closed);
   const active = stages
     .map((s) => [s, w.rows.filter((r) => r.stage === s).length] as const)
     .filter(([, n]) => n > 0);
-  const sent = w.rows.filter((r) => r.sent);
+  const attempts = w.rows.filter((r) => r.sent);
+  const pending = attempts.filter((r) => r.response === "pending").length;
+  const sent = closed ? attempts.filter((r) => r.response === "reply" || r.response === "none") : attempts;
+  const replied = sent.filter((r) => (closed ? r.response === "reply" : r.replied)).length;
+  const lastLabel = closed ? "95% range" : "Calls";
   const balance = w.runs.find((r) => !!r.credits);
   const peak = Math.max(1, ...active.map(([, n]) => n));
   return (
@@ -363,55 +378,92 @@ export function Metrics() {
         }
       />
       <Block
-        title="Responses and calls"
-        detail="Grouped by the first send to each company. Automatic out-of-office replies are excluded. Calls count bookings or later project work."
+        title={closed ? "28-day reply rate" : "Responses and calls"}
+        detail={
+          closed
+            ? "Every company gets the same time to respond, including the holiday pause. Automatic replies and unsubscribe events do not count as human replies."
+            : "Grouped by first send to each company. Automatic absences and unsubscribe events are excluded from replies. Calls count bookings or later project work."
+        }
         action={
-          <Choice
-            label="Group rates by"
-            options={[
-              ["tier", "By tier"],
-              ["packet", "By packet"],
-              ["service", "By service"],
-            ]}
-            value={key}
-            change={(v) => setKey(v as typeof key)}
-          />
+          <div className="ow-actions">
+            <Choice
+              label="Response window"
+              options={[
+                ["total", "All sends"],
+                ["closed", "First " + responseDays + " days"],
+              ]}
+              value={closed ? "closed" : "total"}
+              change={(v) => setClosed(v === "closed")}
+            />
+            <Choice
+              label="Group rates by"
+              options={[
+                ["tier", "By tier"],
+                ["packet", "By packet"],
+                ["service", "By service"],
+              ]}
+              value={key}
+              change={(v) => setKey(v as typeof key)}
+            />
+          </div>
         }
       >
-        <table className="ow-report">
-          <thead>
-            <tr>
-              <th scope="col">Group</th>
-              <th scope="col">Sent</th>
-              <th scope="col">Replies</th>
-              <th scope="col">Calls</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.map(([name, s]) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                <td data-label="Sent">{count(s.sent)}</td>
+        {closed && (
+          <p className="ow-meta" role="status">
+            {count(sent.length)} complete · {count(pending)} awaiting the full window or a successful sync ·{" "}
+            {count(attempts.length - pending - sent.length)} missing reliable dates
+          </p>
+        )}
+        {closed && !sent.length ? (
+          <p>
+            No complete {responseDays}-day windows yet. A later successful sync must cover each full window.
+          </p>
+        ) : (
+          <table className="ow-report">
+            <thead>
+              <tr>
+                <th scope="col">Group</th>
+                <th scope="col">Sent</th>
+                <th scope="col">Replies</th>
+                <th scope="col">{lastLabel}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.map(([name, s]) => (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td data-label="Sent">{count(s.sent)}</td>
+                  <td data-label="Replies">
+                    <Rate n={s.replied} base={s.sent} />
+                  </td>
+                  <td data-label={lastLabel}>
+                    {closed ? <ReplyRange n={s.replied} base={s.sent} /> : <Rate n={s.calls} base={s.sent} />}
+                  </td>
+                </tr>
+              ))}
+              <tr className="ow-overall">
+                <th scope="row">All companies</th>
+                <td data-label="Sent">{count(sent.length)}</td>
                 <td data-label="Replies">
-                  <Rate n={s.replied} base={s.sent} />
+                  <Rate base={sent.length} n={replied} />
                 </td>
-                <td data-label="Calls">
-                  <Rate n={s.calls} base={s.sent} />
+                <td data-label={lastLabel}>
+                  {closed ? (
+                    <ReplyRange base={sent.length} n={replied} />
+                  ) : (
+                    <Rate base={sent.length} n={sent.filter((r) => r.called).length} />
+                  )}
                 </td>
               </tr>
-            ))}
-            <tr className="ow-overall">
-              <th scope="row">All companies</th>
-              <td data-label="Sent">{count(sent.length)}</td>
-              <td data-label="Replies">
-                <Rate base={sent.length} n={sent.filter((r) => r.replied).length} />
-              </td>
-              <td data-label="Calls">
-                <Rate base={sent.length} n={sent.filter((r) => r.called).length} />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        )}
+        {closed && !!sent.length && (
+          <p className="ow-meta">
+            The 95% Wilson range reflects sample size. It cannot correct for who was selected or predict an
+            individual reply. Bounces stay in the denominator.
+          </p>
+        )}
       </Block>
       <div className="ow-two">
         <Block title="Pipeline by stage" detail="Open a stage to see its companies.">

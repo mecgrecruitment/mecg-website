@@ -14,10 +14,11 @@ import {
   type SavedView,
   type SummaryRow,
 } from "./contract.ts";
-import { rank, domainsOf, type Result } from "./targeting.ts";
+import { rank, domainsOf, sponsorPlan, type Result } from "./targeting.ts";
 import { preview, type Preview } from "./mail.ts";
 import { cases } from "./cases.ts";
 import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
+import { responseWindow } from "./response.ts";
 import { deliveryPlan } from "./schedule.ts";
 
 export type Tx = postgres.TransactionSql;
@@ -420,6 +421,14 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
       !!row.enrollment && ["reserved", "uncertain", "active", "paused"].includes(row.enrollment.status),
   });
   const delivery = b.config.delivery;
+  if (
+    typeof row.provenance?.priorCompanyName === "string" &&
+    row.provenance.priorCompanyName.trim().toLowerCase() === row.name.trim().toLowerCase() &&
+    row.provenance.currentCompanyName !== row.name
+  )
+    mail.problems.push(
+      "The company now uses a different name. Check its website and update the draft and packet.",
+    );
   if (b.senderConflict) mail.problems.push("Verify this sender and mailbox again before review.");
   if (delivery) {
     if (mail.cases.length !== delivery.slots)
@@ -484,6 +493,7 @@ export async function detail(ctx: Context, b: Book, id: string): Promise<Company
     row,
     result,
     preview: mail,
+    sponsorPlan: sponsorPlan(row, ctx.today, b.config.policy),
     digest: hash,
     receipt: receipts[0]?.id ?? null,
     approvedPreview: (approvals[0]?.snapshot ?? null) as Preview | null,
@@ -548,6 +558,7 @@ export function summary(
   receipt: string | null,
   events: Set<string>,
   sentGroup: SummaryRow["sentGroup"],
+  response: SummaryRow["response"],
 ): SummaryRow {
   const {
     id,
@@ -590,6 +601,7 @@ export function summary(
     nextAt: r.enrollment?.nextAt ?? null,
     verified: score.verified,
     sent: events.has("sent"),
+    response,
     replied: events.has("reply") || events.has("company_reply"),
     bounced: events.has("bounce"),
     called: !!project?.callAt || ["Call booked", "Scoped", "Won"].includes(stage),
@@ -608,7 +620,12 @@ export async function workspace(ctx: Context, b: Book): Promise<Workspace> {
   const [runs, receipts, events, alerts, tasks, packet] = await Promise.all([
     db`select * from sync_runs order by started_at desc limit 30`,
     db`select distinct on (mecg_id) id,mecg_id,revision,digest from previews where actor_id=${actor.id} order by mecg_id,reviewed_at desc`,
-    db`select mecg_id,array_agg(distinct kind) kinds from activities group by mecg_id`,
+    db`select mecg_id,array_agg(distinct kind) kinds,
+       min(occurred_at) filter(where kind='sent') as first_send,
+       min(occurred_at) filter(where kind in ('reply','company_reply')) as first_reply,
+       bool_or(occurred_at is null and kind in ('sent','reply','company_reply')) as missing,
+       (select max(started_at) from sync_runs where status='ok' and mode in ('events','full') and finished_at is not null and finished_at<=${ctx.now}) as through
+       from activities group by mecg_id`,
     db`select * from alerts where acknowledged_at is null and (audience=${actor.id} or (audience='signers' and ${actor.approver || actor.principal}) or (audience='approver' and ${actor.approver})) order by created_at desc limit 100`,
     db`select * from activities where kind='task' and coalesce(data->>'status','open') not in ('completed','done','cancelled','deleted')`,
     // Preserve the original group even if a later refresh changes the score,
@@ -619,6 +636,12 @@ export async function workspace(ctx: Context, b: Book): Promise<Workspace> {
         join approvals a on a.id=en.approval_id and a.mecg_id=ev.mecg_id
         where ev.kind='sent' order by ev.mecg_id,ev.occurred_at,ev.seen_at,en.created_at`,
   ]);
+  const windows = new Map(
+    events.map((e) => [
+      e.mecg_id,
+      responseWindow(e.first_send, e.first_reply, e.missing, e.through, ctx.now),
+    ]),
+  );
   const ev = new Map(events.map((e) => [e.mecg_id, new Set<string>(e.kinds)])),
     groups = new Map(packet.map((p) => [p.mecg_id, { tier: p.tier, service: p.service, packet: p.packet }]));
   const receiptsByCompany = new Map(receipts.map((p) => [p.mecg_id, p]));
@@ -640,6 +663,7 @@ export async function workspace(ctx: Context, b: Book): Promise<Workspace> {
         valid ? receipt!.id : null,
         ev.get(r.id) ?? new Set(),
         groups.get(r.id) ?? null,
+        windows.get(r.id),
       );
     }),
     tasks: tasks.map((t) => ({ ...timeline(t), company: t.mecg_id })),

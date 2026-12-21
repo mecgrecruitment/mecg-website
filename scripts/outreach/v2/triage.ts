@@ -11,7 +11,7 @@ import {
   withinMonths,
   type Lead,
 } from "../../../src/lib/outreach/policy.ts";
-import { groupIdentities, rank } from "../../../src/lib/outreach/targeting.ts";
+import { groupIdentities, rank, sponsorPlan } from "../../../src/lib/outreach/targeting.ts";
 import { caseSuggestions } from "../../../src/lib/outreach/cases.ts";
 
 process.umask(0o077);
@@ -22,6 +22,9 @@ const asOf = z.iso.date().parse(on);
 if (resolve(folder).startsWith(resolve(process.cwd()) + "/")) throw Error("Keep exports outside the website");
 const bank = JSON.parse(readFileSync(input, "utf8"));
 type Previous = {
+  priorCompanyName?: string;
+  companyNameSource?: string;
+  companyNameQuote?: string;
   decisionOwner?: string;
   comparisonSource?: string;
   comparisonQuote?: string;
@@ -193,7 +196,8 @@ const headers = [
   "Supporting page",
   "Supporting passage",
   "Ask about",
-  "Suggested role",
+  "Possible project owner",
+  "Conditional contact search",
   "Sector hypothesis",
   "Basis",
   "Packet hypothesis",
@@ -203,6 +207,11 @@ const headers = [
   "Funding evidence",
   "Staff limitations",
   "Full scope note",
+  "Headcount cross-check",
+  "Cross-check source",
+  "Prior company name",
+  "Name change source",
+  "Name change passage",
 ];
 function csv(data: typeof results) {
   return (
@@ -235,6 +244,9 @@ function csv(data: typeof results) {
           c.provenance.comparisonQuote ?? "",
           c.provenance.scopeQuestion ?? "",
           c.provenance.decisionOwner ?? "",
+          c.result.tier === "H" && !r.pausedPool && !r.conflict && r.weeks
+            ? sponsorPlan(c, asOf, initialPolicy)
+            : "",
           r.sector,
           c.provenance.sectorTerm ?? "",
           c.packet ?? "",
@@ -244,6 +256,11 @@ function csv(data: typeof results) {
           r.funding.quote,
           r.sizeSignal?.note ?? "",
           c.provenance.projectReview ?? "",
+          r.sizeSignal?.comparison?.excerpt ?? "",
+          r.sizeSignal?.comparison?.url ?? "",
+          c.provenance.priorCompanyName ?? "",
+          c.provenance.companyNameSource ?? "",
+          c.provenance.companyNameQuote ?? "",
         ];
       }),
     ]

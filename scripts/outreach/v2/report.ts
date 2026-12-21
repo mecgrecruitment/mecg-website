@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { caseSuggestions } from "../../../src/lib/outreach/cases.ts";
 import { choicesSchema, initialPolicy } from "../../../src/lib/outreach/policy.ts";
-import { rank } from "../../../src/lib/outreach/targeting.ts";
+import { rank, sponsorPlan } from "../../../src/lib/outreach/targeting.ts";
 import { jsonFile, location } from "./provision.ts";
 import { verifyAudit, type VerifiedBatch } from "./intake.ts";
 
@@ -50,6 +50,14 @@ function extract({ companies, review, summary }: VerifiedBatch) {
     return {
       id: c.id,
       name: c.name,
+      rename: p.companyNameSource
+        ? {
+            url: p.companyNameSource,
+            quote: p.companyNameQuote,
+            old: p.priorCompanyName,
+            checked: p.companyNameChecked,
+          }
+        : undefined,
       domain: c.domain,
       parent: c.parent,
       aliases: c.aliases,
@@ -85,6 +93,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       weeks: r.weeks,
       rationale: p.sectorTerm,
       owner: p.decisionOwner || p.functionalRole,
+      contactSearch: order ? sponsorPlan({ ...c, choices }, summary.asOf, initialPolicy) : undefined,
       ask: p.question,
       angle: p.conversationIdea,
       packet: item?.packet,

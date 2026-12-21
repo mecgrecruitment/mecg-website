@@ -126,6 +126,18 @@ test("Apollo contract simulation · network disabled", async (t) => {
     },
   );
   await t.test(
+    "T2 · the paid match prioritizes the eligible service owner even when listed second",
+    async () => {
+      const m = await prospect();
+      candidate(m);
+      m.data.people.unshift({ id: "first", title: "VP of Strategy", has_email: true });
+      assert.equal((await lookup(m)).status, "ok");
+      const d = await readCompany(env, owner, a.id);
+      assert.equal(d.row.contact?.title, "VP of Operations");
+      assert.equal(m.data.used, 2);
+    },
+  );
+  await t.test(
     "T4/T5 · low headcount, no titles and failed verification are recorded without enrollment",
     async () => {
       for (const scenario of ["small", "empty", "invalid"]) {
@@ -370,6 +382,29 @@ test("Apollo contract simulation · network disabled", async (t) => {
       await db`update companies set stage='Lost' where mecg_id=${a.id}`;
     });
     assert.equal((await readWorkspace(env, owner)).rows[0].called, false);
+  });
+  await t.test("Only a successful pull past the cutoff closes a response window", async () => {
+    const m = await begin();
+    m.deliver(first);
+    m.respond(m.contacts[0], "willing_to_meet", reply);
+    f.setNow(next);
+    await run(m);
+    const early = await readWorkspace(env, owner);
+    assert.equal(early.rows[0].response, "pending");
+    assert.deepEqual(pipelineGroups(early.rows, "tier", early, true), []);
+    f.setNow("2027-01-21T16:00:00Z");
+    assert.equal((await readWorkspace(env, owner)).rows[0].response, "pending");
+    await run(m, "events");
+    const late = await readWorkspace(env, owner);
+    assert.equal(late.rows[0].response, "reply");
+    assert.deepEqual(pipelineGroups(late.rows, "tier", late, true), [
+      ["A", { sent: 1, replied: 1, calls: 0, delivery: 1 }],
+    ]);
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`update activities set occurred_at=null where kind='reply'`;
+    });
+    assert.equal((await readWorkspace(env, owner)).rows[0].response, "unconfirmed");
   });
   await t.test("T14 · out-of-office requires human resumption", async () => {
     const m = await begin();

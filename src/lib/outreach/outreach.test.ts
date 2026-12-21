@@ -8,9 +8,10 @@ import {
   type Contact,
   type Lead,
 } from "./policy.ts";
-import { assess, gate, rank, titleMatch, chooseContact, groupIdentities } from "./targeting.ts";
+import { assess, gate, rank, titleMatch, chooseContact, groupIdentities, sponsorPlan } from "./targeting.ts";
 import { caseSuggestions, exampleFor, cases } from "./cases.ts";
 import { packetName, preview, screenText, type PacketSummary } from "./mail.ts";
+import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
 import { transport, ApolloFailure } from "./apollo.ts";
 import { due, allowedTime, plannedDates, deliveryPlan } from "./schedule.ts";
@@ -334,6 +335,23 @@ test("T21 · university misrepresentation, fake familiarity and false urgency", 
   ])
     assert.ok(screenText(phrase).length, phrase);
 });
+test("The 28-day comparison requires a full observation window and reliable provider timestamps", () => {
+  const first = new Date("2026-12-23T14:00:00Z");
+  const cutoff = new Date("2027-01-20T14:00:00Z");
+  const early = new Date(cutoff.getTime() - 1);
+  assert.equal(responseWindow(first, early, false, early, early), "pending");
+  assert.equal(responseWindow(first, early, false, early, cutoff), "pending");
+  assert.equal(responseWindow(first, early, false, null, cutoff), "pending");
+  assert.equal(responseWindow(first, early, false, cutoff, cutoff), "reply");
+  assert.equal(responseWindow(first, cutoff, false, cutoff, cutoff), "none");
+  assert.equal(responseWindow(first, null, false, cutoff, cutoff), "none");
+  assert.equal(responseWindow(null, null, false, cutoff, cutoff), "unconfirmed");
+  assert.equal(responseWindow(first, early, true, cutoff, cutoff), "unconfirmed");
+  assert.equal(responseWindow(first, new Date("2026-01-01"), false, cutoff, cutoff), "unconfirmed");
+  assert.equal(rate(0, 0), null);
+  assert.ok(rate(0, 1)!.high > 0.75);
+  assert.ok(rate(20, 100)!.high < rate(1, 5)!.high);
+});
 test("Unsubscribe language and overnight check cadence", () => {
   for (const text of [
     "Stop",
@@ -401,6 +419,31 @@ test("Mailbox limits include earlier follow-ups, external reservations and dupli
   assert.equal(deliveryPlan(day, [], 0, 99).limit, 50);
   assert.equal(deliveryPlan(day, [{ id: "followup", day: "2027-01-12" }], 1, 20).available, 18);
 });
+test("Service preferences choose among eligible people only, after an evidenced alumni tie", () => {
+  const lead = synthetic(0);
+  lead.research.service = "data";
+  const contacts: Contact[] = ["CEO", "Director of Operations", "VP of Engineering"].map((title, i) => ({
+    ...lead.contact!,
+    title,
+    apolloStaff: 130,
+    apolloPersonId: "p" + i,
+    alumReference: "",
+  }));
+  assert.equal(chooseContact(contacts, lead, day, p)?.title, "VP of Engineering");
+  lead.research.service = "operations";
+  assert.equal(chooseContact(contacts, lead, day, p)?.title, "Director of Operations");
+  const policy = structuredClone(p);
+  policy.services.operations.roleOrder = ["CEO", "engineering"];
+  assert.equal(chooseContact(contacts, lead, day, policy)?.title, "VP of Engineering");
+  contacts[2].alumReference = "Synthetic alumni record";
+  assert.equal(chooseContact(contacts, lead, day, p)?.title, "VP of Engineering");
+  contacts[2].status = "unverified";
+  assert.equal(chooseContact(contacts, lead, day, p)?.title, "Director of Operations");
+  lead.organization = { id: "test", domain: lead.domain, checked: day, outcome: "Fixture", staff: 1001 };
+  assert.match(sponsorPlan(lead, day, p), /^Director of Strategy/);
+  lead.organization.staff = 99;
+  assert.match(sponsorPlan(lead, day, p), /^COO/);
+});
 test("A cited staffing floor does not invent a point estimate or choose a contact", () => {
   const c = synthetic();
   c.contact = null;
@@ -422,6 +465,10 @@ test("A cited staffing floor does not invent a point estimate or choose a contac
   assert.equal(r.tier, "C");
   assert.match(r.factors[1].reason, /11–50/);
   assert.equal(r.factors[1].points, p.weights.raised);
+  assert.match(sponsorPlan(c, day, p), /if Apollo confirms/);
+  c.research.sizeSignal = { ...c.research.sizeSignal, floor: 51, excerpt: "51-200 people", label: "51–200" };
+  assert.match(sponsorPlan(c, day, p), /crosses title bands/);
+  assert.equal(rank([c], day, p)[0].verified, false);
   c.research.sizeSignal = { ...c.research.sizeSignal, kind: "estimate", floor: null };
   assert.equal(gate(c, day).status, "hold");
   c.research.sizeSignal = {
