@@ -9,6 +9,7 @@ import type {
   OutreachStage,
 } from "@/lib/outreach/fast";
 import type { Line } from "@/lib/outreach/policy";
+import SendPanel, { SEND_STATES, sendStateLabel } from "./send-panel";
 
 const SERVICE_LABELS: Record<Line, string> = {
   product: "Product & Tech Strategy",
@@ -23,7 +24,6 @@ const SERVICE_OPTIONS: Array<{ value: Line; label: string }> = (
 ).map(([value, label]) => ({ value, label }));
 
 const PIPELINE_STAGE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: "Approved", label: "Approved" },
   { value: "all", label: "All companies" },
   { value: "active", label: "In progress" },
   { value: "Review", label: "Review" },
@@ -32,9 +32,7 @@ const PIPELINE_STAGE_OPTIONS: Array<{ value: string; label: string }> = [
 
 const EDITABLE_STAGES: OutreachStage[] = [
   "Review",
-  "Approved",
   "Cut",
-  "Enrolled",
   "Replied",
   "Call booked",
   "Scoped",
@@ -63,12 +61,17 @@ function stageBadgeClass(stage: OutreachStage) {
 export default function OutreachWorkspace({
   initialList,
   initialCompany,
+  userEmail,
 }: {
   initialList: OutreachListResult;
   initialCompany: OutreachCompany | null;
+  userEmail: string;
 }) {
-  const [view, setView] = useState<"review" | "pipeline">("review");
-  const [stageFilter, setStageFilter] = useState<string>("Approved");
+  const [view, setView] = useState<"review" | "send" | "pipeline">(initialList.sendCounts ? "send" : "review");
+  const [stageFilter, setStageFilter] = useState<string>("all");
+  const [sender, setSender] = useState<string>(initialList.sender);
+  const [senders, setSenders] = useState(initialList.senders);
+  const [sendCounts, setSendCounts] = useState(initialList.sendCounts);
   const [serviceFilter, setServiceFilter] = useState<string>("all");
   const [draftFilter, setDraftFilter] = useState<"all" | "yes" | "no">("all");
   const [searchInput, setSearchInput] = useState<string>("");
@@ -122,7 +125,7 @@ export default function OutreachWorkspace({
 
   const fetchList = useCallback(
     async (opts?: {
-      view?: "review" | "pipeline";
+      view?: "review" | "send" | "pipeline";
       stage?: string;
       service?: string;
       draft?: "all" | "yes" | "no";
@@ -144,6 +147,7 @@ export default function OutreachWorkspace({
           stage: nextView === "review" ? "Review" : nextStage,
           service: nextService,
           draft: nextDraft,
+          sender,
           q: nextQ,
           page: String(nextPage),
           limit: "50",
@@ -156,13 +160,15 @@ export default function OutreachWorkspace({
         setItems(data.items);
         setCounts(data.counts);
         setTotalMatching(data.totalMatching);
+        setSenders(data.senders);
+        if (data.sendCounts) setSendCounts(data.sendCounts);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load companies.");
       } finally {
         setLoadingList(false);
       }
     },
-    [view, stageFilter, serviceFilter, draftFilter, query, page],
+    [view, stageFilter, serviceFilter, draftFilter, sender, query, page],
   );
 
   useEffect(() => {
@@ -232,6 +238,8 @@ export default function OutreachWorkspace({
         const staysInView =
           view === "review"
             ? updated.stage === "Review"
+            : view === "send"
+              ? updated.stage !== "Cut"
             : stageFilter === "all" ||
               (stageFilter === "active"
                 ? !["Review", "Approved", "Cut"].includes(updated.stage)
@@ -284,6 +292,32 @@ export default function OutreachWorkspace({
     [company, items, view, stageFilter, hydrateEditor, openCompany],
   );
 
+  const sendCommand = useCallback(
+    async (op: object, message: string) => {
+      if (!company?.hand) return;
+      setSaving(true);
+      setError("");
+      setNotice("");
+      try {
+        const res = await fetch("/api/member/outreach", {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: company.id, version: company.hand.version, ...op }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Could not save changes.");
+        await fetchList();
+        hydrateEditor(data.company);
+        setNotice(message);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not save changes.");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [company, fetchList, hydrateEditor],
+  );
+
   const openNextInList = useCallback(() => {
     if (!items.length) return;
     const idx = items.findIndex((i) => i.id === selectedId);
@@ -321,6 +355,20 @@ export default function OutreachWorkspace({
           <button
             type="button"
             onClick={() => {
+              setView("send");
+              setStageFilter("all");
+              setPage(1);
+              setMobileDetailOpen(false);
+            }}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              view === "send" ? "bg-mecg-navy text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Emails to send
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setView("review");
               setPage(1);
               setMobileDetailOpen(false);
@@ -337,6 +385,7 @@ export default function OutreachWorkspace({
             type="button"
             onClick={() => {
               setView("pipeline");
+              setStageFilter("all");
               setPage(1);
               setMobileDetailOpen(false);
             }}
@@ -346,16 +395,13 @@ export default function OutreachWorkspace({
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            Approved & Pipeline ({counts.approved} approved)
+            All companies
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
           <span className="rounded-full bg-slate-100 px-3 py-1">
             {counts.reviewDrafted} drafted
-          </span>
-          <span className="rounded-full bg-success-wash px-3 py-1 text-success">
-            {counts.approved} approved
           </span>
           <span className="rounded-full bg-slate-100 px-3 py-1">{counts.cut} cut</span>
           <span className="rounded-full bg-slate-100 px-3 py-1">{counts.total} total</span>
@@ -372,6 +418,42 @@ export default function OutreachWorkspace({
           className="min-w-[200px] flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-mecg-blue focus:outline-none"
         />
 
+        {view === "send" && (
+          <>
+            <select
+              value={sender}
+              onChange={(e) => {
+                setSender(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by sender"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">All senders</option>
+              {senders.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={stageFilter}
+              onChange={(e) => {
+                setStageFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by send status"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              <option value="all">Any status</option>
+              {SEND_STATES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label} ({sendCounts?.[o.value] ?? 0})
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {view === "pipeline" && (
           <select
             value={stageFilter}
@@ -407,6 +489,7 @@ export default function OutreachWorkspace({
           ))}
         </select>
 
+        {view !== "send" && (
         <select
           value={draftFilter}
           onChange={(e) => {
@@ -420,6 +503,7 @@ export default function OutreachWorkspace({
           <option value="yes">Has draft</option>
           <option value="no">Needs draft</option>
         </select>
+        )}
       </div>
 
       {error && (
@@ -482,11 +566,16 @@ export default function OutreachWorkspace({
                           item.stage,
                         )}`}
                       >
-                        {item.stage}
+                        {view === "send" && item.hand ? sendStateLabel(item.hand.state) : item.stage}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span>{item.domain}</span>
+                      <span>{view === "send" ? item.contactName || "No contact yet" : item.domain}</span>
+                      {view === "send" && item.hand?.next && (
+                        <span>
+                          Email {item.hand.next.step} due {item.hand.next.day}
+                        </span>
+                      )}
                       {item.service && (
                         <>
                           <span>·</span>
@@ -498,7 +587,7 @@ export default function OutreachWorkspace({
                           MI
                         </span>
                       )}
-                      {item.hasDraft ? (
+                      {view === "send" ? null : item.hasDraft ? (
                         <span className="rounded bg-success-wash px-2 py-0.5 text-xs font-semibold text-success">
                           Draft ready
                         </span>
@@ -566,6 +655,7 @@ export default function OutreachWorkspace({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-bold text-mecg-navy">{company.name}</h2>
+                    {(!company.hand || company.stage !== "Review") && (
                     <span
                       className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${stageBadgeClass(
                         company.stage,
@@ -573,6 +663,7 @@ export default function OutreachWorkspace({
                     >
                       {company.stage}
                     </span>
+                    )}
                     {company.michigan && (
                       <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-900">
                         Michigan
@@ -606,28 +697,6 @@ export default function OutreachWorkspace({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {company.stage !== "Approved" && (
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() =>
-                        void savePatch(
-                          {
-                            stage: "Approved",
-                            personalLine,
-                            projectIdea,
-                            service: (service || null) as Line | null,
-                          },
-                          `Approved ${company.name}.`,
-                          view === "review",
-                        )
-                      }
-                      className="rounded-xl bg-success px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                    >
-                      Approve
-                    </button>
-                  )}
-
                   {company.stage !== "Cut" ? (
                     <button
                       type="button"
@@ -722,6 +791,17 @@ export default function OutreachWorkspace({
                 </div>
               )}
 
+              {company.hand && (
+                <SendPanel
+                  key={`${company.id}-${company.hand.version}`}
+                  company={company}
+                  userEmail={userEmail}
+                  saving={saving}
+                  unsaved={isDirty}
+                  onCommand={(op, message) => void sendCommand(op, message)}
+                />
+              )}
+
               {/* Contact & Fit summary */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
@@ -753,7 +833,10 @@ export default function OutreachWorkspace({
                   )}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
+                <div
+                  hidden={Boolean(company.hand)}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs"
+                >
                   <div className="font-semibold uppercase tracking-wide text-slate-500">
                     Contact
                   </div>
@@ -780,7 +863,7 @@ export default function OutreachWorkspace({
                     htmlFor="outreach-personal-line"
                     className="text-xs font-semibold uppercase tracking-wide text-slate-600"
                   >
-                    Email 1 Opening Line
+                    Research note (internal only, not sent in the email)
                   </label>
                   <button
                     type="button"

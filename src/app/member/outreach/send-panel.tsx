@@ -1,0 +1,250 @@
+"use client";
+
+import { useState } from "react";
+import type { OutreachCompany } from "@/lib/outreach/fast";
+import { gmailLink, shownText, type HandCommand, type HandState } from "@/lib/outreach/hand";
+
+export const SEND_STATES: Array<{ value: HandState; label: string }> = [
+  { value: "followup", label: "Follow-up due" },
+  { value: "send", label: "Ready to send" },
+  { value: "approve", label: "To approve" },
+  { value: "address", label: "Needs an address" },
+  { value: "waiting", label: "Waiting for a reply" },
+  { value: "hold", label: "On hold" },
+  { value: "done", label: "Finished" },
+];
+export const sendStateLabel = (state: HandState) => SEND_STATES.find((s) => s.value === state)!.label;
+
+type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "version"> : never) : never;
+const day = (value: string) =>
+  new Date(value.length === 10 ? value + "T12:00:00Z" : value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "America/Detroit",
+  });
+const primary =
+  "inline-flex min-h-11 items-center rounded-xl bg-mecg-navy px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50";
+const secondary =
+  "inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
+
+export default function SendPanel({
+  company,
+  userEmail,
+  saving,
+  unsaved,
+  onCommand,
+}: {
+  company: OutreachCompany;
+  userEmail: string;
+  saving: boolean;
+  unsaved: boolean;
+  onCommand: (op: Op, message: string) => void;
+}) {
+  const hand = company.hand!;
+  const [firstName, setFirstName] = useState(hand.firstName || (company.contact?.name.split(" ")[0] ?? ""));
+  const [fullName, setFullName] = useState(hand.fullName || (company.contact?.name ?? ""));
+  const [personTitle, setPersonTitle] = useState(hand.personTitle || (company.contact?.title ?? ""));
+  const [address, setAddress] = useState(hand.address || (company.contact?.email ?? ""));
+  const [hold, setHold] = useState(hand.hold);
+
+  const changed =
+    firstName !== hand.firstName ||
+    fullName !== hand.fullName ||
+    personTitle !== hand.personTitle ||
+    address !== hand.address ||
+    hold !== hand.hold;
+  const step = hand.sent.filter(Boolean).length + 1;
+  const first = company.emails[0];
+  const other = !hand.mine ? `Only ${hand.senderName} can approve and send this email.` : "";
+
+  return (
+    <section aria-label="Send" className="space-y-4 rounded-xl border border-slate-300 bg-slate-50 p-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold text-mecg-navy">{sendStateLabel(hand.state)}</h3>
+        <span className="text-slate-700">From {hand.senderName}</span>
+      </div>
+      {hand.note && <p className="text-slate-700">{hand.note}</p>}
+
+      {!hand.approvedAt ? (
+        <form
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onCommand({ op: "recipient", firstName, fullName, personTitle, address, hold }, "Saved the recipient.");
+          }}
+        >
+          <label className="font-medium text-slate-700">
+            Full name
+            <input className={field} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </label>
+          <label className="font-medium text-slate-700">
+            First name in the greeting
+            <input className={field} value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          </label>
+          <label className="font-medium text-slate-700">
+            Job title
+            <input className={field} value={personTitle} onChange={(e) => setPersonTitle(e.target.value)} />
+          </label>
+          <label className="font-medium text-slate-700">
+            Work email
+            <input
+              className={field}
+              type="email"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Not found yet"
+            />
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-slate-700">
+            <input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} />
+            Hold until this person is confirmed
+          </label>
+          <div className="sm:text-right">
+            <button type="submit" disabled={saving || !changed} className={secondary}>
+              Save recipient
+            </button>
+          </div>
+        </form>
+      ) : (
+        <p className="text-slate-800">
+          To <strong>{hand.fullName || hand.firstName}</strong>
+          {hand.personTitle && `, ${hand.personTitle}`} at{" "}
+          <span className="break-all font-mono">{hand.address}</span>. Approved {day(hand.approvedAt)}.
+        </p>
+      )}
+
+      {hand.state === "approve" && (
+        <div className="space-y-2">
+          <p className="text-slate-700">
+            Read all three emails below. Approving locks this text and recipient. It doesn&apos;t send anything.
+          </p>
+          <button
+            type="button"
+            disabled={saving || !hand.mine || changed || unsaved}
+            className={primary}
+            onClick={() =>
+              onCommand({ op: "approve", shown: shownText(company.emails) }, `Approved ${company.name}. Send it below.`)
+            }
+          >
+            Approve these emails
+          </button>
+          {(changed || unsaved) && <p className="text-slate-700">Save your changes first.</p>}
+        </div>
+      )}
+
+      {hand.state === "send" && (
+        <div className="space-y-3">
+          <ol className="list-decimal space-y-1 pl-5 text-slate-700">
+            <li>Open the draft in Gmail.</li>
+            <li>
+              Attach <strong className="break-words">{company.packetFile}</strong>. The email says it is attached.
+            </li>
+            <li>Send it, then come back and mark it sent.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            {hand.mine && (
+              <a
+                href={gmailLink(userEmail, hand.address, first)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={primary}
+              >
+                Open in Gmail
+              </a>
+            )}
+            <button
+              type="button"
+              disabled={saving || !hand.mine}
+              className={secondary}
+              onClick={() => onCommand({ op: "sent", step: 1 }, `Marked ${company.name} as sent.`)}
+            >
+              Mark as sent
+            </button>
+            <button
+              type="button"
+              disabled={saving || !hand.mine}
+              className={secondary}
+              onClick={() => onCommand({ op: "withdraw" }, "Approval withdrawn.")}
+            >
+              Withdraw approval
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hand.sent[0] && (
+        <ul className="space-y-1 text-slate-700">
+          {hand.sent.map((at, i) => at && <li key={i}>{`Email ${i + 1} sent ${day(at)}`}</li>)}
+          {hand.next && <li>{`Email ${hand.next.step} is due ${day(hand.next.day)} if there is no reply`}</li>}
+          {hand.outcome && <li>{hand.outcome === "replied" ? "They replied" : "They said no. Don’t contact them again"}</li>}
+        </ul>
+      )}
+
+      {hand.state === "followup" && hand.next && (
+        <div className="space-y-2">
+          <p className="text-slate-700">
+            Check Gmail for a reply first. If there is none, copy email {hand.next.step} and send it as a reply in the
+            same thread.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={primary}
+              onClick={() => void navigator.clipboard.writeText(company.emails[hand.next!.step - 1].body)}
+            >
+              Copy email {hand.next.step}
+            </button>
+            <a
+              className={secondary}
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`https://mail.google.com/mail/?authuser=${encodeURIComponent(userEmail)}#search/${encodeURIComponent("to:" + hand.address)}`}
+            >
+              Find the thread
+            </a>
+            <button
+              type="button"
+              disabled={saving || !hand.mine}
+              className={secondary}
+              onClick={() => onCommand({ op: "sent", step: hand.next!.step }, `Marked email ${hand.next!.step} as sent.`)}
+            >
+              Mark email {hand.next.step} as sent
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hand.sent[0] && !hand.outcome && (
+        <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+          {(
+            [
+              ["replied", "They replied", "Marked as replied."],
+              ["declined", "They said no", "Marked as do not contact."],
+              ["bounced", "It bounced", "Cleared the address. Add a new one."],
+            ] as const
+          ).map(([outcome, label, message]) => (
+            <button
+              key={outcome}
+              type="button"
+              disabled={saving || !hand.mine}
+              className={secondary}
+              onClick={() => onCommand({ op: "outcome", outcome }, message)}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={saving || !hand.mine}
+            className={secondary}
+            onClick={() => onCommand({ op: "undo", step: step - 1 }, `Email ${step - 1} is no longer marked sent.`)}
+          >
+            Undo “sent”
+          </button>
+        </div>
+      )}
+      {other && <p className="font-medium text-slate-700">{other}</p>}
+    </section>
+  );
+}

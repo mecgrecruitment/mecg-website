@@ -140,3 +140,17 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 **Replay and maintenance.** Inspect run history, approval snapshots and provider IDs before resolving uncertain requests. Never replay a contact write after a lost response. Read the authoritative sequence and credit history first. Reconcile outstanding requests in the private database with the designated operator while enrollment remains frozen. Reconfirm affected drafts. Do not edit audit history or clear a suppression. Use `retention` to see expired records and `retention --apply` after checking the result. Active and uncertain records are withheld. Complete the corresponding provider cleanup and purge expired private copies and backups under the approved retention policy.
 
 **Next semester.** Create a new private test setup and sequence, restore the permanent suppression key and ledger, refresh company sources and client lists, recheck the roster, sender, templates, case permissions, packet hashes and deadlines. Update the winter-specific constants in [schedule.ts](../../../src/lib/outreach/schedule.ts), [mail.ts](../../../src/lib/outreach/mail.ts) and [leads.ts](../../../src/lib/outreach/leads.ts) before repeating the full rehearsal and acceptance process.
+
+## Emails the VPs send themselves
+
+**Emails to send** on `/member/outreach` covers companies a VP emails from their own Gmail. The website never sends these. It records which exact text the assigned sender approved, opens a prefilled Gmail draft, and tracks sends, follow-up dates and results in `hand_sends`.
+
+- Only the assigned sender can approve or record a send. Any admin or VP can fix a recipient before approval. The database enforces both.
+- A company approved here cannot also enter the Apollo sequence.
+- "They said no" moves the company to Opted out. "It bounced" clears the address and approval.
+
+Release in this order, because the page reads the new table:
+
+1. As the database owner, apply [20261222_hand_sends.sql](migrations/20261222_hand_sends.sql). It can be run again safely.
+2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data`, then repeat with `--apply`. It never changes a row that is already loaded.
+3. Deploy the website.

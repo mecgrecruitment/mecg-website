@@ -28,7 +28,11 @@ export default async function OutreachPage() {
   let loadError: string | null = null;
 
   try {
-    initialList = await listOutreachCompanies(user.id, { view: "review", page: 1, limit: 50 });
+    // Open on the emails waiting for this person, or the review queue for everyone else.
+    initialList = await listOutreachCompanies(user.id, { view: "send", page: 1, limit: 50 });
+    if (initialList.sender !== user.id) {
+      initialList = await listOutreachCompanies(user.id, { view: "review", page: 1, limit: 50 });
+    }
     if (initialList.items.length > 0) {
       initialCompany = await getOutreachCompany(user.id, initialList.items[0].id);
     }
@@ -43,7 +47,7 @@ export default async function OutreachPage() {
       <WorkspaceHeader
         title="Outreach"
         eyebrow="Consulting · Winter 2027"
-        description="Review company fits, edit 3-email sequences, and approve prospects."
+        description="Approve your emails, send them from Gmail, and keep track of replies."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/member/outreach" />
 
@@ -63,7 +67,7 @@ export default async function OutreachPage() {
           </p>
         </section>
       ) : initialList ? (
-        <OutreachWorkspace initialList={initialList} initialCompany={initialCompany} />
+        <OutreachWorkspace initialList={initialList} initialCompany={initialCompany} userEmail={user.email} />
       ) : null}
     </main>
   );

@@ -40,6 +40,6 @@ psql -Xqv ON_ERROR_STOP=1 -f scripts/outreach/v2/schema.sql
 psql -Xqv ON_ERROR_STOP=1 -c 'alter role mecg_outreach_web login; alter role mecg_outreach_worker login;'
 python3 -B scripts/outreach/v2/packet_fixture.py "$MECG_FIXTURES"
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test 'src/lib/outreach/*.test.ts'
-node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 scripts/outreach/v2/*.integration.ts
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test --test-concurrency=1 scripts/outreach/v2/*.integration.ts
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test scripts/outreach/v2/link/link.test.ts
 printf '%s\n' 'Local simulations complete. No Apollo account, live inbox or real packet has been certified.'
