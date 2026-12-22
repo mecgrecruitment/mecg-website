@@ -13,7 +13,13 @@ type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "ver
 
 test("split rows keep empty and quoted fields", () => {
   assert.deepEqual(csv(",New Co,first40-ready,A B,VP"), ["", "New Co", "first40-ready", "A B", "VP"]);
-  assert.deepEqual(csv('x-1,"Co, ""Inc""",other-draft,A B,VP'), ["x-1", 'Co, "Inc"', "other-draft", "A B", "VP"]);
+  assert.deepEqual(csv('x-1,"Co, ""Inc""",other-draft,A B,VP'), [
+    "x-1",
+    'Co, "Inc"',
+    "other-draft",
+    "A B",
+    "VP",
+  ]);
 });
 test("hand sends in PostgreSQL", async (t) => {
   const f = await fixture();
@@ -98,7 +104,11 @@ test("hand sends in PostgreSQL", async (t) => {
       worker.sql`update mecg_outreach.hand_sends set address='x@example.test' where mecg_id=${a.id}`,
       /already set/,
     );
-    const contact = { ...synthetic(1).contact!, address: "verified@example.test", status: "verified" as const };
+    const contact = {
+      ...synthetic(1).contact!,
+      address: "verified@example.test",
+      status: "verified" as const,
+    };
     await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${b.id},${contact.address},${root.json(contact as never)})`;
     const report = await loadHandBatch(
       worker,
@@ -108,7 +118,10 @@ test("hand sends in PostgreSQL", async (t) => {
     assert.deepEqual([report.recipientsFilled, report.holdsAdded], [[b.name], [b.name]]);
     assert.equal((await row(a.id)).address, "one@example.test");
     const filled = await row(b.id);
-    assert.deepEqual([filled.address, filled.first_name, filled.hold], ["verified@example.test", "Test", true]);
+    assert.deepEqual(
+      [filled.address, filled.first_name, filled.hold],
+      ["verified@example.test", "Test", true],
+    );
     await root`update mecg_outreach.hand_sends set address='',hold=false,note='verified@example.test bounced on 2027-01-05.' where mecg_id=${b.id}`;
     // A person saved this recipient without the hold, so the file no longer decides.
     await root`insert into mecg_outreach.audit_log(mecg_id,actor_name,action) values(${b.id},'Test','Hand send: recipient')`;
@@ -121,7 +134,13 @@ test("hand sends in PostgreSQL", async (t) => {
     const leads = [21, 22, 23, 24].map((n) => synthetic(n));
     const [plain, sure, taken, bounced] = leads;
     for (const lead of leads) await f.seed({ ...lead, contact: null });
-    const doubt = (address: string) => ({ firstName: "Test", fullName: "Test Maybe", title: "", note: "May bounce", address });
+    const doubt = (address: string) => ({
+      firstName: "Test",
+      fullName: "Test Maybe",
+      title: "",
+      note: "May bounce",
+      address,
+    });
     const verified = { ...synthetic(22).contact!, address: "sure@example.test", status: "verified" as const };
     await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${sure.id},${verified.address},${root.json(verified as never)})`;
     const batch = [
@@ -137,8 +156,12 @@ test("hand sends in PostgreSQL", async (t) => {
     assert.deepEqual(report.unconfirmedRefused.sort(), [taken.name, bounced.name].sort());
     assert.equal((await row(plain.id)).address, "maybe@example.test");
     assert.equal((await row(sure.id)).address, "sure@example.test");
-    const logged = await root`select mecg_id,after_value from mecg_outreach.audit_log where action='Hand send: unconfirmed address'`;
-    assert.deepEqual(logged.map((r) => [r.mecg_id, r.after_value.address]), [[plain.id, "maybe@example.test"]]);
+    const logged =
+      await root`select mecg_id,after_value from mecg_outreach.audit_log where action='Hand send: unconfirmed address'`;
+    assert.deepEqual(
+      logged.map((r) => [r.mecg_id, r.after_value.address]),
+      [[plain.id, "maybe@example.test"]],
+    );
     // A hold stays on, even with an address. A later verified contact is only reported.
     const held = synthetic(26);
     await f.seed({ ...held, contact: null });
@@ -159,7 +182,15 @@ test("hand sends in PostgreSQL", async (t) => {
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {
     const c = synthetic(3);
     await f.seed({ ...c, contact: null });
-    const lead = { domain: c.domain, sector: "picked sector", service: "product", line: "Line.", url: "https://a.example.test", quote: "A quoted line here.", date: "2026-12-01" };
+    const lead = {
+      domain: c.domain,
+      sector: "picked sector",
+      service: "product",
+      line: "Line.",
+      url: "https://a.example.test",
+      quote: "A quoted line here.",
+      date: "2026-12-01",
+    };
     // Matched by id, and by domain when the split has no id.
     const report = await loadHandBatch(worker, [{ ...entry(c, owner.name), id: "hand-other", lead }], true);
     assert.deepEqual([report.detailsReplaced, report.companiesAdded], [[c.name], []]);
@@ -209,7 +240,10 @@ test("hand sends in PostgreSQL", async (t) => {
     await assert.rejects(run(approver.id, a.id, { op: "sent", step: 2 }), /in order/);
     await run(approver.id, a.id, { op: "sent", step: 1 });
     assert.equal(await state(a.id), "waiting");
-    assert.deepEqual(mapHand(await row(a.id), approver.id, { stage: "Review", blocked: false }).next, { step: 2, day: "2027-01-11" });
+    assert.deepEqual(mapHand(await row(a.id), approver.id, { stage: "Review", blocked: false }).next, {
+      step: 2,
+      day: "2027-01-11",
+    });
     assert.equal(await state(a.id, new Date("2027-01-11T15:00:00Z")), "followup");
     await run(approver.id, a.id, { op: "undo", step: 1 });
     assert.equal(await state(a.id), "send");

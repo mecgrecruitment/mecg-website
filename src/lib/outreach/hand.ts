@@ -5,7 +5,24 @@ import { z } from "zod";
 import { businessDay, localClock } from "./schedule.ts";
 
 export type HandEmail = { step: number; subject: string; body: string };
-export type HandState = "hold" | "address" | "approve" | "send" | "followup" | "waiting" | "done";
+export type HandState = "backup" | "hold" | "address" | "approve" | "send" | "followup" | "waiting" | "done";
+// A second person at the company, for use only after the first one is done.
+export type Backup = {
+  ready: boolean;
+  // The first day a switch is allowed when nobody replies, once email 3 is out.
+  from: string | null;
+  fullName: string;
+  title: string;
+  // Held back until a switch is allowed, so nobody emails both people.
+  address: string;
+};
+export type Past = {
+  fullName: string;
+  address: string;
+  sent: (string | null)[];
+  result: "bounced" | "no reply";
+  emails: HandEmail[];
+};
 export type HandSend = {
   state: HandState;
   senderId: string;
@@ -25,6 +42,9 @@ export type HandSend = {
   outcome: "replied" | "declined" | null;
   // The address in use came from a mail server that accepts anything.
   mayBounce: boolean;
+  backup: Backup | null;
+  // People emailed here before a bounce or a switch, oldest first.
+  past: Past[];
   // Why nobody may email this company any more, "" while it is open.
   closed: string;
   version: number;
@@ -42,6 +62,13 @@ const need: (ok: unknown, message: string, status?: number) => asserts ok = (ok,
 // The loader logs unconfirmed addresses under this action. The page matches the
 // logged address to the one in use, so the label goes when a person changes it.
 export const unconfirmedAction = "Hand send: unconfirmed address";
+// The loader logs each backup under this action, and the newest one counts.
+export const backupAction = "Hand send: backup person";
+export const switchAction = "Hand send: switch";
+export const bouncedAction = "Hand send: bounced";
+// Business days to wait after email 3. It matches the longest gap in the
+// sequence, so the last email gets at least as long as the ones before it.
+export const replyWindow = 7;
 // The loader stores this address's fingerprint in the do-not-contact list. The
 // website must produce the same one, which proves both use the same key.
 export const keyCheckAddress = "key-check@mecg.invalid";
@@ -57,7 +84,7 @@ export function nextFollowUp(sent: (string | null)[]) {
 }
 // Expects hand_sends columns plus sender_name. `company.blocked` means the
 // address or company is on the permanent do-not-contact list.
-export type Standing = { stage: string; blocked: boolean };
+export type Standing = { stage: string; blocked: boolean; backupBlocked?: boolean };
 export function mapHand(row: postgres.Row, actorId: string, company: Standing, now = new Date()): HandSend {
   const sent = [iso(row.sent_1_at), iso(row.sent_2_at), iso(row.sent_3_at)];
   const outcome = row.outcome ?? null;
@@ -68,8 +95,41 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
       ? `Company is marked ${company.stage}`
       : "";
   const next = outcome || closed ? null : nextFollowUp(sent);
-  const state: HandState =
-    outcome || closed || sent[2]
+  const note = String(row.note);
+  const spare = row.backup ?? null;
+  let backup: Backup | null = null;
+  if (
+    spare?.address &&
+    spare.address !== row.address &&
+    !closed &&
+    !outcome &&
+    !company.backupBlocked &&
+    !row.backup_taken &&
+    !note.includes(spare.address + " bounced")
+  ) {
+    const from = sent[2] ? businessDay(eastern(new Date(sent[2])), replyWindow) : null;
+    const bounced = !row.address && note.includes(" bounced on ");
+    const ready = !row.hold && (bounced || Boolean(from && from <= eastern(now)));
+    backup = {
+      ready,
+      from,
+      fullName: String(spare.fullName),
+      title: String(spare.title ?? ""),
+      address: ready ? String(spare.address) : "",
+    };
+  }
+  const past: Past[] = (row.past ?? []).map(
+    (p: { action: string; hand: HandSend; emails?: HandEmail[] }) => ({
+      fullName: p.hand.fullName || p.hand.firstName,
+      address: p.hand.address,
+      sent: p.hand.sent,
+      result: p.action === bouncedAction ? "bounced" : "no reply",
+      emails: (p.emails ?? []).slice(0, p.hand.sent.filter(Boolean).length),
+    }),
+  );
+  const state: HandState = backup?.ready
+    ? "backup"
+    : outcome || closed || sent[2]
       ? "done"
       : next
         ? next.day <= eastern(now)
@@ -92,13 +152,15 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
     fullName: String(row.full_name),
     personTitle: String(row.person_title),
     address: String(row.address),
-    note: String(row.note),
+    note,
     hold: Boolean(row.hold),
     approvedAt: iso(row.approved_at),
     sent,
     next,
     outcome,
     mayBounce: Boolean(row.may_bounce),
+    backup,
+    past,
     closed,
     version: Number(row.version),
   };
@@ -147,6 +209,7 @@ export const handSchema = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("approve"), ...base, shown: z.string().min(1).max(20000) }),
   z.strictObject({ op: z.literal("withdraw"), ...base }),
+  z.strictObject({ op: z.literal("switch"), ...base }),
   z.strictObject({ op: z.literal("sent"), ...base, step: z.number().int().min(1).max(3) }),
   z.strictObject({ op: z.literal("undo"), ...base, step: z.number().int().min(1).max(3) }),
   z.strictObject({ op: z.literal("outcome"), ...base, outcome: z.enum(["replied", "declined", "bounced"]) }),
@@ -175,11 +238,7 @@ export async function applyHand(
   need(cmd.op === "recipient" || hand.mine, `Only ${hand.senderName} can approve or record this email.`, 403);
   // Someone who replied can still ask us to stop.
   const stop = cmd.op === "outcome" && cmd.outcome === "declined" && hand.outcome === "replied";
-  need(
-    !hand.closed || cmd.op === "withdraw" || stop,
-    `${hand.closed}. Don't email this company.`,
-    409,
-  );
+  need(!hand.closed || cmd.op === "withdraw" || stop, `${hand.closed}. Don't email this company.`, 409);
   const next: Record<string, unknown> = {};
   let stage: string | null = null;
   switch (cmd.op) {
@@ -223,6 +282,24 @@ export async function applyHand(
       next.approved_at = null;
       next.approved = null;
       break;
+    case "switch": {
+      const spare = old.backup;
+      need(hand.backup?.ready, "The backup can't be used yet. Check that the first person is really done.");
+      need(!(await company.blocks(spare.address)), "This person or company asked not to be contacted.", 409);
+      // A new person starts again at email 1 and needs a fresh approval.
+      Object.assign(next, {
+        first_name: spare.firstName,
+        full_name: spare.fullName,
+        person_title: spare.title ?? "",
+        address: spare.address,
+        approved_at: null,
+        approved: null,
+        sent_1_at: null,
+        sent_2_at: null,
+        sent_3_at: null,
+      });
+      break;
+    }
     case "sent": {
       need(hand.approvedAt, "Approve this email first.");
       need(!hand.outcome, "This conversation is closed.");
@@ -258,5 +335,10 @@ export async function applyHand(
   const row = { ...next, version: hand.version + 1, updated_at: now } as Record<string, unknown>;
   if (row.approved) row.approved = db.json(row.approved as never);
   await db`update hand_sends set ${db(row as never)} where mecg_id=${cmd.id}`;
-  return { stage, suppress: stage === "Opted out", action: "Hand send: " + (cmd.op === "outcome" ? cmd.outcome : cmd.op), next };
+  return {
+    stage,
+    suppress: stage === "Opted out",
+    action: "Hand send: " + (cmd.op === "outcome" ? cmd.outcome : cmd.op),
+    next,
+  };
 }

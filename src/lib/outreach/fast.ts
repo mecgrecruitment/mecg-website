@@ -6,12 +6,15 @@ import { packetName, plainName, screenText, templates, type Sender } from "./mai
 import { fingerprint, suppressionKeys } from "./database.ts";
 import {
   applyHand,
+  backupAction,
+  bouncedAction,
   HandError,
   handSchema,
   keyCheckAddress,
   mapHand,
   type HandSend,
   type HandState,
+  switchAction,
   unconfirmedAction,
 } from "./hand.ts";
 import { secret } from "./runtime.ts";
@@ -304,12 +307,34 @@ const handJoin = (db: Fragment) => db`
   left join lateral (
     select to_jsonb(h) || jsonb_build_object(
       'sender_name', u.display_name,
-      'may_bounce', h.address <> '' and exists(
-        select 1 from audit_log a
-        where a.mecg_id = h.mecg_id and a.action = ${unconfirmedAction} and a.after_value->>'address' = h.address
+      'may_bounce', h.address <> '' and (
+        (spare.person->>'address' = h.address and spare.person->>'status' = 'may bounce')
+        or exists(
+          select 1 from audit_log a
+          where a.mecg_id = h.mecg_id and a.action = ${unconfirmedAction} and a.after_value->>'address' = h.address
+        )
+      ),
+      'backup', spare.person,
+      'backup_taken', exists(
+        select 1 from hand_sends o where o.mecg_id <> h.mecg_id and o.address = spare.person->>'address'
+      ),
+      'past', (
+        select coalesce(jsonb_agg(jsonb_build_object(
+          'action', a.action, 'hand', a.before_value->'hand', 'emails', a.before_value->'emails'
+        ) order by a.id), '[]'::jsonb)
+        from audit_log a
+        where a.mecg_id = h.mecg_id and a.action in (${switchAction}, ${bouncedAction})
+          -- A switch after a bounce is the same person, already listed.
+          and a.before_value->'hand'->>'address' <> ''
       )
     ) as hand
-    from hand_sends h join users u on u.id = h.sender_id
+    from hand_sends h
+    join users u on u.id = h.sender_id
+    left join lateral (
+      select a.after_value as person from audit_log a
+      where a.mecg_id = h.mecg_id and a.action = ${backupAction} and a.actor_id is null
+      order by a.id desc limit 1
+    ) spare on true
     where h.mecg_id = c.mecg_id
   ) hs on true
 `;
@@ -341,9 +366,14 @@ async function neverContact(db: postgres.TransactionSql, row: Record<string, unk
 }
 const isBlocked = (blocks: Set<string>, row: Record<string, unknown>, address: string) =>
   contactKeys(row, address).some((k) => blocks.has(k.digest));
+const backupBlocked = (blocks: Set<string>, row: Record<string, unknown>) => {
+  const address = asString(asRecord(asRecord(row.hand).backup).address);
+  return Boolean(address) && isBlocked(blocks, row, address);
+};
 const handAddress = (row: Record<string, unknown>) => asString(asRecord(row.hand).address);
 
-export function mapCompanyDetail(row: postgres.Row, actorId = "", blocked = false): OutreachCompany {
+export function mapCompanyDetail(row: postgres.Row, actorId = "", blocks?: Set<string>): OutreachCompany {
+  const blocked = Boolean(blocks && row.hand) && isBlocked(blocks!, row, handAddress(row));
   const research = asRecord(row.research);
   const choices = asRecord(row.choices);
   const person = row.person ? asRecord(row.person) : null;
@@ -362,7 +392,11 @@ export function mapCompanyDetail(row: postgres.Row, actorId = "", blocked = fals
     : null;
 
   const handRow = row.hand ? asRecord(row.hand) : null;
-  const hand = handRow ? mapHand(handRow as postgres.Row, actorId, { stage: String(row.stage), blocked }) : null;
+  const hand = handRow ? mapHand(handRow as postgres.Row, actorId, {
+        stage: String(row.stage),
+        blocked,
+        backupBlocked: Boolean(blocks) && backupBlocked(blocks!, row),
+      }) : null;
   // After approval, show the exact text the sender approved.
   const approved = asRecord(handRow?.approved).emails as OutreachEmail[] | undefined;
 
@@ -427,7 +461,7 @@ export const listQuerySchema = z.object({
 export type ListQuery = z.infer<typeof listQuerySchema>;
 
 // What needs the sender's attention first.
-const sendOrder: HandState[] = ["followup", "send", "approve", "address", "waiting", "hold", "done"];
+const sendOrder: HandState[] = ["followup", "send", "backup", "approve", "address", "waiting", "hold", "done"];
 async function listSends(
   db: postgres.TransactionSql,
   actorId: string,
@@ -453,6 +487,7 @@ async function listSends(
     hand: mapHand(r.hand as postgres.Row, actorId, {
       stage: String(r.stage),
       blocked: isBlocked(blocks, r, handAddress(r)),
+      backupBlocked: backupBlocked(blocks, r),
     }),
   }));
   const sendCounts = Object.fromEntries(sendOrder.map((k) => [k, 0])) as SendCounts;
@@ -666,8 +701,7 @@ export async function getOutreachCompany(
       limit 1
     `;
     if (!row) return null;
-    const blocked = Boolean(row.hand) && isBlocked(await readBlocks(db), row, handAddress(row));
-    return mapCompanyDetail(row, actorId, blocked);
+    return mapCompanyDetail(row, actorId, row.hand ? await readBlocks(db) : undefined);
   });
 }
 
@@ -844,7 +878,7 @@ export async function updateHandSend(
     if (!row?.hand) throw new OutreachError("This company has no assigned sender.", 404);
     const blocks = await readBlocks(db);
     const blocked = isBlocked(blocks, row, handAddress(row));
-    const before = mapCompanyDetail(row, actorId, blocked);
+    const before = mapCompanyDetail(row, actorId, blocks);
     let result;
     try {
       result = await applyHand(
@@ -853,6 +887,7 @@ export async function updateHandSend(
         {
           stage: before.stage,
           blocked,
+          backupBlocked: backupBlocked(blocks, row),
           hand: row.hand as postgres.Row,
           emails: before.emails,
           blocks: async (address) => isBlocked(blocks, row, address),
@@ -873,11 +908,11 @@ export async function updateHandSend(
     await db`
       insert into audit_log (mecg_id, actor_id, actor_name, action, before_value, after_value, created_at)
       values (${cmd.id}, ${actorId}, ${actorName}, ${result.action},
-        ${db.json({ hand: before.hand } as never)}, ${db.json(result.next as never)}, now())
+        ${db.json({ hand: before.hand, emails: before.hand?.approvedAt ? before.emails : [] } as never)}, ${db.json(result.next as never)}, now())
     `;
     const saved = await read(false);
     return {
-      company: mapCompanyDetail(saved, actorId, isBlocked(await readBlocks(db), saved, handAddress(saved))),
+      company: mapCompanyDetail(saved, actorId, await readBlocks(db)),
     };
   });
 }

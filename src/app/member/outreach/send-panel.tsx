@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { OutreachCompany } from "@/lib/outreach/fast";
 import {
   gmailLink,
+  replyWindow,
   sendingAccount,
   shownText,
   threadLink,
@@ -14,6 +15,7 @@ import {
 export const SEND_STATES: Array<{ value: HandState; label: string }> = [
   { value: "followup", label: "Follow-up due" },
   { value: "send", label: "Ready to send" },
+  { value: "backup", label: "Switch to backup" },
   { value: "approve", label: "To approve" },
   { value: "address", label: "Needs an address" },
   { value: "waiting", label: "Waiting for a reply" },
@@ -59,10 +61,12 @@ export default function SendPanel({
   onCommand: (op: Op, message: string) => void;
 }) {
   const hand = company.hand!;
-  const [firstName, setFirstName] = useState(hand.firstName || (company.contact?.name.split(" ")[0] ?? ""));
-  const [fullName, setFullName] = useState(hand.fullName || (company.contact?.name ?? ""));
-  const [personTitle, setPersonTitle] = useState(hand.personTitle || (company.contact?.title ?? ""));
-  const [address, setAddress] = useState(hand.address || (company.contact?.email ?? ""));
+  // Don't suggest someone who was already emailed here.
+  const contact = hand.past.some((p) => p.address === company.contact?.email) ? null : company.contact;
+  const [firstName, setFirstName] = useState(hand.firstName || (contact?.name.split(" ")[0] ?? ""));
+  const [fullName, setFullName] = useState(hand.fullName || (contact?.name ?? ""));
+  const [personTitle, setPersonTitle] = useState(hand.personTitle || (contact?.title ?? ""));
+  const [address, setAddress] = useState(hand.address || (contact?.email ?? ""));
   const [hold, setHold] = useState(hand.hold);
 
   const changed =
@@ -285,6 +289,57 @@ export default function SendPanel({
         >
           They asked us to stop
         </button>
+      )}
+      {hand.backup && (
+        <div className="space-y-2 rounded-lg border border-slate-300 bg-white p-3">
+          <p className="font-semibold text-slate-900">
+            Backup: {hand.backup.fullName}
+            {hand.backup.title && `, ${hand.backup.title}`}
+          </p>
+          {hand.backup.ready ? (
+            <>
+              <p className="text-slate-700">
+                Check the {sendingAccount} inbox for a reply first. If there is none, you can switch to this person at{" "}
+                <span className="break-all font-mono">{hand.backup.address}</span>. That starts again at email 1 and
+                needs your approval.
+              </p>
+              <button
+                type="button"
+                disabled={saving || !hand.mine}
+                className={secondary}
+                onClick={() => onCommand({ op: "switch" }, "Switched to the backup. Read and approve the emails.")}
+              >
+                Switch to the backup
+              </button>
+            </>
+          ) : (
+            <p className="text-slate-700">
+              <strong>Don&apos;t email this person yet.</strong> You can switch if the first person&apos;s email bounces
+              {hand.backup.from
+                ? `, or from ${day(hand.backup.from)} if they haven't replied.`
+                : `, or ${replyWindow} business days after email 3 if they haven't replied.`}
+            </p>
+          )}
+        </div>
+      )}
+
+      {hand.past.length > 0 && (
+        <div className="space-y-2 border-t border-slate-200 pt-3 text-slate-700">
+          <h4 className="font-semibold text-slate-900">Emailed before</h4>
+          {hand.past.map((p, i) => (
+            <details key={i}>
+              <summary className="cursor-pointer">
+                {p.fullName} at <span className="break-all font-mono">{p.address}</span>, {p.result}
+                {p.sent[0] && `. Sent ${p.sent.flatMap((at) => (at ? [day(at)] : [])).join(", ")}`}
+              </summary>
+              {p.emails.map((e) => (
+                <pre key={e.step} className="mt-2 whitespace-pre-wrap font-sans">
+                  {e.body}
+                </pre>
+              ))}
+            </details>
+          ))}
+        </div>
       )}
       {other && <p className="font-medium text-slate-700">{other}</p>}
     </section>
