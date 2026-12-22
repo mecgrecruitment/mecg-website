@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { z } from "zod";
 import { cases, emailCases, exampleFor, followUpExample, hasRetired } from "./cases.ts";
 import { packetName, plainName, screenText, templates, type Sender } from "./mail.ts";
+import { suppressionKeys } from "./database.ts";
 import {
   applyHand,
   HandError,
@@ -11,6 +12,7 @@ import {
   type HandSend,
   type HandState,
 } from "./hand.ts";
+import { secret } from "./runtime.ts";
 import { initialPolicy, lines, packets, type Line, type Packet } from "./policy.ts";
 
 export const ALLOWED_STAGES = [
@@ -304,7 +306,24 @@ const handJoin = (db: Fragment) => db`
   ) hs on true
 `;
 
-export function mapCompanyDetail(row: postgres.Row, actorId = ""): OutreachCompany {
+// Keyed fingerprints of a company and one address, as the permanent
+// do-not-contact list stores them.
+function contactKeys(row: Record<string, unknown>, address: string) {
+  return suppressionKeys(secret("FINGERPRINT_KEY", 32), {
+    domain: String(row.domain),
+    parent: String(row.parent_domain),
+    aliases: (row.aliases ?? []) as string[],
+    contact: (address ? { address } : null) as never,
+  });
+}
+async function readBlocks(db: postgres.TransactionSql) {
+  return new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
+}
+const isBlocked = (blocks: Set<string>, row: Record<string, unknown>, address: string) =>
+  blocks.size > 0 && contactKeys(row, address).some((k) => blocks.has(k.digest));
+const handAddress = (row: Record<string, unknown>) => asString(asRecord(row.hand).address);
+
+export function mapCompanyDetail(row: postgres.Row, actorId = "", blocked = false): OutreachCompany {
   const research = asRecord(row.research);
   const choices = asRecord(row.choices);
   const person = row.person ? asRecord(row.person) : null;
@@ -323,7 +342,7 @@ export function mapCompanyDetail(row: postgres.Row, actorId = ""): OutreachCompa
     : null;
 
   const handRow = row.hand ? asRecord(row.hand) : null;
-  const hand = handRow ? mapHand(handRow as postgres.Row, actorId) : null;
+  const hand = handRow ? mapHand(handRow as postgres.Row, actorId, { stage: String(row.stage), blocked }) : null;
   // After approval, show the exact text the sender approved.
   const approved = asRecord(handRow?.approved).emails as OutreachEmail[] | undefined;
 
@@ -398,7 +417,7 @@ async function listSends(
   search: string | null,
 ) {
   const rows = await db`
-    select c.mecg_id, c.name, c.domain, c.stage, c.version, c.reason, c.updated_at,
+    select c.mecg_id, c.name, c.domain, c.parent_domain, c.aliases, c.stage, c.version, c.reason, c.updated_at,
       c.research->>'service' as service, coalesce(c.research->>'sector', '') as sector, hs.hand - 'approved' as hand
     from companies c ${handJoin(db)}
     where hs.hand is not null
@@ -408,7 +427,14 @@ async function listSends(
       and (${search}::text is null or c.name ilike ${search} or c.domain ilike ${search}
         or hs.hand->>'full_name' ilike ${search})
   `;
-  const all = rows.map((r) => ({ row: r, hand: mapHand(r.hand as postgres.Row, actorId) }));
+  const blocks = await readBlocks(db);
+  const all = rows.map((r) => ({
+    row: r,
+    hand: mapHand(r.hand as postgres.Row, actorId, {
+      stage: String(r.stage),
+      blocked: isBlocked(blocks, r, handAddress(r)),
+    }),
+  }));
   const sendCounts = Object.fromEntries(sendOrder.map((k) => [k, 0])) as SendCounts;
   for (const e of all) sendCounts[e.hand.state]++;
   const shown = all
@@ -582,7 +608,9 @@ export async function listOutreachCompanies(
         contactName: fullName(asRecord(r.contact_person)) || null,
         contactTitle: r.contact_title ? String(r.contact_title) : null,
         contactEmail: r.contact_email ? String(r.contact_email) : null,
-        hand: r.hand ? mapHand(r.hand as postgres.Row, actorId) : null,
+        hand: r.hand
+          ? mapHand(r.hand as postgres.Row, actorId, { stage: String(r.stage), blocked: false })
+          : null,
       };
     });
 
@@ -617,7 +645,9 @@ export async function getOutreachCompany(
       where c.mecg_id = ${id}
       limit 1
     `;
-    return row ? mapCompanyDetail(row, actorId) : null;
+    if (!row) return null;
+    const blocked = Boolean(row.hand) && isBlocked(await readBlocks(db), row, handAddress(row));
+    return mapCompanyDetail(row, actorId, blocked);
   });
 }
 
@@ -787,18 +817,34 @@ export async function updateHandSend(
     };
     const row = await read(true);
     if (!row?.hand) throw new OutreachError("This company has no assigned sender.", 404);
-    const before = mapCompanyDetail(row, actorId);
+    const blocks = await readBlocks(db);
+    const blocked = isBlocked(blocks, row, handAddress(row));
+    const before = mapCompanyDetail(row, actorId, blocked);
     let result;
     try {
       result = await applyHand(
         db,
         actorId,
-        { stage: before.stage, hand: row.hand as postgres.Row, emails: before.emails },
+        {
+          stage: before.stage,
+          blocked,
+          hand: row.hand as postgres.Row,
+          emails: before.emails,
+          blocks: async (address) => isBlocked(blocks, row, address),
+        },
         cmd,
       );
     } catch (error) {
       if (error instanceof HandError) throw new OutreachError(error.message, error.status);
       throw error;
+    }
+    if (result.suppress) {
+      for (const k of contactKeys(row, handAddress(row))) {
+        await db`
+          insert into suppression (digest, kind, reason) values (${k.digest}, ${k.kind}, 'Said no to a hand-sent email')
+          on conflict do nothing
+        `;
+      }
     }
     if (result.stage) {
       await db`
@@ -811,6 +857,9 @@ export async function updateHandSend(
       values (${cmd.id}, ${actorId}, ${actorName}, ${result.action},
         ${db.json({ hand: before.hand } as never)}, ${db.json(result.next as never)}, now())
     `;
-    return { company: mapCompanyDetail(await read(false), actorId) };
+    const saved = await read(false);
+    return {
+      company: mapCompanyDetail(saved, actorId, isBlocked(await readBlocks(db), saved, handAddress(saved))),
+    };
   });
 }

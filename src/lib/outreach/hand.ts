@@ -23,6 +23,8 @@ export type HandSend = {
   // The next follow-up to send and the day it is due.
   next: { step: number; day: string } | null;
   outcome: "replied" | "declined" | null;
+  // Why nobody may email this company any more, "" while it is open.
+  closed: string;
   version: number;
 };
 export class HandError extends Error {
@@ -45,13 +47,21 @@ export function nextFollowUp(sent: (string | null)[]) {
     ? { step: 3, day: businessDay(eastern(new Date(sent[1])), 7) }
     : { step: 2, day: businessDay(eastern(new Date(sent[0])), 5) };
 }
-// Expects hand_sends columns plus sender_name.
-export function mapHand(row: postgres.Row, actorId: string, now = new Date()): HandSend {
+// Expects hand_sends columns plus sender_name. `company.blocked` means the
+// address or company is on the permanent do-not-contact list.
+export type Standing = { stage: string; blocked: boolean };
+export function mapHand(row: postgres.Row, actorId: string, company: Standing, now = new Date()): HandSend {
   const sent = [iso(row.sent_1_at), iso(row.sent_2_at), iso(row.sent_3_at)];
   const outcome = row.outcome ?? null;
-  const next = outcome ? null : nextFollowUp(sent);
+  // Anything that takes the company out of Review also stops hand emails.
+  const closed = company.blocked
+    ? "On the do-not-contact list"
+    : company.stage !== "Review"
+      ? `Company is marked ${company.stage}`
+      : "";
+  const next = outcome || closed ? null : nextFollowUp(sent);
   const state: HandState =
-    outcome || sent[2]
+    outcome || closed || sent[2]
       ? "done"
       : next
         ? next.day <= eastern(now)
@@ -80,6 +90,7 @@ export function mapHand(row: postgres.Row, actorId: string, now = new Date()): H
     sent,
     next,
     outcome,
+    closed,
     version: Number(row.version),
   };
 }
@@ -120,7 +131,12 @@ export type HandCommand = z.infer<typeof handSchema>;
 // What the sender read on screen, compared again when they approve.
 export const shownText = (emails: HandEmail[]) => JSON.stringify(emails.map((e) => [e.subject, e.body]));
 
-type Company = { stage: string; hand: postgres.Row; emails: HandEmail[] };
+type Company = Standing & {
+  hand: postgres.Row;
+  emails: HandEmail[];
+  // Checks a new address against the permanent do-not-contact list.
+  blocks: (address: string) => Promise<boolean>;
+};
 // Runs inside a transaction that already set the actor and locked the company.
 export async function applyHand(
   db: postgres.TransactionSql,
@@ -130,9 +146,14 @@ export async function applyHand(
   now = new Date(),
 ) {
   const old = company.hand;
-  const hand = mapHand(old, actorId, now);
+  const hand = mapHand(old, actorId, company, now);
   need(hand.version === cmd.version, "This email was updated elsewhere. Reload and try again.", 409);
   need(cmd.op === "recipient" || hand.mine, `Only ${hand.senderName} can approve or record this email.`, 403);
+  need(
+    !hand.closed || cmd.op === "withdraw",
+    `${hand.closed}. Don't email this company.`,
+    409,
+  );
   const next: Record<string, unknown> = {};
   let stage: string | null = null;
   switch (cmd.op) {
@@ -146,6 +167,7 @@ export async function applyHand(
         hold: cmd.hold,
       });
       if (cmd.address) {
+        need(!(await company.blocks(cmd.address)), "This person or company asked not to be contacted.", 409);
         const [taken] =
           await db`select 1 from hand_sends where address=${cmd.address} and mecg_id<>${cmd.id}`;
         need(!taken, "Another company already uses this address.", 409);
@@ -154,9 +176,9 @@ export async function applyHand(
     }
     case "approve": {
       need(!hand.approvedAt, "This email is already approved.");
-      need(company.stage === "Review", `This company is in ${company.stage}, so it can't be approved.`);
       need(!hand.hold, "This contact is on hold. Confirm the person first, then clear the hold.");
       need(hand.address && hand.firstName, "Add the person's first name and email address first.");
+      need(!(await company.blocks(hand.address)), "This person or company asked not to be contacted.", 409);
       need(company.emails.length === 3, "The three emails are not ready.");
       need(
         !company.emails.some((e) => /\[[^\]]*\]|undefined/.test(e.subject + e.body)),
@@ -210,5 +232,5 @@ export async function applyHand(
   const row = { ...next, version: hand.version + 1, updated_at: now } as Record<string, unknown>;
   if (row.approved) row.approved = db.json(row.approved as never);
   await db`update hand_sends set ${db(row as never)} where mecg_id=${cmd.id}`;
-  return { stage, action: "Hand send: " + (cmd.op === "outcome" ? cmd.outcome : cmd.op), next };
+  return { stage, suppress: stage === "Opted out", action: "Hand send: " + (cmd.op === "outcome" ? cmd.outcome : cmd.op), next };
 }

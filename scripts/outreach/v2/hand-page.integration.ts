@@ -7,6 +7,7 @@ import { loadHandBatch } from "./hand-batch.ts";
 const web = testConnection("mecg_outreach_web");
 mock.module("server-only", { namedExports: {} });
 mock.module("postgres", { defaultExport: () => web });
+process.env.MECG_OUTREACH_FINGERPRINT_KEY = "synthetic-test-key-".repeat(3);
 process.env.MECG_OUTREACH_WEB_DATABASE_URL = "postgres://unused:unused@localhost/unused";
 const { getOutreachCompany, listOutreachCompanies, updateHandSend, updateOutreachCompany } =
   await import("../../../src/lib/outreach/fast.ts");
@@ -82,4 +83,42 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   assert.equal(await act(approver.id, { op: "sent", step: 1 }), "waiting");
   assert.equal(await act(approver.id, { op: "outcome", outcome: "replied" }), "done");
   assert.equal(company.stage, "Replied");
+
+  // Someone says no. The address and the company stay blocked for good.
+  const root = testConnection("postgres");
+  t.after(() => root.end());
+  const reset = (id: string, address: string) =>
+    root`update mecg_outreach.hand_sends set address=${address},first_name='Test',outcome=null,approved_at=null,approved=null,sent_1_at=null where mecg_id=${id}`;
+  await root`update mecg_outreach.companies set stage='Review' where mecg_id=${a.id}`;
+  await reset(a.id, "one@example.test");
+  company = (await getOutreachCompany(approver.id, a.id))!;
+  await act(approver.id, { op: "approve", shown: shownText(company.emails) });
+  await act(approver.id, { op: "sent", step: 1 });
+  assert.equal(await act(approver.id, { op: "outcome", outcome: "declined" }), "done");
+  assert.equal(company.stage, "Opted out");
+  assert.equal((await root`select 1 from mecg_outreach.suppression`).length, 3);
+  // Moving the company back does not reopen it.
+  await root`update mecg_outreach.companies set stage='Review' where mecg_id=${a.id}`;
+  await reset(a.id, "one@example.test");
+  company = (await getOutreachCompany(approver.id, a.id))!;
+  assert.deepEqual([company.hand!.state, company.hand!.closed], ["done", "On the do-not-contact list"]);
+  await assert.rejects(act(approver.id, { op: "approve", shown: shownText(company.emails) }), /do-not-contact/);
+
+  await root`update mecg_outreach.hand_sends set sender_id=${approver.id} where mecg_id=${b.id}`;
+  // The same person cannot be added under another company.
+  const second = async (op: object) =>
+    updateHandSend(approver.id, "Test", {
+      id: b.id,
+      version: (await getOutreachCompany(approver.id, b.id))!.hand!.version,
+      ...op,
+    });
+  const recipient = { op: "recipient", firstName: "Test", fullName: "", personTitle: "", hold: false };
+  await assert.rejects(second({ ...recipient, address: "one@example.test" }), /asked not to be contacted/);
+  // An opt-out after approval closes the email in the list and the panel.
+  const ready = (await second({ ...recipient, address: "two@example.test" })).company;
+  assert.equal((await second({ op: "approve", shown: shownText(ready.emails) })).company.hand!.state, "send");
+  await root`update mecg_outreach.companies set stage='Opted out' where mecg_id=${b.id}`;
+  assert.equal((await listOutreachCompanies(approver.id, { view: "send" })).items.find((x) => x.id === b.id)?.hand?.state, "done");
+  assert.equal((await getOutreachCompany(approver.id, b.id))!.hand!.closed, "Company is marked Opted out");
+  await assert.rejects(second({ op: "sent", step: 1 }), /Opted out/);
 });

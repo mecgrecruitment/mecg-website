@@ -1,5 +1,6 @@
 // Load the sender split and the hand-picked first batch into hand_sends.
-// Previews by default. Never approves, sends or overwrites an existing row.
+// Previews by default. Never approves or sends. Later runs add new companies,
+// fill in recipients that are still missing and add holds. They change nothing a person set.
 // Usage: node scripts/outreach/v2/hand-batch.ts --data /abs/private/data [--apply]
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
@@ -111,9 +112,14 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         companiesAdded: [] as string[],
         detailsReplaced: [] as string[],
         alreadyLoaded: 0,
+        // How many new companies come with an address, shown in the preview too.
+        newWithAddress: 0,
+        recipientsFilled: [] as string[],
+        holdsAdded: [] as string[],
         skipped: [] as string[],
         committed: commit,
       };
+      const wanted = new Map<string, Entry>();
       for (const e of entries) {
         const sender = users.get(e.sender);
         check(sender, e.sender + " is not an active outreach user.");
@@ -121,6 +127,7 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         const id = found ? String(found.mecg_id) : e.id;
         if (have.has(id)) {
           report.alreadyLoaded++;
+          wanted.set(id, e);
           continue;
         }
         if (found ? found.stage !== "Review" : !e.lead) {
@@ -169,11 +176,57 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
           }
         }
         have.add(id);
+        wanted.set(id, e);
         report.assigned[e.sender] = (report.assigned[e.sender] ?? 0) + 1;
+        if (e.person?.address) report.newWithAddress++;
         const p = e.person ?? { firstName: "", fullName: "", title: "", address: "", note: "" };
         if (commit)
           await db`insert into hand_sends(mecg_id,sender_id,sender_title,first_batch,first_name,full_name,person_title,address,note,hold)
-            values(${id},${sender},${senderTitle},${e.first},${p.firstName},${p.fullName},${p.title},${p.address},${p.note},${e.hold})`;
+            values(${id},${sender},${senderTitle},${e.first},${p.firstName},${p.fullName},${p.title},'',${p.note},${e.hold})`;
+      }
+      // Addresses arrive later, from the lookups file or the verified contacts
+      // synced to the site. Skip any that opted out or belong to another company.
+      const open = await db`
+        select h.mecg_id,h.address,h.hold,h.note,h.first_name,h.full_name,h.person_title,c.name,c.domain,c.parent_domain,c.aliases,
+          ct.address contact_address,ct.person
+        from hand_sends h join companies c using(mecg_id)
+        left join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
+        where h.approved_at is null and c.stage='Review'`;
+      const used = new Set((await db`select address from hand_sends where address<>''`).map((r) => String(r.address)));
+      for (const r of open) {
+        const e = wanted.get(String(r.mecg_id));
+        const hold = r.hold || Boolean(e?.hold);
+        const fromContact = r.contact_address
+          ? {
+              firstName: String(r.person.first),
+              fullName: [r.person.first, r.person.last].join(" "),
+              title: String(r.person.title ?? ""),
+              address: String(r.contact_address),
+            }
+          : null;
+        // Never put back an address that already bounced.
+        const usable = [e?.person, fromContact].find(
+          (x) => x?.address && !String(r.note).includes(x.address + " bounced"),
+        );
+        const p = r.address ? null : usable;
+        const keys = p
+          ? suppressionKeys(env.key, {
+              domain: r.domain,
+              parent: r.parent_domain,
+              aliases: r.aliases,
+              contact: { address: p.address } as never,
+            })
+          : [];
+        const fill = p && !used.has(p.address) && !keys.some((k) => blocks.has(k.digest)) ? p : null;
+        if (fill) {
+          used.add(fill.address);
+          report.recipientsFilled.push(String(r.name));
+        }
+        if (hold && !r.hold) report.holdsAdded.push(String(r.name));
+        if (commit && (fill || hold !== r.hold))
+          await db`update hand_sends set first_name=${fill?.firstName ?? r.first_name},full_name=${fill?.fullName ?? r.full_name},
+            person_title=${fill?.title ?? r.person_title},address=${fill?.address ?? r.address},hold=${hold},version=version+1,updated_at=${now}
+            where mecg_id=${r.mecg_id}`;
       }
       if (commit) await audit(ctx, null, "Hand send batch loaded", null, report);
       return report;

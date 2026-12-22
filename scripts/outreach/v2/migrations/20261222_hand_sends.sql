@@ -45,8 +45,14 @@ grant update(first_name,full_name,person_title,address,note,hold,approved_at,app
 -- The worker may add and assign rows. It can never approve or record a send.
 grant insert(mecg_id,sender_id,sender_title,first_batch,first_name,full_name,person_title,address,note,hold)
   on hand_sends to mecg_outreach_worker;
+grant update(first_name,full_name,person_title,address,hold,version,updated_at) on hand_sends to mecg_outreach_worker;
 create or replace function guard_hand_send() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
 begin
+  -- The worker may fill in a missing recipient or add a hold, nothing else.
+  if current_user='mecg_outreach_worker' and
+     (old.approved_at is not null or (old.address<>'' and new.address<>old.address) or (old.hold and not new.hold)) then
+    raise exception 'This recipient was already set by a person';
+  end if;
   if current_user<>'mecg_outreach_web' then return new; end if;
   if new.version<>old.version+1 then raise exception 'This email was updated elsewhere'; end if;
   if (new.approved_at,new.approved,new.sent_1_at,new.sent_2_at,new.sent_3_at,new.outcome)
@@ -58,6 +64,11 @@ begin
      (new.approved_at,new.approved,new.address,new.first_name,new.full_name,new.person_title)
      is distinct from (old.approved_at,old.approved,old.address,old.first_name,old.full_name,old.person_title) then
     raise exception 'Withdraw the approval before changing this email';
+  end if;
+  if ((new.approved_at is not null and old.approved_at is null) or (new.sent_1_at is not null and old.sent_1_at is null)
+      or (new.sent_2_at is not null and old.sent_2_at is null) or (new.sent_3_at is not null and old.sent_3_at is null))
+     and not exists(select 1 from companies where mecg_id=new.mecg_id and stage='Review') then
+    raise exception 'This company is closed to hand emails';
   end if;
   if new.approved_at is not null and old.approved_at is null then
     if not is_approver() then raise exception 'Only an approver can approve'; end if;

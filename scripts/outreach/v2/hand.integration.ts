@@ -47,7 +47,7 @@ test("hand sends in PostgreSQL", async (t) => {
       applyHand(
         db,
         user,
-        { stage: "Review", hand, emails: shown },
+        { stage: "Review", blocked: false, blocks: async () => false, hand, emails: shown },
         { ...op, id, version: hand.version } as HandCommand,
         now,
       ),
@@ -62,11 +62,11 @@ test("hand sends in PostgreSQL", async (t) => {
     person: { firstName: "Test", fullName: "Test Recipient", title: "Director", address, note: "" },
   });
   const state = async (id: string, now = new Date("2027-01-04T15:00:00Z")) =>
-    mapHand(await row(id), approver.id, now).state;
+    mapHand(await row(id), approver.id, { stage: "Review", blocked: false }, now).state;
 
   await f.reset();
-  await f.seed(a);
-  await f.seed(b);
+  await f.seed({ ...a, contact: null });
+  await f.seed({ ...b, contact: null });
 
   await t.test("the migration can run again on an existing database", async () => {
     await root.unsafe(readFileSync(new URL("./migrations/20261222_hand_sends.sql", import.meta.url), "utf8"));
@@ -93,9 +93,30 @@ test("hand sends in PostgreSQL", async (t) => {
     assert.deepEqual(done.assigned, { [approver.name]: 1, [owner.name]: 2 });
     assert.equal((await loadHandBatch(worker, all, true)).alreadyLoaded, 3);
   });
+  await t.test("a later run fills missing recipients and adds holds, and keeps what people set", async () => {
+    await assert.rejects(
+      worker.sql`update mecg_outreach.hand_sends set address='x@example.test' where mecg_id=${a.id}`,
+      /already set/,
+    );
+    const contact = { ...synthetic(1).contact!, address: "verified@example.test", status: "verified" as const };
+    await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${b.id},${contact.address},${root.json(contact as never)})`;
+    const report = await loadHandBatch(
+      worker,
+      [entry(a, approver.name, "replacement@example.test"), { ...entry(b, owner.name), hold: true }],
+      true,
+    );
+    assert.deepEqual([report.recipientsFilled, report.holdsAdded], [[b.name], [b.name]]);
+    assert.equal((await row(a.id)).address, "one@example.test");
+    const filled = await row(b.id);
+    assert.deepEqual([filled.address, filled.first_name, filled.hold], ["verified@example.test", "Test", true]);
+    await root`update mecg_outreach.hand_sends set address='',hold=false,note='verified@example.test bounced on 2027-01-05.' where mecg_id=${b.id}`;
+    const again = await loadHandBatch(worker, [entry(b, owner.name)], true);
+    assert.deepEqual(again.recipientsFilled, []);
+    assert.equal((await row(b.id)).address, "");
+  });
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {
     const c = synthetic(3);
-    await f.seed(c);
+    await f.seed({ ...c, contact: null });
     const lead = { domain: c.domain, sector: "picked sector", service: "product", line: "Line.", url: "https://a.example.test", quote: "A quoted line here.", date: "2026-12-01" };
     // Matched by id, and by domain when the split has no id.
     const report = await loadHandBatch(worker, [{ ...entry(c, owner.name), id: "hand-other", lead }], true);
@@ -137,11 +158,16 @@ test("hand sends in PostgreSQL", async (t) => {
       /emailed by hand/,
     );
   });
+  await t.test("a company that leaves Review cannot be marked sent, even without the app", async () => {
+    await root`update mecg_outreach.companies set stage='Opted out' where mecg_id=${a.id}`;
+    await assert.rejects(run(approver.id, a.id, { op: "sent", step: 1 }), /closed to hand emails/);
+    await root`update mecg_outreach.companies set stage='Review' where mecg_id=${a.id}`;
+  });
   await t.test("sends are recorded in order and follow-ups come due on business days", async () => {
     await assert.rejects(run(approver.id, a.id, { op: "sent", step: 2 }), /in order/);
     await run(approver.id, a.id, { op: "sent", step: 1 });
     assert.equal(await state(a.id), "waiting");
-    assert.deepEqual(mapHand(await row(a.id), approver.id).next, { step: 2, day: "2027-01-11" });
+    assert.deepEqual(mapHand(await row(a.id), approver.id, { stage: "Review", blocked: false }).next, { step: 2, day: "2027-01-11" });
     assert.equal(await state(a.id, new Date("2027-01-11T15:00:00Z")), "followup");
     await run(approver.id, a.id, { op: "undo", step: 1 });
     assert.equal(await state(a.id), "send");

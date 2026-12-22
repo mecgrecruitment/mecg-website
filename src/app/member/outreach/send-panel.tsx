@@ -66,7 +66,11 @@ export default function SendPanel({
       </div>
       {hand.note && <p className="text-slate-700">{hand.note}</p>}
 
-      {!hand.approvedAt ? (
+      {hand.closed && !hand.outcome && (
+        <p className="font-semibold text-danger">{hand.closed}. Don&apos;t email this company.</p>
+      )}
+
+      {!hand.approvedAt ? (hand.closed ? null : (
         <form
           className="grid gap-3 sm:grid-cols-2"
           onSubmit={(e) => {
@@ -106,7 +110,7 @@ export default function SendPanel({
             </button>
           </div>
         </form>
-      ) : (
+      )) : (
         <p className="text-slate-800">
           To <strong>{hand.fullName || hand.firstName}</strong>
           {hand.personTitle && `, ${hand.personTitle}`} at{" "}
@@ -215,7 +219,7 @@ export default function SendPanel({
         </div>
       )}
 
-      {hand.sent[0] && !hand.outcome && (
+      {hand.sent[0] && !hand.outcome && !hand.closed && (
         <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-3">
           {(
             [

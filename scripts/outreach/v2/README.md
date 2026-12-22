@@ -147,10 +147,11 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 
 - Only the assigned sender can approve or record a send. Any admin or VP can fix a recipient before approval. The database enforces both.
 - A company approved here cannot also enter the Apollo sequence.
-- "They said no" moves the company to Opted out. "It bounced" clears the address and approval.
+- Moving the company out of Review, or an opt-out anywhere, closes its emails at once. Addresses are checked against the permanent do-not-contact list.
+- "They said no" moves the company to Opted out and adds it to that list permanently. "It bounced" clears the address and approval.
 
 Release in this order, because the page reads the new table:
 
 1. As the database owner, apply [20261222_hand_sends.sql](migrations/20261222_hand_sends.sql). It can be run again safely.
-2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data`, then repeat with `--apply`. It never changes a row that is already loaded.
+2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data`, then repeat with `--apply`. Run it again after new drafts or contacts are synced. It adds what is missing and never changes a recipient a person set.
 3. Deploy the website.
