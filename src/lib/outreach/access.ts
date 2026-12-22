@@ -1,19 +1,14 @@
 import type { CurrentUser } from "../auth";
 
-// Navigation is only a hint. All data requests independently check the signed
-// Clerk session, a matching Google identity and the current private allowlist.
+export function canAccessOutreach(user: CurrentUser | null | undefined): boolean {
+  return Boolean(
+    user?.active &&
+      user.memberships.some((m) => m.active && (m.role === "BOARD" || m.role === "OWNER")),
+  );
+}
+
+// Used by WorkspaceNav to decide whether to show the Outreach link.
+// Fast, synchronous-equivalent check against the already-loaded member session.
 export async function outreachRole(user: CurrentUser) {
-  if (
-    process.env.MECG_OUTREACH_ENABLED !== "true" ||
-    !user.active ||
-    !user.memberships.some((m) => m.active) ||
-    !/^[^\s@]+@umich\.edu$/i.test(user.email)
-  )
-    return null;
-  try {
-    const { allowlisted } = await import("./session");
-    return await allowlisted(user);
-  } catch {
-    return null;
-  }
+  return canAccessOutreach(user) ? { id: user.id, name: user.name, role: "admin" as const } : null;
 }

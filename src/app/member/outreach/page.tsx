@@ -1,38 +1,70 @@
-import { pack } from "@/lib/outreach/wire";
-import { notFound } from "next/navigation";
-import { teamSession } from "@/lib/outreach/session";
-import { readWorkspace } from "@/lib/outreach/workspace";
+import { requireBoard } from "@/lib/auth";
+import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
+import {
+  getOutreachCompany,
+  listOutreachCompanies,
+  type OutreachCompany,
+  type OutreachListResult,
+} from "@/lib/outreach/fast";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
-import Desk from "./desk";
-import "./outreach.css";
+import OutreachWorkspace from "./outreach-workspace";
+
 export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Outreach · MECG",
-  description: "Review company research, approve outreach and track consulting projects.",
+  description: "Review W27 company fits, edit 3-email drafts, and manage approved outreach.",
   robots: { index: false, follow: false },
 };
-export default async function Outreach() {
-  const session = await teamSession(false).catch(() => null);
-  if (!session) notFound();
-  const { user, membership, env, verified } = session;
-  const space = verified ? pack(await readWorkspace(env, user)) : null;
+
+export default async function OutreachPage() {
+  const user = await requireBoard();
+  const membership = await selectWorkspaceMembership(user);
+  const cycleId = membership?.cycleId ?? user.memberships.find((m) => m.active)?.cycleId ?? "";
+
+  let initialList: OutreachListResult | null = null;
+  let initialCompany: OutreachCompany | null = null;
+  let loadError: string | null = null;
+
+  try {
+    initialList = await listOutreachCompanies(user.id, { view: "review", page: 1, limit: 50 });
+    if (initialList.items.length > 0) {
+      initialCompany = await getOutreachCompany(user.id, initialList.items[0].id);
+    }
+  } catch (error) {
+    console.error("outreach.page_load_error", error);
+    loadError =
+      error instanceof Error ? error.message : "Unable to load outreach data from the database.";
+  }
+
   return (
     <main className="workspace-stack mx-auto flex w-full min-w-0 flex-col">
-      <WorkspaceHeader title="Outreach" eyebrow="Consulting · Winter 2027" />
-      <WorkspaceNav user={user} cycleId={membership.cycleId} current="/member/outreach" />
-      {space ? (
-        <Desk initial={space} />
-      ) : (
-        <section className="ow">
-          <h2>Verify your university account</h2>
-          <p>Sign in with the Google account on the outreach allowlist.</p>
-          <a className="ow-button ow-primary" href="/api/member/outreach/identity">
-            Continue with Google
-          </a>
+      <WorkspaceHeader
+        title="Outreach"
+        eyebrow="Consulting · Winter 2027"
+        description="Review company fits, edit 3-email sequences, and approve prospects."
+      />
+      <WorkspaceNav user={user} cycleId={cycleId} current="/member/outreach" />
+
+      {loadError ? (
+        <section className="rounded-xl border border-danger/30 bg-danger-wash p-6 text-sm text-danger">
+          <h2 className="text-base font-semibold text-danger">Outreach database unavailable</h2>
+          <p className="mt-1">{loadError}</p>
         </section>
-      )}
-      <noscript>Enable JavaScript to review and edit the company pipeline.</noscript>
+      ) : initialList && !initialList.actorAuthorized ? (
+        <section className="rounded-xl border border-warning/30 bg-warning-wash p-6 text-sm text-warning">
+          <h2 className="text-base font-semibold">Board user not in outreach allowlist</h2>
+          <p className="mt-1">
+            You are signed in as <strong>{user.email}</strong> (user ID{" "}
+            <code className="rounded bg-warning-wash px-1 py-0.5 text-xs">{user.id}</code>), which is
+            not yet registered in <code>mecg_outreach.users</code>. Add this user ID to the outreach
+            allowlist to view and edit companies.
+          </p>
+        </section>
+      ) : initialList ? (
+        <OutreachWorkspace initialList={initialList} initialCompany={initialCompany} />
+      ) : null}
     </main>
   );
 }
