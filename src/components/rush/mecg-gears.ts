@@ -156,5 +156,5 @@ export function gearTrain(train: readonly { teeth: number; bearing?: number }[])
 export const STORY_TRAIN = gearTrain(TRAIN);
 /** The same train with the reader's gear meshed onto the end. */
 export const TURN_TRAIN = gearTrain([{ teeth: 20 }, { teeth: 12, bearing: 150 }, { teeth: 8, bearing: 205 }]);
-/** Join's machine: a wide gear whose centre is a window, and the small gear that drives it. */
-export const LOOK_TRAIN = gearTrain([{ teeth: 16 }, { teeth: 8, bearing: -142 }]);
+/** Join's wheel: one large gear in the logo's tooth shape. Four teeth apart is 22.5 degrees, one trait to the next. */
+export const LOOK_WHEEL = gear(64, 0, 0, 0);

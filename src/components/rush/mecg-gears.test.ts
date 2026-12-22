@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LARGE_GEAR, LOOK_TRAIN, SMALL_GEAR, STORY_TRAIN, TURN_TRAIN } from "./mecg-gears.ts";
+import { LARGE_GEAR, SMALL_GEAR, STORY_TRAIN, TURN_TRAIN } from "./mecg-gears.ts";
 
 type Point = readonly [number, number];
 type Gear = typeof SMALL_GEAR;
@@ -59,7 +59,7 @@ test("teeth never touch through a full mesh cycle", () => {
 });
 
 test("every neighbour in the home page's trains meshes without touching", () => {
-  for (const train of [STORY_TRAIN, TURN_TRAIN, LOOK_TRAIN]) {
+  for (const train of [STORY_TRAIN, TURN_TRAIN]) {
     for (let i = 1; i < train.length; i += 1) {
       const [a, b] = [train[i - 1], train[i]];
       assert.ok(Math.abs(Math.hypot(a.cx - b.cx, a.cy - b.cy) - (a.pitch + b.pitch)) < 1e-9);
