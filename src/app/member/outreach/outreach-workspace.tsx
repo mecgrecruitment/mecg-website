@@ -62,11 +62,9 @@ function stageBadgeClass(stage: OutreachStage) {
 export default function OutreachWorkspace({
   initialList,
   initialCompany,
-  userEmail,
 }: {
   initialList: OutreachListResult;
   initialCompany: OutreachCompany | null;
-  userEmail: string;
 }) {
   const [view, setView] = useState<"review" | "send" | "pipeline">(initialList.sendCounts ? "send" : "review");
   const [stageFilter, setStageFilter] = useState<string>("all");
@@ -796,7 +794,6 @@ export default function OutreachWorkspace({
                 <SendPanel
                   key={`${company.id}-${company.hand.version}`}
                   company={company}
-                  userEmail={userEmail}
                   saving={saving}
                   unsaved={isDirty}
                   onCommand={(op, message) => void sendCommand(op, message)}

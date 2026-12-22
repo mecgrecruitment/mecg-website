@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import type { OutreachCompany } from "@/lib/outreach/fast";
-import { gmailLink, shownText, type HandCommand, type HandState } from "@/lib/outreach/hand";
+import {
+  gmailLink,
+  sendingAccount,
+  shownText,
+  threadLink,
+  type HandCommand,
+  type HandState,
+} from "@/lib/outreach/hand";
 
 export const SEND_STATES: Array<{ value: HandState; label: string }> = [
   { value: "followup", label: "Follow-up due" },
@@ -28,15 +35,30 @@ const secondary =
   "inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
 
+// Google opens another account in some cases, and the page can't see which one.
+function AccountWarning() {
+  return (
+    <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-wash p-3 text-slate-900">
+      <p>
+        <strong>Before you send, check the account in Gmail&apos;s top right corner.</strong> It must be{" "}
+        <span className="break-words">{sendingAccount}</span>. If it shows your own account, close the draft without
+        sending and sign in to the MECG account.
+      </p>
+      <p>
+        Delegated access won&apos;t work with this link, and it shows your own address to the company. Sign in to the
+        MECG account itself.
+      </p>
+    </div>
+  );
+}
+
 export default function SendPanel({
   company,
-  userEmail,
   saving,
   unsaved,
   onCommand,
 }: {
   company: OutreachCompany;
-  userEmail: string;
   saving: boolean;
   unsaved: boolean;
   onCommand: (op: Op, message: string) => void;
@@ -140,16 +162,19 @@ export default function SendPanel({
       {hand.state === "send" && (
         <div className="space-y-3">
           <ol className="list-decimal space-y-1 pl-5 text-slate-700">
-            <li>Open the draft in Gmail.</li>
+            <li>
+              Open the draft in Gmail. If Google asks, sign in as <strong className="break-words">{sendingAccount}</strong>.
+            </li>
             <li>
               Attach <strong className="break-words">{company.packetFile}</strong>. The email says it is attached.
             </li>
             <li>Send it, then come back and mark it sent.</li>
           </ol>
+          <AccountWarning />
           <div className="flex flex-wrap gap-2">
             {hand.mine && (
               <a
-                href={gmailLink(userEmail, hand.address, first)}
+                href={gmailLink(hand.address, first)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={primary}
@@ -188,9 +213,10 @@ export default function SendPanel({
       {hand.state === "followup" && hand.next && (
         <div className="space-y-2">
           <p className="text-slate-700">
-            Check Gmail for a reply first. If there is none, copy email {hand.next.step} and send it as a reply in the
-            same thread.
+            Check the {sendingAccount} inbox for a reply first. If there is none, copy email {hand.next.step} and send it
+            as a reply in the same thread.
           </p>
+          <AccountWarning />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -203,7 +229,7 @@ export default function SendPanel({
               className={secondary}
               target="_blank"
               rel="noopener noreferrer"
-              href={`https://mail.google.com/mail/?authuser=${encodeURIComponent(userEmail)}#search/${encodeURIComponent("to:" + hand.address)}`}
+              href={threadLink(hand.address)}
             >
               Find the thread
             </a>
