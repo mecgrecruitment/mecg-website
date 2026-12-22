@@ -38,6 +38,8 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <h2>What happens next</h2>
             <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing, and what a useful answer would look like. You can also discuss confidentiality before scoping the project.</p>
           </div>
+        </div>
+        <div className="rush-contact-links">
           <div id="socials">
             <h2>Follow MECG</h2>
             <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer">Instagram <span className="sr-only">opens in a new tab</span></a>

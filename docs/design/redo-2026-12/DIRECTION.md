@@ -350,3 +350,15 @@ An audit of every public page found the identity lived in the navy scenes (the H
 - **Prints:** the Why Join photos have a white border, the photo table's shadow, and a slight tilt on wider screens.
 - **Off:** forced colours and print drop the rack edges.
 
+
+## Audit follow-through (December 22, 2026)
+
+The owner asked to work through the rest of the December 21 audit.
+
+- **Client wall (Client Services):** one ruled wall, three logos to a row on phones (it was two, about three screens of logos) and five on wide screens, with larger logos. Logos sit in greyscale at 80% until pointed at, focused or selected, which evens out the mixed quality of the files. The details still open directly under the tapped row.
+- **Figures strip (Client Services):** "1 semester / 6–8 students / 30+ projects" is gone; the hero already says semester and team. "30+ projects since 2023" now stands beside "Who we've worked with", the list it proves.
+- **Join steps 2–4:** on wide screens the dates stay full width as step 1, then Apply, Speed Dating and Interviews run across one row, a line carrying on from numeral to numeral, each step explained under its own number. Phones keep the vertical route.
+- **Photo repeats:** Home's third reel slide (the Chicago river selfie) is gone because it is Join's opening photo, and the "National Champs" spare is off Home's table because the story now opens on the founders. Our Team's staircase strip is cut (below), which also removes its repeat on Join. The photo pool cannot remove every repeat: the Join flight still shares several photos with Home's reel and table.
+- **Our Team:** the dark staircase strip between the board and the founding story is cut; the white board meets the navy story on a rack edge. The page now ends on its own line, "Talk to the board.", with Contact the board as the action and How to join beside it. Join keeps "See you at rush."
+- **Home's ending:** "Have a project for us?" is a single quiet row with an outlined button under "Your turn.", so the page ends once and keeps one orange button on screen.
+- **Contact:** Follow MECG and the address sit side by side under the form, so both columns end together instead of the left column running a screen past the form.

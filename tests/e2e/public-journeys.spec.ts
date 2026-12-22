@@ -72,8 +72,9 @@ test("home opens on the club reel and a photo table visitors can move", async ({
   await expect(page.getByRole("img", { name: "MECG members on an office visit at McKinsey & Company" })).toBeVisible();
   await previous.press("Enter");
   await expect(caption).toContainText("The Bean");
+  // Back from the first photo wraps round to the last.
   await previous.click();
-  await expect(caption).toContainText("On The River");
+  await expect(caption).toContainText("McKinsey");
   await next.click();
   await expect(caption).toContainText("The Bean");
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
@@ -134,7 +135,7 @@ test("home reel controls clear the headline on a short phone", async ({ page }) 
   expect(previousBox.x + previousBox.width).toBeLessThanOrEqual(captionBox.x);
   expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(nextBox.x);
 
-  await expect(page.locator(".rush-frame img")).toHaveCount(3);
+  await expect(page.locator(".rush-frame img")).toHaveCount(2);
   await next.press("Enter");
   await expect(caption).toContainText("McKinsey");
 });

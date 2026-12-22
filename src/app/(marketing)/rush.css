@@ -528,6 +528,18 @@
 .rush-route-when { grid-column: 3; max-width: 52ch; margin-top: 20px; padding-left: 20px; border-left: 4px solid var(--rush-orange); line-height: 1.5; }
 .rush-route-when p { margin: 0; }
 .rush-route-when > * + p { margin-top: 16px; }
+/* Wide screens: the dates stay full width as step 1, then the last three steps run across as one route, a line
+   carrying on from numeral to numeral, each step explained under its own number. */
+@media (min-width: 901px) {
+  .rush-route { --route-gap: clamp(28px, 3.4vw, 56px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--route-gap); }
+  .rush-route > li:first-child { grid-column: 1 / -1; padding-bottom: clamp(48px, 5vw, 72px); }
+  .rush-route > li:not(:first-child) { display: flex; flex-direction: column; align-items: stretch; padding: 0; }
+  .rush-route > li:not(:first-child) .rush-route-number { width: var(--step-rail); }
+  .rush-route > li:not(:first-child):not(:last-child)::before { top: calc(var(--step-size) * 0.43 - 1px); bottom: auto; left: calc(var(--step-rail) + 12px); right: calc(var(--route-gap) * -1 + 12px); width: auto; height: 2px; }
+  .rush-route > li:not(:first-child) .rush-route-copy { display: block; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rush-wash); }
+  .rush-route > li:not(:first-child) .rush-route-copy p { margin-top: 12px; font-size: var(--text-base); }
+  .rush-route > li:not(:first-child) .rush-route-when { margin-top: 20px; font-size: var(--text-base); }
+}
 /* The lit card: blue, lit from the top left, the one solid colour block on a light section. */
 .rush-faq-card {
   position: relative; isolation: isolate; overflow: hidden; max-width: 380px; margin-top: 40px; padding: 24px 28px;
@@ -621,30 +633,6 @@
 }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
-/* Team photo band: the image drifts inside the crop while the figure stays in flow. */
-.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-ground); }
-.rush-band img { object-fit: cover; object-position: 50% 45%; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-band { view-timeline: --rush-photo-band block; }
-    .rush-band img {
-      animation: rush-band-drift linear both;
-      animation-timeline: --rush-photo-band;
-      animation-range: cover;
-    }
-  }
-}
-@keyframes rush-band-drift {
-  from { transform: translateY(-2.5%) scale(1.06); }
-  to { transform: translateY(2.5%) scale(1.06); }
-}
-/* The photo meets the white board on a clean edge, then falls into the navy of the founding story, as the heroes do. */
-.rush-band::after {
-  content: ""; position: absolute; inset: -1px 0; pointer-events: none;
-  background: linear-gradient(0deg, var(--rush-deep), color-mix(in srgb, var(--rush-deep) 78%, transparent) 9%, color-mix(in srgb, var(--rush-deep) 36%, transparent) 20%, transparent 34%);
-}
-.rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
-
 /* Closer (Home, Join): one big line and the main action on the deep ground. */
 .rush-closer { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding: clamp(96px, 14vh, 160px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 9vh, 96px); background: var(--rush-deep); color: var(--rush-white); }
 /* With a photo the closer is a full-screen end card. The line sits up top on the dark sky,
@@ -667,7 +655,6 @@
   .rush-closer { grid-template-columns: 1fr; padding-block: 88px 64px; }
   .rush-closer[data-photo] { grid-template-rows: auto 1fr auto; min-height: 92svh; padding-top: calc(var(--site-header-height) + 40px); }
   .rush-closer[data-photo] .rush-closer-side { grid-column: 1; grid-row: 3; }
-  .rush-band { height: clamp(260px, 56svh, 480px); }
 }
 
 .identity-join { --prepare-overlap: clamp(56px, 8vw, 112px); }
@@ -740,8 +727,12 @@
 .rush-footer a:not(.rush-button):hover { color: var(--rush-orange); }
 .rush-footer a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
 .rush-footer-invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; max-width: 1320px; margin: 0 auto 56px; padding-bottom: 56px; border-bottom: 1px solid var(--rush-on-dark-line); }
-.rush-footer-invite p { margin: 0; font-size: clamp(48px, 6vw, 96px); }
-.rush-footer-invite .rush-button:hover { color: var(--rush-on-orange); }
+/* Home's client path: one quiet row under the student ending, so the page ends once. */
+.rush-footer-invite { align-items: center; margin-bottom: 40px; padding-bottom: 32px; }
+.rush-footer-invite p { margin: 0; font-size: clamp(28px, 2.6vw, 40px); }
+/* The student action above keeps the one orange button; the client path is outlined. */
+.rush-footer-invite .rush-button { border: 2px solid var(--rush-white); background: transparent; color: var(--rush-white); }
+.rush-footer-invite .rush-button:hover { border-color: var(--rush-orange); background: var(--rush-orange); color: var(--rush-on-orange); }
 .rush-footer-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; max-width: 1320px; margin: 0 auto; }
 .rush-footer-logo { display: inline-flex; min-height: 44px; align-items: center; }
 .rush-footer-logo img { height: 40px; }
@@ -825,11 +816,6 @@
 .rush-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 40px; max-width: 1320px; margin: 0 auto 40px; }
 .rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-section-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-figures { padding: 0 var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
-.rush-figures dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-figures div { display: flex; flex-direction: column; }
-.rush-figures dd { margin: 0; color: var(--rush-orange); font: 800 clamp(48px, 6vw, 88px)/0.9 var(--rush-display); }
-.rush-figures dt { margin-top: 8px; color: var(--rush-on-dark-muted); }
 .rush-questions { padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-questions ul { max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; border-top: 1px solid var(--rush-wash); }
 .rush-questions li { border-bottom: 1px solid var(--rush-wash); }
@@ -848,7 +834,16 @@
 /* One ruled, rounded table, with every logo set in the same box. */
 .rush-clientlist .client-directory-grid { gap: 1px; overflow: hidden; border: 1px solid var(--rush-wash); border-radius: var(--rush-radius-media); background: var(--rush-wash); }
 .rush-clientlist .client-directory-grid > button { min-height: 196px; padding: 24px 12px; }
-.rush-clientlist .client-directory-grid > button > span:first-child { width: 100%; max-width: 148px; height: 60px; }
+.rush-clientlist .client-directory-grid > button > span:first-child { width: 100%; max-width: 164px; height: 72px; }
+/* The figure that proves the list, set beside it. */
+.rush-clientlist-side { display: grid; gap: 12px; max-width: 36ch; }
+.rush-section-head .rush-clientlist-figure { display: flex; align-items: baseline; gap: 12px; color: var(--rush-ink); font-weight: 700; }
+.rush-clientlist-figure b { color: var(--rush-blue); font-size: clamp(48px, 5vw, 72px); line-height: 0.9; }
+@media (max-width: 640px) {
+  /* Three to a row: the wall fits on one phone screen instead of three. */
+  .rush-clientlist .client-directory-grid > button { min-height: 112px; padding: 16px 8px; }
+  .rush-clientlist .client-directory-grid > button > span:first-child { height: 40px; }
+}
 .rush-engagement { padding: 96px var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
 .rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-engagement ol { --engagement-gap: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--engagement-gap); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
@@ -906,13 +901,24 @@
 .rush-contact-details a:hover { color: var(--rush-orange); }
 .rush-contact a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
 .rush-contact-details address { font-style: normal; }
+/* Follow and the address share one row under the form, so the two columns end together. */
+.rush-contact { grid-template-areas: "head form" "details form" "details links"; }
+.rush-contact-links { grid-area: links; display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: clamp(40px, 5vw, 72px); padding-inline: clamp(28px, 3vw, 44px); }
+.rush-contact-links h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
+.rush-contact-links p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
+.rush-contact-links a { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 600; text-decoration: none; }
+.rush-contact-links a:hover { color: var(--rush-orange); }
+.rush-contact-links address { font-style: normal; }
+.rush-contact-links #socials { display: flex; flex-wrap: wrap; align-content: start; column-gap: 24px; }
+.rush-contact-links #socials h2 { flex-basis: 100%; }
 
 @media (max-width: 900px) {
   .rush-work { grid-template-columns: 1fr; }
   .rush-case-row { grid-template-columns: 1fr; padding-block: 64px; }
-  .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details"; padding-top: 128px; }
+  .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details" "links"; padding-top: 128px; }
+  .rush-contact-links { padding-inline: 0; }
   .rush-contact-head h1 { margin-left: 0; }
-  .rush-figures dl, .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Stacked stages keep their own rule and dot instead of one shared line. */
   .rush-engagement li::before { right: 0; }
   .rush-engagement li:last-child::after { left: 0; right: auto; }
@@ -1262,8 +1268,8 @@
   --rush-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .07 0 0 0 0 .22 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
   --rack-h: clamp(13px, 1.5vw, 22px);
 }
-.rush-board, .member-placements, .rush-questions, .rush-engagement, .rush-faq, .rush-look, .rush-prepare { position: relative; }
-.rush-table::before, .turn::before, .rush-band::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
+.rush-board, .rush-founders, .member-placements, .rush-questions, .rush-engagement, .rush-faq, .rush-look, .rush-prepare { position: relative; }
+.rush-table::before, .turn::before, .rush-founders::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
 .rush-engagement::before, .rush-engagement + .rush-faq::before, .rush-look::before, .rush-look::after,
 .rush-hero-team::after, .rush-hero-join::after {
   content: ""; position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: var(--rack-h); pointer-events: none;
@@ -1275,7 +1281,7 @@
 .rush-hero-team::after, .rush-hero-join::after, .rush-look::after { top: auto; bottom: 0; transform: none; background: var(--rush-white); }
 .rush-table { --rack: var(--rush-blue); }
 .turn { --rack: var(--rush-ground); }
-.rush-band { --rack: var(--rush-white); }
+.rush-founders { --rack: var(--rush-white); }
 .member-placements, .rush-questions, .rush-engagement + .rush-faq { --rack: var(--rush-deep); }
 .rush-engagement, .rush-look { --rack: var(--rush-ground); }
 .member-placements + .rush-closer { --rack: var(--rush-white); }
@@ -1289,7 +1295,7 @@
   .rush-why-reasons li:nth-child(3) .rush-why-photo { rotate: -0.5deg; }
 }
 @media (forced-colors: active), print {
-  .rush-table::before, .turn::before, .rush-band::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
+  .rush-table::before, .turn::before, .rush-founders::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
   .rush-engagement::before, .rush-engagement + .rush-faq::before, .rush-look::before, .rush-look::after,
   .rush-hero-team::after, .rush-hero-join::after { display: none; }
 }

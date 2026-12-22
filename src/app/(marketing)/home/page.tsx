@@ -19,7 +19,6 @@ export const metadata: Metadata = marketingMetadata({
 const REEL: [ReelFrame, ...ReelFrame[]] = [
   { src: "/mecg/rush/chicago-trek-bean.jpg", alt: "MECG members in suits in front of the Bean in Chicago", title: "Chicago Trek", detail: "The Bean, In Suits" },
   { src: "/mecg/rush/office-visit-mckinsey.jpg", alt: "MECG members on an office visit at McKinsey & Company", title: "Office Visit", detail: "McKinsey & Company" },
-  { src: "/mecg/rush/chicago-river.jpg", alt: "A group selfie of members on the Chicago River", title: "Chicago Trek", detail: "On The River" },
 ];
 
 const TABLE: TablePhoto[] = [
@@ -36,7 +35,6 @@ const SPARES: SparePrint[] = [
   { src: "/mecg/rush/gameday-jerseys.jpg", alt: "Members in Michigan jerseys on gameday", caption: "Maize And Blue", detail: "Members in their Michigan jerseys on game day." },
   { src: "/mecg/community-green-day.jpeg", alt: "Five members in green on a street in Ann Arbor", caption: "St. Patrick's Day", detail: "Members dressed in green for St. Patrick’s Day in Ann Arbor." },
   { src: "/mecg/community-maize-day.jpeg", alt: "Two members in Michigan jerseys outside", caption: "Say Cheese!", detail: "Two MECG members in their Michigan jerseys." },
-  { src: "/mecg/community-formal-pair.jpeg", alt: "Two members in Michigan scarves on the field after the national championship", caption: "National Champs", detail: "On the field after Michigan’s national championship win.", tall: true },
 ];
 
 function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }

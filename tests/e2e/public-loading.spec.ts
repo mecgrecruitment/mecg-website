@@ -23,7 +23,8 @@ test("home shows its heading and rush action while the first photo loads", async
     finishHero();
   }
 
-  await expect.poll(() => new Set(laterPhotos).size).toBe(2);
+  // Home opens on two reel photos; the second loads only after the first.
+  await expect.poll(() => new Set(laterPhotos).size).toBe(1);
   await page.getByRole("button", { name: "Next photo" }).click();
   await expect(page.locator(".rush-caption")).toContainText("McKinsey");
 });

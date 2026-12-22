@@ -34,11 +34,6 @@ export default function TeamPage() {
         <BoardPortraits />
       </section>
 
-      {/* A full-width photo break between the board and the club's history. */}
-      <figure className="rush-band" aria-label="MECG members together on a retreat">
-        <Image src="/mecg/rush/retreat-house.jpg" alt="A group of MECG members arm in arm beside a staircase in a retreat house" fill sizes="100vw" style={{ objectPosition: "50% 40%" }} />
-      </figure>
-
       <section className="rush-founders" aria-labelledby="founders-title">
         <figure className="rush-founders-photo">
           <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 100vw, 45vw" />
@@ -56,7 +51,7 @@ export default function TeamPage() {
 
       <MemberPlacements />
 
-      <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
+      <RushCloser title="Talk to the board." status="Ask about a project or about joining. We reply by email." action={{ href: "/contact", label: "Contact The Board" }} secondary={{ href: "/join", label: "How to join" }} />
     </main>
   );
 }

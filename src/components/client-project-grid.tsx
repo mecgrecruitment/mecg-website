@@ -32,15 +32,15 @@ export default function ClientProjectGrid({
     [projects, selectedName],
   );
   const selectedIndex = projects.findIndex((project) => project.name === selectedName);
-  // On a two-column phone grid the profile opens directly under the tapped row.
-  const phoneOrder = Math.min(selectedIndex | 1, projects.length - 1) * 2 + 1;
+  // On the three-column phone grid the profile opens directly under the tapped row.
+  const phoneOrder = Math.min(Math.floor(selectedIndex / 3) * 3 + 2, projects.length - 1) * 2 + 1;
 
   if (!projects.length) return null;
 
   return (
     <div className="mt-6">
 
-      <div className="client-directory-grid grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-mecg-navy/10 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="client-directory-grid grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-mecg-navy/10 lg:grid-cols-5">
         {projects.map((project, index) => {
           const selected = project.name === selectedName;
 
@@ -54,23 +54,23 @@ export default function ClientProjectGrid({
               aria-label={`View information about ${project.name}`}
               onClick={event => { triggerRef.current = event.currentTarget; setSelectedName(selected ? "" : project.name); }}
               style={{ order: index * 2 }}
-              className={`${projects.length % 2 === 1 && index === projects.length - 1 ? "col-span-2 sm:col-span-1 " : ""}group relative flex min-h-32 cursor-pointer sm:min-h-44 flex-col items-center justify-center overflow-hidden bg-white px-1 py-4 text-center sm:p-5 transition-colors duration-150 hover:bg-mecg-blue/[0.045] ${
+              className={`group relative flex min-h-28 cursor-pointer sm:min-h-44 flex-col items-center justify-center overflow-hidden bg-white px-1 py-4 text-center sm:p-5 transition-colors duration-150 hover:bg-mecg-blue/[0.045] ${
                 selected ? "bg-mecg-blue/10 inset-ring-2 inset-ring-mecg-blue/80" : ""
               }`}
             >
-              <span className="relative h-12 w-full max-w-40 shrink-0 transition-transform sm:h-16 duration-150 group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
+              <span className="relative h-10 w-full max-w-40 shrink-0 transition-transform sm:h-16 lg:h-20 duration-150 group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
                 <Image
                   src={project.logo}
                   alt=""
                   fill
-                  className="object-contain"
+                  className={`object-contain transition-[filter,opacity] duration-200 ${selected ? "" : "opacity-80 grayscale group-hover:opacity-100 group-hover:grayscale-0 group-focus-visible:opacity-100 group-focus-visible:grayscale-0"}`}
                   sizes="160px"
                 />
               </span>
-              <span className={`mt-4 text-sm leading-snug font-semibold tracking-heading sm:tracking-normal transition-opacity duration-150 ${selected ? "text-mecg-blue" : "text-mecg-navy"}`}>
+              <span className={`mt-3 text-xs sm:mt-4 sm:text-sm leading-snug font-semibold tracking-heading sm:tracking-normal transition-opacity duration-150 ${selected ? "text-mecg-blue" : "text-mecg-navy"}`}>
                 {project.name}
               </span>
-              <span className="mt-0.5 text-sm leading-snug text-muted">{project.industry}</span>
+              <span className="mt-0.5 hidden text-sm leading-snug text-muted sm:block">{project.industry}</span>
             </button>
           );
         })}

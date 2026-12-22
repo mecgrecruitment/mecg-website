@@ -19,11 +19,8 @@ const BREADCRUMB_JSON_LD = marketingBreadcrumbs([
   { name: "Client Services", path: "/work" },
 ]);
 
-const FIGURES = [
-  ["1", "semester"],
-  ["6–8", "students per team"],
-  ["30+", "projects since 2023"],
-] as const;
+// The one figure worth its own line, set beside the clients it was done for. The hero already says semester and team.
+const PROJECTS_FIGURE = ["30+", "projects since 2023"] as const;
 
 function questionHref(service: (typeof SERVICES)[number]) {
   return `/contact?subject=${encodeURIComponent(`${service.title} project inquiry`)}&question=${encodeURIComponent(service.question)}#message`;
@@ -48,9 +45,6 @@ export default async function WorkPage() {
         </div>
       </section>
 
-      <section className="rush-figures" aria-label="At a glance">
-        <dl>{FIGURES.map(([figure, label]) => <div key={label}><dd>{figure}</dd><dt>{label}</dt></div>)}</dl>
-      </section>
 
       <section id="questions" className="rush-questions" aria-labelledby="questions-title">
         <div className="rush-section-head">
@@ -70,7 +64,10 @@ export default async function WorkPage() {
       <section className="rush-clientlist" aria-labelledby="clients-title">
         <div className="rush-section-head">
           <h2 id="clients-title" className="rush-display">Who we’ve worked with</h2>
-          <p>From automakers and commodity traders to Michigan golf courses and adventure parks, MECG is open to partnering with any industry.</p>
+          <div className="rush-clientlist-side">
+            <p className="rush-clientlist-figure"><b className="rush-display">{PROJECTS_FIGURE[0]}</b> {PROJECTS_FIGURE[1]}</p>
+            <p>From automakers and commodity traders to Michigan golf courses and adventure parks, MECG is open to partnering with any industry.</p>
+          </div>
         </div>
         {publicProjects.length > 0 ? <div className="rush-cases">{publicProjects.map(project => <ProjectCard key={project.slug} project={project} />)}</div> : null}
         <ClientProjectGrid projects={PAST_PROJECTS} />
