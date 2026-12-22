@@ -97,7 +97,7 @@ export const cases: readonly Example[] = [
     line: "product",
     sectors: ["fintech", "software", "b2b software"],
     inPacket: "neither",
-    text: "We recently helped a Fortune 500 fintech rethink how it packages a new AI product for small businesses.",
+    text: "We helped a Fortune 500 fintech rethink how it packages a new AI product for small businesses.",
   },
 ];
 // Rahil removed the Mount Meru example on 22 Dec 2026. Saved drafts may still

@@ -104,6 +104,8 @@ test("a chosen pair stays, and a retired example is always matched again", () =>
     for (const more of [{}, { packet: software }, { personalAuthor: "a" }])
       assert.deepEqual(emailCases({ ...chosen, caseIds, ...more }, software, match), ["gm", "koops"]);
   assert.doesNotMatch(JSON.stringify(cases), /Mount Meru/);
+  // Some of the work is from 2024, so no example claims to be recent.
+  assert.doesNotMatch(JSON.stringify(cases), /recent/i);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "events"])), false);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "nda"])), true);
 });
@@ -154,7 +156,7 @@ test("emails follow the spec and never suggest a project", () => {
   assert.match(mail.messages[0].subject, /and a Michigan student team$/);
   assert.match(
     mail.messages[0].body,
-    /A couple of things we've done recently:\n- /,
+    /A couple of things we've done:\n- /,
   );
   assert.match(
     mail.messages[1].body,

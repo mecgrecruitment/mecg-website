@@ -221,7 +221,7 @@ function wording(v: Record<string, string>, sender: Sender) {
     subject: `${company} and a Michigan student team`,
     first: [
       `I'm ${sender.name}, ${sender.title} at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.`,
-      `I think we could help ${company} with ${v.service_line_phrase}. A couple of things we've done recently:\n${bullets.join("\n")}`,
+      `I think we could help ${company} with ${v.service_line_phrase}. A couple of things we've done:\n${bullets.join("\n")}`,
       "I've attached a short overview with more of our work and how a project usually runs.",
       "Would you have 20 minutes in the next couple of weeks to talk it through? If it's not relevant, just tell me and I won't follow up.",
     ],
