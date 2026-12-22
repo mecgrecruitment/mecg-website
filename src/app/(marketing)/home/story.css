@@ -5,22 +5,26 @@
    ScrollStage sets data-armed, --p (0 to 1) and data-phase; nothing here hides content before it runs. */
 
 /* ---------- The gears ---------- */
-/* Orange is the reader: the last word of the headline, the gear that joins at the end, and the buttons that get
+/* Orange is the reader: the last word of the headline and the buttons that get
    them there. The club's own gears are blue. All are flat logo colours, with no glow or gradient. */
 .gear-spin { transform: rotate(calc(var(--p, 0) * var(--gear-turn, 540deg) * var(--ratio))); }
 
-/* ---------- 1. The story: 2023, 2024, 2026 ---------- */
-/* Three beats, told by the year (its last digit orange, like the last word of a headline) and a row of figures.
-   Two founders on quiet navy, a first cohort, then the photo opens to fill the screen. */
+/* ---------- 1. The story: the table fills up ---------- */
+/* Four years, told by the year (its last digit orange, like the last word of a headline), a row of figures, and the
+   club's photos dealt onto a navy table: the founders alone, then each year's prints landing on top of the last.
+   At the end the pile parts to make room and the dinner photo opens to fill the screen. */
 .story { position: relative; overflow: clip; background: var(--rush-deep); color: var(--rush-white); }
 .story-sticky { position: relative; z-index: 1; display: grid; gap: 28px; padding: clamp(72px, 14vw, 120px) var(--rush-gutter) 0; }
 .story-text, .story-prints { display: contents; }
 .story-phase[data-for="0"] { order: 0; }
-.story-print[data-for="0"] { order: 1; }
-.story-phase[data-for="1"] { order: 2; margin-top: 88px; }
-.story-print[data-for="1"] { order: 3; }
-.story-phase[data-for="2"] { order: 4; margin-top: 88px; }
-.story-print[data-for="2"] { order: 5; }
+.story-pile[data-for="0"] { order: 1; }
+.story-phase[data-for="1"] { order: 2; margin-top: 64px; }
+.story-pile[data-for="1"] { order: 3; }
+.story-phase[data-for="2"] { order: 4; margin-top: 64px; }
+.story-pile[data-for="2"] { order: 5; }
+.story-phase[data-for="3"] { order: 6; margin-top: 64px; }
+.story-pile[data-for="3"] { order: 7; }
+.story-finale { order: 8; }
 .story-year, .story-odometer { margin: 0; font-size: clamp(104px, 30vw, 180px); line-height: 0.82; font-variant-numeric: tabular-nums; }
 [data-marketing] [data-rush] :is(.story-year, .story-odometer) { margin-left: -0.04em; line-height: 0.82; letter-spacing: var(--tracking-poster); }
 .story-year span { color: var(--rush-orange); }
@@ -28,57 +32,47 @@
 .story-stats dt, .story-tally dt { color: var(--rush-on-dark-muted); font-size: var(--text-sm); font-weight: 700; }
 .story-stats dd, .story-tally dd { margin: 4px 0 0; font: 800 clamp(40px, 11vw, 64px)/1 var(--rush-display); font-variant-numeric: tabular-nums; }
 /* The rolling year and the climbing row belong to the pinned stage only. */
-.story-odometer, .story-tally, .story-train { display: none; }
+.story-odometer, .story-tally { display: none; }
 .story-label { margin: 16px 0 0; color: var(--rush-light); font-size: var(--text-base); font-weight: 700; }
 .story-line { margin: 12px 0 0; max-width: 26ch; font-size: clamp(24px, 6.4vw, 32px); font-weight: 500; line-height: 1.22; text-wrap: pretty; }
 .story-line strong { font-weight: 800; }
-.story-phase[data-for="2"] .story-line { font-size: clamp(34px, 9.4vw, 60px); font-weight: 700; line-height: 1.05; }
+.story-phase[data-for="3"] .story-line { font-size: clamp(34px, 9.4vw, 60px); font-weight: 700; line-height: 1.05; }
 .story-note { margin: 12px 0 0; color: color-mix(in srgb, var(--rush-white) 72%, transparent); font-size: var(--text-base); font-weight: 500; }
 
-.story-print { --print-edge: clamp(8px, 0.8vw, 12px); position: relative; isolation: isolate; margin: 0; width: 100%; max-width: 540px; }
-/* The club's gears sit tone on tone behind the prints: present, never louder than the photos. */
-.story-print-gear { position: absolute; z-index: -1; right: -72px; bottom: -72px; width: 208px; height: auto; fill: var(--story-gear); }
-.story { --story-gear: color-mix(in srgb, var(--rush-blue) 30%, var(--rush-deep)); }
-.story-print-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border: var(--print-edge) solid var(--rush-white); border-bottom: 0; border-radius: var(--rush-radius-print) var(--rush-radius-print) 0 0; background: color-mix(in srgb, var(--rush-blue) 15%, var(--rush-deep)); }
-.story-print[data-tall] .story-print-photo { aspect-ratio: 4 / 5; }
+/* A print: white border, caption on the border, tilted where it landed. */
+.story-pile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; align-items: start; }
+.story-pile[data-for="0"] { grid-template-columns: minmax(0, 340px); }
+.story-print { --print-edge: clamp(7px, 0.7vw, 11px); position: relative; margin: 0; rotate: calc(var(--r, 0deg) * 0.6); box-shadow: var(--rush-shadow-print); border-radius: var(--rush-radius-print); }
+.story-print-photo { position: relative; display: block; aspect-ratio: var(--ratio, 4 / 3); overflow: hidden; border: var(--print-edge) solid var(--rush-white); border-bottom: 0; border-radius: var(--rush-radius-print) var(--rush-radius-print) 0 0; background: color-mix(in srgb, var(--rush-blue) 15%, var(--rush-deep)); }
 .story-print-photo img { object-fit: cover; }
-.story-print figcaption { padding: 12px calc(var(--print-edge) + 4px) 16px; border-radius: 0 0 var(--rush-radius-print) var(--rush-radius-print); background: var(--rush-white); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; line-height: 1.4; }
+.story-print figcaption { padding: 8px calc(var(--print-edge) + 2px) 12px; overflow: hidden; border-radius: 0 0 var(--rush-radius-print) var(--rush-radius-print); background: var(--rush-white); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
 /* The last photo is not a print. It runs edge to edge, because by then it is everyone. */
-.story-print[data-for="2"] { width: auto; max-width: none; margin-inline: calc(-1 * var(--rush-gutter)); }
-.story-print[data-for="2"] .story-print-photo { border: 0; border-radius: 0; aspect-ratio: auto; height: clamp(300px, 78vw, 82svh); }
-/* A dim room: lifted a little so the faces read. */
-.story-print[data-for="2"] .story-print-photo img { object-position: center 70%; filter: brightness(1.4) contrast(0.96); }
-.story-print[data-for="2"] figcaption { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.story-finale { position: relative; margin: 0 calc(-1 * var(--rush-gutter)); }
+.story-finale .story-print-photo { border: 0; border-radius: 0; aspect-ratio: auto; height: clamp(300px, 78vw, 82svh); }
+.story-finale .story-print-photo img { object-position: center 70%; filter: brightness(1.4) contrast(0.96); }
 
-/* Phones and short windows with motion: each photo rises in as it arrives. */
+/* Phones and short windows with motion: each print drops in as it arrives. */
 @media (prefers-reduced-motion: no-preference) {
-  .story[data-arrive] .story-print { transition: opacity 400ms ease, translate 640ms var(--rush-settle), scale 640ms var(--rush-settle); }
-  .story[data-arrive] .story-print:not([data-seen]) { opacity: 0; translate: 0 28px; scale: 0.98; }
-  @supports (animation-timeline: view()) {
-    .story:not([data-armed]) .story-print { view-timeline: --print-pass; }
-    .story:not([data-armed]) .story-print-gear .gear-spin { animation: gear-turn linear both; animation-timeline: --print-pass; }
-  }
+  .story[data-arrive] :is(.story-print, .story-finale) { transition: opacity 400ms ease, translate 640ms var(--rush-settle), scale 640ms var(--rush-settle); }
+  .story[data-arrive] .story-print:not([data-seen]) { opacity: 0; translate: 0 -24px; scale: 1.06; }
+  .story[data-arrive] .story-finale:not([data-seen]) { opacity: 0; scale: 0.98; }
 }
-@keyframes gear-turn { from { transform: rotate(0deg); } to { transform: rotate(calc(200deg * var(--ratio))); } }
 
-/* Wide and still, or not yet scripted: words left, photo right. */
+/* Wide and still, or not yet scripted: words left, that year's prints right. */
 @media (min-width: 901px) {
-  .story:not([data-armed]) .story-sticky { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 72px 48px; }
+  .story:not([data-armed]) .story-sticky { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 72px 56px; }
   .story:not([data-armed]) .story-phase { grid-column: 1; margin-top: 0; }
-  .story:not([data-armed]) .story-print { grid-column: 2; justify-self: end; }
-  .story:not([data-armed]) .story-print[data-for="2"] { grid-column: 1 / -1; justify-self: stretch; }
+  .story:not([data-armed]) .story-pile { grid-column: 2; }
+  .story:not([data-armed]) .story-pile[data-for="0"] { justify-content: center; }
+  .story:not([data-armed]) .story-finale { grid-column: 1 / -1; }
 }
 
-/* Desktop, pinned. */
-.story[data-armed] { --story-size: clamp(150px, min(17vw, 36svh), 360px); --story-top: calc(var(--site-header-height) + clamp(24px, 7svh, 72px)); height: 420svh; }
+/* Desktop, pinned: five stops (four years, then the finale). */
+.story[data-armed] { --story-size: clamp(150px, min(17vw, 36svh), 360px); --story-top: calc(var(--site-header-height) + clamp(24px, 7svh, 72px)); height: 600svh; }
 .story[data-armed] .story-sticky { position: sticky; top: 0; display: block; height: 100svh; padding: 0; overflow: hidden; }
-.story[data-armed] .story-train { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; fill: var(--story-gear); pointer-events: none; }
-.story[data-armed] .story-print-gear, .story[data-armed] .story-year { display: none; }
+.story[data-armed] .story-year { display: none; }
 /* Each beat's own figures stay for screen readers; the climbing row stands in for them on screen. */
 .story[data-armed] .story-stats { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
-.story-train-join { transition: opacity 220ms ease, transform 720ms var(--rush-settle); }
-.story[data-phase="0"] .story-train-join:is([data-gear="2"], [data-gear="3"]) { opacity: 0; transform: scale(0.72); }
-.story[data-phase="1"] .story-train-join[data-gear="3"] { transition-delay: 160ms; }
 
 .story[data-armed] .story-text { position: absolute; z-index: 3; top: var(--story-top); left: var(--rush-gutter); display: block; pointer-events: none; }
 .story[data-armed] .story-odometer { display: flex; width: max-content; transform-origin: 0 0; transition: transform 900ms var(--rush-sweep); }
@@ -87,41 +81,65 @@
 .story-odometer-reel > span { display: block; height: 0.82em; }
 .story[data-phase="1"] .story-odometer-reel { transform: translateY(-0.82em); }
 .story[data-phase="2"] .story-odometer-reel { transform: translateY(-1.64em); }
+.story:is([data-phase="3"], [data-phase="4"]) .story-odometer-reel { transform: translateY(-2.46em); }
 /* The year gives way to the people in the photo. */
-.story[data-armed][data-phase="2"] .story-odometer { transform: scale(0.62); }
+.story[data-armed][data-phase="4"] .story-odometer { transform: scale(0.62); }
 [data-marketing] [data-rush] .story[data-armed] .story-odometer { font-size: var(--story-size); }
 /* The figures sit at the foot of the column, under the floor of the dinner photo when it opens. */
-.story[data-armed] .story-tally { position: absolute; z-index: 3; bottom: clamp(32px, 7svh, 72px); left: var(--rush-gutter); display: grid; width: min(40vw, 560px); margin: 0; }
+.story[data-armed] .story-tally { position: absolute; z-index: 3; bottom: clamp(32px, 7svh, 72px); left: var(--rush-gutter); display: grid; width: min(38vw, 540px); margin: 0; }
 .story[data-armed] .story-tally dd { font-size: clamp(40px, min(4.2vw, 7.4svh), 72px); }
 .story[data-armed] .story-tally [data-tally="projects"] { transition: opacity 300ms ease; }
 .story[data-armed][data-phase="0"] .story-tally [data-tally="projects"] { opacity: 0; }
-.story[data-armed][data-phase="2"] .story-tally dt { color: var(--rush-white); }
+.story[data-armed][data-phase="4"] .story-tally dt { color: var(--rush-white); }
+
 /* Lines that are not current fade out but stay in the accessibility tree. */
-.story[data-armed] .story-phase { position: absolute; top: calc(var(--story-size) * 0.82 + 8px); left: 0; width: min(38vw, 560px); margin: 0; opacity: 0; transform: translateY(10px); transition: opacity 180ms ease-out, transform 460ms var(--rush-settle); }
+.story[data-armed] .story-phase { position: absolute; top: calc(var(--story-size) * 0.82 + 8px); left: 0; width: min(36vw, 520px); margin: 0; opacity: 0; transform: translateY(10px); transition: opacity 180ms ease-out, transform 460ms var(--rush-settle); }
 .story[data-armed] .story-line { font-size: clamp(22px, min(2.2vw, 3.6svh), 36px); }
 .story[data-armed][data-phase="0"] .story-phase[data-for="0"],
 .story[data-armed][data-phase="1"] .story-phase[data-for="1"],
-.story[data-armed][data-phase="2"] .story-phase[data-for="2"] { opacity: 1; transform: none; transition: opacity 360ms ease 120ms, transform 520ms var(--rush-settle) 120ms; }
+.story[data-armed][data-phase="2"] .story-phase[data-for="2"],
+.story[data-armed]:is([data-phase="3"], [data-phase="4"]) .story-phase[data-for="3"] { opacity: 1; transform: none; transition: opacity 360ms ease 120ms, transform 520ms var(--rush-settle) 120ms, top 700ms var(--rush-sweep), left 700ms var(--rush-sweep); }
+.story[data-armed] .story-phase[data-for="3"] .story-line { max-width: none; font-size: clamp(36px, min(4.2vw, 7.4svh), 72px); font-weight: 700; line-height: 1.05; }
+/* At the finale the line moves up beside the smaller year, clear of the faces. */
+.story[data-armed][data-phase="4"] .story-phase[data-for="3"] { top: calc(var(--story-size) * 0.06); left: calc(var(--story-size) * 1.62); width: max-content; }
+.story[data-armed][data-phase="4"] .story-phase[data-for="3"] .story-label { margin: 0; }
 /* Dim to bright, word by word. */
 .story[data-armed] .story-word { opacity: calc(0.64 + 0.36 * clamp(0, (var(--p, 1) - var(--t)) * 40, 1)); }
 
+/* The table. Prints land where they belong, tilted, newest on top; older ones settle back a little. */
 .story[data-armed] .story-prints { position: absolute; inset: 0; z-index: 2; display: block; pointer-events: none; }
-.story[data-armed] .story-print { position: absolute; top: calc(50% + var(--site-header-height) / 2); right: var(--rush-gutter); width: min(42vw, 72svh); max-width: 760px; opacity: 0; transform: translateY(calc(-50% + 12px)) scale(0.99); transition: opacity 380ms ease, transform 580ms var(--rush-settle); }
-.story[data-armed] .story-print[data-tall] { width: min(37vw, calc((100svh - var(--site-header-height) - 136px) * 0.8)); }
-.story[data-armed][data-phase="0"] .story-print[data-for="0"],
-.story[data-armed][data-phase="1"] .story-print[data-for="1"] { opacity: 1; transform: translateY(-50%); }
-/* The release: the photo opens from where the last print sat until it is the whole screen. */
-.story[data-armed] .story-print[data-for="2"] { inset: 0; width: auto; max-width: none; margin: 0; opacity: 1; transform: none; clip-path: inset(60% 12% 40% 88%); visibility: hidden; transition: clip-path 420ms var(--rush-sweep), visibility 0s 420ms; }
-.story[data-armed] .story-print[data-for="2"] .story-print-photo { height: 100%; }
-.story[data-armed] .story-print[data-for="2"] .story-print-photo img { object-position: center 45%; scale: 1.08; transition: scale 1600ms var(--rush-settle); }
+.story[data-armed] .story-pile { display: contents; }
+.story[data-armed] .story-print {
+  --size: min(calc(var(--w) * 1vw), calc(var(--w) * 1.5svh));
+  position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: var(--size); rotate: none;
+  box-shadow: var(--rush-shadow-lift); opacity: 0;
+  transform: translate(-50%, -50%) translateY(-6svh) rotate(calc(var(--r) * 3)) scale(1.14);
+  transition: opacity 260ms ease calc(var(--i) * 110ms), transform 680ms var(--rush-settle) calc(var(--i) * 110ms), filter 500ms ease;
+}
+.story[data-armed] .story-pile[data-for="1"] .story-print { z-index: 1; }
+.story[data-armed] .story-pile[data-for="2"] .story-print { z-index: 2; }
+.story[data-armed] .story-pile[data-for="3"] .story-print { z-index: 3; }
+.story[data-armed] .story-print figcaption { font-size: clamp(11px, 0.85vw, 14px); }
+/* Landed: every pile up to the current year. */
+.story[data-armed] .story-pile[data-for="0"] .story-print,
+.story[data-armed]:not([data-phase="0"]) .story-pile[data-for="1"] .story-print,
+.story[data-armed]:is([data-phase="2"], [data-phase="3"], [data-phase="4"]) .story-pile[data-for="2"] .story-print,
+.story[data-armed]:is([data-phase="3"], [data-phase="4"]) .story-pile[data-for="3"] .story-print { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)); }
+/* Settled back: every pile older than the current year. */
+.story[data-armed]:not([data-phase="0"]) .story-pile[data-for="0"] .story-print,
+.story[data-armed]:is([data-phase="2"], [data-phase="3"]) .story-pile[data-for="1"] .story-print,
+.story[data-armed][data-phase="3"] .story-pile[data-for="2"] .story-print { filter: brightness(0.78) saturate(0.9); }
+/* Making room: the whole pile slides out from the middle. */
+.story[data-armed][data-phase="4"] .story-pile[data-for] .story-print { opacity: 0; filter: none; transform: translate(-50%, -50%) translate(calc(var(--dx) * 62vw), calc(var(--dy) * 62svh)) rotate(calc(var(--r) * 2.5)); transition: opacity 500ms ease 260ms, transform 900ms var(--rush-sweep); }
+
+/* The finale opens from the middle of the table until it is the whole screen. */
+.story[data-armed] .story-finale { position: absolute; inset: 0; z-index: 0; margin: 0; clip-path: inset(38% 22% 32% 42%); visibility: hidden; transition: clip-path 420ms var(--rush-sweep), visibility 0s 420ms; }
+.story[data-armed] .story-finale .story-print-photo { height: 100%; }
+.story[data-armed] .story-finale .story-print-photo img { object-position: center 45%; scale: 1.08; transition: scale 1600ms var(--rush-settle); }
 /* The ceiling of the room is dark already. This only steadies it under the year, and the floor under the figures. */
-.story[data-armed] .story-print[data-for="2"] .story-print-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--rush-scrim-bottom), var(--rush-scrim-top) 28%, transparent 46%), linear-gradient(0deg, var(--rush-deep) 0%, var(--rush-scrim-bottom) 20%, transparent 44%); }
-.story[data-armed][data-phase="2"] .story-print[data-for="2"] { clip-path: inset(0); visibility: visible; transition: clip-path 900ms var(--rush-sweep), visibility 0s; }
-.story[data-armed][data-phase="2"] .story-print[data-for="2"] .story-print-photo img { scale: 1; }
-/* Beside the number, clear of the faces. */
-.story[data-armed] .story-phase[data-for="2"] { top: calc(var(--story-size) * 0.06); left: calc(var(--story-size) * 1.62); width: max-content; }
-.story[data-armed] .story-phase[data-for="2"] .story-label { margin: 0; }
-.story[data-armed] .story-phase[data-for="2"] .story-line { max-width: none; font-size: clamp(36px, min(4.2vw, 7.4svh), 72px); font-weight: 700; line-height: 1.05; }
+.story[data-armed] .story-finale .story-print-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--rush-scrim-bottom), var(--rush-scrim-top) 28%, transparent 46%), linear-gradient(0deg, var(--rush-deep) 0%, var(--rush-scrim-bottom) 20%, transparent 44%); }
+.story[data-armed][data-phase="4"] .story-finale { clip-path: inset(0); visibility: visible; transition: clip-path 1000ms var(--rush-sweep) 120ms, visibility 0s; }
+.story[data-armed][data-phase="4"] .story-finale .story-print-photo img { scale: 1; }
 
 @media (max-width: 900px) {
   .semester .semester-sticky { max-width: 680px; margin-inline: auto; }
@@ -302,7 +320,7 @@
 
 @media (forced-colors: active) {
   .story-year span, .story-odometer-reel { color: CanvasText; }
-  .story[data-armed] .story-train, .story-print-gear, .semester[data-armed] .semester-gear { display: none; }
+  .semester[data-armed] .semester-gear { display: none; }
   .story-print-photo, .semester-card, .semester-photo, .semester-photo-tag, .semester-clients li { border: 1px solid CanvasText; }
   .semester[data-armed] .semester-rail-fill { background: Highlight; forced-color-adjust: none; }
 }

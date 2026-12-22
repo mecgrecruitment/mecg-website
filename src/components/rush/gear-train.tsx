@@ -1,5 +1,5 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
-// The logo's gears at work on the home page. Two start the story, then more join.
+// The logo's gears at work on the home page: one large gear turning behind the semester stage.
 // Decorative only. Home's story.css turns them with the scroll; without motion they rest in mesh.
 
 import type { CSSProperties } from "react";
@@ -14,19 +14,6 @@ function GearShape({ gear, index, className }: { gear: Gear; index?: number; cla
         <path d={gear.body + gear.ring} fillRule="evenodd" />
       </g>
     </g>
-  );
-}
-
-/** Behind the story's photo: the two founders' gears turn alone, then two more join. */
-export function StoryTrain() {
-  return (
-    <svg className="story-train" viewBox="-186 -140 360 225" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">
-      {STORY_TRAIN.map((gear, index) => (
-        <g key={gear.teeth} className="story-train-join" data-gear={index} style={{ transformOrigin: `${gear.cx.toFixed(2)}px ${gear.cy.toFixed(2)}px` }}>
-          <GearShape gear={gear} />
-        </g>
-      ))}
-    </svg>
   );
 }
 

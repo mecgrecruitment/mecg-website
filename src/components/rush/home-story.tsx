@@ -5,7 +5,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { SoloGear, StoryTrain } from "./gear-train";
+import { SoloGear } from "./gear-train";
 import ScrollStage from "./scroll-stage";
 import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STORY_YEARS } from "@/lib/site-content";
 
@@ -56,11 +56,12 @@ function Odometer({ years }: { years: readonly string[] }) {
 
 const TALLIES = [["members", "Members"], ["majors", "Majors"], ["projects", "Projects"]] as const;
 
-// The story in three beats, told by the year and how many people were in it. Counts come from STORY_YEARS.
+// The story in four years. Counts come from STORY_YEARS.
 const BEATS = [
-  { ...storyYear("2023"), label: "Founded", photo: { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", tall: true } },
-  { ...storyYear("2024"), label: "First members", photo: { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", tall: false } },
-  { ...storyYear("2026"), label: "Today", photo: { src: "/mecg/rush/chapter-dinner.jpg", alt: "Members packed around long dinner tables under a neon sign that says love", caption: "Club Dinner", tall: false } },
+  { ...storyYear("2023"), label: "Founded" },
+  { ...storyYear("2024"), label: "First members" },
+  { ...storyYear("2025"), label: "Growing" },
+  { ...storyYear("2026"), label: "Today" },
 ] as const;
 
 function storyYear(year: (typeof STORY_YEARS)[number]["year"]) {
@@ -68,8 +69,36 @@ function storyYear(year: (typeof STORY_YEARS)[number]["year"]) {
   return { year, members, majors, projects };
 }
 
+type Print = { src: string; alt: string; caption: string; ratio: number; x: number; y: number; w: number; r: number };
+
+/**
+ * The prints dealt onto the table, by the year they land. x and y place a print's centre on the pinned stage (percent),
+ * w is its width (vw) and r its resting tilt. Each year's prints stay as the next year's land on top of them.
+ */
+const PILES: readonly (readonly Print[])[] = [
+  [
+    { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", ratio: 4 / 5, x: 68, y: 53, w: 22, r: -1.5 },
+  ],
+  [
+    { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", ratio: 4 / 3, x: 83, y: 33, w: 24, r: 3 },
+    { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", ratio: 4 / 3, x: 54, y: 74, w: 20, r: -3.5 },
+  ],
+  [
+    { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", ratio: 447 / 375, x: 87, y: 74, w: 17, r: 4 },
+    { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", ratio: 3 / 4, x: 55, y: 30, w: 12, r: -5 },
+    { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", ratio: 4 / 3, x: 70, y: 86, w: 18, r: 1.5 },
+  ],
+  [
+    { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", ratio: 4 / 3, x: 66, y: 22, w: 19, r: -2 },
+    { src: "/mecg/members-board-professional.jpeg", alt: "MECG members in suits on an office staircase", caption: "Office Visit", ratio: 3 / 4, x: 94, y: 52, w: 13, r: 3.5 },
+    { src: "/mecg/community-formal-group.jpeg", alt: "MECG members dressed up together at the club formal", caption: "Formal", ratio: 4 / 3, x: 76, y: 60, w: 17, r: -2.5 },
+  ],
+];
+
+const FINALE = { src: "/mecg/rush/chapter-dinner.jpg", alt: "Members packed around long dinner tables under a neon sign that says love" } as const;
+
 /** Where the pinned stage hands over to the second and third beats. */
-const BEAT_STARTS = [0.34, 0.66] as const;
+const BEAT_STARTS = [0.2, 0.4, 0.6, 0.8] as const;
 const QUESTION = SERVICES[0];
 
 const SENIOR_REVIEW = CLIENT_FAQS.some(([question, answer]) => question === "Who does the work?" && answer.includes("reviews every deliverable"));
@@ -114,7 +143,7 @@ function SemesterStep({ index, range, title, line, photo, action, children }: {
   );
 }
 
-function Beat({ index, children }: { index: 0 | 1 | 2; children: ReactNode }) {
+function Beat({ index, children }: { index: 0 | 1 | 2 | 3; children: ReactNode }) {
   const beat = BEATS[index];
   const previous = index > 0 ? BEATS[index - 1] : null;
   return (
@@ -134,24 +163,52 @@ function Beat({ index, children }: { index: 0 | 1 | 2; children: ReactNode }) {
   );
 }
 
+/** Which way a print leaves the table when it makes room: straight out from the middle of the pile. */
+function away({ x, y }: Print) {
+  const [dx, dy] = [x - 70, y - 58];
+  const length = Math.hypot(dx, dy) || 1;
+  return { "--dx": (dx / length).toFixed(3), "--dy": (dy / length).toFixed(3) };
+}
+
+/** One year's prints. Pinned, they land on the table at their place; elsewhere they sit under that year's words. */
+function Pile({ index }: { index: number }) {
+  return (
+    <div className="story-pile" data-for={index}>
+      {PILES[index].map((print, order) => (
+        <figure
+          key={print.src}
+          className="story-print"
+          data-arrive=""
+          style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--ratio": print.ratio, "--i": order, ...away(print) } as Vars}
+        >
+          <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 26vw" /></span>
+          <figcaption>{print.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 export function StoryStage() {
   return (
     <ScrollStage className="story" labelledBy="story-title" phases={BEAT_STARTS}>
       <h2 id="story-title" className="sr-only">How MECG started</h2>
       <div className="story-sticky">
-        <StoryTrain />
         <div className="story-text">
           <Beat index={0}>
-            <p className="story-line"><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.12} /> <strong><Reveal text="So two engineering students started one." from={0.14} to={0.22} /></strong></p>
+            <p className="story-line"><Reveal text="Michigan had few ways to try consulting outside the business school." from={0.02} to={0.1} /> <strong><Reveal text="So two engineering students started one." from={0.11} to={0.17} /></strong></p>
             <p className="story-note">{FOUNDERS.names}, Class of 2026</p>
           </Beat>
           <Beat index={1}>
             <p className="story-line">The first cohort joins, open to any major and any year.</p>
           </Beat>
           <Beat index={2}>
+            <p className="story-line">Professional development progresses through treks, speaker panels, and coffee chats.</p>
+          </Beat>
+          <Beat index={3}>
             <p className="story-line">Still making room.</p>
           </Beat>
-          {/* Pinned, one year rolls through all three beats in place of the three above. */}
+          {/* Pinned, one year rolls through the beats in place of each beat's own. */}
           <Odometer years={BEATS.map(beat => beat.year)} />
         </div>
         {/* Pinned, one row of figures climbs through the beats in place of each beat's own. */}
@@ -159,20 +216,16 @@ export function StoryStage() {
           {TALLIES.map(([key, name]) => (
             <div key={key} data-tally={key}>
               <dt>{name}</dt>
-              <dd><Count value={BEATS[2][key]} start={0} end={1} beats={BEATS.map(beat => beat[key])} /></dd>
+              <dd><Count value={BEATS[3][key]} start={0} end={1} beats={[...BEATS.map(beat => beat[key]), BEATS[3][key]]} /></dd>
             </div>
           ))}
         </dl>
         <div className="story-prints">
-          {BEATS.map(({ photo }, index) => (
-            <figure key={photo.src} className="story-print" data-for={index} data-tall={photo.tall ? "" : undefined} data-arrive="">
-              {index < 2 ? <SoloGear size={index as 0 | 1} className="story-print-gear" /> : null}
-              <span className="story-print-photo">
-                <Image src={photo.src} alt={photo.alt} fill sizes={index === 2 ? "100vw" : "(max-width: 900px) 92vw, 52vw"} />
-              </span>
-              <figcaption>{photo.caption}</figcaption>
-            </figure>
-          ))}
+          {PILES.map((_, index) => <Pile key={index} index={index} />)}
+          {/* The club, all at once: the table makes room and this opens to fill the screen. */}
+          <figure className="story-finale" data-arrive="">
+            <span className="story-print-photo"><Image src={FINALE.src} alt={FINALE.alt} fill sizes="100vw" /></span>
+          </figure>
         </div>
       </div>
     </ScrollStage>

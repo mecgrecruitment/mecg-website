@@ -132,7 +132,7 @@ test("the pinned member count always settles on a published figure", async ({ pa
   await page.goto("/home");
   const story = page.locator(".story[data-armed]");
   const shown = story.locator(".story-tally [data-tally=\"members\"] [data-count-to]");
-  for (const [share, figure] of [[0.3, "2"], [0.36, "50"], [0.6, "50"], [0.68, "80+"], [0.4, "50"], [0, "2"]] as const) {
+  for (const [share, figure] of [[0.1, "2"], [0.3, "50"], [0.5, "70"], [0.7, "80+"], [0.9, "80+"], [0.36, "50"], [0, "2"]] as const) {
     await story.evaluate((element, p) => {
       const box = element.getBoundingClientRect();
       window.scrollTo({ top: box.top + window.scrollY + p * (box.height - window.innerHeight), behavior: "instant" });
