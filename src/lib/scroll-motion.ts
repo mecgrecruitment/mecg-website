@@ -2,6 +2,8 @@
 
 /** Motion is welcome and the window is tall enough to pin a scene. The same query arms each scene in rush.css. */
 export const SCENE_QUERY = "screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (forced-colors: none)";
+/** The gear scene also shows four traits at once, so a narrow window needs more height. */
+export const TALL_SCENE_QUERY = SCENE_QUERY.replace("(min-height: 600px)", "(min-height: 600px) and (min-width: 901px)") + ", " + SCENE_QUERY.replace("600px", "700px");
 /** A scene trails the scroll by about this long, so a flick of the wheel glides. */
 export const LAG_MS = 85;
 

@@ -585,11 +585,12 @@
 @keyframes rush-look-spin-large { from { transform: rotate(80deg); } to { transform: rotate(-80deg); } }
 
 /* With motion, the same content plays on one pinned stage. LookFor closes the photo into the middle of a gear it draws on
-   the canvas and writes --close (0 open, 1 in the gear), --head (stops passed) and each trait's --offset and --away. */
-@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (forced-colors: none) {
+   the canvas and writes --close (0 open, 1 in the gear) and each trait's --away (0 when the gear has turned to it).
+   Phones need 700px of height for the gear and all four traits; shorter ones keep the plain layout. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 901px) and (forced-colors: none), screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 700px) and (forced-colors: none) {
   .rush-look { scroll-margin-top: -5.5rem; }
-  .rush-look-track { height: calc(100svh + (var(--stops) - 1) * 78svh); }
-  .rush-look-stage { position: sticky; top: 0; display: block; overflow: clip; height: 100svh; padding: 0; background: radial-gradient(60% 70% at 27% 54%, color-mix(in srgb, var(--rush-blue) 58%, var(--rush-deep)), var(--rush-deep)); }
+  .rush-look-track { height: calc(160svh + (var(--traits) - 1) * 30svh); }
+  .rush-look-stage { position: sticky; top: 0; display: block; overflow: clip; height: 100svh; padding: 0; }
   .rush-look-photo { position: absolute; inset: 0; height: auto; margin: 0; }
   .rush-look-photo img { max-width: none; object-position: center 35%; transform-origin: 0 0; will-change: transform; }
   .rush-look-photo::after {
@@ -600,26 +601,25 @@
   }
   .rush-look-machine { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .rush-look-gears { display: none; }
-  .rush-look-head, .rush-look-traits li { position: absolute; top: 50%; left: 54%; right: var(--rush-gutter); }
-  .rush-look-head { display: block; top: calc(var(--site-header-height) + 8svh); opacity: calc(1 - var(--head, 0) * 2.2); transform: translateY(calc(var(--head, 0) * -40svh)); }
+  .rush-look-head, .rush-look-traits { position: absolute; left: 54%; right: var(--rush-gutter); }
+  .rush-look-head { display: block; top: calc(var(--site-header-height) + 8svh); opacity: calc(1 - var(--close, 0) * 3); }
   .rush-look-head h2 { padding: 0; font-size: clamp(64px, min(7.8vw, 12.5svh), 136px); }
   .rush-look-intro { margin-top: clamp(12px, 2.4svh, 24px); }
   .rush-look-intro p { max-width: 42ch; color: var(--rush-white); }
-  /* The traits wait until the teeth have cleared their column. */
-  .rush-look-traits { display: block; opacity: calc((var(--close, 0) - 0.8) / 0.18); }
-  .rush-look-traits li { padding: 0; border: 0; transform: translateY(calc(-50% + var(--offset) * 36svh)); opacity: calc(1 - max(0, var(--away) - 1) * 2); }
-  .rush-look-traits h3 { font-size: clamp(56px, 5.3vw, 96px); line-height: 0.9; text-wrap: balance; opacity: calc(1 - min(1, var(--away)) * 0.8); transform: scale(calc(1 - min(1, var(--away)) * 0.14)); transform-origin: 0 50%; }
-  .rush-look-traits p { max-width: 32ch; margin-top: 20px; color: var(--rush-white); font-size: clamp(18px, 1.6vw, 24px); opacity: calc(1 - var(--away) * 2.6); transform: translateX(calc(min(1, var(--away)) * 32px)); }
+  /* The traits wait until the gear has cleared their column, then stay together. The bar marks the one it has turned to. */
+  .rush-look-traits { top: 54%; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 3.6svh, 36px); opacity: calc((var(--close, 0) - 0.8) / 0.18); transform: translateY(-50%); }
+  .rush-look-traits li { position: relative; padding: 0 0 0 28px; border: 0; opacity: calc(1 - var(--away) * 0.42); }
+  .rush-look-traits li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: var(--rush-radius-pill); background: var(--rush-orange); opacity: calc(1 - var(--away)); }
+  .rush-look-traits h3 { font-size: clamp(28px, min(2.9vw, 5svh), 48px); }
+  .rush-look-traits p { max-width: 40ch; margin-top: 8px; color: var(--rush-white); font-size: var(--text-lg); }
   @media (max-width: 900px) {
-    /* The machine takes the top, the words the bottom, one trait at a time. */
-    .rush-look-stage { background: radial-gradient(90% 46% at 50% 38%, color-mix(in srgb, var(--rush-blue) 58%, var(--rush-deep)), var(--rush-deep)); }
-    .rush-look-head, .rush-look-traits li { left: var(--rush-gutter); }
-    .rush-look-head { top: calc(var(--site-header-height) + 5svh); transform: translateY(calc(var(--head, 0) * -30svh)); }
+    .rush-look-head, .rush-look-traits { left: var(--rush-gutter); }
+    .rush-look-head { top: calc(var(--site-header-height) + 5svh); }
     .rush-look-head h2 { font-size: clamp(52px, 13vw, 104px); }
-    .rush-look-intro { margin-top: 16px; }
-    .rush-look-traits li { top: 70svh; transform: translateY(calc(var(--offset) * 14svh)); opacity: calc(1 - var(--away) * 1.8); }
-    .rush-look-traits h3 { font-size: clamp(40px, 11vw, 80px); opacity: 1; }
-    .rush-look-traits p { margin-top: 12px; }
+    .rush-look-traits { top: auto; bottom: 5svh; gap: clamp(12px, 2.2svh, 28px); transform: none; }
+    .rush-look-traits li { padding-left: 20px; }
+    .rush-look-traits h3 { font-size: clamp(24px, 6.6vw, 40px); }
+    .rush-look-traits p { margin-top: 4px; font-size: var(--text-base); line-height: 1.4; }
   }
 }
 

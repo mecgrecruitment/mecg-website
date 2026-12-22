@@ -59,9 +59,7 @@ test("teeth never touch through a full mesh cycle", () => {
 });
 
 test("every neighbour in the home page's trains meshes without touching", () => {
-  // Join's wide gear sits between the other two.
-  const [hub, driver, follower] = LOOK_TRAIN;
-  for (const train of [STORY_TRAIN, TURN_TRAIN, [driver, hub, follower]]) {
+  for (const train of [STORY_TRAIN, TURN_TRAIN, LOOK_TRAIN]) {
     for (let i = 1; i < train.length; i += 1) {
       const [a, b] = [train[i - 1], train[i]];
       assert.ok(Math.abs(Math.hypot(a.cx - b.cx, a.cy - b.cy) - (a.pitch + b.pitch)) < 1e-9);

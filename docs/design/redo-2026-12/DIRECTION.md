@@ -332,9 +332,10 @@ The owner asked for the events calendar on Join to become a dramatic parallax. *
 
 The owner asked to keep the earlier scroll-through story and its gears and to elevate that design. "What We Look For" on Join is pinned again. It is a candidate until the owner approves it.
 
-- **Kept from December 6:** the retreat photo opening with the heading on it, the meshing logo gears turned by the scroll, the dial with one tick per trait, sparks at the mesh, and the four traits gliding past one at a time.
-- **Elevated:** the photo fills the screen, then closes down until it is the window in the middle of a turning gear. The club is the centre of the machine. The gears are large, lit from one side and have real thickness. Sparks leave along the tangent where the teeth meet, more of them the faster the gears turn. Each trait moves the window along the line of people in the photo.
+- **One idea:** the retreat photo fills the screen with the heading on it, then closes down until it is the window in the middle of a turning gear. The club is the centre of the machine.
+- **Then it is quiet:** the four traits stay on screen together. Each turn of the gear lights the next one, with a few sparks where the teeth meet.
+- **Cut the same day:** a first version also had a third gear, spark showers at every tooth, a dial, a photo that slid along the line of people, and traits gliding past one at a time. The owner said it was doing a bit too much. The scene went from 412% to 250% of a screen. The rush dates flight was left alone because the owner likes it as it is.
 - **Phones** used to get a plain list. They now get the same scene, with the machine above the words.
 - **How:** `LookFor` draws the machine on one canvas (`LOOK_TRAIN` in `mecg-gears.ts`, whose mesh is tested). The photo and every word stay page content. Native scrolling only, and no frames run while the page is still.
-- **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and windows under 600px tall get the photo, the logo gears and the four traits on one screen.
+- **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and short windows (under 600px, or 700px on phones) get the photo, the logo gears and the four traits on one screen.
 - **Unchanged:** the Home scroll story and its gears. The headline gear stays removed, as the owner asked.

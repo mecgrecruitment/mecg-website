@@ -3,30 +3,28 @@
 
 import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
-import { LAG_MS, SCENE_QUERY, clamp, glide, mix } from "@/lib/scroll-motion";
+import { LAG_MS, TALL_SCENE_QUERY, clamp, glide, mix } from "@/lib/scroll-motion";
 import { GEARS_VIEWBOX, LARGE_GEAR, LOOK_TRAIN, SMALL_GEAR } from "./mecg-gears";
 
 // The machine's own proportions, as shares of the wide gear's tip radius.
 const WINDOW = 0.66;
 const RING = 0.7;
 const HOLE = 0.735;
-const [HUB, DRIVER, FOLLOWER] = LOOK_TRAIN;
+const [HUB, DRIVER] = LOOK_TRAIN;
 
-// Share of each scroll step a trait spends at rest.
-const REST = 0.34;
-// How far the wide gear turns while the photo closes into it, and per trait after that.
-const CLOSE_TURN = 150;
-const TRAIT_TURN = 67.5; // three teeth, so it stops in mesh the same way each time
-// Part of the turn that follows the scroll evenly. The gears creep while a trait rests and run while the next comes in.
-const CREEP = 0.22;
-const TOOTH = 360 / HUB.teeth;
+// Share of each scroll step spent at rest.
+const REST = 0.3;
+// Scroll, in shares of the window's height, to close the photo and then to pass each trait. rush.css reserves the same.
+const CLOSE_STEP = 0.6;
+const TRAIT_STEP = 0.3;
+// How far the wide gear turns while the photo closes into it, and per trait after that (two teeth).
+const CLOSE_TURN = 90;
+const TRAIT_TURN = 45;
 
 // The line of people in retreat-lake.jpg, as shares of the photo.
-const PHOTO = { width: 2000, height: 1137, positionY: 0.35, faces: [0.3, 0.75], line: 0.71, tall: 0.44 } as const;
+const PHOTO = { width: 2000, height: 1137, positionY: 0.35, faces: 0.5, line: 0.71, tall: 0.5 } as const;
 
-const DIAL_SPAN = 34;
-
-type Spark = { x: number; y: number; vx: number; vy: number; life: number; span: number; size: number; hot: boolean };
+type Spark = { x: number; y: number; vx: number; vy: number; life: number; span: number; size: number; };
 
 const circle = (path: Path2D, cx: number, cy: number, radius: number) => { path.moveTo(cx + radius, cy); path.arc(cx, cy, radius, 0, Math.PI * 2); };
 
@@ -47,7 +45,7 @@ function LogoGears() {
 
 /**
  * The four traits, told by the logo's gears. The retreat photo fills the screen, then closes down until it is the centre
- * of a turning gear; each trait arrives on the next turn, with sparks where the teeth meet.
+ * of a gear. The four traits stay on screen together, and each turn of the gear lights the next one.
  * The canvas draws the machine. The photo and every word are ordinary page content, and without motion they simply stack.
  */
 export default function LookFor({ traits }: { traits: readonly (readonly [string, string])[] }) {
@@ -62,12 +60,12 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
     const image = picture?.querySelector("img");
     const context = board?.getContext("2d");
     if (!root || !view || !picture || !image || !board || !context || !ol) return;
-    const query = window.matchMedia(SCENE_QUERY);
+    const query = window.matchMedia(TALL_SCENE_QUERY);
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
     const last = rows.length; // the heading is stop 0, then one stop per trait
     const style = getComputedStyle(view);
     const colour = (name: string) => style.getPropertyValue(name).trim();
-    const paint = { white: colour("--rush-white"), wash: colour("--rush-wash"), blue: colour("--rush-blue"), light: colour("--rush-light"), orange: colour("--rush-orange"), deep: colour("--rush-deep"), ember: colour("--color-mecg-orange-ink") };
+    const paint = { white: colour("--rush-white"), wash: colour("--rush-wash"), blue: colour("--rush-blue"), orange: colour("--rush-orange"), deep: colour("--rush-deep"), ember: colour("--color-mecg-orange-ink") };
 
     const hubTip = HUB.tip;
     const hubBody = new Path2D(HUB.rim);
@@ -76,7 +74,6 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
     circle(hubRing, HUB.cx, HUB.cy, hubTip * RING);
     circle(hubRing, HUB.cx, HUB.cy, hubTip * WINDOW);
     const parts = [
-      { gear: FOLLOWER, body: new Path2D(FOLLOWER.body), ring: new Path2D(FOLLOWER.ring), face: [paint.blue, paint.deep], side: paint.deep, ringFace: [paint.blue, paint.deep], ringSide: paint.deep },
       { gear: DRIVER, body: new Path2D(DRIVER.body), ring: new Path2D(DRIVER.ring), face: [paint.white, paint.wash], side: paint.blue, ringFace: [paint.orange, paint.orange], ringSide: paint.ember },
       { gear: HUB, body: hubBody, ring: hubRing, face: [paint.white, paint.wash], side: paint.blue, ringFace: [paint.orange, paint.orange], ringSide: paint.ember },
     ];
@@ -85,7 +82,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
     let near = false;
     let then = 0;
     let at = Number.NaN;
-    let turned = Number.NaN;
+    let lit = 0;
     let width = 0;
     let height = 0;
     let ratio = 1;
@@ -98,10 +95,12 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       ratio = Math.min(window.devicePixelRatio || 1, 2);
       board.width = Math.round(width * ratio);
       board.height = Math.round(height * ratio);
-      // The machine sits left of the words, or above them when the window is tall and narrow.
+      // The machine sits left of the words, or in whatever room they leave under the menu when the window is narrow.
+      const menu = 64;
+      const room = ol.offsetTop - menu;
       machine = width > 900
-        ? { x: width * 0.27, y: height * 0.54, tip: Math.min(height * 0.37, width * 0.215) }
-        : { x: width * 0.5, y: height * 0.385, tip: Math.min(height * 0.235, width * 0.44) };
+        ? { x: width * 0.27, y: height * 0.54, tip: Math.min(height * 0.35, width * 0.2) }
+        : { x: width * 0.5, y: menu + room * 0.5, tip: Math.min(room * 0.44, width * 0.38) };
     };
 
     /** Scroll in stops. Below zero the scene is still rising into view, and past the last stop it is leaving. */
@@ -110,37 +109,25 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       const travel = box.height - height;
       if (box.top > 0) return -clamp(box.top / height);
       if (box.bottom < height) return last + clamp(1 - box.bottom / height);
-      return clamp(-box.top / travel) * last;
+      const run = clamp(-box.top / travel) * (CLOSE_STEP + TRAIT_STEP * (last - 1));
+      return run < CLOSE_STEP ? run / CLOSE_STEP : 1 + (run - CLOSE_STEP) / TRAIT_STEP;
     };
 
-    // Sparks leave along the tangent where the teeth meet: most over the top of the wide gear, the rest down its far side.
+    // A few sparks leave along the tangent where the teeth meet, once per trait.
     const tangent = Math.atan2(DRIVER.cy - HUB.cy, DRIVER.cx - HUB.cx) + Math.PI / 2;
-    let flash = 0;
-    const strike = (x: number, y: number, count: number, force: number) => {
-      const room = 420 - sparks.length;
+    const strike = (x: number, y: number) => {
       const scale = clamp(machine.tip / 300, 0.55, 1.2);
-      flash = Math.max(flash, clamp(force * 0.8));
-      for (let i = 0; i < Math.min(count, room); i += 1) {
-        const angle = tangent + (i % 4 === 0 ? Math.PI : 0) + (Math.random() + Math.random() - 1) * 0.75;
-        const speed = (240 + Math.random() ** 2 * 1150) * force * scale;
-        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0, span: 0.4 + Math.random() * 0.9, size: (1.3 + Math.random() * 2.4) * scale, hot: Math.random() < 0.35 });
+      for (let i = 0; i < 9; i += 1) {
+        const angle = tangent + (Math.random() - 0.5) * 0.8;
+        const speed = (260 + Math.random() * 420) * scale;
+        sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0, span: 0.35 + Math.random() * 0.4, size: (1.2 + Math.random() * 1.4) * scale });
       }
     };
 
-    const drawSparks = (seconds: number, meshX: number, meshY: number) => {
+    const drawSparks = (seconds: number) => {
       sparks = sparks.filter(spark => spark.life < spark.span);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.lineCap = "round";
-      if (flash > 0.02) {
-        const reach = machine.tip * 0.62;
-        const glow = context.createRadialGradient(meshX, meshY, 0, meshX, meshY, reach);
-        glow.addColorStop(0, paint.orange);
-        glow.addColorStop(1, `color-mix(in srgb, ${paint.orange} 0%, transparent)`);
-        context.globalAlpha = flash * 0.7;
-        context.fillStyle = glow;
-        context.fillRect(meshX - reach, meshY - reach, reach * 2, reach * 2);
-        flash *= Math.exp(-seconds * 7);
-      } else flash = 0;
       for (const spark of sparks) {
         spark.life += seconds;
         spark.vy += 980 * seconds;
@@ -149,25 +136,24 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
         spark.y += spark.vy * seconds;
         const left = clamp(1 - spark.life / spark.span);
         context.globalAlpha = left;
-        context.strokeStyle = spark.hot ? paint.white : paint.orange;
+        context.strokeStyle = paint.orange;
         context.lineWidth = spark.size * (0.4 + left * 0.6);
         context.beginPath();
         context.moveTo(spark.x, spark.y);
-        context.lineTo(spark.x - spark.vx * 0.045, spark.y - spark.vy * 0.045);
+        context.lineTo(spark.x - spark.vx * 0.035, spark.y - spark.vy * 0.035);
         context.stroke();
       }
       context.globalAlpha = 1;
     };
 
-    const drawMachine = (x: number, y: number, unit: number, turn: number, reveal: number, dial: number) => {
+    const drawMachine = (x: number, y: number, unit: number, turn: number) => {
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, board.width, board.height);
-      const thick = unit * 3.4;
-      const layers = 9;
+      const thick = unit * 1.5;
+      const layers = 5;
       for (const { gear, body, ring, face, side, ringFace, ringSide } of parts) {
         const angle = turn * gear.ratio * Math.PI / 180;
         const [gx, gy] = [x + (gear.cx - HUB.cx) * unit, y + (gear.cy - HUB.cy) * unit];
-        if (gx + gear.tip * unit < 0 || gy - gear.tip * unit > height) continue;
         const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
         const place = (shift: number) => {
           context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -177,7 +163,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
           context.translate(-gear.cx, -gear.cy);
         };
         // The light stays where it is while the gear turns under it.
-        const lit = (from: string, to: string) => {
+        const shade = (from: string, to: string) => {
           const [dx, dy] = [-0.5 * gear.tip, -0.86 * gear.tip];
           const [lx, ly] = [dx * cos + dy * sin, -dx * sin + dy * cos];
           const fill = context.createLinearGradient(gear.cx + lx, gear.cy + ly, gear.cx - lx, gear.cy - ly);
@@ -189,40 +175,9 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
           context.fillStyle = edge;
           for (let layer = layers; layer > 0; layer -= 1) { place(thick * layer / layers); context.fill(shape, "evenodd"); }
           place(0);
-          context.fillStyle = lit(faces[0], faces[1]);
+          context.fillStyle = shade(faces[0], faces[1]);
           context.fill(shape, "evenodd");
         }
-      }
-      // The dial: one tick per trait on the side facing the words, and a line that runs to the current one.
-      if (reveal > 0 && width > 900) {
-        const radius = (hubTip + 4.6) * unit;
-        const spot = (share: number) => (share - 0.5) * 2 * DIAL_SPAN * Math.PI / 180;
-        context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        context.lineCap = "round";
-        context.globalAlpha = reveal * 0.32;
-        context.strokeStyle = paint.light;
-        context.lineWidth = 2;
-        context.beginPath();
-        context.arc(x, y, radius, spot(0), spot(1));
-        context.stroke();
-        context.globalAlpha = reveal;
-        context.strokeStyle = paint.orange;
-        context.lineWidth = 3;
-        context.beginPath();
-        context.arc(x, y, radius, spot(0), spot(Math.max(0.001, dial)));
-        context.stroke();
-        rows.forEach((_, index) => {
-          const share = index / Math.max(1, rows.length - 1);
-          const close = clamp(1 - Math.abs(dial - share) * (rows.length - 1) * 1.6);
-          const reach = 5 + close * 9;
-          context.strokeStyle = dial >= share - 0.02 ? paint.orange : paint.light;
-          context.lineWidth = 3 + close * 1.5;
-          context.beginPath();
-          context.moveTo(x + (radius - 5) * Math.cos(spot(share)), y + (radius - 5) * Math.sin(spot(share)));
-          context.lineTo(x + (radius + reach) * Math.cos(spot(share)), y + (radius + reach) * Math.sin(spot(share)));
-          context.stroke();
-        });
-        context.globalAlpha = 1;
       }
     };
 
@@ -250,43 +205,34 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       // Where the photo lies when it covers the stage, then how it moves so the people end up in the window.
       const cover = Math.max(width / PHOTO.width, height / PHOTO.height);
       const [shownWide, shownTall] = [PHOTO.width * cover, PHOTO.height * cover];
-      const faces = mix(PHOTO.faces[0], PHOTO.faces[1], clamp(trait / Math.max(1, last - 1)));
-      const focusX = (width - shownWide) / 2 + faces * shownWide;
+      const focusX = (width - shownWide) / 2 + PHOTO.faces * shownWide;
       const focusY = (height - shownTall) * PHOTO.positionY + PHOTO.line * shownTall;
       // Never smaller than the part of the window that is on screen.
       const zoom = Math.max(mix(1, small * 2 / (PHOTO.tall * shownTall), close), Math.min(height, radius * 2) / shownTall, Math.min(width, radius * 2) / shownWide);
       // Keep the window full: no edge of the photo may come inside the visible part of the circle.
       const fill = (from: number, size: number, middle: number, stageSize: number) => clamp(from, Math.min(stageSize, middle + radius) - size, Math.max(0, middle - radius));
-      const left = fill(mix(focusX, machine.x, close) - faces * shownWide * zoom, shownWide * zoom, x, width);
+      const left = fill(mix(focusX, machine.x, close) - PHOTO.faces * shownWide * zoom, shownWide * zoom, x, width);
       const top = fill(mix(focusY, machine.y, close) - PHOTO.line * shownTall * zoom, shownTall * zoom, y, height);
       picture.style.clipPath = close === 0 ? "none" : `circle(${(radius + 1).toFixed(1)}px at ${x.toFixed(1)}px ${y.toFixed(1)}px)`;
       image.style.width = `${shownWide.toFixed(1)}px`;
       image.style.height = `${shownTall.toFixed(1)}px`;
       image.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
       view.style.setProperty("--close", close.toFixed(4));
-      view.style.setProperty("--head", position.toFixed(4));
 
-      const creep = clamp(at, 0, last) - position;
-      const turn = (close - 1) * CLOSE_TURN + (trait + creep * CREEP) * TRAIT_TURN + (Math.min(0, at) + Math.max(0, at - last)) * TRAIT_TURN;
+      const turn = (close - 1) * CLOSE_TURN + (trait + Math.min(0, at) + Math.max(0, at - last)) * TRAIT_TURN;
       const mesh = Math.atan2(DRIVER.cy - HUB.cy, DRIVER.cx - HUB.cx);
       const [meshX, meshY] = [x + HUB.pitch * unit * Math.cos(mesh), y + HUB.pitch * unit * Math.sin(mesh)];
-      const speed = Number.isNaN(turned) ? 0 : Math.abs(turn - turned) / elapsed;
-      // Every tooth that passes strikes; the faster it goes, the more it throws.
-      if (!Number.isNaN(turned) && close > 0.55 && Math.floor(turn / TOOTH) !== Math.floor(turned / TOOTH)) strike(meshX, meshY, 14 + Math.min(56, speed * 420), clamp(0.55 + speed * 3, 0.55, 1.2));
-      turned = turn;
+      const reached = Math.round(position);
+      if (reached !== lit && lit > 0 && reached > 0) strike(meshX, meshY);
+      lit = reached;
 
-      const reveal = clamp((close - 0.8) / 0.2);
       board.style.visibility = close > 0 ? "" : "hidden";
-      drawMachine(x, y, unit, turn, reveal, trait / Math.max(1, last - 1));
-      drawSparks(elapsed / 1000, meshX, meshY);
-      rows.forEach((row, index) => {
-        const offset = clamp(index + 1 - position, -2, 2);
-        row.style.setProperty("--offset", offset.toFixed(4));
-        row.style.setProperty("--away", Math.abs(offset).toFixed(4));
-      });
+      drawMachine(x, y, unit, turn);
+      drawSparks(elapsed / 1000);
+      rows.forEach((row, index) => row.style.setProperty("--away", clamp(Math.abs(index + 1 - position)).toFixed(4)));
 
       // Nothing runs once the page is still and the last spark is out.
-      if (near && (!settled || sparks.length > 0 || flash > 0)) { then = now; frame = requestAnimationFrame(update); } else then = 0;
+      if (near && (!settled || sparks.length > 0)) { then = now; frame = requestAnimationFrame(update); } else then = 0;
     };
     const wake = () => { if (near && !frame && query.matches) frame = requestAnimationFrame(update); };
     const resize = () => {
@@ -312,7 +258,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
 
   return (
     <section id="what-we-look-for" className="rush-look" aria-labelledby="look-title">
-      <div ref={track} className="rush-look-track" style={{ "--stops": traits.length + 1 } as CSSProperties}>
+      <div ref={track} className="rush-look-track" style={{ "--traits": traits.length } as CSSProperties}>
         <div ref={stage} className="rush-look-stage">
           <div ref={photo} className="rush-look-photo">
             <Image src="/mecg/rush/retreat-lake.jpg" alt="The club together on a lake beach on a fall retreat" fill sizes="(max-width: 900px) 220vw, 110vw" />
@@ -327,7 +273,7 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
           </div>
           <ol ref={list} className="rush-look-traits" role="list">
             {traits.map(([title, copy], index) => (
-              <li key={title} style={{ "--offset": Math.min(2, index + 1), "--away": Math.min(2, index + 1) } as CSSProperties}>
+              <li key={title} style={{ "--away": index ? 1 : 0 } as CSSProperties}>
                 <h3 className="rush-display">{title}</h3>
                 <p>{copy}</p>
               </li>

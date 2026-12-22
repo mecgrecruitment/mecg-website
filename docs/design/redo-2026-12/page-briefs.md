@@ -20,7 +20,7 @@ Keep: suited team photo, orange figures row, ruled question list, four numbered 
 
 ## Join: the way in
 
-The reader is a student deciding whether they belong here. Lead with people, then reasons, then process. Keep: photo opening, date stamps, blue numerals, white paper cards. Push: a candid daylight group photo, a staggered three-photo reason row, one continuous numbered route whose first step opens into a flight through the rush dates, the four traits turning past on the logo's gears, with the club photo in the middle. One idea is said once.
+The reader is a student deciding whether they belong here. Lead with people, then reasons, then process. Keep: photo opening, date stamps, blue numerals, white paper cards. Push: a candid daylight group photo, a staggered three-photo reason row, one continuous numbered route whose first step opens into a flight through the rush dates, the club photo closing into the middle of the logo's gear, beside the four traits. One idea is said once.
 
 ## Contact: the open door
 

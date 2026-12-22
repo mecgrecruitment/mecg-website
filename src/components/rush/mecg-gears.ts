@@ -156,8 +156,5 @@ export function gearTrain(train: readonly { teeth: number; bearing?: number }[])
 export const STORY_TRAIN = gearTrain(TRAIN);
 /** The same train with the reader's gear meshed onto the end. */
 export const TURN_TRAIN = gearTrain([{ teeth: 20 }, { teeth: 12, bearing: 150 }, { teeth: 8, bearing: 205 }]);
-/** Join's machine: a wide gear whose centre is a window, the small gear that drives it and one more it drives. */
-export const LOOK_TRAIN = [
-  gearTrain([{ teeth: 16 }, { teeth: 8, bearing: -142 }]),
-  gearTrain([{ teeth: 16 }, { teeth: 12, bearing: 74 }]),
-].flatMap((pair, index) => (index ? pair.slice(1) : pair));
+/** Join's machine: a wide gear whose centre is a window, and the small gear that drives it. */
+export const LOOK_TRAIN = gearTrain([{ teeth: 16 }, { teeth: 8, bearing: -142 }]);
