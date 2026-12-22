@@ -15,7 +15,15 @@ import {
 import { agent, trustedRecipient } from "./pull.ts";
 import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
-import { titleRule, titleMatch, domainsOf, lookupReady, verified, sponsorOrder } from "./targeting.ts";
+import {
+  titleRule,
+  titleMatch,
+  isExecutive,
+  domainsOf,
+  lookupReady,
+  verified,
+  sponsorOrder,
+} from "./targeting.ts";
 import { canonical, contactSchema, type Contact, type Policy } from "./policy.ts";
 import { localClock, sendWindow } from "./schedule.ts";
 import { checkContract, type SequenceContract } from "./sequence.ts";
@@ -29,11 +37,26 @@ export function demandConnection(env: Runtime, api: Apollo) {
   );
 }
 const holdReason = "Return to the review queue to resolve missing evidence.";
+// The search terms travel in the request URL, so send a targeted list instead
+// of every phrasing. titleMatch decides which results count.
 export function lookupTitles(staff: number, p: Policy) {
   const rule = titleRule(staff, p);
-  return rule.functions.length
-    ? rule.roles.flatMap((r) => rule.functions.flatMap((f) => [r + " of " + f, f + " " + r, r + " " + f]))
-    : rule.roles;
+  if (!rule.functions.length) return rule.roles;
+  const has = (role: string) => rule.roles.includes(role);
+  const levels = rule.roles.filter(
+    (r) =>
+      !isExecutive(r) &&
+      !(r === "vice president" && has("VP")) &&
+      !(r === "senior manager" && has("manager")),
+  );
+  const phrases = (role: string, f: string) => {
+    if (role.endsWith("manager")) return [role.replace(/manager$/, f + " manager")];
+    return role === "director" ? [role + " of " + f, f + " " + role] : [role + " of " + f];
+  };
+  return [
+    ...rule.roles.filter(isExecutive),
+    ...levels.flatMap((role) => rule.functions.flatMap((f) => phrases(role, f))),
+  ];
 }
 export function verifiedPerson(result: ApiObject, row: Row, staff: number, asOf: string, p: Policy): Contact {
   const org = object(result.organization);
@@ -315,7 +338,14 @@ async function authorized(
       mail.cases.length === api.settings.casesPerTemplate,
     "The approved content or case template changed.",
   );
-  checkContract(api.settings, contract, b.config.sender, row.contact.zone, b.config.wave, b.config.followUpDay);
+  checkContract(
+    api.settings,
+    contract,
+    b.config.sender,
+    row.contact.zone,
+    b.config.wave,
+    b.config.followUpDay,
+  );
   check(
     // Enrollment opens a manual task, so it may run before 8 am and leave
     // time to attach the packet. Delivery has its own window check.

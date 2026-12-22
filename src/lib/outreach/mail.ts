@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caseSuggestions, exampleFor, followUpExample } from "./cases.ts";
+import { emailCases, exampleFor, followUpExample } from "./cases.ts";
 import { identity, packets, proof, type Lead, type Policy, type Packet } from "./policy.ts";
 import type { Result } from "./targeting.ts";
 import {
@@ -7,8 +7,8 @@ import {
   inBreak,
   isPreChristmasWave,
   isWeekday,
+  isWinterStart,
   plannedDates,
-  restartDay,
   returnDay,
   waveDay,
 } from "./schedule.ts";
@@ -55,8 +55,31 @@ const normalize = (value: string) =>
     .replace(/[‐‑‒–—−_-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-const price =
-  /(?:\b(?:pric(?:e[ds]?|ing)|fees?|budgets?|pay(?:ing|ments?)?|paid|unpaid|pro\s*bono|free|gratis|complimentary|no\s*cost|costless|rates?|discounts?|hourly|dollars?|USD|money|charges?|compensation|cost(?:s|ing)?|retainers?|inexpensive|cheaper|affordable)\b|[$€£¥₹]|\b\d+\s*(?:k|bucks)\b)/i;
+// Money talk about our own terms. Ordinary project language ("supplier costs",
+// "rate limiter", "payment reconciliation") has to get through.
+const price = new RegExp(
+  [
+    // Words that are about terms wherever they appear.
+    String.raw`\b(?:pro\s*bono|free|gratis|complimentary|unpaid|paid|pay(?:ing)?|fees?|price[ds]?|discount(?:s|ed)?|affordable|inexpensive|cheaper|costless|retainers?|compensation|money|dollars?|USD)\b`,
+    String.raw`\bbudget(?:s|ed)?\b(?!\s+(?:track\w*|plan\w*|forecast\w*|report\w*|data|models?|tools?|dashboards?|variances?)\b)`,
+    String.raw`\bpricing\b(?!\s+(?:engines?|models?|data|tools?|systems?|logic|rules|api|software|platforms?|analytics|optimization|calculators?|tables?|sheets?|pipelines?|workflows?)\b)`,
+    // Words that are about terms only in these phrases.
+    String.raw`\b(?:our|my)\s+(?:(?:low|hourly|flat|student|day|weekly|usual|standard|billing)\s+)?(?:rates?|costs?|pricing|charges?|payments?)\b`,
+    String.raw`\b(?:hourly|billing|consulting|student|day|flat|reduced)\s+(?:rates?|charges?|costs?)\b|\bpayment terms\b`,
+    String.raw`\b(?:no|zero)\s+(?:(?:extra|additional)\s+)?(?:costs?|charges?)\b|\bcost free\b|\bat cost\b(?!\s+per\b)`,
+    String.raw`\bcosts?\s+(?:to\s+(?:you|your)|you|nothing)\b|(?:\bnot|n['’]t)\s+cost\b`,
+    String.raw`\b(?:we|i)\s+(?:(?:will|would|do|can|may)\s+)?(?:charge|bill)\b`,
+    String.raw`[$€£¥₹]|\b\d+\s*(?:k|bucks)\b`,
+  ].join("|"),
+  "i",
+);
+// Removed before the money check: "hands-free", free open source software and
+// round amounts such as "$40M" (numbers are checked against the source).
+const notTerms = [
+  /\b(?!(?:cost|charge|fee|price|risk|for|totally|completely)\b)\p{L}+[-‐‑]free\b/giu,
+  /\bopen[- ]source(?:d)?\s+(?:and\s+)?free(?:\s+(?:for|to)\s+(?:developers|use))?\b|\bfree\s+and\s+open[- ]source\b|\bfree\s+(?:for|to)\s+developers\b/gi,
+  /[$€£]\s?\d[\d,.]*\s?(?:[MB]|bn|million|billion)\b\+?/gi,
+];
 const incorrectIdentity =
   /\b(?:on behalf of|represent(?:s|ing)?|part of|sponsored by|affiliated with|from|official(?:ly)?(?: of)?|writing for)\s+(?:the )?(?:university of michigan|u ?m\b|umich\b|michigan university|michigan engineering\b)|\b(?:faculty|professional (?:consultants?|firm)|university staff|university backed|official partner|university approved)\b/i;
 const falseFamiliarity =
@@ -68,7 +91,8 @@ const praise =
 export function screenText(value: string) {
   const text = normalize(value),
     issues: string[] = [];
-  if (price.test(text)) issues.push("Remove pricing or compensation language");
+  if (price.test(normalize(notTerms.reduce((t, safe) => t.replace(safe, " "), value))))
+    issues.push("Remove pricing or compensation language");
   if (incorrectIdentity.test(text)) issues.push("Do not speak for the university or a firm");
   if (falseFamiliarity.test(text)) issues.push("Remove unverified familiarity or referrals");
   if (urgency.test(text)) issues.push("Remove unsupported urgency");
@@ -123,56 +147,76 @@ export function plainName(name: string) {
     .trim();
   return short || name;
 }
+// Project verbs that may arrive capitalized. Anything else keeps its capital,
+// so acronyms and names ("AI", "SKU", "Salesforce") survive.
+const verbs = new Set(
+  (
+    "add analyze assess audit automate benchmark build check classify clean compare connect create cut " +
+    "define deliver design detect develop document draft estimate evaluate explore extract flag forecast " +
+    "generate identify implement improve integrate investigate link map match measure merge migrate model " +
+    "monitor optimize parse pilot plan predict produce prototype quantify rank reconcile redesign reduce " +
+    "research review route run score segment set simulate size standardize study summarize survey test " +
+    "track trace turn validate visualize write a an the"
+  ).split(" "),
+);
+const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
+// The saved idea, shaped to sit mid-sentence. A long test spec is cut to its
+// first clause here; the saved text stays whole.
+export function emailIdea(saved: string) {
+  const trim = (s: string) => s.trim().replace(/[\s.!?,;:]+$/u, "");
+  // Email 1 already asks for a better idea, so drop endings such as
+  // ", or whatever else on your winter list needs a team".
+  let idea = trim(saved.replace(/,\s+or\s+(?:whatever|whichever|another|a different|some other)\b.*$/iu, ""));
+  const cut = (at: RegExp) => {
+    const head = trim(idea.split(at)[0]);
+    if (wordCount(head) >= 4) idea = head;
+  };
+  if (wordCount(idea) > 25)
+    cut(/[;:.]\s|\s[—–]\s|,\s+(?=(?:\w+ing|so|then|while|where|which|without|with|including)\b)/u);
+  if (wordCount(idea) > 30) cut(/,\s/u);
+  return idea.replace(/^[A-Z][a-z]*(?![\w-])/u, (w) => (verbs.has(w.toLowerCase()) ? w.toLowerCase() : w));
+}
 // One source for both preview and the Apollo template contract. Render one or
 // two bullet variants explicitly. Do not let missing values become empty bullets.
-// Offer the range of work and let the reader pick. The researched project idea
-// is preparation for the call, so it never appears in an email.
+// All sentences live in this function so the copy can be swapped in one place.
+// Greetings and signatures are added by templates().
+function wording(v: Record<string, string>, sender: Sender) {
+  const company = v.prospect_name;
+  const bullets = [v.case_line_1, v.case_line_2].filter(Boolean).map((line) => "- " + line);
+  return {
+    subject: `Student team for ${company}`,
+    first: [
+      v.personal_line,
+      `I'm ${sender.name}, ${sender.title} at MECG, a student-run group of 80+ University of Michigan engineering and data students. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:\n${bullets.join("\n")}`,
+      `One idea we could take on: ${v.project_idea}. Would that work, or is there a better one?`,
+      "Happy to set up a quick call. I've attached a brief overview.",
+      "If this isn't a fit, just let me know and I won't follow up.",
+    ],
+    second: [
+      `Following up. Another project: ${v.case_line_3}`,
+      "Happy to set up a quick call if useful. If not, just say so and I'll stop.",
+    ],
+    third: [
+      `Last note from me. If this isn't for you, could you point me to the right person at ${company}? Either way, I won't reach out again.`,
+    ],
+  };
+}
+// One source for both preview and the Apollo template contract. Render one or
+// two bullet variants explicitly. Do not let missing values become empty bullets.
 export function templates(v: Record<string, string>, sender: Sender, first: string) {
-  const sign = sender.name,
-    role = sender.title,
-    company = v.prospect_name;
+  const copy = wording(v, sender);
+  const body = (paragraphs: string[], signature: string) =>
+    [`Hi ${first},`, ...paragraphs, signature].join("\n\n");
   return [
     {
-      subject: `${company} and a Michigan student team`,
-      body: `Hi ${first},
-
-${v.personal_line}
-
-I'm ${sign}, ${role} at the Michigan Engineering Consulting Group (MECG), a student-run group of 80+ University of Michigan engineering and data students. Small teams of us work with companies for anywhere from a few weeks to a semester. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:
-- ${v.case_line_1}${v.case_line_2 ? "\n- " + v.case_line_2 : ""}
-
-You know ${company} far better than we do. Is there a software, data, product or operations project on your list that could use an extra team this winter? If you or someone you know there has one in mind, I'd be glad to set up a short call in January. I've attached a short overview with more examples.
-
-If not, just tell me and I won't follow up.
-
-Best,
-${sign}
-${role}, Michigan Engineering Consulting Group
-mecgmichigan.com`,
+      subject: copy.subject,
+      body: body(
+        copy.first,
+        `Best,\n${sender.name}\n${sender.title}, Michigan Engineering Consulting Group\nmecgmichigan.com`,
+      ),
     },
-    {
-      subject: "",
-      body: `Hi ${first},
-
-Following up on my earlier note in case it got buried.
-
-One more example, since our projects don't all look alike: ${v.case_line_3}
-
-We put teams together in January. If anything at ${company} comes to mind, a quick call is usually enough for us to tell you honestly whether it's a good fit for a student team.
-
-Best,
-${sign}`,
-    },
-    {
-      subject: "",
-      body: `Hi ${first},
-
-Last note from me so I'm not crowding your inbox. If this winter doesn't work, or someone else at ${company} would be the right person to ask, a name would help a lot.
-
-Either way, thanks for reading.
-
-${sign}`,
-    },
+    { subject: "", body: body(copy.second, sender.name) },
+    { subject: "", body: body(copy.third, sender.name) },
   ];
 }
 
@@ -209,12 +253,14 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     !isWeekday(ctx.start)
   )
     problems.push("Choose a future weekday outside the holiday break");
-  if (!isPreChristmasWave(ctx.start) && ctx.start !== returnDay && ctx.start !== restartDay)
+  if (!isPreChristmasWave(ctx.start) && !isWinterStart(ctx.start))
     problems.push("Replace the date-specific winter copy before a later wave");
   if (ctx.followUpDay && (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay)))
     problems.push("Choose a weekday on or after January 4 for the return-to-work follow-up");
   if (r.tier !== "A" && isPreChristmasWave(ctx.start))
-    problems.push(ctx.start === waveDay ? "December 23 is for Tier A only" : "Pre-Christmas sends are for Tier A only");
+    problems.push(
+      ctx.start === waveDay ? "December 23 is for Tier A only" : "Pre-Christmas sends are for Tier A only",
+    );
   if (!choices.personalLine.trim()) problems.push("Write a personal opening");
   const approvers = ctx.approverIds?.length ? ctx.approverIds : ctx.approverId ? [ctx.approverId] : [];
   if (r.tier === "A" && (!approvers.length || !approvers.includes(choices.personalAuthor)))
@@ -236,17 +282,13 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     (!ctx.test && file.synthetic)
   )
     problems.push("Attach a checked packet for this company and sender");
-  const ids = choices.caseIds.length
-    ? choices.caseIds
-    : service && research.service
-      ? caseSuggestions(packet).map((m) => m.id)
-      : [];
+  const ids = choices.caseIds.length || service ? emailCases(choices, packet, research) : [];
   const selected = ids.map((id) => exampleFor(id, packet));
   if (!ids.length || ids.length > 2 || new Set(ids).size !== ids.length || selected.some((item) => !item))
     problems.push("Choose one or two distinct examples from the matching case library");
   if (!selected.some((item) => item && item.inPacket !== "neither"))
     problems.push("Include an example from the attached packet");
-  if (!followUpExample(ids, packet)) problems.push("Choose a different example for email 2");
+  const next = followUpExample(ids, packet, research);
   const sender = ctx.sender ?? {
     name: "[sender]",
     email: "",
@@ -265,10 +307,14 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     service_line_area: choices.serviceArea || service?.area || "",
     case_line_1: selected[0]?.text ?? "",
     case_line_2: selected[1]?.text ?? "",
-    case_line_3: followUpExample(ids, packet)?.text ?? "",
-    project_idea: research.projectIdea.replace(/[.!?]+$/u, ""),
+    case_line_3: next?.text ?? "",
+    project_idea: emailIdea(research.projectIdea),
     prospect_name: plainName(c.name),
   };
+  if (!next) problems.push("Choose a different example for email 2");
+  if (!variables.project_idea) problems.push("Write a project idea for email 1");
+  else if (wordCount(variables.project_idea) > 30)
+    problems.push("Shorten the project idea to 30 words or fewer");
   // Only immutable case-library outcomes may refer to financial figures.
   const phrase = variables.service_line_phrase;
   for (const field of [

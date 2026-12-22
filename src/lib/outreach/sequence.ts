@@ -2,7 +2,7 @@ import { z } from "zod";
 import { check } from "./contract.ts";
 import { templates, type Sender } from "./mail.ts";
 import { digest } from "./database.ts";
-import { allowedTime, localClock, plannedDates, restartDay } from "./schedule.ts";
+import { allowedTime, localClock, plannedDates, returnDay } from "./schedule.ts";
 import type { ApolloSettings } from "./apollo.ts";
 
 const tokens = [
@@ -12,6 +12,7 @@ const tokens = [
   "case_line_1",
   "case_line_2",
   "case_line_3",
+  "project_idea",
 ] as const;
 // Use the variable tags resolved by the actual Apollo workspace. Labels and
 // field IDs alone do not establish that a placeholder renders correctly.
@@ -110,10 +111,11 @@ export function checkContract(
   check(digest(draft) === s.templateHash, "Apollo templates require a new proof.");
   if (s.dateMode === "verified-exact") {
     const days = plannedDates(firstDay, followUpDay);
-    const resume = followUpDay ?? restartDay;
     check(
       spec.times?.every(
-        (dt, i) => allowedTime(new Date(dt), zone, resume) && localClock(new Date(dt), zone).day === days[i],
+        (dt, i) =>
+          allowedTime(new Date(dt), zone, days[i] > returnDay ? days[i] : returnDay) &&
+          localClock(new Date(dt), zone).day === days[i],
       ),
       "The exact schedule conflicts with a contact’s local window.",
     );

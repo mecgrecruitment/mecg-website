@@ -123,7 +123,9 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
 
   let detail = await readCompany(f.env, approver, "w27-9001");
   assert.equal(detail.row.stage, "Review");
-  assert.ok(detail.row.choices.caseIds.includes("gm"));
+  // No pair is stored by default. The site matches it to the company.
+  assert.deepEqual(detail.row.choices.caseIds, []);
+  assert.equal(detail.preview.cases[0], "gm");
   assert.equal(detail.row.choices.personalAuthor, "");
   assert.equal(detail.row.contact?.address, "morgan@cobalt-data.example");
 

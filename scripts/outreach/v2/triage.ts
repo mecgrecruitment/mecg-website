@@ -100,8 +100,7 @@ const results = leads.map((c, i) => {
     result: g,
     packet,
     workReady: criteria.filter(Boolean).length,
-    suggestion:
-      r.service && packet ? caseSuggestions(packet).map((item) => item.id) : [],
+    suggestion: r.service && packet ? caseSuggestions(packet, r).map((item) => item.id) : [],
   };
 });
 const order = results
@@ -143,6 +142,7 @@ const summary = {
   selected: first.length,
   selectedByLine: counts(first.map((c) => c.research.service ?? "unknown")),
   missing: counts(first.flatMap((c) => c.result.gate.issues)),
+  warnings: counts(first.flatMap((c) => c.result.gate.warnings)),
   verified: grades.filter((g) => g.verified).length,
   confirmedSecond: first.filter((c) => !!(c.provenance as Record<string, unknown>).comparisonVerification)
     .length,
@@ -217,6 +217,7 @@ const headers = [
   "Unconfirmed or older funding source",
   "Unconfirmed or older activity source",
   "Activity passage",
+  "Warnings",
 ];
 function csv(data: typeof results) {
   return (
@@ -271,6 +272,7 @@ function csv(data: typeof results) {
           raised ? "" : r.funding.url,
           active ? "" : r.activity.url,
           active ? r.activity.quote : "",
+          c.result.gate.warnings.join(" | "),
         ];
       }),
     ]

@@ -13,13 +13,7 @@ import {
   type Context,
   type Book,
 } from "./database.ts";
-import {
-  dayCapacity,
-  followUpDateForReturn,
-  isWeekday,
-  returnDay,
-  sendWindow,
-} from "./schedule.ts";
+import { dayCapacity, followUpDateForReturn, isBusinessDay, returnDay, sendWindow } from "./schedule.ts";
 import { admin, approver, available, leadership, revoke, touch } from "./leads.ts";
 import { lookupReady } from "./targeting.ts";
 import { repeatsExamples } from "./cases.ts";
@@ -207,7 +201,7 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
       );
       const sendDay = followUpDateForReturn(cmd.returnDay, cmd.offset);
       check(
-        sendDay >= returnDay && isWeekday(sendDay) && sendDay >= ctx.today,
+        sendDay >= returnDay && isBusinessDay(sendDay) && sendDay >= ctx.today,
         "Choose a return-to-work date on or after January 4.",
       );
       const cap = dayCapacity(
@@ -310,7 +304,14 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         values(${a.id},${row.id},'skipped',${fallbackDay},${cmd.reason},${ctx.now})
         on conflict(approval_id) do update set
           state='skipped',requested_by=null,requested_at=null,problem=${cmd.reason},updated_at=${ctx.now}`;
-      await audit(ctx, row.id, "Follow-up skipped", null, { approval: a.id, reason: cmd.reason }, row.version);
+      await audit(
+        ctx,
+        row.id,
+        "Follow-up skipped",
+        null,
+        { approval: a.id, reason: cmd.reason },
+        row.version,
+      );
       return;
     }
     case "revoke": {

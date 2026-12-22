@@ -17,7 +17,13 @@ import {
   replyKind,
   statusCode,
 } from "../../../src/lib/outreach/events.ts";
-import { inBreak, localClock, plannedDates, waveDay } from "../../../src/lib/outreach/schedule.ts";
+import {
+  inBreak,
+  isBusinessDay,
+  localClock,
+  plannedDates,
+  waveDay,
+} from "../../../src/lib/outreach/schedule.ts";
 
 const key = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 const address = z.email().transform((v) => v.toLowerCase());
@@ -123,7 +129,7 @@ function reviewTarget(
         at,
         localDay: local.day,
         localHour: local.hour,
-        holiday: inBreak(local.day),
+        holiday: inBreak(local.day) || (local.weekday && !isBusinessDay(local.day)),
         attachments: Array.isArray(m.attachment_ids) ? m.attachment_ids.length : null,
         threadPresent: !!m.provider_thread_id,
       };

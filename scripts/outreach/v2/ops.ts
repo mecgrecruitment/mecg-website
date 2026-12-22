@@ -93,6 +93,7 @@ function starter() {
         "case_line_1",
         "case_line_2",
         "case_line_3",
+        "project_idea",
       ]),
       zones: [],
       approvalDate: "",

@@ -36,6 +36,7 @@ const tokens = {
   case_line_1: "{{case1}}",
   case_line_2: "{{case2}}",
   case_line_3: "{{case3}}",
+  project_idea: "{{idea}}",
 };
 const contract: SequenceContract = {
   tokens,
@@ -174,7 +175,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       await assert.rejects(
         op((ctx) => applyRegister(ctx, { ...source, clients: [row.contact!.address] }, true)),
       );
-      await assert.rejects(op((ctx) => applyRegister(ctx, { ...source, date: "2026-12-01" }, true)));
+      await assert.rejects(op((ctx) => applyRegister(ctx, { ...source, date: "2026-11-01" }, true)));
       const confirm = async () => {
         const view = await readWorkspace(env, owner);
         return {
@@ -219,7 +220,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.ok(
         persisted.every((v) => v.digest.length === 64 && !JSON.stringify(v).includes("example.test")),
       );
-      f.setNow("2026-12-30T19:00:00Z");
+      f.setNow("2027-01-22T19:00:00Z");
       assert.equal((await report())[3].status, "hold");
     },
   );

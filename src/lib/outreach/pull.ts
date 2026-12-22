@@ -25,7 +25,7 @@ import {
   statusCode,
 } from "./events.ts";
 import { isoDay } from "./policy.ts";
-import { inBreak, localClock, plannedDates, restartDay, waveDay } from "./schedule.ts";
+import { inBreak, localClock, plannedDates, restartDay, returnDay, waveDay } from "./schedule.ts";
 
 export async function agent<T>(
   env: Runtime,
@@ -286,6 +286,12 @@ export async function pull(env: Runtime, api: Apollo) {
   return { pulled, unexpected, details };
 }
 
+// Unknown dates stay protected.
+function startedAfterBreak(committed: { id: string; day: string }[], approval?: string) {
+  const days = committed.filter((c) => c.id === approval).map((c) => c.day);
+  return days.length > 0 && days.every((day) => day >= returnDay);
+}
+
 export async function protectHolidays(env: Runtime, api: Apollo) {
   const s = api.settings;
   const b = await agent(env, (ctx) => book(ctx));
@@ -301,7 +307,10 @@ export async function protectHolidays(env: Runtime, api: Apollo) {
       !c.enrollment.outOfOffice &&
       !c.suppressed &&
       !c.respondedAt &&
-      ["active", "paused"].includes(c.enrollment.status),
+      ["active", "paused"].includes(c.enrollment.status) &&
+      // January waves start after the break and never carry a holiday pause. Read
+      // the cohort from the approved dates, not from the configured wave.
+      !startedAfterBreak(b.commitments, c.approval?.id),
   );
   for (const row of rows) {
     const clock = localClock(env.now(), row.contact!.zone);

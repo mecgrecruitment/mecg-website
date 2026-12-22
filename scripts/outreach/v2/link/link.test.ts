@@ -100,7 +100,7 @@ const fit = {
   sector: "Robotics",
   depth: "technical",
   weeks: 10,
-  project_idea: "a changeover time study for the second assembly line",
+  project_idea: "study changeover time on the second assembly line",
   measure: "Minutes per changeover before and after",
   stop: "A tested schedule and a handoff document",
   reason: "The new line gives a bounded operations question",
@@ -118,7 +118,7 @@ const email = {
   personal_line: "I read that you opened a second assembly line in Ann Arbor this month.",
   personal_line_url: url,
   personal_line_quote: quote,
-  project_idea: "a changeover time study for the second assembly line",
+  project_idea: "study changeover time on the second assembly line",
   project_idea_url: url,
   project_idea_quote: quote,
 };
@@ -177,6 +177,26 @@ test("a draft follows the template and keeps its sources", async () => {
   const review = JSON.parse((await run(s, "review_page", {})).text);
   assert.equal(statSync(review.path).mode & 0o777, 0o600);
   assert.ok(readFileSync(join(folder, "drafts.html"), "utf8").includes("assembly line"));
+});
+test("examples follow the company, a picked pair stays, and only Tier A previews before Christmas", async () => {
+  const { store } = await ready();
+  const s = setup(store);
+  await run(s, "save_fit", { ...fit, sector: "Industrial robotics" });
+  const save = async (more: object) => JSON.parse((await run(s, "save_email", { ...email, ...more })).text);
+  const first = await save({});
+  assert.deepEqual(first.cases, ["gm", "koops"]);
+  assert.ok(first.emails[0].body.includes("One idea we could take on: " + email.project_idea + "."));
+  const tierA = store.company("T1").result.tier === "A";
+  assert.equal(first.emails[0].date, tierA ? "2026-12-23" : "2027-01-04");
+  assert.deepEqual(store.fact<{ caseIds: string[] }>("T1", "draft")!.caseIds, []);
+  // A draft saved before matching holds the standard pair and is matched again.
+  store.saveFact("T1", "draft", {
+    ...store.fact<object>("T1", "draft"),
+    caseIds: ["gm", "ctrm"],
+  });
+  assert.deepEqual(JSON.parse((await run(s, "read_email", { id: "T1" })).text).cases, ["gm", "koops"]);
+  assert.deepEqual((await save({ case_ids: ["gm", "ctrm"] })).cases, ["gm", "ctrm"]);
+  assert.deepEqual((await save({})).cases, ["gm", "ctrm"]);
 });
 test("drafts that break a rule are refused and not kept", async () => {
   const { store } = await ready();
@@ -304,8 +324,11 @@ test("a missing headcount does not block the lookup, and a refused key leaves th
   };
   const s = setup(store, { apollo: api });
   await run(s, "save_fit", unsized);
-  assert.equal(store.company("T1").result.gate.status, "hold");
-  await run(s, "confirm_apollo_account", { team: "clubteam", user_confirmed: true });
+  assert.match(store.company("T1").result.gate.warnings.join(), /Headcount/);
+  await run(s, "confirm_apollo_account", {
+    team: "clubteam",
+    user_confirmed: true,
+  });
   assert.match((await run(s, "find_contact", lookup)).text, /denied/);
   assert.equal(store.fact("T1", "contact"), null);
   denied = false;

@@ -2,7 +2,7 @@ import { type ApiObject, type ApolloSettings, object, str, list, num, threadLink
 import type { Row } from "./contract.ts";
 import { check } from "./contract.ts";
 import { asJson, audit, digest, job, persistSuppression, type Context } from "./database.ts";
-import { allowedTime, localClock } from "./schedule.ts";
+import { allowedTime, localClock, returnDay } from "./schedule.ts";
 import { humanStages } from "./policy.ts";
 import { revoke } from "./leads.ts";
 
@@ -114,7 +114,8 @@ export function dispatchMismatch(
       return "Apollo did not identify the approved step and date.";
     const expected = signed.messages[step - 1];
     const expectedDay = step === 2 && followUpDay ? followUpDay : expected.day;
-    const resumeDay = step === 2 ? expectedDay : signed.messages[1]?.day;
+    // The approved day ends the holiday break for this step, never before the return day.
+    const resumeDay = expectedDay > returnDay ? expectedDay : returnDay;
     if (
       localClock(new Date(on), signed.zone).day !== expectedDay ||
       !allowedTime(new Date(on), signed.zone, resumeDay)
@@ -208,7 +209,7 @@ export function decodeEvents(
             attachments: Array.isArray(m.attachment_ids) ? m.attachment_ids.length : null,
           }),
         );
-        if (c.contact && !allowedTime(new Date(at), c.contact.zone))
+        if (c.contact && !allowedTime(new Date(at), c.contact.zone, returnDay))
           emit(
             eventFor(c, "hold", id + "-window", at, {
               reason: "A provider send falls outside the approved local window.",
@@ -217,7 +218,7 @@ export function decodeEvents(
       }
       if (due && !at && ["scheduled", "queued", "pending"].includes(str(m.status))) {
         emit(eventFor(c, "scheduled", id, due, { ...data, due }));
-        if (c.contact && !allowedTime(new Date(due), c.contact.zone))
+        if (c.contact && !allowedTime(new Date(due), c.contact.zone, returnDay))
           emit(
             eventFor(c, "hold", id + "-schedule", null, {
               reason: "A pending email falls outside the approved local window.",
@@ -391,8 +392,7 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
   if (stop && ["reply", "company_reply", "opt_out", "bounce"].includes(kind)) {
     await db`update enrollments set out_of_office=false where contact_id=${row.contactId} and out_of_office`;
     if (row.approval) {
-      const skipReason =
-        kind === "opt_out" ? "Opted out" : kind === "bounce" ? "Bounced" : "Replied";
+      const skipReason = kind === "opt_out" ? "Opted out" : kind === "bounce" ? "Bounced" : "Replied";
       await db`update follow_ups set state='skipped',requested_by=null,requested_at=null,problem=${skipReason},updated_at=${now}
         where approval_id=${row.approval.id} and state not in ('sent','skipped')`;
     }

@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+
+mock.module("server-only", { namedExports: {} });
+const { mapCompanyDetail } = await import("./fast.ts");
+
+const row = (choices: object, research: object = {}) =>
+  ({
+    mecg_id: "synthetic-1",
+    name: "Synthetic Credit Union",
+    domain: "example.test",
+    stage: "Review",
+    version: 1,
+    research: { service: "data", sector: "banking", projectIdea: "Build a sample report check", ...research },
+    choices: { personalLine: "I read that Synthetic opened a branch.", ...choices },
+  }) as unknown as Parameters<typeof mapCompanyDetail>[0];
+
+test("the workspace shows the project idea and the matched example", () => {
+  const { emails, caseIds } = mapCompanyDetail(row({ caseIds: ["gm", "ctrm"] }));
+  assert.deepEqual(caseIds, ["gm", "reports"]);
+  assert.match(emails[0].body, /One idea we could take on: build a sample report check\./);
+  assert.ok(emails.every((e) => !e.body.includes("undefined")));
+});
+
+test("a pair saved by a person stays, and a missing idea shows as missing", () => {
+  const kept = mapCompanyDetail(row({ caseIds: ["gm", "ctrm"], personalAuthor: "person" }));
+  assert.deepEqual(kept.caseIds, ["gm", "ctrm"]);
+  const empty = mapCompanyDetail(row({}, { projectIdea: "" }));
+  assert.match(empty.emails[0].body, /\[write a project idea\]/);
+});

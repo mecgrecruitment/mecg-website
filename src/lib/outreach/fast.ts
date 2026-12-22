@@ -1,9 +1,9 @@
 import "server-only";
 import postgres from "postgres";
 import { z } from "zod";
-import { cases, exampleFor, followUpExample } from "./cases.ts";
-import { plainName, screenText, templates, type Sender } from "./mail.ts";
-import { initialPolicy, lines, type Line } from "./policy.ts";
+import { cases, emailCases, exampleFor, followUpExample } from "./cases.ts";
+import { emailIdea, plainName, screenText, templates, type Sender } from "./mail.ts";
+import { initialPolicy, lines, packets, type Line, type Packet } from "./policy.ts";
 
 export const ALLOWED_STAGES = [
   "Review",
@@ -192,9 +192,27 @@ function asLine(value: unknown): Line | null {
 }
 
 function asCaseIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return ["gm", "ctrm"];
+  if (!Array.isArray(value)) return [];
   const valid = value.filter((v): v is string => typeof v === "string" && VALID_CASE_IDS.has(v));
-  return valid.length ? valid.slice(0, 2) : ["gm", "ctrm"];
+  return valid.slice(0, 2);
+}
+
+// The packet and the examples email 1 shows for this company.
+function chosenExamples(research: Record<string, unknown>, choices: Record<string, unknown>) {
+  const service = asLine(research.service);
+  const picked = packets.find((p) => p === choices.packet) ?? null;
+  const packet: Packet = picked ?? (service ? initialPolicy.services[service].packet : packets[0]);
+  const match = { sector: asString(research.sector), service };
+  const caseIds = emailCases(
+    {
+      caseIds: asCaseIds(choices.caseIds),
+      packet: picked,
+      personalAuthor: asString(choices.personalAuthor),
+    },
+    packet,
+    match,
+  );
+  return { packet, match, caseIds };
 }
 
 function extractSources(
@@ -220,21 +238,20 @@ function extractSources(
 
 function renderEmails(
   companyName: string,
-  service: Line | null,
+  { packet, match, caseIds: ids }: ReturnType<typeof chosenExamples>,
   personalLine: string,
-  caseIds: string[],
+  projectIdea: string,
   contactName: string | null,
 ): OutreachEmail[] {
-  const packet = service ? initialPolicy.services[service].packet : "Software & Engineering";
-  const ids = caseIds.length ? caseIds : ["gm", "ctrm"];
   const case1 = exampleFor(ids[0] ?? "gm", packet)?.text ?? "";
   const case2 = ids[1] ? (exampleFor(ids[1], packet)?.text ?? "") : "";
-  const case3 = followUpExample(ids, packet)?.text ?? "";
+  const case3 = followUpExample(ids, packet, match)?.text ?? "";
   const first = contactName?.trim().split(/\s+/)[0] || "[name]";
   const rendered = templates(
     {
       prospect_name: plainName(companyName),
       personal_line: personalLine.trim() || "[Write a 1-sentence opening line]",
+      project_idea: emailIdea(projectIdea) || "[write a project idea]",
       case_line_1: case1,
       case_line_2: case2,
       case_line_3: case3,
@@ -249,14 +266,14 @@ function renderEmails(
   }));
 }
 
-function mapCompanyDetail(row: postgres.Row): OutreachCompany {
+export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
   const research = asRecord(row.research);
   const choices = asRecord(row.choices);
   const person = row.person ? asRecord(row.person) : null;
   const service = asLine(research.service);
   const personalLine = asString(choices.personalLine);
   const projectIdea = asString(research.projectIdea);
-  const caseIds = asCaseIds(choices.caseIds);
+  const examples = chosenExamples(research, choices);
 
   const contact = person || row.contact_address
     ? {
@@ -292,10 +309,10 @@ function mapCompanyDetail(row: postgres.Row): OutreachCompany {
     staff: asNumber(research.staff),
     michigan: Boolean(research.michigan),
     personalLine,
-    caseIds,
+    caseIds: examples.caseIds,
     sources: extractSources(research, choices),
     contact,
-    emails: renderEmails(String(row.name), service, personalLine, caseIds, contact?.name ?? null),
+    emails: renderEmails(String(row.name), examples, personalLine, projectIdea, contact?.name ?? null),
     warnings,
   };
 }
@@ -532,6 +549,8 @@ export async function updateOutreachCompany(
       lockSet.add("projectIdea");
     }
     if (input.personalLine !== undefined) {
+      // Saving an author marks the examples as chosen, so keep the matched pair.
+      nextChoices.caseIds = chosenExamples(nextResearch, nextChoices).caseIds;
       nextChoices.personalLine = input.personalLine.trim();
       nextChoices.personalAuthor = actorId;
       lockSet.add("personalLine");
