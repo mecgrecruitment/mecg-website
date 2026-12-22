@@ -117,6 +117,45 @@ test("hand sends in PostgreSQL", async (t) => {
     assert.equal((await row(b.id)).hold, false);
     assert.equal((await row(b.id)).address, "");
   });
+  await t.test("an unconfirmed address is used last, checked like any other, and logged", async () => {
+    const leads = [21, 22, 23, 24].map((n) => synthetic(n));
+    const [plain, sure, taken, bounced] = leads;
+    for (const lead of leads) await f.seed({ ...lead, contact: null });
+    const doubt = (address: string) => ({ firstName: "Test", fullName: "Test Maybe", title: "", note: "May bounce", address });
+    const verified = { ...synthetic(22).contact!, address: "sure@example.test", status: "verified" as const };
+    await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${sure.id},${verified.address},${root.json(verified as never)})`;
+    const batch = [
+      { ...entry(plain, owner.name), unconfirmed: doubt("maybe@example.test") },
+      { ...entry(taken, owner.name), unconfirmed: doubt("sure@example.test") },
+      { ...entry(sure, owner.name), unconfirmed: doubt("other@example.test") },
+      { ...entry(bounced, owner.name), unconfirmed: doubt("gone@example.test") },
+    ];
+    await loadHandBatch(worker, [entry(bounced, owner.name)], true);
+    await root`update mecg_outreach.hand_sends set note='gone@example.test bounced on 2027-01-05.' where mecg_id=${bounced.id}`;
+    const report = await loadHandBatch(worker, batch, true);
+    assert.deepEqual(report.unconfirmedFilled, [plain.name]);
+    assert.deepEqual(report.unconfirmedRefused.sort(), [taken.name, bounced.name].sort());
+    assert.equal((await row(plain.id)).address, "maybe@example.test");
+    assert.equal((await row(sure.id)).address, "sure@example.test");
+    const logged = await root`select mecg_id,after_value from mecg_outreach.audit_log where action='Hand send: unconfirmed address'`;
+    assert.deepEqual(logged.map((r) => [r.mecg_id, r.after_value.address]), [[plain.id, "maybe@example.test"]]);
+    // A hold stays on, even with an address. A later verified contact is only reported.
+    const held = synthetic(26);
+    await f.seed({ ...held, contact: null });
+    const late = { ...synthetic(21).contact!, address: "late@example.test", status: "verified" as const };
+    await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${plain.id},${late.address},${root.json(late as never)})`;
+    const next = await loadHandBatch(
+      worker,
+      [...batch, { ...entry(held, owner.name), hold: true, unconfirmed: doubt("held@example.test") }],
+      true,
+    );
+    assert.deepEqual(next.verifiedNowAvailable, [plain.name]);
+    assert.equal((await row(plain.id)).address, "maybe@example.test");
+    assert.deepEqual([(await row(held.id)).address, (await row(held.id)).hold], ["held@example.test", true]);
+    await root`delete from mecg_outreach.contacts where mecg_id=${plain.id}`;
+    // It never becomes a contact, so the Apollo path can't pick it up.
+    assert.equal((await root`select 1 from mecg_outreach.contacts where mecg_id=${plain.id}`).length, 0);
+  });
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {
     const c = synthetic(3);
     await f.seed({ ...c, contact: null });

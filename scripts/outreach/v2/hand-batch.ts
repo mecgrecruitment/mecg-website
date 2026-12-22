@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { check } from "../../../src/lib/outreach/contract.ts";
 import { asJson, audit, fingerprint, suppressionKeys, type Runtime } from "../../../src/lib/outreach/database.ts";
-import { keyCheckAddress } from "../../../src/lib/outreach/hand.ts";
+import { keyCheckAddress, unconfirmedAction } from "../../../src/lib/outreach/hand.ts";
 import { choicesSchema, researchSchema } from "../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../src/lib/outreach/runtime.ts";
@@ -19,6 +19,8 @@ export type Entry = {
   first: boolean;
   hold: boolean;
   person?: { firstName: string; fullName: string; title: string; address: string; note: string };
+  // Found, but the company's mail server accepts any address. Used last, and labelled.
+  unconfirmed?: { firstName: string; fullName: string; title: string; address: string; note: string };
   lead?: {
     domain: string;
     sector: string;
@@ -48,9 +50,17 @@ export function readEntries(data: string): Entry[] {
   // {"Company": {"email": "..."}}, written after the contact lookups.
   const lookups = "w27-senders/send-pack/addresses.json";
   const found: Record<string, { email?: string }> = existsSync(join(data, lookups)) ? JSON.parse(read(lookups)) : {};
+  const doubtful = "w27-senders/send-pack/unconfirmed.json";
+  const unconfirmed = existsSync(join(data, doubtful))
+    ? (json(doubtful) as unknown as (NonNullable<Entry["unconfirmed"]> & {
+        id: string;
+        company: string;
+        firstBatch: boolean;
+      })[])
+    : [];
   const [head, ...lines] = read("w27-senders/sender-split.csv").trim().split(/\r?\n/);
   check(head === "id,company,group,sender,role", "The sender split has an unexpected format.");
-  return lines.map((line) => {
+  const entries = lines.map((line): Entry => {
     const [id, company, group, sender] = csv(line);
     check(id || group.startsWith("first40"), "The sender split has a company with no ID: " + company);
     const first = group.startsWith("first40");
@@ -88,6 +98,14 @@ export function readEntries(data: string): Entry[] {
       },
     };
   });
+  for (const u of unconfirmed) {
+    // First-batch companies may have no ID in either file, so match those by name.
+    const entry = entries.find((e) => (u.id && e.id === u.id) || (u.firstBatch && e.first && e.company === u.company));
+    check(entry, "The unconfirmed list has a company with no assigned sender: " + u.company);
+    const { firstName, fullName, title, note } = u;
+    entry.unconfirmed = { firstName, fullName, title, note, address: u.address.trim().toLowerCase() };
+  }
+  return entries;
 }
 export async function loadHandBatch(env: Runtime, entries: Entry[], commit = false) {
   return agent(
@@ -116,6 +134,12 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         // How many new companies come with an address, shown in the preview too.
         newWithAddress: 0,
         recipientsFilled: [] as string[],
+        // Of those, the ones labelled "may bounce".
+        unconfirmedFilled: [] as string[],
+        // Unconfirmed addresses that were blocked, already used or have bounced.
+        unconfirmedRefused: [] as string[],
+        // Unsent, still on an unconfirmed address, though a verified one now exists.
+        verifiedNowAvailable: [] as string[],
         holdsAdded: [] as string[],
         // The file says hold, but a person has already saved this recipient.
         holdsLeftToPeople: [] as string[],
@@ -199,7 +223,10 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
       const reviewed = new Set(
         (await db`select distinct mecg_id from audit_log where action='Hand send: recipient'`).map((r) => String(r.mecg_id)),
       );
-      for (const r of open) {
+      // Confirmed addresses go first, so a doubtful one never takes their place.
+      const sure = (r: (typeof open)[number]) =>
+        Boolean(r.contact_address || wanted.get(String(r.mecg_id))?.person?.address);
+      for (const r of [...open].sort((a, b) => Number(sure(b)) - Number(sure(a)))) {
         const e = wanted.get(String(r.mecg_id));
         const byPerson = reviewed.has(String(r.mecg_id));
         const hold = r.hold || Boolean(e?.hold && !byPerson);
@@ -213,7 +240,8 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
             }
           : null;
         // Never put back an address that already bounced.
-        const usable = [e?.person, fromContact].find(
+        const doubt = sure(r) ? undefined : e?.unconfirmed;
+        const usable = [e?.person, fromContact, doubt].find(
           (x) => x?.address && !String(r.note).includes(x.address + " bounced"),
         );
         const p = r.address ? null : usable;
@@ -229,13 +257,23 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         if (fill) {
           used.add(fill.address);
           report.recipientsFilled.push(String(r.name));
-        }
+          if (fill === doubt) report.unconfirmedFilled.push(String(r.name));
+        } else if (doubt && !r.address) report.unconfirmedRefused.push(String(r.name));
         if (hold && !r.hold) report.holdsAdded.push(String(r.name));
         if (commit && (fill || hold !== r.hold))
           await db`update hand_sends set first_name=${fill?.firstName ?? r.first_name},full_name=${fill?.fullName ?? r.full_name},
             person_title=${fill?.title ?? r.person_title},address=${fill?.address ?? r.address},hold=${hold},version=version+1,updated_at=${now}
             where mecg_id=${r.mecg_id}`;
+        if (commit && fill && fill === doubt)
+          await audit(ctx, String(r.mecg_id), unconfirmedAction, null, { address: fill.address, note: doubt.note });
       }
+      const upgrades = await db`
+        select c.name from hand_sends h join companies c using(mecg_id)
+        join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
+        where h.sent_1_at is null and h.address<>'' and ct.address<>h.address and c.stage='Review'
+          and exists(select 1 from audit_log a where a.mecg_id=h.mecg_id and a.action=${unconfirmedAction}
+            and a.after_value->>'address'=h.address) order by 1`;
+      report.verifiedNowAvailable = upgrades.map((r) => String(r.name));
       if (commit)
         await db`insert into suppression(digest,kind,reason) values(${fingerprint(env.key, "address", keyCheckAddress)},'address','Key check, not a person')
           on conflict do nothing`;

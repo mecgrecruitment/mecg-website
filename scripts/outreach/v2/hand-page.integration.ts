@@ -151,6 +151,18 @@ test("a sender approves, sends and follows up from the page", async (t) => {
     );
   }
 
+  // The label follows the address: shown in the list and panel, gone once a person changes it.
+  const maybe = synthetic(25);
+  await f.seed({ ...maybe, contact: null });
+  const doubt = { firstName: "Test", fullName: "Test Maybe", title: "", note: "May bounce", address: "maybe@example.test" };
+  await loadHandBatch(worker, [{ id: maybe.id, company: maybe.name, sender: approver.name, first: false, hold: false, unconfirmed: doubt }], true);
+  const listed = (await listOutreachCompanies(approver.id, { view: "send" })).items;
+  assert.deepEqual(listed.filter((x) => x.hand?.mayBounce).map((x) => x.id), [maybe.id]);
+  const shown = (await getOutreachCompany(approver.id, maybe.id))!.hand!;
+  assert.deepEqual([shown.state, shown.mayBounce], ["approve", true]);
+  const changed = await updateHandSend(approver.id, "Test", { ...third, id: maybe.id, version: shown.version, address: "real@example.test" });
+  assert.equal(changed.company.hand!.mayBounce, false);
+
   // A website with a different key refuses to show or change anything.
   process.env.MECG_OUTREACH_FINGERPRINT_KEY = "a-different-synthetic-key-".repeat(2);
   await assert.rejects(listOutreachCompanies(approver.id, { view: "send" }), /can't be checked/);

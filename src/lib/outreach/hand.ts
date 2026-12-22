@@ -23,6 +23,8 @@ export type HandSend = {
   // The next follow-up to send and the day it is due.
   next: { step: number; day: string } | null;
   outcome: "replied" | "declined" | null;
+  // The address in use came from a mail server that accepts anything.
+  mayBounce: boolean;
   // Why nobody may email this company any more, "" while it is open.
   closed: string;
   version: number;
@@ -37,6 +39,9 @@ export class HandError extends Error {
 const need: (ok: unknown, message: string, status?: number) => asserts ok = (ok, message, status = 400) => {
   if (!ok) throw new HandError(message, status);
 };
+// The loader logs unconfirmed addresses under this action. The page matches the
+// logged address to the one in use, so the label goes when a person changes it.
+export const unconfirmedAction = "Hand send: unconfirmed address";
 // The loader stores this address's fingerprint in the do-not-contact list. The
 // website must produce the same one, which proves both use the same key.
 export const keyCheckAddress = "key-check@mecg.invalid";
@@ -93,6 +98,7 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
     sent,
     next,
     outcome,
+    mayBounce: Boolean(row.may_bounce),
     closed,
     version: Number(row.version),
   };
