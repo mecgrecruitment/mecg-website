@@ -5,7 +5,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { SoloGear, StoryTrain, TurnTrain } from "./gear-train";
+import { SoloGear, StoryTrain } from "./gear-train";
 import ScrollStage from "./scroll-stage";
 import { CLIENT_FAQS, FOUNDERS, PAST_PROJECTS, SEMESTER_FACTS, SERVICES, STORY_YEARS } from "@/lib/site-content";
 
@@ -216,7 +216,6 @@ export function YourTurn({ href, label }: { href: string; label: string }) {
       <div className="turn-photo" aria-hidden="true">
         <Image src="/mecg/rush/retreat-lake.jpg" alt="" fill sizes="100vw" />
       </div>
-      <TurnTrain />
       <div className="turn-body">
         <h2 id="turn-title" className="rush-display"><span className="turn-season">Winter 2027</span> Your turn.</h2>
         <div className="turn-side">

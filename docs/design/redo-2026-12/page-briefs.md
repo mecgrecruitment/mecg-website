@@ -8,7 +8,7 @@ Keep: full-bleed club photograph, navy scrim, bottom-left display headline with 
 
 ## Home: the gear train
 
-Gear train as the narrative device. Three-beat scroll story, one figure per beat, one full-bleed photo as the climax. The reader's gear is orange and joins last.
+Gear train as the narrative device. Three-beat scroll story, one figure per beat, one full-bleed photo as the climax.
 
 ## Our Team: the group portrait
 

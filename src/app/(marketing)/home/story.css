@@ -267,22 +267,7 @@
     linear-gradient(180deg, var(--rush-deep) 0%, color-mix(in srgb, var(--rush-deep) 62%, transparent) 30%, color-mix(in srgb, var(--rush-deep) 70%, transparent) 62%, var(--rush-deep) 100%),
     linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 40%, transparent), transparent 60%);
 }
-/* The reader's gear is the orange one. It turns the club's gears as the section scrolls through. */
-.turn .turn-train { position: absolute; z-index: 0; top: 16px; right: -8vw; width: 36vw; height: auto; fill: var(--rush-blue); pointer-events: none; }
-@media (max-width: 640px) { .turn .turn-train { top: 24px; right: -13vw; width: 50vw; } }
-.turn-train svg { display: block; width: 100%; height: auto; overflow: visible; }
-.turn-train [data-gear="2"] { fill: var(--rush-orange); }
-/* The club's gears stand still. The reader's rolls in along the line between centres, meshes, and sets them all going. */
-.turn-train[data-turn="waiting"] [data-gear="2"] { opacity: 0; }
-.turn-train[data-turn="run"] [data-gear="2"] { animation: turn-roll-in 900ms var(--rush-settle) both; }
-.turn-train[data-turn="run"] .gear-spin { animation: turn-run 4200ms 860ms cubic-bezier(0.3, 0, 0.15, 1) both; }
-@keyframes turn-roll-in { from { opacity: 0; transform: translate(-90.6px, -42.3px); } 30% { opacity: 1; } to { transform: none; } }
-@keyframes turn-run { from { transform: rotate(0deg); } to { transform: rotate(calc(-420deg * var(--ratio))); } }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .turn-train .gear-spin { transition: rotate 700ms var(--rush-settle); }
-  .turn:has(.rush-button:is(:hover, :focus-visible)) .turn-train .gear-spin { rotate: calc(-90deg * var(--ratio)); }
-}
-.turn > :not(.turn-photo, .turn-train) { position: relative; z-index: 1; max-width: 1320px; margin-inline: auto; }
+.turn > :not(.turn-photo) { position: relative; z-index: 1; max-width: 1320px; margin-inline: auto; }
 .turn-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: end; }
 .turn-body h2 { margin: 0; color: var(--rush-orange); font-size: clamp(84px, 13vw, 210px); line-height: 0.86; }
 .turn-season { display: block; text-transform: uppercase; margin-bottom: 0.14em; color: var(--rush-on-dark-muted); font-size: 0.34em; letter-spacing: var(--tracking-heading); line-height: 1; }
@@ -295,7 +280,7 @@
 }
 
 @media (forced-colors: active) {
-  .story[data-armed] .story-train, .story-print-gear, .semester[data-armed] .semester-gear, .turn .turn-train { display: none; }
+  .story[data-armed] .story-train, .story-print-gear, .semester[data-armed] .semester-gear { display: none; }
   .story-print-photo, .semester-card, .semester-photo, .semester-photo-tag, .semester-clients li { border: 1px solid CanvasText; }
   .semester[data-armed] .semester-rail-fill { background: Highlight; forced-color-adjust: none; }
 }
