@@ -72,8 +72,10 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
         !inBreak(cmd.wave, returnDay) && cmd.wave >= earliestWaveDay && isWeekday(cmd.wave),
         "The enrollment date is outside the winter schedule.",
       );
+      // The return date belongs to the pre-Christmas cohort. It may equal or
+      // precede a January wave, whose email 2 is five business days after email 1.
       check(
-        followUpDay >= returnDay && isWeekday(followUpDay) && followUpDay > cmd.wave,
+        followUpDay >= returnDay && isWeekday(followUpDay),
         "Choose a weekday on or after January 4 for the return-to-work follow-up.",
       );
       const nextWave =

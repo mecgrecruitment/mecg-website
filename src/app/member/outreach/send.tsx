@@ -256,7 +256,7 @@ function FollowUpControls({ next }: { next: () => void }) {
                   : f.source === "manual"
                     ? " · Custom date"
                     : " · Holiday return wave")
-          : "Planned for " + formatDate(w.config.followUpDay, true)
+          : "Planned for " + formatDate(co?.approvedPreview?.messages[1]?.day ?? w.guard.plan.days[1].day, true)
       }
     >
       <div className="ow-stack">

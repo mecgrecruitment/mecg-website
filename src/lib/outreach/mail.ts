@@ -202,10 +202,7 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     problems.push("Choose a future weekday outside the holiday break");
   if (!isPreChristmasWave(ctx.start) && ctx.start !== returnDay && ctx.start !== restartDay)
     problems.push("Replace the date-specific winter copy before a later wave");
-  if (
-    ctx.followUpDay &&
-    (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay) || ctx.followUpDay <= ctx.start)
-  )
+  if (ctx.followUpDay && (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay)))
     problems.push("Choose a weekday on or after January 4 for the return-to-work follow-up");
   if (r.tier !== "A" && isPreChristmasWave(ctx.start))
     problems.push(ctx.start === waveDay ? "December 23 is for Tier A only" : "Pre-Christmas sends are for Tier A only");
