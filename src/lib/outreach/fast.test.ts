@@ -18,15 +18,16 @@ const row = (choices: object, research: object = {}) =>
 test("the workspace shows the project idea and the matched example", () => {
   const { emails, caseIds } = mapCompanyDetail(row({ caseIds: ["gm", "ctrm"] }));
   assert.deepEqual(caseIds, ["gm", "reports"]);
-  assert.match(emails[0].body, /One idea we could take on: build a sample report check\./);
+  assert.doesNotMatch(emails[0].body, /One idea/);
+  assert.match(emails[0].subject, / and a Michigan student team$/);
   assert.ok(emails.every((e) => !e.body.includes("undefined")));
 });
 
-test("a pair saved by a person stays, and a missing idea shows as missing", () => {
+test("a pair saved by a person stays, and a missing idea never reaches the email", () => {
   const kept = mapCompanyDetail(row({ caseIds: ["gm", "ctrm"], personalAuthor: "person" }));
   assert.deepEqual(kept.caseIds, ["gm", "ctrm"]);
   const empty = mapCompanyDetail(row({}, { projectIdea: "" }));
-  assert.match(empty.emails[0].body, /\[write a project idea\]/);
+  assert.doesNotMatch(empty.emails.map((e) => e.body).join("\n"), /project idea/);
 });
 
 test("a saved contact appears by name and in the greeting", () => {

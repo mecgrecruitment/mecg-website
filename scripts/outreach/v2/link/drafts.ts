@@ -100,9 +100,9 @@ export type Input = {
   personal_line: string;
   personal_line_url: string;
   personal_line_quote: string;
-  project_idea: string;
-  project_idea_url: string;
-  project_idea_quote: string;
+  project_idea?: string;
+  project_idea_url?: string;
+  project_idea_quote?: string;
   case_ids?: string[];
 };
 export function saveDraft(store: Store, d: Input) {
@@ -113,9 +113,10 @@ export function saveDraft(store: Store, d: Input) {
   );
   must(lead.research.service, "Save the fit first. It chooses the service line and packet.");
   const line = d.personal_line.trim();
-  const idea = d.project_idea.trim().replace(/[.!?]+$/, "");
+  // Emails no longer carry a project idea. One is kept only as a private note when given.
+  const idea = (d.project_idea ?? "").trim().replace(/[.!?]+$/, "");
   must(line.length >= 25 && line.length <= 320, "Keep the personal line between 25 and 320 characters.");
-  must(idea.length >= 15 && idea.length <= 240, "Keep the project idea between 15 and 240 characters.");
+  must(!idea || idea.length <= 240, "Keep the project idea under 240 characters.");
   for (const row of store.db
     .prepare("select company,body from facts where kind='draft' and company<>?")
     .all(d.id)) {
@@ -130,7 +131,10 @@ export function saveDraft(store: Store, d: Input) {
     personalLine: line,
     lineProof: cite(store, d.id, d.personal_line_url, d.personal_line_quote),
     projectIdea: idea,
-    ideaProof: cite(store, d.id, d.project_idea_url, d.project_idea_quote),
+    ideaProof:
+      idea && d.project_idea_url && d.project_idea_quote
+        ? cite(store, d.id, d.project_idea_url, d.project_idea_quote)
+        : (previous?.ideaProof ?? cite(store, d.id, d.personal_line_url, d.personal_line_quote)),
     caseIds,
     casesPicked: !!picked,
     earlierCaseIds: [

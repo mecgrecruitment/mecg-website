@@ -240,9 +240,10 @@ function renderEmails(
   companyName: string,
   { packet, match, caseIds: ids }: ReturnType<typeof chosenExamples>,
   personalLine: string,
-  projectIdea: string,
   firstName: string | null,
+  service: Line | null = null,
 ): OutreachEmail[] {
+  const line = service ? initialPolicy.services[service] : null;
   const case1 = exampleFor(ids[0] ?? "gm", packet)?.text ?? "";
   const case2 = ids[1] ? (exampleFor(ids[1], packet)?.text ?? "") : "";
   const case3 = followUpExample(ids, packet, match)?.text ?? "";
@@ -251,7 +252,9 @@ function renderEmails(
     {
       prospect_name: plainName(companyName),
       personal_line: personalLine.trim() || "[Write a 1-sentence opening line]",
-      project_idea: emailIdea(projectIdea) || "[write a project idea]",
+      project_idea: "",
+      service_line_phrase: line?.phrase || "[choose a service line]",
+      service_line_area: line?.area || "[choose a service line]",
       case_line_1: case1,
       case_line_2: case2,
       case_line_3: case3,
@@ -316,7 +319,7 @@ export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
     caseIds: examples.caseIds,
     sources: extractSources(research, choices),
     contact,
-    emails: renderEmails(String(row.name), examples, personalLine, projectIdea, asString(person?.first).trim() || null),
+    emails: renderEmails(String(row.name), examples, personalLine, asString(person?.first).trim() || null, service),
     warnings,
   };
 }

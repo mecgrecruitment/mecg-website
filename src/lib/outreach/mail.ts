@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { emailCases, exampleFor, followUpExample } from "./cases.ts";
-import { identity, packets, proof, type Lead, type Policy, type Packet } from "./policy.ts";
+import {
+  identity,
+  packets,
+  proof,
+  type Lead,
+  type Policy,
+  type Packet,
+} from "./policy.ts";
 import type { Result } from "./targeting.ts";
 import {
   earliestWaveDay,
@@ -43,7 +50,13 @@ export type Preview = {
   packet: Packet;
   pdf: PacketSummary | null;
   cases: string[];
-  messages: { subject: string; body: string; day: string; thread: boolean; attachments: string[] }[];
+  messages: {
+    subject: string;
+    body: string;
+    day: string;
+    thread: boolean;
+    attachments: string[];
+  }[];
   problems: string[];
   variables: Record<string, string>;
 };
@@ -91,15 +104,23 @@ const praise =
 export function screenText(value: string) {
   const text = normalize(value),
     issues: string[] = [];
-  if (price.test(normalize(notTerms.reduce((t, safe) => t.replace(safe, " "), value))))
+  if (
+    price.test(
+      normalize(notTerms.reduce((t, safe) => t.replace(safe, " "), value)),
+    )
+  )
     issues.push("Remove pricing or compensation language");
-  if (incorrectIdentity.test(text)) issues.push("Do not speak for the university or a firm");
-  if (falseFamiliarity.test(text)) issues.push("Remove unverified familiarity or referrals");
+  if (incorrectIdentity.test(text))
+    issues.push("Do not speak for the university or a firm");
+  if (falseFamiliarity.test(text))
+    issues.push("Remove unverified familiarity or referrals");
   if (urgency.test(text)) issues.push("Remove unsupported urgency");
   if (praise.test(text)) issues.push("Replace praise with a documented fact");
   if (
     placeholder.test(text) ||
-    /[\r\n\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(value)
+    /[\r\n\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(
+      value,
+    )
   )
     issues.push("Remove placeholders, line breaks or hidden formatting");
   if (/https?:\/\/|\bwww\.|@[\w.]+/i.test(text))
@@ -107,7 +128,8 @@ export function screenText(value: string) {
   return issues;
 }
 function supportedNumbers(text: string, quotes: string) {
-  const numbers = (s: string) => normalize(s).match(/\d[\d,]*(?:\.\d+)?(?:\s?%|[KMB]\b)?/gi) ?? [];
+  const numbers = (s: string) =>
+    normalize(s).match(/\d[\d,]*(?:\.\d+)?(?:\s?%|[KMB]\b)?/gi) ?? [];
   const confirmed = new Set(numbers(quotes));
   return numbers(text).every((value) => confirmed.has(value));
 }
@@ -166,15 +188,24 @@ export function emailIdea(saved: string) {
   const trim = (s: string) => s.trim().replace(/[\s.!?,;:]+$/u, "");
   // Email 1 already asks for a better idea, so drop endings such as
   // ", or whatever else on your winter list needs a team".
-  let idea = trim(saved.replace(/,\s+or\s+(?:whatever|whichever|another|a different|some other)\b.*$/iu, ""));
+  let idea = trim(
+    saved.replace(
+      /,\s+or\s+(?:whatever|whichever|another|a different|some other)\b.*$/iu,
+      "",
+    ),
+  );
   const cut = (at: RegExp) => {
     const head = trim(idea.split(at)[0]);
     if (wordCount(head) >= 4) idea = head;
   };
   if (wordCount(idea) > 25)
-    cut(/[;:.]\s|\s[—–]\s|,\s+(?=(?:\w+ing|so|then|while|where|which|without|with|including)\b)/u);
+    cut(
+      /[;:.]\s|\s[—–]\s|,\s+(?=(?:\w+ing|so|then|while|where|which|without|with|including)\b)/u,
+    );
   if (wordCount(idea) > 30) cut(/,\s/u);
-  return idea.replace(/^[A-Z][a-z]*(?![\w-])/u, (w) => (verbs.has(w.toLowerCase()) ? w.toLowerCase() : w));
+  return idea.replace(/^[A-Z][a-z]*(?![\w-])/u, (w) =>
+    verbs.has(w.toLowerCase()) ? w.toLowerCase() : w,
+  );
 }
 // One source for both preview and the Apollo template contract. Render one or
 // two bullet variants explicitly. Do not let missing values become empty bullets.
@@ -182,28 +213,34 @@ export function emailIdea(saved: string) {
 // Greetings and signatures are added by templates().
 function wording(v: Record<string, string>, sender: Sender) {
   const company = v.prospect_name;
-  const bullets = [v.case_line_1, v.case_line_2].filter(Boolean).map((line) => "- " + line);
+  const bullets = [v.case_line_1, v.case_line_2]
+    .filter(Boolean)
+    .map((line) => "- " + line);
+  // Spec structure, plainer wording. No company description and no project idea.
   return {
-    subject: `Student team for ${company}`,
+    subject: `${company} and a Michigan student team`,
     first: [
-      v.personal_line,
-      `I'm ${sender.name}, ${sender.title} at MECG, a student-run group of 80+ University of Michigan engineering and data students. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:\n${bullets.join("\n")}`,
-      `One idea we could take on: ${v.project_idea}. Would that work, or is there a better one?`,
-      "Happy to set up a quick call. I've attached a brief overview.",
-      "If this isn't a fit, just let me know and I won't follow up.",
+      `I'm ${sender.name}, ${sender.title} at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.`,
+      `I think we could help ${company} with ${v.service_line_phrase}. A couple of things we've done recently:\n${bullets.join("\n")}`,
+      "I've attached a short overview with more of our work and how a project usually runs.",
+      "Would you have 20 minutes in the next couple of weeks to talk it through? If it's not relevant, just tell me and I won't follow up.",
     ],
     second: [
-      `Following up. Another project: ${v.case_line_3}`,
-      "Happy to set up a quick call if useful. If not, just say so and I'll stop.",
+      "Bumping this in case it got buried. We're putting project teams together for the winter semester now, so this is a good time to talk.",
+      "Happy to find a time if a quick call makes sense.",
     ],
     third: [
-      `Last note from me. If this isn't for you, could you point me to the right person at ${company}? Either way, I won't reach out again.`,
+      `Last note from me, I don't want to clutter your inbox. If this isn't a fit this winter, is there someone on your team who handles ${v.service_line_area} I should talk to instead?`,
     ],
   };
 }
 // One source for both preview and the Apollo template contract. Render one or
 // two bullet variants explicitly. Do not let missing values become empty bullets.
-export function templates(v: Record<string, string>, sender: Sender, first: string) {
+export function templates(
+  v: Record<string, string>,
+  sender: Sender,
+  first: string,
+) {
   const copy = wording(v, sender);
   const body = (paragraphs: string[], signature: string) =>
     [`Hi ${first},`, ...paragraphs, signature].join("\n\n");
@@ -212,11 +249,14 @@ export function templates(v: Record<string, string>, sender: Sender, first: stri
       subject: copy.subject,
       body: body(
         copy.first,
-        `Best,\n${sender.name}\n${sender.title}, Michigan Engineering Consulting Group\nmecgmichigan.com`,
+        `Thanks,\n${sender.name}\n${sender.title}, Michigan Engineering Consulting Group\nmecgmichigan.com`,
       ),
     },
     { subject: "", body: body(copy.second, sender.name) },
-    { subject: "", body: body(copy.third, sender.name) },
+    {
+      subject: "",
+      body: body(copy.third, `Thanks either way,\n${sender.name}`),
+    },
   ];
 }
 
@@ -235,17 +275,23 @@ export type MailContext = {
 export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
   const problems: string[] = [];
   const { choices, contact, research } = c;
-  const service = research.service ? ctx.policy.services[research.service] : null;
+  const service = research.service
+    ? ctx.policy.services[research.service]
+    : null;
   const packet = choices.packet ?? service?.packet ?? packets[0];
   const file = ctx.packet;
   if (r.gate.status !== "pass") problems.push(...r.gate.issues);
-  if (!["A", "B"].includes(r.tier)) problems.push("A verified, ranked company is required");
-  if (!r.verified || !contact) problems.push("Verify one eligible work address through Apollo");
-  if (ctx.duplicate) problems.push("Another contact or enrollment is open for this company");
+  if (!["A", "B"].includes(r.tier))
+    problems.push("A verified, ranked company is required");
+  if (!r.verified || !contact)
+    problems.push("Verify one eligible work address through Apollo");
+  if (ctx.duplicate)
+    problems.push("Another contact or enrollment is open for this company");
   if (!service) problems.push("Choose the technical service and packet");
   if (!ctx.sender?.monitored || !senderSchema.safeParse(ctx.sender).success)
     problems.push("Confirm the real sender and monitored reply inbox");
-  if (!ctx.test && c.origin === "synthetic") problems.push("Synthetic leads cannot be released");
+  if (!ctx.test && c.origin === "synthetic")
+    problems.push("Synthetic leads cannot be released");
   if (
     inBreak(ctx.start, returnDay) ||
     ctx.start < earliestWaveDay ||
@@ -255,23 +301,20 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     problems.push("Choose a future weekday outside the holiday break");
   if (!isPreChristmasWave(ctx.start) && !isWinterStart(ctx.start))
     problems.push("Replace the date-specific winter copy before a later wave");
-  if (ctx.followUpDay && (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay)))
-    problems.push("Choose a weekday on or after January 4 for the return-to-work follow-up");
+  if (
+    ctx.followUpDay &&
+    (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay))
+  )
+    problems.push(
+      "Choose a weekday on or after January 4 for the return-to-work follow-up",
+    );
   if (r.tier !== "A" && isPreChristmasWave(ctx.start))
     problems.push(
-      ctx.start === waveDay ? "December 23 is for Tier A only" : "Pre-Christmas sends are for Tier A only",
+      ctx.start === waveDay
+        ? "December 23 is for Tier A only"
+        : "Pre-Christmas sends are for Tier A only",
     );
-  if (!choices.personalLine.trim()) problems.push("Write a personal opening");
-  const approvers = ctx.approverIds?.length ? ctx.approverIds : ctx.approverId ? [ctx.approverId] : [];
-  if (r.tier === "A" && (!approvers.length || !approvers.includes(choices.personalAuthor)))
-    problems.push("Ayaan must write or revise the Tier A opening");
-  if (!proof(choices.lineProof, ctx.asOf)) problems.push("Save the source and passage behind the opening");
-  if (!proof(choices.ideaProof, ctx.asOf)) problems.push("Save the source and passage behind the project");
-  if (
-    !supportedNumbers(choices.personalLine, choices.lineProof.quote) ||
-    !supportedNumbers(research.projectIdea, choices.ideaProof.quote)
-  )
-    problems.push("A number in the draft is missing from its source");
+  // The emails no longer carry a company-specific opening, so no opening checks.
   if (
     !file?.checked ||
     !ctx.sender ||
@@ -282,10 +325,20 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     (!ctx.test && file.synthetic)
   )
     problems.push("Attach a checked packet for this company and sender");
-  const ids = choices.caseIds.length || service ? emailCases(choices, packet, research) : [];
+  const ids =
+    choices.caseIds.length || service
+      ? emailCases(choices, packet, research)
+      : [];
   const selected = ids.map((id) => exampleFor(id, packet));
-  if (!ids.length || ids.length > 2 || new Set(ids).size !== ids.length || selected.some((item) => !item))
-    problems.push("Choose one or two distinct examples from the matching case library");
+  if (
+    !ids.length ||
+    ids.length > 2 ||
+    new Set(ids).size !== ids.length ||
+    selected.some((item) => !item)
+  )
+    problems.push(
+      "Choose one or two distinct examples from the matching case library",
+    );
   if (!selected.some((item) => item && item.inPacket !== "neither"))
     problems.push("Include an example from the attached packet");
   const next = followUpExample(ids, packet, research);
@@ -308,13 +361,9 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     case_line_1: selected[0]?.text ?? "",
     case_line_2: selected[1]?.text ?? "",
     case_line_3: next?.text ?? "",
-    project_idea: emailIdea(research.projectIdea),
+    project_idea: "",
     prospect_name: plainName(c.name),
   };
-  if (!next) problems.push("Choose a different example for email 2");
-  if (!variables.project_idea) problems.push("Write a project idea for email 1");
-  else if (wordCount(variables.project_idea) > 30)
-    problems.push("Shorten the project idea to 30 words or fewer");
   // Only immutable case-library outcomes may refer to financial figures.
   const phrase = variables.service_line_phrase;
   for (const field of [
@@ -323,18 +372,19 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     sender.name,
     sender.title,
     variables.personal_line,
-    variables.project_idea,
     variables.service_line_area,
     phrase,
   ])
     problems.push(...screenText(field));
   const dates = plannedDates(ctx.start, ctx.followUpDay);
-  const messages = templates(variables, sender, contact?.first ?? "[name]").map((mail, i) => ({
-    ...mail,
-    day: dates[i],
-    thread: i > 0,
-    attachments: i === 0 && file ? [file.name] : [],
-  }));
+  const messages = templates(variables, sender, contact?.first ?? "[name]").map(
+    (mail, i) => ({
+      ...mail,
+      day: dates[i],
+      thread: i > 0,
+      attachments: i === 0 && file ? [file.name] : [],
+    }),
+  );
   if (messages.some((m) => placeholder.test(m.subject + m.body)))
     problems.push("Resolve all missing fields before approval");
   return {

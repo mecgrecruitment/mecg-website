@@ -96,6 +96,8 @@ function starter() {
         "case_line_2",
         "case_line_3",
         "project_idea",
+        "service_line_phrase",
+        "service_line_area",
       ]),
       zones: [],
       approvalDate: "",

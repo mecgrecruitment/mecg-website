@@ -124,7 +124,10 @@ export function exampleFor(id: string, packet: Packet) {
       ? { ...entry, client: "a Michigan automation integrator" }
       : {
           ...entry,
-          text: entry.text.replace("a Michigan automation integrator", "Koops Automation Systems"),
+          text: entry.text.replace(
+            "a Michigan automation integrator",
+            "Koops Automation Systems",
+          ),
         };
   return entry;
 }
@@ -144,7 +147,9 @@ function fit(entry: Example, match: Match) {
   return {
     sector: Math.max(
       0,
-      ...entry.sectors.map((s) => (sector.includes(words(s)) ? (generic.has(s) ? 1 : 2) : 0)),
+      ...entry.sectors.map((s) =>
+        sector.includes(words(s)) ? (generic.has(s) ? 1 : 2) : 0,
+      ),
     ),
     line: entry.line === match.service ? 1 : 0,
   };
@@ -157,18 +162,35 @@ function matches<T extends Example>(entries: T[], match: Match) {
     .sort((a, b) => b.sector - a.sector || b.line - a.line)
     .map((m) => m.entry);
 }
-const allowed = (ids: readonly string[], packet: Packet) => ids.flatMap((id) => exampleFor(id, packet) ?? []);
+const allowed = (ids: readonly string[], packet: Packet) =>
+  ids.flatMap((id) => exampleFor(id, packet) ?? []);
 
-// Email 1 opens with General Motors, then the closest named example. The
-// trading system (ctrm) wins ties and stands in when nothing matches. The
-// anonymous example is never picked as a match.
+// Email 1 opens with General Motors, then the closest named example: sector,
+// then service line, preferring examples inside the attached packet. The
+// trading system (ctrm) appears only on a sector match, since it is in neither
+// packet. With no match, Koops stands in: it is in both packets.
+const fallback = "koops";
 export function caseSuggestions(packet: Packet, match: Match = {}) {
-  const pool = ["ctrm", ...cases.map((c) => c.id).filter((id) => !["gm", "ctrm", "nda"].includes(id))];
-  const second = matches(allowed(pool, packet), match)[0] ?? exampleFor("ctrm", packet)!;
+  const pool = cases
+    .map((c) => c.id)
+    .filter((id) => !["gm", "nda"].includes(id));
+  const ranked = matches(allowed(pool, packet), match)
+    .map((entry, i) => ({ entry, i, ...fit(entry, match) }))
+    .filter((m) => m.entry.id !== "ctrm" || m.sector > 0)
+    .sort(
+      (a, b) =>
+        b.sector - a.sector ||
+        b.line - a.line ||
+        Number(b.entry.inPacket !== "neither") -
+          Number(a.entry.inPacket !== "neither") ||
+        a.i - b.i,
+    );
+  const second = ranked[0]?.entry ?? exampleFor(fallback, packet)!;
   return [exampleFor("gm", packet)!, second];
 }
 // The pair every draft stored before examples were matched to the company.
-export const isStandardPair = (ids: readonly string[]) => ids.join() === "gm,ctrm";
+export const isStandardPair = (ids: readonly string[]) =>
+  ids.join() === "gm,ctrm";
 // The examples email 1 shows. A stored standard pair was a default unless a
 // person saved the copy, which records a packet or an author.
 export function emailCases(
@@ -178,7 +200,8 @@ export function emailCases(
 ) {
   const { caseIds } = choices;
   const byDefault =
-    !caseIds.length || (isStandardPair(caseIds) && !choices.packet && !choices.personalAuthor);
+    !caseIds.length ||
+    (isStandardPair(caseIds) && !choices.packet && !choices.personalAuthor);
   return byDefault ? caseSuggestions(packet, match).map((c) => c.id) : caseIds;
 }
 // A batch of three or more on one pair usually means nobody chose the examples.
@@ -186,21 +209,41 @@ export function emailCases(
 // repeat.
 export function repeatsExamples(batch: readonly (readonly string[])[]) {
   const pairs = new Set(batch.map((ids) => [...ids].sort().join("+")));
-  const byDefault = batch[0]?.length === 2 && batch[0].includes("gm") && !batch[0].includes("nda");
+  const byDefault =
+    batch[0]?.length === 2 &&
+    batch[0].includes("gm") &&
+    !batch[0].includes("nda");
   return batch.length >= 3 && pairs.size === 1 && !byDefault;
 }
 // Email 2 adds one more example. Use General Motors if email 1 lacks it, then a
 // sector or service match, then a service line that email 1 did not show.
-const followUps = ["gm", "koops", "events", "scheduling", "reports", "spirits", "nda"];
-export function followUpExample(used: readonly string[], packet: Packet, match: Match = {}) {
+const followUps = [
+  "gm",
+  "koops",
+  "events",
+  "scheduling",
+  "reports",
+  "spirits",
+  "nda",
+];
+export function followUpExample(
+  used: readonly string[],
+  packet: Packet,
+  match: Match = {},
+) {
   const lines = new Set(used.map((id) => cases.find((c) => c.id === id)?.line));
-  const order = [...followUps, ...cases.map((c) => c.id).filter((id) => !followUps.includes(id))];
+  const order = [
+    ...followUps,
+    ...cases.map((c) => c.id).filter((id) => !followUps.includes(id)),
+  ];
   const open = allowed(
     order.filter((id) => !used.includes(id)),
     packet,
   );
   // A named client beats the anonymous one among equal matches.
-  const named = [...open].sort((a, b) => Number(a.id === "nda") - Number(b.id === "nda"));
+  const named = [...open].sort(
+    (a, b) => Number(a.id === "nda") - Number(b.id === "nda"),
+  );
   return (
     open.find((c) => c.id === "gm") ??
     matches(named, match)[0] ??
