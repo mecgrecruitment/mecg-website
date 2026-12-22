@@ -130,8 +130,16 @@ export function exampleFor(id: string, packet: Packet) {
 }
 
 // Email 1 opens with these two unless a person picks others (Rahil, 22 Dec 2026).
+const standard = ["gm", "ctrm"];
 export function caseSuggestions(packet: Packet) {
-  return ["gm", "ctrm"].flatMap((id) => exampleFor(id, packet) ?? []);
+  return standard.flatMap((id) => exampleFor(id, packet) ?? []);
+}
+// A batch of three or more on one pair usually means nobody chose the examples.
+// The standard pair is a choice, so it may repeat.
+export function repeatsExamples(batch: readonly (readonly string[])[]) {
+  const key = (ids: readonly string[]) => [...ids].sort().join("+");
+  const pairs = new Set(batch.map(key));
+  return batch.length >= 3 && pairs.size === 1 && !pairs.has(key(standard));
 }
 // Email 2 adds one more example. Use General Motors if email 1 lacks it, then
 // prefer a service line that email 1 did not show.

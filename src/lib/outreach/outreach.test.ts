@@ -10,7 +10,7 @@ import {
   type Lead,
 } from "./policy.ts";
 import { assess, gate, rank, titleMatch, chooseContact, groupIdentities, lookupReady, sponsorPlan } from "./targeting.ts";
-import { caseSuggestions, exampleFor, followUpExample, cases } from "./cases.ts";
+import { caseSuggestions, exampleFor, followUpExample, repeatsExamples, cases } from "./cases.ts";
 import { packetName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
@@ -355,6 +355,15 @@ test("Every sequence shows General Motors once and three different examples", ()
       assert.deepEqual(mail.problems, []);
     }
   assert.equal(followUpExample(["gm", "ctrm"], packets[1])!.id, "koops");
+});
+test("A batch may repeat the standard pair but no other", () => {
+  const three = (ids: string[]) => [ids, ids, ids];
+  assert.equal(repeatsExamples([0, 1, 2].map((i) => render(synthetic(i)).cases)), false);
+  assert.equal(repeatsExamples(three(["ctrm", "gm"])), false);
+  assert.equal(repeatsExamples(three(["koops", "nda"])), true);
+  assert.equal(repeatsExamples([["koops", "nda"], ["nda", "koops"], ["koops", "nda"]]), true);
+  assert.equal(repeatsExamples([...three(["koops", "nda"]), ["gm", "ctrm"]]), false);
+  assert.equal(repeatsExamples([["koops", "nda"], ["koops", "nda"]]), false);
 });
 test("Emails drop legal suffixes from a company name", () => {
   assert.equal(plainName("Plastipak Holdings (United States)"), "Plastipak Holdings");
