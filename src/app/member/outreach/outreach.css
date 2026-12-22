@@ -101,7 +101,6 @@
 .ow :where(button, input, select, textarea) {
   font: inherit;
   color: inherit;
-  letter-spacing: normal;
   text-align: start;
   max-width: 100%;
 }
@@ -236,7 +235,7 @@
   flex: none;
 }
 .ow .ow-sync-label[data-state="active"] .ow-status-dot {
-  background: #1d7a46;
+  background: var(--color-success);
 }
 .ow .ow-sync-label[data-state="paused"] .ow-status-dot {
   background: var(--color-mecg-orange-ink);
@@ -271,7 +270,7 @@
 .ow .ow-segment {
   display: inline-flex;
   align-items: center;
-  padding: 3px;
+  padding: 4px;
   border: 1px solid var(--ow-guide);
   border-radius: var(--ow-action);
   background: var(--color-public-ground);
@@ -279,7 +278,7 @@
 }
 .ow .ow-segment button {
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 8px 16px;
   border-radius: calc(var(--ow-action) - 2px);
   font-weight: 550;
   color: var(--ow-sub);
@@ -289,12 +288,12 @@
   background: var(--ow-paper);
   color: var(--ow-ink);
   font-weight: 700;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 .ow .ow-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .ow .ow-subdetails {
   border: var(--ow-rule);

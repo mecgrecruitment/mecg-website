@@ -10,7 +10,7 @@ import { mutate, readCompany } from "../../../src/lib/outreach/workspace.ts";
 import { bridgeLink } from "./link/bridge.ts";
 import { saveDraft } from "./link/drafts.ts";
 import { openStore } from "./link/store.ts";
-import { approver, fixture, vp } from "./synthetic.ts";
+import { approver, fixture } from "./synthetic.ts";
 
 test("T3 outreach-link bridge imports fits, drafts, and contacts without overwriting human edits", async (t) => {
   const f = await fixture();
