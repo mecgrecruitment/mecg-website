@@ -2,7 +2,7 @@
 // rules do the rest, with the same code the approval screen uses.
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isStandardPair } from "../../../../src/lib/outreach/cases.ts";
+import { hasRetired } from "../../../../src/lib/outreach/cases.ts";
 import { preview, screenText, type Preview } from "../../../../src/lib/outreach/mail.ts";
 import { initialPolicy } from "../../../../src/lib/outreach/policy.ts";
 import { nextWeekday, returnDay, waveDay } from "../../../../src/lib/outreach/schedule.ts";
@@ -19,9 +19,9 @@ export const plain = (s: string) =>
     .toLowerCase();
 // casesPicked marks examples a person asked for, so they are never re-matched.
 export type SavedDraft = Draft & { casesPicked?: boolean };
-// Drafts saved before matching stored the standard pair by default.
+// Pairs that include a retired example are matched again.
 export const pickedCases = (d: SavedDraft | null | undefined) =>
-  !!d?.caseIds.length && (!!d.casesPicked || !isStandardPair(d.caseIds));
+  !!d?.caseIds.length && !hasRetired(d.caseIds);
 // Problems an agent can fix. Everything else waits for a person.
 const copy =
   /^(Remove|Replace (?:praise)|Do not speak|A number|Choose (?:one or two|the technical)|Include an example|Save the source|Write a (?:personal|project)|Shorten the project|Resolve all)/;

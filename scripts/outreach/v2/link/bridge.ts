@@ -11,14 +11,12 @@ import {
   suppressionKeys,
   type Runtime,
 } from "../../../../src/lib/outreach/database.ts";
-import { isStandardPair } from "../../../../src/lib/outreach/cases.ts";
+import { hasRetired } from "../../../../src/lib/outreach/cases.ts";
 import { applyEngine } from "../../../../src/lib/outreach/leads.ts";
 import {
   choicesSchema,
   contactSchema,
-  initialPolicy,
   type Choices,
-  type Research,
 } from "../../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../../src/lib/outreach/runtime.ts";
@@ -47,31 +45,29 @@ const lockedStages = new Set([
   "Opted out",
 ]);
 
-function mergeChoices(existing: Choices, draft: SavedDraft | null, service: Research["service"]): Choices {
+function mergeChoices(existing: Choices, draft: SavedDraft | null): Choices {
   if (!draft) return existing;
   // Never overwrite a personal opening that Ayaan or a VP already authored.
   const keepHumanLine = Boolean(existing.personalAuthor);
   // A default is sent as no pair, so the site matches it to the company.
   const caseIds = pickedCases(draft) ? draft.caseIds : [];
   // Replace examples only while the site still shows a pair an agent put there:
-  // the standard pair or an earlier draft's. Saving the copy on the site records
+  // one with a retired example or an earlier draft's. Saving the copy on the site records
   // a packet, and writing the opening records an author. Either means a person
   // has seen the pair and it stays.
   const shown = existing.caseIds.join();
   const replaceable =
     !shown ||
+    hasRetired(existing.caseIds) ||
     (!existing.packet &&
       !existing.personalAuthor &&
-      (isStandardPair(existing.caseIds) || (draft.earlierCaseIds ?? []).some((ids) => ids.join() === shown)));
-  // Someone asked for the standard pair by name: record the packet so it holds.
-  const hold = replaceable && draft.casesPicked && isStandardPair(caseIds) && service;
+      (draft.earlierCaseIds ?? []).some((ids) => ids.join() === shown));
   return choicesSchema.parse({
     ...existing,
     personalLine: keepHumanLine ? existing.personalLine : draft.personalLine,
     lineProof: keepHumanLine ? existing.lineProof : draft.lineProof,
     ideaProof: draft.ideaProof,
     caseIds: replaceable ? caseIds : existing.caseIds,
-    packet: hold ? initialPolicy.services[service].packet : existing.packet,
   });
 }
 
@@ -120,7 +116,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
         const suppressed = lead.suppressed || old?.suppressed || keys.some((k) => blocks.has(k.digest));
 
         if (!old) {
-          const choices = mergeChoices(choicesSchema.parse({}), draft, lead.research.service);
+          const choices = mergeChoices(choicesSchema.parse({}), draft);
           const stage = suppressed ? "Opted out" : lead.result.tier === "X" ? "Cut" : "Review";
           created++;
           if (commit) {
@@ -139,7 +135,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
           }
         } else {
           const nextResearch = applyEngine(old.research, lead.research, old.locks);
-          const nextChoices = mergeChoices(old.choices, draft, nextResearch.service);
+          const nextChoices = mergeChoices(old.choices, draft);
           const nextStage = suppressed
             ? "Opted out"
             : lead.result.tier === "X" && old.stage === "Review"

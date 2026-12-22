@@ -3,11 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   caseSuggestions,
+  cases,
   emailCases,
   followUpExample,
   repeatsExamples,
 } from "./cases.ts";
-import { emailIdea, preview, screenText, templates } from "./mail.ts";
+import { emailIdea, preview, screenText } from "./mail.ts";
 import { initialPolicy, packets, type Line, type Packet } from "./policy.ts";
 import { rank } from "./targeting.ts";
 import {
@@ -65,9 +66,9 @@ test("talk of our own terms is blocked", () => {
 
 const second = (packet: Packet, sector: string, service: Line | null = null) =>
   caseSuggestions(packet, { sector, service })[1].id;
-test("the second example matches sector, then service line, else Koops; Mount Meru only on a sector match", () => {
+test("the second example matches sector, then service line, else Koops", () => {
   for (const [packet, sector, service, id] of [
-    [software, "logistics software", "data", "ctrm"],
+    [software, "logistics software", "data", "events"],
     [software, "healthcare software", "product", "events"],
     [software, "Community banking", "data", "reports"],
     [software, "Community theatre", "data", "koops"],
@@ -91,25 +92,18 @@ test("email 2 differs, prefers a match, then an unseen service line", () => {
     followUpExample(["gm", "scheduling"], software, match)!.id,
     "events",
   );
-  assert.equal(followUpExample(["gm", "ctrm"], strategy)!.id, "koops");
+  assert.equal(followUpExample(["gm", "filtration"], strategy)!.id, "koops");
   assert.equal(followUpExample(["koops", "nda"], software, match)!.id, "gm");
 });
-test("only a standard pair nobody saved is matched again", () => {
+test("a chosen pair stays, and a retired example is always matched again", () => {
   const match = { sector: "Robotics" };
-  const stored = { caseIds: ["gm", "ctrm"], packet: null, personalAuthor: "" };
-  assert.deepEqual(emailCases(stored, software, match), ["gm", "koops"]);
-  assert.deepEqual(
-    emailCases({ ...stored, packet: software }, software, match),
-    ["gm", "ctrm"],
-  );
-  assert.deepEqual(
-    emailCases({ ...stored, personalAuthor: "a" }, software, match),
-    ["gm", "ctrm"],
-  );
-  assert.deepEqual(
-    emailCases({ ...stored, caseIds: ["ctrm", "gm"] }, software, match),
-    ["ctrm", "gm"],
-  );
+  const chosen = { caseIds: ["gm", "events"], packet: null, personalAuthor: "" };
+  assert.deepEqual(emailCases(chosen, software, match), ["gm", "events"]);
+  assert.deepEqual(emailCases({ ...chosen, caseIds: [] }, software, match), ["gm", "koops"]);
+  for (const caseIds of [["gm", "ctrm"], ["ctrm", "gm"], ["ctrm"]])
+    for (const more of [{}, { packet: software }, { personalAuthor: "a" }])
+      assert.deepEqual(emailCases({ ...chosen, caseIds, ...more }, software, match), ["gm", "koops"]);
+  assert.doesNotMatch(JSON.stringify(cases), /Mount Meru/);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "events"])), false);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "nda"])), true);
 });

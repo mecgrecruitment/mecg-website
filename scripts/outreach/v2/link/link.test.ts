@@ -189,14 +189,14 @@ test("examples follow the company, a picked pair stays, and only Tier A previews
   const tierA = store.company("T1").result.tier === "A";
   assert.equal(first.emails[0].date, tierA ? "2026-12-23" : "2027-01-04");
   assert.deepEqual(store.fact<{ caseIds: string[] }>("T1", "draft")!.caseIds, []);
-  // A draft saved before matching holds the standard pair and is matched again.
+  // A draft that still lists a retired example is matched again.
   store.saveFact("T1", "draft", {
     ...store.fact<object>("T1", "draft"),
     caseIds: ["gm", "ctrm"],
   });
   assert.deepEqual(JSON.parse((await run(s, "read_email", { id: "T1" })).text).cases, ["gm", "koops"]);
-  assert.deepEqual((await save({ case_ids: ["gm", "ctrm"] })).cases, ["gm", "ctrm"]);
-  assert.deepEqual((await save({})).cases, ["gm", "ctrm"]);
+  assert.deepEqual((await save({ case_ids: ["gm", "nda"] })).cases, ["gm", "nda"]);
+  assert.deepEqual((await save({})).cases, ["gm", "nda"]);
 });
 test("drafts that break a rule are refused and not kept", async () => {
   const { store } = await ready();

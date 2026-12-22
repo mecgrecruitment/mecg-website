@@ -1,7 +1,7 @@
 import "server-only";
 import postgres from "postgres";
 import { z } from "zod";
-import { cases, emailCases, exampleFor, followUpExample } from "./cases.ts";
+import { cases, emailCases, exampleFor, followUpExample, hasRetired } from "./cases.ts";
 import { packetName, plainName, screenText, templates, type Sender } from "./mail.ts";
 import {
   applyHand,
@@ -212,7 +212,7 @@ function asLine(value: unknown): Line | null {
 }
 
 function asCaseIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value) || hasRetired(value)) return [];
   const valid = value.filter((v): v is string => typeof v === "string" && VALID_CASE_IDS.has(v));
   return valid.slice(0, 2);
 }
