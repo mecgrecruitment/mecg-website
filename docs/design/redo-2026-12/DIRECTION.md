@@ -345,7 +345,7 @@ The owner asked to keep the earlier scroll-through story and its gears and to el
 An audit of every public page found the identity lived in the navy scenes (the Home story, the rush calendar, the gear wheel) while the white and pale sections between them read as a generic template. The owner asked to trial the fix. It is one commit so it can be dropped.
 
 - **Rack edges:** where a navy section meets a light one, the boundary is a gear rack in the logo's tooth shape. The upper colour's teeth hang into the section below; under a photo, the light section's teeth rise into it instead (Team and Join heroes, the end of the Join wheel). Light-to-light and navy-to-navy boundaries stay straight.
-- **Heading mark:** each light-section heading stands on a three-tooth rack, blue with an orange middle tooth, the wheel's mark for what matters. It replaces the orange bar on the Before You Apply card. Orange here is a shape, not text, so the no-orange-text-on-light rule holds.
+- **Heading mark, removed:** a three-tooth rack (blue, orange middle tooth) above each light-section heading was tried and removed on December 22, 2026 at the owner's request. The Before You Apply card keeps its orange bar.
 - **Paper:** light grounds carry a faint navy-tinted grain.
 - **Prints:** the Why Join photos have a white border, the photo table's shadow, and a slight tilt on wider screens.
 - **Off:** forced colours and print drop the rack edges.

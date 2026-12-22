@@ -1256,11 +1256,9 @@
 /* The light grounds, made of the same stuff as the dark scenes (trial, December 21).
    Where a navy section meets a light one, the edge is a gear rack in the logo's tooth shape: the upper colour's teeth
    hang into the section below, or, under a photo, the lower colour's teeth rise into it. Light grounds carry a paper
-   grain, each light heading stands on a short rack whose middle tooth is orange (the wheel's mark for what matters),
-   and photos on light grounds are prints with a white border. */
+   grain, and photos on light grounds are prints with a white border. */
 [data-rush] {
   --rush-rack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31.42' height='14' viewBox='0 0 31.42 14'%3E%3Cpath d='M6.4 14Q7.9 14 8.25 12.5L10.6 1.3Q10.9 0 12.2 0L19.2 0Q20.5 0 20.8 1.3L23.2 12.5Q23.5 14 25 14Z'/%3E%3C/svg%3E");
-  --rush-rack-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31.42' height='17' viewBox='0 0 31.42 17'%3E%3Cpath d='M6.4 14Q7.9 14 8.25 12.5L10.6 1.3Q10.9 0 12.2 0L19.2 0Q20.5 0 20.8 1.3L23.2 12.5Q23.5 14 25 14Z'/%3E%3Crect y='13.9' width='31.42' height='3.1'/%3E%3C/svg%3E");
   --rush-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .07 0 0 0 0 .22 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
   --rack-h: clamp(13px, 1.5vw, 22px);
 }
@@ -1279,20 +1277,10 @@
 .turn { --rack: var(--rush-ground); }
 .rush-band { --rack: var(--rush-white); }
 .member-placements, .rush-questions, .rush-engagement + .rush-faq { --rack: var(--rush-deep); }
-/* The heading mark replaces the notice card's orange bar. */
-.rush-prepare-notice::before { display: none; }
 .rush-engagement, .rush-look { --rack: var(--rush-ground); }
 .member-placements + .rush-closer { --rack: var(--rush-white); }
 /* Paper. */
 .rush-why, .rush-path, .rush-prepare, .rush-faq, .rush-board, .rush-questions, .rush-clientlist, section.member-placements, .rush-join-nav { background-image: var(--rush-paper); }
-/* The heading mark. */
-.rush-why h2::before, .rush-path-head h2::before, .rush-prepare h2::before, .rush-faq h2::before, .rush-board h2::before,
-.rush-questions h2::before, .rush-clientlist h2::before, .member-placements h2::before, .rush-table h2::before {
-  content: ""; display: block; width: calc(var(--mark-h) * 31.42 / 17 * 3); height: var(--mark-h); margin-bottom: clamp(14px, 1.4vw, 20px);
-  --mark-h: clamp(15px, 1.4vw, 21px);
-  background: linear-gradient(90deg, var(--rush-blue) 33.3%, var(--rush-orange) 33.3% 66.7%, var(--rush-blue) 66.7%);
-  mask: var(--rush-rack-mark) left top / auto 100% repeat-x;
-}
 /* Prints. */
 .rush-why-photo { border: clamp(6px, 0.7vw, 10px) solid var(--rush-white); border-radius: var(--rush-radius-print); box-shadow: var(--rush-shadow-print); }
 @media (min-width: 641px) {
