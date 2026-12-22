@@ -65,7 +65,7 @@ Three first screens were rendered (`explore/a.html`, `b.html`, `c.html`; shots i
 
 `src/app/(marketing)/rush.css`, scoped to `[data-rush]`:
 
-- **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#0b1339` (grounds; owner chose it December 7), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
+- **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. The one exception (December 21) is the full stop that closes a page title, because it is punctuation and carries no information. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#0b1339` (grounds; owner chose it December 7), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
 - **Type:** Schibsted Grotesk carries display text at 800 in sentence case (owner's choice on December 5, 2026, "simple but good", from ten rendered options; it replaced Big Shoulders Display). Public Sans carries text and UI. Both are self-hosted under SIL OFL.
 - **Shape:** 28px cards, pill actions, 4px prints.
 - **Navigation:** The 64 px header follows the hero gutters, with the logo at left, centered links, and account actions at right. A fine underline marks the current desktop page. The header sits directly on the photo at the top. After scrolling, an inset navy-glass surface appears with a hairline and 12 px corners. The phone menu opens within the same shape on solid navy. The photo caption sits below the header.
@@ -290,3 +290,16 @@ The owner asked for a stronger identity on Home, then for a page that "should ma
 - **Geometry:** `src/components/rush/mecg-gears.ts` computes the trains, and its test checks that teeth never cross. Gear sizes are composition, not data.
 
 Still needed from the club: one publishable client project from question to outcome, two or three member quotes in their own words, and candid working photos.
+
+## One idea per public page (December 21, 2026)
+
+The owner asked to improve each public page with a brief written in the right design vocabulary. The briefs are in [page-briefs.md](page-briefs.md). Team, Client Services and Join all opened on a navy-tinted photo with the last word in orange, so the pages looked interchangeable. This is a candidate until the owner approves it.
+
+- **Titles:** one colour, closed by an orange full stop, on every page. This replaces the one orange word.
+- **Our Team is the yearbook.** A one-line title on white, then the ten portraits as a grid with one 4:5 crop, one head size and one eyeline. `FRAMING` in `src/components/rush/board-roll.tsx` holds the measurements; add an entry when a portrait changes. The header is solid white here. Two hard-edged club photos replace the faded band, and the founding story moves to navy with the stadium photo on the window's left edge.
+- **Client Services is the engagement.** It opens on MECG blue with an untinted team photo that runs off the right edge and drops into the next section. The client questions are drawn as an issue tree and the process as a workplan waterfall. The bars show order only; no dates or durations are implied. The client logos share one ruled table.
+- **Contact is a letter.** The form is a sheet of letterhead with ruled fields, lying across navy and pale ground, with the board's portraits beside it.
+- **Join is the itinerary.** The date stamps stay. Scored rounds carry a filled tag, a candid photo fills the empty column, preparation notes are tick boxes, and the staircase photo reaches the window's left edge.
+- **Motion:** nothing new moves on Team, Client Services, Join or Contact, so the December 6 motion rule still holds.
+- **Copy:** unchanged, except "The board reads your message." on Contact (shortened from the sentence below it) and "To The MECG Board" on the letterhead.
+

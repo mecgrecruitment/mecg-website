@@ -1,0 +1,54 @@
+/* design-owner: client:MECG because this is the MECG club website under the club's own identity
+   Contact is a letter to the board: the form is a sheet of letterhead that lies across the navy and the pale ground.
+   Brief: docs/design/redo-2026-12/page-briefs.md */
+.identity-contact { --letter-edge: max(var(--rush-gutter), calc((100% - 1320px) / 2)); --letter-drop: clamp(72px, 9vw, 136px); background: var(--rush-ground); }
+.letter { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 6vw, 96px); padding: calc(var(--site-header-height) + clamp(48px, 6vw, 88px)) var(--letter-edge) 0; background: var(--rush-deep); color: var(--rush-white); }
+.letter-head { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: clamp(56px, 6vw, 88px); }
+.letter h1 { margin: 0 0 0 -0.045em; font-size: clamp(64px, 9vw, 148px); line-height: 0.86; }
+.letter h1 > span { display: block; }
+.letter-head > p { max-width: 32ch; margin: 28px 0 8px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
+.letter-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); }
+.letter-readers { margin-top: auto; padding-top: 48px; }
+.letter-readers > span { display: flex; }
+.letter-readers img { flex: none; width: clamp(34px, 3.2vw + 22px, 56px); height: auto; aspect-ratio: 1; margin-right: -10px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--rush-deep); }
+.letter-readers p { margin: 16px 0 0; color: var(--rush-on-dark-muted); }
+.letter a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
+
+.letter-sheet { align-self: start; margin-bottom: calc(var(--letter-drop) * -1); padding: clamp(24px, 3.4vw, 48px); scroll-margin-top: 88px; border-radius: var(--rush-radius-print); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-notice); }
+.letter-masthead { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid var(--rush-ink); }
+.letter-masthead img { flex: none; width: auto; height: 36px; }
+.letter-masthead p { margin: 0; font-weight: 700; white-space: nowrap; }
+.letter-masthead span { margin-right: 8px; color: var(--rush-muted); font-weight: 500; }
+.letter-question { margin-bottom: 32px; padding-left: 20px; border-left: 4px solid var(--rush-orange); }
+.letter-question p { margin: 0; color: var(--rush-muted); font-size: var(--text-sm); }
+.letter-question .rush-display { margin-top: 8px; color: var(--rush-ink); font-size: clamp(26px, 2.6vw, 38px); line-height: 1.02; text-wrap: balance; }
+
+/* Ruled fields, like the lines on a form. The rule is the boundary, so it keeps 3:1 on the sheet. */
+.identity-contact .letter-sheet :is(input:not([name="website"]), textarea) { padding-inline: 0; border: solid var(--rush-muted); border-width: 0 0 2px; border-radius: 0; outline: none; background: var(--rush-white); box-shadow: none; font-size: var(--text-lg); }
+.identity-contact .letter-sheet :is(input, textarea):hover { border-color: var(--rush-ink); }
+.identity-contact .letter-sheet :is(input, textarea):focus { border-color: var(--rush-blue); box-shadow: 0 2px 0 var(--rush-blue); }
+.identity-contact .letter-sheet :is(input, textarea)[aria-invalid="true"] { border-color: var(--color-danger); }
+.identity-contact .letter-sheet .button-primary { min-height: 52px; padding: 0 28px; border: 0; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-weight: 700; }
+
+.letter-details { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(0, 2.5fr) minmax(0, 7fr); gap: 32px clamp(20px, 2vw, 32px); padding: clamp(56px, 6vw, 88px) var(--letter-edge) clamp(72px, 8vw, 112px); color: var(--rush-ink); }
+.letter-next { grid-column: 1 / 3; max-width: 46ch; }
+.letter-details > :not(.letter-next) { grid-row: 2; }
+.letter-details h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
+.letter-details p { margin: 0; color: var(--rush-muted); line-height: 1.55; }
+.letter-details a { display: flex; align-items: center; min-height: 44px; color: var(--rush-blue); font-weight: 600; text-underline-offset: 4px; }
+.letter-details a:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; border-radius: var(--rush-radius-print); }
+.letter-details address { font-style: normal; }
+
+@media (max-width: 900px) {
+  .letter { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .letter-head { padding-bottom: 40px; }
+  .letter h1 { margin-left: 0; font-size: clamp(64px, 20vw, 128px); }
+  .letter-masthead { gap: 12px; }
+  .letter-masthead img { height: 30px; }
+  .letter-masthead p { font-size: var(--text-sm); }
+  .letter-masthead span { margin-right: 2px; }
+  .letter-details { grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--letter-drop) + 56px); }
+  .letter-next { grid-column: 1; }
+  .letter-details > :not(.letter-next) { grid-row: auto; }
+}
+@media (max-width: 359px) { .letter-masthead img { height: 24px; } }

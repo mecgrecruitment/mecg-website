@@ -72,6 +72,8 @@
 .rush-button:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; }
 .rush-button-ink { background: var(--rush-ink); color: var(--rush-white); }
 .rush-button-ink:focus-visible { outline-color: var(--rush-blue); }
+/* Every page title is one colour and closes on an orange full stop. It is punctuation, so it may sit on light grounds; orange words may not. */
+.rush-stop { color: var(--rush-orange); }
 .rush-link { color: inherit; font-weight: 700; text-underline-offset: 4px; }
 .rush-link:focus-visible { outline: 3px solid currentcolor; outline-offset: 3px; border-radius: var(--rush-radius-print); }
 
@@ -249,12 +251,6 @@
 .rush-hero-copy { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; width: 100%; max-width: 1320px; margin-inline: auto; }
 .rush-hero-copy h1 { margin: 0; font-size: clamp(64px, 11vw, 184px); }
 .rush-hero-copy h1 > span { display: block; }
-.rush-hero-copy .rush-hot { color: var(--rush-orange); }
-/* The formal photo is dim and the faces sit high, so Team brightens it, shows its top and sets a smaller headline. */
-.rush-hero-team > img { object-position: 50% 15%; filter: brightness(1.15) saturate(0.95); }
-/* The photo runs to the bottom of the window, so nothing peeks in under it on arrival. */
-.rush-hero.rush-hero-team { min-height: max(640px, 100svh); }
-.rush-hero-team .rush-hero-copy h1, .rush-hero-work .rush-hero-copy h1 { font-size: clamp(56px, 8vw, 140px); }
 .rush-hero-status { margin: 16px 0 0 !important; font-size: var(--text-sm) !important; }
 .rush-hero-join { min-height: clamp(30rem, 70svh, 40rem); padding-block: 112px 40px; }
 .rush-hero-join .rush-hero-copy h1 { font-size: clamp(64px, 8.2vw, 124px); }
@@ -430,6 +426,12 @@
 .rush-why-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
 /* The office-visit group is near square; sit the crop a little high so no head is cut. */
 .rush-why-photo img { object-fit: cover; object-position: center 40%; }
+/* The staircase photo keeps the left edge of the window; the heading and the reasons stay on the page's column. */
+@media (min-width: 901px) {
+  .identity-join .rush-why { padding-left: 0; }
+  .rush-why h2 { margin-left: max(var(--rush-gutter), calc((100vw - 1320px) / 2)); }
+  .rush-why-photo { border-radius: 0 var(--rush-radius-print) var(--rush-radius-print) 0; }
+}
 .rush-why-reasons { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-public-rule); }
 .rush-why-reasons li { padding-block: 16px; border-bottom: 1px solid var(--color-public-rule); }
 .rush-why-reasons h3 { margin: 0; font-size: clamp(24px, 2.5vw, 36px); }
@@ -454,6 +456,10 @@
   top: calc(28px + var(--rounds-num-size) * 0.92 + 12px); bottom: -20px;
   border-radius: 1px; background: var(--rush-wash);
 }
+.rush-rounds-photo { position: relative; width: min(100%, 400px); aspect-ratio: 5 / 6; margin-top: clamp(28px, 3vw, 44px); overflow: hidden; border-radius: var(--rush-radius-print); background: var(--rush-wash); }
+.rush-rounds-photo img { object-fit: cover; }
+/* The two scored rounds carry a filled tag, so they read apart from the open steps at a glance. */
+.rush-rounds li[data-scored] small { display: block; width: max-content; margin: 8px 0 2px; padding: 4px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-blue); color: var(--rush-white); }
 /* The lit card: blue, lit from the top left, the one solid colour block on a light section. */
 .rush-faq-card {
   position: relative; isolation: isolate; overflow: hidden; max-width: 380px; margin-top: 40px; padding: 24px 28px;
@@ -559,33 +565,6 @@
   .rush-look-sparks { display: none; }
 }
 
-/* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
-/* Team photo band: the image drifts inside the crop while the figure stays in flow. */
-.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-ground); }
-.rush-band img { object-fit: cover; object-position: 50% 45%; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-band { view-timeline: --rush-photo-band block; }
-    .rush-band img {
-      animation: rush-band-drift linear both;
-      animation-timeline: --rush-photo-band;
-      animation-range: cover;
-    }
-  }
-}
-@keyframes rush-band-drift {
-  from { transform: translateY(-2.5%) scale(1.06); }
-  to { transform: translateY(2.5%) scale(1.06); }
-}
-/* The photo melts into the white board above and the pale ground below. The extra stops ease the fade so no edge shows. */
-.rush-band::after {
-  content: ""; position: absolute; inset: -1px 0; pointer-events: none;
-  background:
-    linear-gradient(180deg, var(--rush-white), color-mix(in srgb, var(--rush-white) 84%, transparent) 6%, color-mix(in srgb, var(--rush-white) 48%, transparent) 13%, color-mix(in srgb, var(--rush-white) 16%, transparent) 20%, transparent 27%),
-    linear-gradient(0deg, var(--rush-ground), color-mix(in srgb, var(--rush-ground) 84%, transparent) 7%, color-mix(in srgb, var(--rush-ground) 48%, transparent) 16%, color-mix(in srgb, var(--rush-ground) 16%, transparent) 25%, transparent 34%);
-}
-.rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
-
 /* Closer (Home, Join): one big line and the main action on the deep ground. */
 .rush-closer { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding: clamp(96px, 14vh, 160px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 9vh, 96px); background: var(--rush-deep); color: var(--rush-white); }
 /* With a photo the closer is a full-screen end card. The line sits up top on the dark sky,
@@ -608,7 +587,6 @@
   .rush-closer { grid-template-columns: 1fr; padding-block: 88px 64px; }
   .rush-closer[data-photo] { grid-template-rows: auto 1fr auto; min-height: 92svh; padding-top: calc(var(--site-header-height) + 40px); }
   .rush-closer[data-photo] .rush-closer-side { grid-column: 1; grid-row: 3; }
-  .rush-band { height: clamp(260px, 56svh, 480px); }
 }
 
 .identity-join { --prepare-overlap: clamp(56px, 8vw, 112px); }
@@ -626,9 +604,10 @@
 .rush-prepare p, .rush-prepare li, .rush-prepare dd { color: var(--rush-muted); line-height: 1.5; }
 .rush-prepare p { margin: 0 0 16px; }
 .rush-prepare ul { margin: 0; padding: 0; list-style: none; }
-.rush-prepare li { position: relative; padding-left: 24px; }
-.rush-prepare li::before { content: "–"; position: absolute; left: 0; color: var(--rush-blue); font-weight: 700; }
-.rush-prepare li + li { margin-top: 8px; }
+/* Printed tick boxes: a list to work through before applying. */
+.rush-prepare li { position: relative; padding-left: 32px; }
+.rush-prepare li::before { content: ""; position: absolute; top: 0.2em; left: 0; width: 16px; height: 16px; border: 2px solid var(--rush-blue); border-radius: 3px; }
+.rush-prepare li + li { margin-top: 12px; }
 .rush-prepare dl { margin: 0; }
 .rush-prepare dl div + div { margin-top: 16px; }
 .rush-prepare dt { font-weight: 700; }
@@ -692,89 +671,10 @@
 .rush-footer-base { max-width: 1320px; margin: 56px auto 0; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
 [data-marketing]:has(:is(.identity-team, .identity-join, .identity-work, .identity-contact, .identity-case-study)) .rush-footer-invite { display: none; }
 
-/* Team: the club photo, followed by the staggered board portraits. */
-.rush-board {
-  --board-width: 1320px;
-  scroll-margin-top: 96px;
-  padding: clamp(48px, 6vw, 88px) var(--rush-gutter);
-  background: var(--rush-white);
-}
-.rush-board-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 8px 24px;
-  max-width: var(--board-width);
-  margin: 0 auto clamp(24px, 3vw, 40px);
-}
-.rush-board-head h2 { margin: 0; font-size: clamp(36px, 5vw, 72px); text-wrap: balance; }
-.rush-board-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); text-decoration: underline; }
-.rush-board ul {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 28px 20px;
-  max-width: var(--board-width);
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-}
-.rush-board li:nth-child(even) { padding-top: 24px; }
-.rush-board-profile {
-  display: grid;
-  gap: 12px;
-  color: var(--rush-ink);
-  text-decoration: none;
-  border-radius: var(--rush-radius-media);
-}
-.rush-board-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 4px; }
-.rush-board-profile:is(:hover, :focus-visible) b { text-decoration: underline; text-underline-offset: 3px; }
-.rush-board-portrait {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--rush-radius-media);
-  background: var(--rush-wash);
-}
-.rush-board-caption {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 8px;
-  padding-inline: 2px;
-}
-.rush-board-caption b { grid-column: 1 / -1; font: 800 clamp(17px, 1.65vw, 23px)/1.15 var(--rush-display); }
-.rush-board-caption small { color: var(--rush-muted); font-size: var(--text-sm); font-weight: 600; }
-.rush-board-caption svg { color: var(--rush-blue); }
-@media (max-width: 960px) {
-  .rush-board { --board-width: 620px; }
-  .rush-board ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
-  .rush-board li:nth-child(even) { padding-top: 12px; }
-}
-
 /* Work: for clients. The question list carries its area into the contact form. */
 .rush-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 40px; max-width: 1320px; margin: 0 auto 40px; }
 .rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-section-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-figures { padding: 0 var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
-.rush-figures dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-figures div { display: flex; flex-direction: column; }
-.rush-figures dd { margin: 0; color: var(--rush-orange); font: 800 clamp(48px, 6vw, 88px)/0.9 var(--rush-display); }
-.rush-figures dt { margin-top: 8px; color: var(--rush-on-dark-muted); }
-.rush-questions { padding: 96px var(--rush-gutter); background: var(--rush-white); }
-.rush-questions ul { max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; border-top: 1px solid var(--rush-wash); }
-.rush-questions li { border-bottom: 1px solid var(--rush-wash); }
-.rush-questions a { display: grid; grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr) auto; gap: 8px 32px; align-items: center; padding: 28px 8px; color: var(--rush-ink); text-decoration: none; }
-.rush-questions small { color: var(--rush-blue); font-size: var(--text-base); font-weight: 700; }
-.rush-questions .rush-question-client { color: var(--rush-muted); font: inherit; font-weight: 500; white-space: nowrap; }
-.rush-questions a > span { font: 800 clamp(28px, 3.4vw, 48px)/1 var(--rush-display); }
-.rush-questions svg { color: var(--rush-blue); transition: transform 0.15s ease; }
-.rush-questions a:is(:hover, :focus-visible, :active) { color: var(--rush-orange); }
-.rush-questions a:is(:hover, :focus-visible, :active) :is(small, svg) { color: inherit; }
-.rush-questions a:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
-.rush-questions a:hover svg { transform: translateX(4px); }
 .rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-ground); }
 .rush-clientlist > div:not(.rush-section-head), .rush-cases { max-width: 1320px; margin-inline: auto; }
 .rush-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
@@ -786,7 +686,6 @@
 .rush-engagement li > span { color: var(--rush-light); font: 800 64px/0.92 var(--rush-display); }
 .rush-engagement h3 { margin: 20px 0 8px; font: 800 32px/1 var(--rush-display); }
 .rush-engagement p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
-.rush-engagement .rush-engagement-result { margin-top: auto; padding-top: 20px; color: var(--rush-white); }
 
 /* Case study: the client question on deep blue, then plain rows of context, method and handoff. */
 .rush-case-head { padding: 64px var(--rush-gutter) 96px; background: var(--rush-deep); color: var(--rush-white); }
@@ -805,35 +704,11 @@
 .rush-case-row ul + .rush-case-lead { margin: 28px 0 0; }
 .rush-case-row-wash { max-width: none; padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); background: var(--rush-white); }
 
-/* Contact: one deep page. The form sits on a white card; the next step comes before the secondary details. */
-.rush-contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "details form"; gap: 40px 72px; align-items: start; padding: 160px var(--rush-gutter) 96px; background: var(--rush-deep); color: var(--rush-white); }
-.rush-contact-head { grid-area: head; }
-.rush-contact-head h1 { margin: 0; font-size: clamp(56px, 8vw, 132px); }
-.rush-contact-head h1 > span { display: block; }
-.rush-contact-head .rush-hot { color: var(--rush-orange); }
-.rush-contact-head p { max-width: 36ch; margin: 24px 0 8px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-contact-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); word-break: break-all; }
-.rush-contact-form { grid-area: form; padding: 32px; border-radius: var(--rush-radius-card); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-card); scroll-margin-top: 96px; }
-.rush-contact-question { margin-bottom: 24px; padding: 20px 24px; border-radius: var(--rush-radius-media); background: var(--rush-blue); color: var(--rush-white); }
-.rush-contact-question p { margin: 0; font-size: var(--text-sm); }
-.rush-contact-question .rush-display { margin-top: 8px; font-size: clamp(28px, 3vw, 40px); line-height: 0.95; }
-.rush-contact-form .button-primary { min-height: 52px; padding: 0 28px; border: 0; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-weight: 700; }
-.rush-contact-details { grid-area: details; display: grid; gap: 32px; }
-.rush-contact-details h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
-.rush-contact-details p { max-width: 44ch; margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
-.rush-contact-details a { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 600; text-decoration: none; }
-.rush-contact-details a:hover { color: var(--rush-orange); }
-.rush-contact a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
-.rush-contact-details address { font-style: normal; }
-
 @media (max-width: 900px) {
   .rush-work { grid-template-columns: 1fr; }
   .rush-case-row { grid-template-columns: 1fr; padding-block: 64px; }
-  .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details"; padding-top: 128px; }
-  .rush-figures dl, .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-cases { grid-template-columns: 1fr; }
-  .rush-questions a { grid-template-columns: minmax(0, 1fr) auto; }
-  .rush-questions small { grid-column: 1 / -1; }
   .rush-placements ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-footer-main { grid-template-columns: 1fr 1fr; }
   .rush-footer-main > div:first-child { grid-column: 1 / -1; }
@@ -866,6 +741,8 @@
   .rush-hero-copy { grid-template-columns: 1fr; gap: 12px; }
   .rush-interest { padding: 28px 24px; }
   .rush-rounds { --rounds-num: 44px; }
+  .rush-rounds-photo { width: 100%; aspect-ratio: 8 / 5; }
+  .rush-rounds-photo img { object-position: 50% 42%; }
   .rush-rounds li { --rounds-num-size: 48px; gap: 12px; }
   .rush-look-intro, .rush-look-title, .rush-look-stage, .rush-look-stage li { grid-template-columns: 1fr; }
   .rush-look-open { --look-title-top: calc(var(--site-header-height) + 40px); }
@@ -877,17 +754,22 @@
   .rush-look-stage ol { grid-column: 1; grid-row: auto; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-engagement ol { grid-template-columns: 1fr; }
-  .rush-contact-form { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rush-frame, .rush-frame img, .rush-step-photo img, .rush-button, .rush-questions svg { transition: none; }
+  .rush-frame, .rush-frame img, .rush-step-photo img, .rush-button { transition: none; }
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-placement-logo, .letter-sheet, .rush-faq-card, .rush-prepare-notice, .rush-faq-list { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }
+}
+
+/* The board address keeps to one line on phones wide enough to hold it. */
+@media (min-width: 360px) and (max-width: 640px) {
+  .rush-footer-main { grid-template-columns: minmax(0, 1fr) auto; gap: 40px 16px; }
+  .rush-footer-contact a { white-space: nowrap; }
 }
 
 /* Public navigation follows the hero gutters over a full-width navy tint. */
@@ -1026,25 +908,6 @@
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.22s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 
-/* Team: how MECG started, beside the founders' photo. */
-.rush-founders { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; max-width: 1320px; margin: 0 auto; padding: 96px var(--rush-gutter) 32px; }
-.rush-founders-photo { position: relative; aspect-ratio: 4 / 5; margin: 0; overflow: hidden; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
-.rush-founders-photo img { object-fit: cover; }
-.rush-founders-photo figcaption { position: absolute; left: 16px; bottom: 16px; padding: 8px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-white); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; }
-.rush-founders-copy .rush-kicker { margin: 0; color: var(--rush-blue); font-weight: 700; }
-.rush-founders-copy h2 { margin: 8px 0 24px; font-size: clamp(48px, 6vw, 96px); }
-.rush-founders-copy .rush-hot { color: var(--rush-orange); }
-.rush-founders-copy p:not(.rush-kicker) { max-width: 60ch; margin: 0 0 16px; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.6; }
-.rush-founders-copy blockquote { margin: 0 0 32px; padding-left: 20px; border-left: 4px solid var(--rush-orange); }
-.rush-founders-copy blockquote p { color: var(--rush-ink) !important; font-size: var(--text-xl) !important; }
-.rush-founders-copy blockquote footer { font-weight: 700; color: var(--rush-blue); }
-@media (max-width: 900px) {
-  .rush-founders { grid-template-columns: 1fr; gap: 32px; padding-top: 64px; }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .rush-founders-photo img { transition: transform 0.4s var(--ease-out); }
-  .rush-founders-photo:hover img { transform: scale(1.025); }
-}
 .rush-subscribe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; max-width: 1320px; margin: 40px auto 0; color: var(--rush-muted); }
 .rush-subscribe p { margin: 0; font-size: var(--text-lg); }
 .rush-subscribe .rush-row { gap: 12px 28px; }

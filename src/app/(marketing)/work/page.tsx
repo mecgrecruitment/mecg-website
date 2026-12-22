@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import ClientProjectGrid from "@/components/client-project-grid";
 import RushCloser from "@/components/rush/rush-closer";
@@ -9,6 +10,7 @@ import ProjectCard from "@/components/project-card";
 import { listPublicProjectCards } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { CLIENT_FAQS, ENGAGEMENT_STEPS, PAST_PROJECTS, SERVICES } from "@/lib/site-content";
+import "./work.css";
 
 export const revalidate = 60;
 
@@ -37,33 +39,31 @@ export default async function WorkPage() {
   return (
     <main id="main-content" data-rush className="identity-work">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BREADCRUMB_JSON_LD) }} />
-      <section className="rush-hero rush-hero-work" aria-labelledby="work-title">
-        <Image src="/mecg/members-professional.jpeg" alt="MECG members in suits on a visit to PwC in Chicago" fill preload sizes="100vw" />
-        <div className="rush-hero-copy">
-          <h1 id="work-title" className="rush-display"><span>Bring us a</span>{" "}<span className="rush-hot">question.</span></h1>
-          <div className="rush-reel-side">
-            <p>A team of Michigan students researches it for a semester and hands you a recommendation.</p>
-            <Link href="/contact#message" className="rush-button">Discuss A Project <Arrow /></Link>
-          </div>
+      <section className="ask" aria-labelledby="work-title">
+        <div className="ask-copy">
+          <h1 id="work-title" className="rush-display"><span>Bring us</span>{" "}<span>a question<span className="rush-stop">.</span></span></h1>
+          <p>A team of Michigan students researches it for a semester and hands you a recommendation.</p>
+          <Link href="/contact#message" className="rush-button">Discuss A Project <Arrow /></Link>
+          <dl aria-label="At a glance">{FIGURES.map(([figure, label]) => <div key={label}><dt>{label}</dt><dd>{figure}</dd></div>)}</dl>
         </div>
+        <figure className="ask-photo">
+          <Image src="/mecg/members-professional.jpeg" alt="MECG members in suits on a visit to PwC in Chicago" fill preload sizes="(max-width: 900px) 100vw, 56vw" />
+        </figure>
       </section>
 
-      <section className="rush-figures" aria-label="At a glance">
-        <dl>{FIGURES.map(([figure, label]) => <div key={label}><dd>{figure}</dd><dt>{label}</dt></div>)}</dl>
-      </section>
-
-      <section id="questions" className="rush-questions" aria-labelledby="questions-title">
-        <div className="rush-section-head">
+      {/* An issue tree: the heading is the root, each area is a branch, each question a leaf. */}
+      <section id="questions" className="tree" aria-labelledby="questions-title">
+        <div className="tree-root">
           <h2 id="questions-title" className="rush-display">Questions clients bring us</h2>
           <p>Real questions from recent projects. MECG is open to all types of problems.</p>
         </div>
         <ul>
           {SERVICES.map(service => (
             <li key={service.title}>
-              <Link href={questionHref(service)}><small>{service.title} <span className="rush-question-client">· {service.askedBy}</span></small><span>{service.question}</span><Arrow /></Link>
+              <Link href={questionHref(service)}><small>{service.title} <span>· {service.askedBy}</span></small><b>{service.question}</b><Arrow /></Link>
             </li>
           ))}
-          <li><Link href="/contact#message"><small>Something else</small><span>Tell us your question anyway</span><Arrow /></Link></li>
+          <li><Link href="/contact#message"><small>Something else</small><b>Tell us your question anyway</b><Arrow /></Link></li>
         </ul>
       </section>
 
@@ -76,15 +76,14 @@ export default async function WorkPage() {
         <ClientProjectGrid projects={PAST_PROJECTS} />
       </section>
 
-      <section className="rush-engagement" aria-labelledby="engagement-title">
+      {/* A workplan read as a waterfall: each stage starts further right and its bar ends in what the client gets. */}
+      <section className="workplan" aria-labelledby="engagement-title">
         <h2 id="engagement-title" className="rush-display">How a project works</h2>
         <ol>
-          {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
-            <li key={title}>
-              <span aria-hidden="true">{Number(number)}</span>
-              <h3>{title}</h3>
-              <p>{body}</p>
-              <p className="rush-engagement-result">You get: <b>{result}</b></p>
+          {ENGAGEMENT_STEPS.map(([number, title, body, result], index) => (
+            <li key={title} style={{ "--stage": index } as CSSProperties}>
+              <div><h3><span aria-hidden="true">{Number(number)}</span> {title}</h3><p>{body}</p></div>
+              <p className="workplan-result"><span>You get</span> {result}</p>
             </li>
           ))}
         </ol>
