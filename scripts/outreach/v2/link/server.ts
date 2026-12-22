@@ -2,7 +2,8 @@
 // process. Contact names and addresses never go back to the model.
 import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
-import { isAbsolute } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 import { z } from "zod";
 import { Refused } from "../../../../src/lib/outreach/contract.ts";
 import { ApolloFailure } from "../../../../src/lib/outreach/apollo.ts";
@@ -375,6 +376,23 @@ function configure(): Setup {
   };
   const fire = read("FIRECRAWL_KEY"),
     apollo = read("APOLLO_KEY");
+  const dashFile = join(folder, "dashboard.json");
+  let dashboard: (() => Runtime) | null = null;
+  if (process.env.MECG_OUTREACH_WORKER_DATABASE_URL?.trim()) {
+    dashboard = () => runtimeFor("WORKER");
+  } else if (existsSync(dashFile) && (statSync(dashFile).mode & 0o077) === 0) {
+    dashboard = () => {
+      const cfg = JSON.parse(readFileSync(dashFile, "utf8")) as {
+        workerUrl?: string;
+        fingerprintKey?: string;
+        mode?: string;
+      };
+      if (cfg.workerUrl) process.env.MECG_OUTREACH_WORKER_DATABASE_URL = cfg.workerUrl;
+      if (cfg.fingerprintKey) process.env.MECG_OUTREACH_FINGERPRINT_KEY = cfg.fingerprintKey;
+      if (cfg.mode) process.env.MECG_OUTREACH_MODE = cfg.mode;
+      return runtimeFor("WORKER");
+    };
+  }
   return {
     store: openStore(folder, audit),
     pages: fire ? firecrawl(fire) : null,
@@ -382,7 +400,7 @@ function configure(): Setup {
       ? clubApollo(apollo, read("BLOCKED_TEAMS").split(",").filter(Boolean), cap("APOLLO_CAP"))
       : null,
     pageCap: cap("FIRECRAWL_CAP"),
-    dashboard: process.env.MECG_OUTREACH_WORKER_DATABASE_URL?.trim() ? () => runtimeFor("WORKER") : null,
+    dashboard,
   };
 }
 export function serve() {
