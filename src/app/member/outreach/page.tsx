@@ -47,7 +47,7 @@ export default async function OutreachPage() {
       <WorkspaceHeader
         title="Outreach"
         eyebrow="Consulting · Winter 2027"
-        description="Approve your emails, send them from Gmail, and keep track of replies."
+        description="Approve your emails, send them from the MECG Gmail, and keep track of replies."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/member/outreach" />
 
@@ -67,7 +67,7 @@ export default async function OutreachPage() {
           </p>
         </section>
       ) : initialList ? (
-        <OutreachWorkspace initialList={initialList} initialCompany={initialCompany} userEmail={user.email} />
+        <OutreachWorkspace initialList={initialList} initialCompany={initialCompany} />
       ) : null}
     </main>
   );

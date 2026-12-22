@@ -1,4 +1,4 @@
-// Emails a VP sends from their own Gmail. The website prepares the draft,
+// Emails a VP sends by hand from the shared MECG Gmail. The website prepares the draft,
 // records the approval and tracks the sends. It cannot send anything itself.
 import type postgres from "postgres";
 import { z } from "zod";
@@ -97,11 +97,26 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
     version: Number(row.version),
   };
 }
-export function gmailLink(from: string, to: string, email: HandEmail) {
-  const q = new URLSearchParams({ view: "cm", fs: "1", to, su: email.subject, body: email.body });
-  // authuser opens the sender's own account when several are signed in.
-  if (from) q.set("authuser", from);
-  return "https://mail.google.com/mail/?" + q;
+// Every hand-sent email leaves from this mailbox, signed by the assigned VP.
+export const sendingAccount = "mecgrecruitment@gmail.com";
+// Gmail ignores an account that isn't signed in and opens the default one, so a
+// plain link could send from someone's personal address. Google's account
+// chooser asks for the right sign-in first. It cannot open delegated access.
+function inSendingAccount(gmail: string) {
+  return (
+    "https://accounts.google.com/AccountChooser?" +
+    new URLSearchParams({ Email: sendingAccount, service: "mail", continue: gmail })
+  );
+}
+const mailbox = "https://mail.google.com/mail/?";
+export function gmailLink(to: string, email: HandEmail) {
+  const q = { authuser: sendingAccount, view: "cm", fs: "1", to, su: email.subject, body: email.body };
+  return inSendingAccount(mailbox + new URLSearchParams(q));
+}
+export function threadLink(to: string) {
+  return inSendingAccount(
+    mailbox + new URLSearchParams({ authuser: sendingAccount }) + "#search/" + encodeURIComponent("to:" + to),
+  );
 }
 const text = (max: number) =>
   z
