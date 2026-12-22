@@ -89,7 +89,7 @@ const PILES: readonly (readonly Print[])[] = [
     { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", ratio: 4 / 3, x: 71, y: 90, w: 16, r: 1.5 },
   ],
   [
-    { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", ratio: 4 / 3, x: 66, y: 16, w: 15, r: -2 },
+    { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", ratio: 4 / 3, x: 66, y: 20, w: 15, r: -2 },
     { src: "/mecg/members-board-professional.jpeg", alt: "MECG members in suits on an office staircase", caption: "Office Visit", ratio: 3 / 4, x: 96, y: 45, w: 11, r: 3.5 },
     { src: "/mecg/community-formal-group.jpeg", alt: "MECG members dressed up together at the club formal", caption: "Formal", ratio: 4 / 3, x: 90, y: 88, w: 14, r: -2.5 },
   ],
