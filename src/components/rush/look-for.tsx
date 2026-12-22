@@ -70,7 +70,13 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
     const last = rows.length; // the heading is stop 0, then one stop per trait
     const style = getComputedStyle(view);
-    const paint = { deep: style.getPropertyValue("--rush-deep").trim(), orange: style.getPropertyValue("--rush-orange").trim() };
+    const colour = (name: string) => style.getPropertyValue(name).trim();
+    const paint = { deep: colour("--rush-deep"), orange: colour("--rush-orange"), blue: colour("--rush-blue"), light: colour("--rush-light") };
+    /** A brand colour at some opacity, for the gradients. */
+    const tint = (hex: string, alpha: number) => {
+      const n = Number.parseInt(hex.slice(1), 16);
+      return `rgb(${n >> 16} ${(n >> 8) & 255} ${n & 255} / ${alpha})`;
+    };
     const rim = new Path2D(LOOK_WHEEL.rim);
     const slice = toothSlice();
 
@@ -118,6 +124,27 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       context.globalCompositeOperation = "source-over";
       context.fillStyle = paint.deep;
       context.fillRect(0, 0, board.width, board.height);
+      // Light from behind the wheel: a blue haze over its crest, a thin light-blue edge along the teeth, and the corners
+      // falling away into the deep. The canvas is in device pixels here, so every length is scaled by the ratio.
+      const [cx, crest, wheel] = [x * ratio, (y - radius) * ratio, y * ratio];
+      const reach = Math.max(width, height) * ratio;
+      const haze = context.createRadialGradient(cx, crest, 0, cx, crest, reach * 0.72);
+      haze.addColorStop(0, tint(paint.blue, 0.5));
+      haze.addColorStop(0.4, tint(paint.blue, 0.16));
+      haze.addColorStop(1, tint(paint.blue, 0));
+      context.fillStyle = haze;
+      context.fillRect(0, 0, board.width, board.height);
+      const edge = context.createRadialGradient(cx, wheel, radius * 0.98 * ratio, cx, wheel, (radius + Math.max(56, height * 0.1)) * ratio);
+      edge.addColorStop(0, tint(paint.light, 0.24));
+      edge.addColorStop(0.3, tint(paint.light, 0.07));
+      edge.addColorStop(1, tint(paint.light, 0));
+      context.fillStyle = edge;
+      context.fillRect(0, 0, board.width, board.height);
+      const fall = context.createRadialGradient(cx, crest, reach * 0.3, cx, crest, reach * 0.95);
+      fall.addColorStop(0, tint(paint.deep, 0));
+      fall.addColorStop(1, "rgb(3 6 20 / 0.7)");
+      context.fillStyle = fall;
+      context.fillRect(0, 0, board.width, board.height);
       const place = (angle: number) => {
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.translate(x, y);
@@ -126,7 +153,9 @@ export default function LookFor({ traits }: { traits: readonly (readonly [string
       };
       // Tooth 0 points straight up when the wheel is at rest on the first trait.
       const up = -Math.PI / 2 + (turn * Math.PI) / 180;
+      // Cut the wheel out of all of that; the cut needs an opaque fill.
       context.globalCompositeOperation = "destination-out";
+      context.fillStyle = paint.deep;
       place(up);
       context.fill(rim);
       context.globalCompositeOperation = "source-over";

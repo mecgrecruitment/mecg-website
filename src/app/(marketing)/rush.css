@@ -600,6 +600,8 @@
     opacity: calc(1 - var(--close, 0));
   }
   .rush-look-machine { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* The same grain as the Home reel, so the navy reads as a surface rather than a flat fill. */
+  .rush-look-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; background: var(--rush-grain); }
   .rush-look-gears { display: none; }
   /* The heading stays put over the photo and then the navy; the line under it gives way to the traits. */
   .rush-look-head { display: block; position: absolute; top: calc(var(--site-header-height) + clamp(16px, 5svh, 56px)); inset-inline: var(--rush-gutter); text-align: center; }
