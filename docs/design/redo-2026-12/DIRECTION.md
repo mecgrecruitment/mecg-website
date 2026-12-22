@@ -299,6 +299,19 @@ A first pass gave every public page its own look. The owner's direction: preserv
 - **Photo openings:** no tint over faces. The navy is a short shade under the menu and a rise behind the words. Each crop lifts the faces clear of the headline. Text over photos keeps 4.5:1, headlines 3:1; recheck both when a photo changes.
 - **Our Team:** the staggered, rounded board portraits stay. Every head is now one size on one eyeline; `FRAMING` in `src/components/rush/board-portraits.tsx` holds the measurements, so add an entry when a portrait changes. The retreat photo falls into navy, and the founding story sits on that navy so "started." passes contrast.
 - **Client Services:** photo, orange figures and question list as before. The client logos share one ruled table. One line runs through the four project stages to an orange stop; it shows order only, not dates or durations.
-- **Join:** scored rounds carry a filled tag, a candid photo fills the empty column, and preparation notes are tick boxes.
+- **Join:** see "Join tells one story" below.
 - **Contact:** the white rounded card stays, lit by logo blue. The board's portraits sit above the line that says the board reads the message.
 - **Motion and copy:** nothing new moves on Team, Client Services, Join or Contact. No wording changed.
+
+## Join tells one story (December 21, 2026)
+
+The owner called Join the weakest page, then asked for a better story. Measured before the change: "Why Join?" started about eight screens down on laptop and phone, and "What We Look For" took 40% of the laptop page for 59 words. This is a candidate until the owner approves it.
+
+- **Order:** the people, why join, how rush works, what we look for, before you apply, questions, see you at rush. A reason comes before any process.
+- **Opening:** the Chicago River selfie instead of the classroom line-up, and the next event by name, date and time. The same photo is the third slide on Home.
+- **Why Join?** Three reasons, each with its own photo, staggered like the board portraits.
+- **How Rush Works** is one route of four numbered steps. The live dates sit inside step 1, so "See Rush Dates" still lands on them. The Apply step shows the published application window, or says the later dates are still to come. Never invent one.
+- **What We Look For** is one screen: the lake photo, the gears and the four traits together. This replaces the pinned scroll the owner asked for on December 6; the earlier version is in git at `92d0de8d` if it is wanted back.
+- **Cut:** two questions the steps already answer, a repeated "See Rush Dates" button and two of the four "nothing to memorize" lines.
+- **Menu bar:** 96% navy once the page scrolls, on every page with a photo opening. At 66% headings showed through the logo.
+- **Still needed from the club:** the application deadline, Speed Dating and interview dates, a line on what each event is, and two or three member quotes in their own words.

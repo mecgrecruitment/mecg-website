@@ -3,16 +3,19 @@ export const JOIN_REASONS = [
     number: "01",
     title: "Do work outside the classroom",
     copy: "Members spend a semester answering a real question for a client. The work has a deadline, an audience, and a final handoff.",
+    photo: { src: "/mecg/chapter-presentation-2026.jpeg", alt: "MECG members in suits in front of their final deliverable slides", position: "50% 50%" },
   },
   {
     number: "02",
     title: "Build the fundamentals",
     copy: "Education sessions cover research, analysis, structured thinking, and communication. Project teams give you somewhere to practice each skill.",
+    photo: { src: "/mecg/rush/why-join-staircase.jpg", alt: "MECG members in business attire on a stone staircase", position: "46% 50%" },
   },
   {
     number: "03",
     title: "Learn across majors",
     copy: "MECG is open to all majors. Teams benefit when technical, business, design, and social perspectives share the table.",
+    photo: { src: "/mecg/rush/ann-arbor-friends.jpg", alt: "Three MECG members outside in Ann Arbor", position: "50% 40%" },
   },
 ] as const;
 
@@ -83,8 +86,6 @@ export const JOIN_FAQS = [
   ["Do I need consulting experience?", "No. MECG teaches the work. We look at how you listen, structure a problem, and work with other people."],
   ["Does missing a rush event hurt my application?", "No. Events help you learn about MECG. Attendance is operational only and is never a score."],
   ["I applied before and was not admitted. Can I reapply?", "Yes. Reapplying is treated as continued interest, not a negative."],
-  ["What is Meet Our Members versus Speed Dating?", "Meet Our Members events are a chance to talk with members. Speed Dating is the evaluated round, with short structured conversations, assigned members, and a rubric."],
-  ["What happens in the interview?", "You meet with MECG members. We score how you frame problems, listen, and explain your reasoning, not whether you know a memorized framework."],
-  ["How do I prepare?", "Read how we evaluate. We do not gate on memorized case frameworks."],
+  ["How do I prepare?", "Read how we evaluate, then work through Before You Apply."],
   ["When does recruitment happen?", "Recruitment runs by semester. When a cycle is active, the dates on this page are the live dates."],
 ] as const;

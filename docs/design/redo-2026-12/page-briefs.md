@@ -18,9 +18,9 @@ Keep: formal photo, staggered portrait grid, retreat photo, stadium photo. Push:
 
 Keep: suited team photo, orange figures row, ruled question list, four numbered stages. Push: headline scale, faces clear of type, matched optical size for client logos in one ruled table, a single process line ending in an orange stop, deliverables set apart from the description.
 
-## Join: the itinerary
+## Join: the way in
 
-Keep: short photo opening, date stamps, numbered route. Push: faces clear of the menu, a filled tag for scored rounds, a portrait-format candid in the intro column, a tick-box checklist.
+The reader is a student deciding whether they belong here. Lead with people, then reasons, then process. Keep: photo opening, date stamps, blue numerals, white paper cards. Push: a candid daylight group photo, a staggered three-photo reason row, one continuous numbered route with the schedule nested in its first step, the four traits on a single screen. One idea is said once.
 
 ## Contact: the open door
 
