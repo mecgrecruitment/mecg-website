@@ -37,16 +37,35 @@ function Count({ value, from = 0, start, end, beats }: { value: string; from?: n
   );
 }
 
-// The story in three beats, told by how many people were in it. Counts come from STORY_YEARS.
+/**
+ * The year as an odometer: the shared digits stay put and the last one rolls, in orange, from one beat's year to the
+ * next. Visual only; each beat states its year in text.
+ */
+function Odometer({ years }: { years: readonly string[] }) {
+  let shared = 0;
+  while (shared < years[0].length && years.every(year => year[shared] === years[0][shared])) shared += 1;
+  return (
+    <p className="story-odometer rush-display" aria-hidden="true">
+      {years[0].slice(0, shared)}
+      <span className="story-odometer-window">
+        <span className="story-odometer-reel">{years.map(year => <span key={year}>{year.slice(shared)}</span>)}</span>
+      </span>
+    </p>
+  );
+}
+
+const TALLIES = [["members", "Members"], ["majors", "Majors"], ["projects", "Projects"]] as const;
+
+// The story in three beats, told by the year and how many people were in it. Counts come from STORY_YEARS.
 const BEATS = [
-  { ...storyYear("2023"), photo: { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", tall: true } },
-  { ...storyYear("2024"), photo: { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", tall: false } },
-  { ...storyYear("2026"), photo: { src: "/mecg/rush/chapter-dinner.jpg", alt: "Members packed around long dinner tables under a neon sign that says love", caption: "Club Dinner", tall: false } },
+  { ...storyYear("2023"), label: "Founded", photo: { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", tall: true } },
+  { ...storyYear("2024"), label: "First members", photo: { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", tall: false } },
+  { ...storyYear("2026"), label: "Today", photo: { src: "/mecg/rush/chapter-dinner.jpg", alt: "Members packed around long dinner tables under a neon sign that says love", caption: "Club Dinner", tall: false } },
 ] as const;
 
 function storyYear(year: (typeof STORY_YEARS)[number]["year"]) {
-  const { members } = STORY_YEARS.find(item => item.year === year)!;
-  return { year, members, number: Number.parseInt(members, 10) };
+  const { members, majors, projects } = STORY_YEARS.find(item => item.year === year)!;
+  return { year, members, majors, projects };
 }
 
 /** Where the pinned stage hands over to the second and third beats. */
@@ -97,11 +116,20 @@ function SemesterStep({ index, range, title, line, photo, action, children }: {
 
 function Beat({ index, children }: { index: 0 | 1 | 2; children: ReactNode }) {
   const beat = BEATS[index];
+  const previous = index > 0 ? BEATS[index - 1] : null;
   return (
     <div className="story-phase" data-for={index}>
-      <p className="story-number rush-display"><Count value={beat.members} from={index > 0 ? BEATS[index - 1].number : beat.number} start={0} end={1} /></p>
-      <p className="story-label">Members, {beat.year}</p>
+      <p className="story-year rush-display">{beat.year.slice(0, -1)}<span>{beat.year.slice(-1)}</span></p>
+      <p className="story-label">{beat.label}</p>
       {children}
+      <dl className="story-stats">
+        {TALLIES.filter(([key]) => beat[key]).map(([key, name]) => (
+          <div key={key}>
+            <dt>{name}</dt>
+            <dd><Count value={beat[key]} from={Number.parseInt(previous?.[key] ?? "0", 10) || 0} start={0} end={1} /></dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -123,9 +151,18 @@ export function StoryStage() {
           <Beat index={2}>
             <p className="story-line">Still making room.</p>
           </Beat>
-          {/* Pinned, one number climbs through all three beats in place of the three above. */}
-          <p className="story-climb rush-display" aria-hidden="true"><Count value={BEATS[2].members} start={0} end={1} beats={BEATS.map(beat => beat.members)} /></p>
+          {/* Pinned, one year rolls through all three beats in place of the three above. */}
+          <Odometer years={BEATS.map(beat => beat.year)} />
         </div>
+        {/* Pinned, one row of figures climbs through the beats in place of each beat's own. */}
+        <dl className="story-tally" aria-hidden="true">
+          {TALLIES.map(([key, name]) => (
+            <div key={key} data-tally={key}>
+              <dt>{name}</dt>
+              <dd><Count value={BEATS[2][key]} start={0} end={1} beats={BEATS.map(beat => beat[key])} /></dd>
+            </div>
+          ))}
+        </dl>
         <div className="story-prints">
           {BEATS.map(({ photo }, index) => (
             <figure key={photo.src} className="story-print" data-for={index} data-tall={photo.tall ? "" : undefined} data-arrive="">
