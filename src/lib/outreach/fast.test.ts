@@ -28,3 +28,17 @@ test("a pair saved by a person stays, and a missing idea shows as missing", () =
   const empty = mapCompanyDetail(row({}, { projectIdea: "" }));
   assert.match(empty.emails[0].body, /\[write a project idea\]/);
 });
+
+test("a saved contact appears by name and in the greeting", () => {
+  const person = { first: "Mary Ann", last: "Synthetic", title: "Plant Manager", status: "verified" };
+  const withContact = { ...row({}), person, contact_address: "mary@example.test" } as ReturnType<typeof row>;
+  const { contact, emails } = mapCompanyDetail(withContact);
+  assert.deepEqual(contact, {
+    name: "Mary Ann Synthetic",
+    title: "Plant Manager",
+    email: "mary@example.test",
+    verified: true,
+  });
+  assert.ok(emails.every((e) => e.body.startsWith("Hi Mary Ann,")));
+  assert.match(mapCompanyDetail(row({})).emails[0].body, /^Hi \[name\],/);
+});

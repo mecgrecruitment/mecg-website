@@ -241,12 +241,12 @@ function renderEmails(
   { packet, match, caseIds: ids }: ReturnType<typeof chosenExamples>,
   personalLine: string,
   projectIdea: string,
-  contactName: string | null,
+  firstName: string | null,
 ): OutreachEmail[] {
   const case1 = exampleFor(ids[0] ?? "gm", packet)?.text ?? "";
   const case2 = ids[1] ? (exampleFor(ids[1], packet)?.text ?? "") : "";
   const case3 = followUpExample(ids, packet, match)?.text ?? "";
-  const first = contactName?.trim().split(/\s+/)[0] || "[name]";
+  const first = firstName || "[name]";
   const rendered = templates(
     {
       prospect_name: plainName(companyName),
@@ -266,6 +266,10 @@ function renderEmails(
   }));
 }
 
+// Contacts are saved with separate first and last names.
+const fullName = (person: Record<string, unknown>) =>
+  [person.first, person.last].map((part) => asString(part).trim()).filter(Boolean).join(" ");
+
 export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
   const research = asRecord(row.research);
   const choices = asRecord(row.choices);
@@ -277,10 +281,10 @@ export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
 
   const contact = person || row.contact_address
     ? {
-        name: asString(person?.name),
+        name: fullName(person ?? {}),
         title: asString(person?.title),
-        email: asString(row.contact_address) || asString(person?.email),
-        verified: Boolean(person?.verified),
+        email: asString(row.contact_address) || asString(person?.address),
+        verified: person?.status === "verified",
       }
     : null;
 
@@ -312,7 +316,7 @@ export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
     caseIds: examples.caseIds,
     sources: extractSources(research, choices),
     contact,
-    emails: renderEmails(String(row.name), examples, personalLine, projectIdea, contact?.name ?? null),
+    emails: renderEmails(String(row.name), examples, personalLine, projectIdea, asString(person?.first).trim() || null),
     warnings,
   };
 }
@@ -392,9 +396,9 @@ export async function listOutreachCompanies(
         case when jsonb_typeof(c.research->'staff') = 'number' then (c.research->>'staff')::int else null end as staff,
         coalesce(c.choices->>'personalLine', '') as personal_line,
         c.choices->'caseIds' as case_ids,
-        ct.person->>'name' as contact_name,
+        ct.person as contact_person,
         ct.person->>'title' as contact_title,
-        coalesce(ct.address, ct.person->>'email') as contact_email,
+        ct.address as contact_email,
         count(*) over()::int as total_matching
       from companies c
       left join lateral (
@@ -444,7 +448,7 @@ export async function listOutreachCompanies(
         hasDraft: personalLine.trim().length > 0,
         personalLine,
         caseIds: asCaseIds(r.case_ids),
-        contactName: r.contact_name ? String(r.contact_name) : null,
+        contactName: fullName(asRecord(r.contact_person)) || null,
         contactTitle: r.contact_title ? String(r.contact_title) : null,
         contactEmail: r.contact_email ? String(r.contact_email) : null,
       };
