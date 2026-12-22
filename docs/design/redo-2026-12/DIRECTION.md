@@ -311,7 +311,7 @@ The owner called Join the weakest page, then asked for a better story. Measured 
 - **Opening:** the Chicago River selfie instead of the classroom line-up, and the next event by name, date and time. The same photo is the third slide on Home.
 - **Why Join?** Three reasons, each with its own photo, staggered like the board portraits.
 - **How Rush Works** is one route of four numbered steps. The live dates sit inside step 1, so "See Rush Dates" still lands on them. The Apply step shows the published application window, or says the later dates are still to come. Never invent one.
-- **What We Look For** is one screen: the lake photo, the gears and the four traits together. This replaces the pinned scroll the owner asked for on December 6; the earlier version is in git at `92d0de8d` if it is wanted back.
+- **What We Look For** was cut to one screen, then the owner asked for the pinned scroll and its gears back. See "The gears come back" below.
 - **Cut:** two questions the steps already answer, a repeated "See Rush Dates" button and two of the four "nothing to memorize" lines.
 - **Menu bar:** 96% navy once the page scrolls, on every page with a photo opening. At 66% headings showed through the logo.
 - **Still needed from the club:** the application deadline, Speed Dating and interview dates, a line on what each event is, and two or three member quotes in their own words.
@@ -327,3 +327,14 @@ The owner asked for the events calendar on Join to become a dramatic parallax. *
 - **Photos** set the mood and are not pictures of the events, so they carry no caption and are hidden from screen readers. `gameday-jerseys.jpg` stays out (a cup is in view).
 - **Plain list instead:** Reduce Motion, no JavaScript, forced colours, print, windows under 600px tall, and a schedule with a single date.
 - **Cost:** the section is one screen plus 85% of a screen for each further date.
+
+## The gears come back (December 21, 2026)
+
+The owner asked to keep the earlier scroll-through story and its gears and to elevate that design. "What We Look For" on Join is pinned again. It is a candidate until the owner approves it.
+
+- **Kept from December 6:** the retreat photo opening with the heading on it, the meshing logo gears turned by the scroll, the dial with one tick per trait, sparks at the mesh, and the four traits gliding past one at a time.
+- **Elevated:** the photo fills the screen, then closes down until it is the window in the middle of a turning gear. The club is the centre of the machine. The gears are large, lit from one side and have real thickness. Sparks leave along the tangent where the teeth meet, more of them the faster the gears turn. Each trait moves the window along the line of people in the photo.
+- **Phones** used to get a plain list. They now get the same scene, with the machine above the words.
+- **How:** `LookFor` draws the machine on one canvas (`LOOK_TRAIN` in `mecg-gears.ts`, whose mesh is tested). The photo and every word stay page content. Native scrolling only, and no frames run while the page is still.
+- **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and windows under 600px tall get the photo, the logo gears and the four traits on one screen.
+- **Unchanged:** the Home scroll story and its gears. The headline gear stays removed, as the owner asked.

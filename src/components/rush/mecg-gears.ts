@@ -93,6 +93,8 @@ function gear(teeth: number, cx: number, cy: number, phase: number) {
   const { d, points, pitch, tip, root } = outline(teeth, cx, cy, phase);
   return {
     cx, cy, teeth, pitch, tip, root, points,
+    /** The toothed edge alone, for a gear with its own centre. */
+    rim: d,
     body: d + circle(cx, cy, tip * HUB_HOLE),
     ring: circle(cx, cy, tip * RING_OUTER) + circle(cx, cy, tip * RING_INNER),
   };
@@ -154,3 +156,8 @@ export function gearTrain(train: readonly { teeth: number; bearing?: number }[])
 export const STORY_TRAIN = gearTrain(TRAIN);
 /** The same train with the reader's gear meshed onto the end. */
 export const TURN_TRAIN = gearTrain([{ teeth: 20 }, { teeth: 12, bearing: 150 }, { teeth: 8, bearing: 205 }]);
+/** Join's machine: a wide gear whose centre is a window, the small gear that drives it and one more it drives. */
+export const LOOK_TRAIN = [
+  gearTrain([{ teeth: 16 }, { teeth: 8, bearing: -142 }]),
+  gearTrain([{ teeth: 16 }, { teeth: 12, bearing: 74 }]),
+].flatMap((pair, index) => (index ? pair.slice(1) : pair));

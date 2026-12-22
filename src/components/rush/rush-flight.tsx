@@ -3,29 +3,17 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { FlightDay, FlightStop } from "@/lib/rush-flight";
+import { LAG_MS, SCENE_QUERY, clamp, glide, mix } from "@/lib/scroll-motion";
 
-// The same query switches the scene on in rush.css. Everyone else (Reduce Motion, very short windows, no script)
+// SCENE_QUERY also switches the scene on in rush.css. Everyone else (Reduce Motion, very short windows, no script)
 // keeps the plain list of dates.
-const FLIGHT = "screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (forced-colors: none)";
 const PERSPECTIVE = 1100;
 // Share of each scroll step that the camera spends parked at a date.
 const REST = 0.4;
-// The camera trails the scroll by about this long, so a flick of the wheel glides.
-const LAG_MS = 85;
 const DUST_DEPTH = 3200;
 const TIE = 237.5;
 // How far short of the first date the camera starts while the scene is still scrolling into view.
 const APPROACH = 1500;
-
-const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
-const mix = (from: number, to: number, t: number) => from + (to - from) * t;
-
-/** Scroll progress (0 to stops - 1) with a rest at each stop and a smooth glide between them. */
-function glide(position: number) {
-  const base = Math.floor(position);
-  const t = clamp((position - base - REST / 2) / (1 - REST));
-  return base + t * t * t * (t * (t * 6 - 15) + 10);
-}
 
 type Jump = { id: string; day: string; name: string; label: string };
 
@@ -52,7 +40,7 @@ export default function RushFlight({ stops, days, jumps, heading, children }: {
   useEffect(() => {
     const [root, view, scene, ol, between, canvas, nav] = [track.current, stage.current, world.current, list.current, passing.current, dust.current, ruler.current];
     if (!root || !view || !scene || !ol || !between || !canvas || !nav || stops.length < 2) return;
-    const query = window.matchMedia(FLIGHT);
+    const query = window.matchMedia(SCENE_QUERY);
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
     const dayPlanes = [...between.children] as HTMLElement[];
@@ -179,7 +167,7 @@ export default function RushFlight({ stops, days, jumps, heading, children }: {
       const settled = Math.abs(target - camera.at) < 0.0006 && Math.abs(pointer.x - camera.tiltX) + Math.abs(pointer.y - camera.tiltY) < 0.004;
       if (settled) { camera.at = target; camera.tiltX = pointer.x; camera.tiltY = pointer.y; }
 
-      const position = glide(Math.max(0, camera.at));
+      const position = glide(Math.max(0, camera.at), REST);
       const from = Math.min(last, Math.floor(position));
       const to = Math.min(last, from + 1);
       const t = position - from;
