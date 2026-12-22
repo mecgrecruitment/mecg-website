@@ -123,7 +123,7 @@ test("email 1 asks about the idea, and an empty or long one blocks", () => {
   const mail = render(long);
   assert.ok(
     mail.messages[0].body.includes(
-      "One idea we could take on: prototype a crosswalk for fasteners across two branch catalogs. Would that be useful, or is there a better one?",
+      "One idea we could take on: prototype a crosswalk for fasteners across two branch catalogs. Would that work, or is there a better one?",
     ),
   );
   assert.equal(mail.variables.project_idea, emailIdea(long));

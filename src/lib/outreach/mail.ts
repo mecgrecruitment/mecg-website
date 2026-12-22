@@ -184,22 +184,20 @@ function wording(v: Record<string, string>, sender: Sender) {
   const company = v.prospect_name;
   const bullets = [v.case_line_1, v.case_line_2].filter(Boolean).map((line) => "- " + line);
   return {
-    subject: `${company} and a Michigan student team`,
+    subject: `Student team for ${company}`,
     first: [
       v.personal_line,
-      `I'm ${sender.name}, ${sender.title} at the Michigan Engineering Consulting Group (MECG), a student-run group of 80+ University of Michigan engineering and data students. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:\n${bullets.join("\n")}`,
-      `One idea we could take on: ${v.project_idea}. Would that be useful, or is there a better one?`,
-      "I'd be glad to set up a short call. I've attached a short overview with more examples.",
-      "If not, just tell me and I won't follow up.",
+      `I'm ${sender.name}, ${sender.title} at MECG, a student-run group of 80+ University of Michigan engineering and data students. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:\n${bullets.join("\n")}`,
+      `One idea we could take on: ${v.project_idea}. Would that work, or is there a better one?`,
+      "Happy to set up a quick call. I've attached a brief overview.",
+      "If this isn't a fit, just let me know and I won't follow up.",
     ],
     second: [
-      "Following up on my earlier note in case it got buried.",
-      `One more example, since our projects don't all look alike: ${v.case_line_3}`,
-      `If anything at ${company} comes to mind, a quick call is usually enough for us to tell you honestly whether it's a good fit for a student team.`,
+      `Following up. Another project: ${v.case_line_3}`,
+      "Happy to set up a quick call if useful. If not, just say so and I'll stop.",
     ],
     third: [
-      `Last note from me so I'm not crowding your inbox. If this winter doesn't work, or someone else at ${company} would be the right person to ask, a name would help a lot.`,
-      "Either way, thanks for reading.",
+      `Last note from me. If this isn't for you, could you point me to the right person at ${company}? Either way, I won't reach out again.`,
     ],
   };
 }
@@ -217,7 +215,7 @@ export function templates(v: Record<string, string>, sender: Sender, first: stri
         `Best,\n${sender.name}\n${sender.title}, Michigan Engineering Consulting Group\nmecgmichigan.com`,
       ),
     },
-    { subject: "", body: body(copy.second, `Best,\n${sender.name}`) },
+    { subject: "", body: body(copy.second, sender.name) },
     { subject: "", body: body(copy.third, sender.name) },
   ];
 }
