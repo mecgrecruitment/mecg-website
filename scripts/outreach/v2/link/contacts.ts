@@ -1,12 +1,12 @@
 // One verified contact for a company that passed the fit gate, through the
 // club's Apollo account. This file can look people up. It cannot create a
 // contact, enroll anyone or send.
-import { list, num, object, str, transport, type Transport } from "../../../../src/lib/outreach/apollo.ts";
+import { ApolloFailure, list, num, object, str, transport, type Transport } from "../../../../src/lib/outreach/apollo.ts";
 import type { Row } from "../../../../src/lib/outreach/contract.ts";
 import { risk } from "../../../../src/lib/outreach/events.ts";
 import { canonical, initialPolicy } from "../../../../src/lib/outreach/policy.ts";
 import { lookupTitles, verifiedPerson } from "../../../../src/lib/outreach/push.ts";
-import { domainsOf, sponsorOrder, titleMatch } from "../../../../src/lib/outreach/targeting.ts";
+import { domainsOf, lookupReady, sponsorOrder, titleMatch } from "../../../../src/lib/outreach/targeting.ts";
 import { must, type Found, type Store } from "./store.ts";
 
 export type Apollo = { request: Transport; blocked: string[]; cap: number };
@@ -44,7 +44,7 @@ export async function findContact(store: Store, api: Apollo, id: string, zone: s
     "This company already had its lookup. A second contact needs a person's decision.",
   );
   must(
-    lead.result.gate.status === "pass",
+    lookupReady(lead.result.gate),
     "No credits spent. This company has not passed the fit gate: " + lead.result.gate.issues.join("; ") + ".",
   );
   const { confirmed } = await account(store, api);
@@ -61,10 +61,16 @@ export async function findContact(store: Store, api: Apollo, id: string, zone: s
     checked: store.today(),
   });
   store.spend("apollo", 1, "company size", id);
-  const { organization } = await api.request("GET", "/organizations/enrich", {
-    params: { domain: lead.domain },
-    write: true,
-  });
+  // A refused key or plan is a clear no, so the company can be tried again
+  // later. A lost answer still keeps it closed.
+  const reopen = (error: unknown): never => {
+    if (error instanceof ApolloFailure && [401, 403].includes(error.status))
+      store.db.prepare("delete from facts where company=? and kind='contact'").run(id);
+    throw error;
+  };
+  const { organization } = await api
+    .request("GET", "/organizations/enrich", { params: { domain: lead.domain }, write: true })
+    .catch(reopen);
   const org = object(organization);
   const staff = num(org.estimated_num_employees);
   const domain = canonical(str(org.primary_domain));
@@ -85,7 +91,8 @@ export async function findContact(store: Store, api: Apollo, id: string, zone: s
   ))
     return save("Apollo returned a different company, an unlisted parent or no headcount. Check it by hand.");
   if (staff < 10) return save("Fewer than 10 employees. No person lookup.");
-  const search = await api.request("POST", "/mixed_people/api_search", {
+  const search = await api
+    .request("POST", "/mixed_people/api_search", {
     params: {
       "q_organization_domains_list[]": [domain],
       "person_titles[]": lookupTitles(staff, policy),
@@ -94,7 +101,8 @@ export async function findContact(store: Store, api: Apollo, id: string, zone: s
       page: 1,
       per_page: 100,
     },
-  });
+  })
+    .catch(reopen);
   const best = list(search.people)
     .filter((c) => c.has_email === true && str(c.id) && titleMatch(str(c.title), staff, policy))
     .sort(

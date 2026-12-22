@@ -121,7 +121,7 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
   assert.equal(applied.contactsAdded, 1);
   assert.equal(applied.committed, true);
 
-  const detail = await readCompany(f.env, approver, "w27-9001");
+  let detail = await readCompany(f.env, approver, "w27-9001");
   assert.equal(detail.row.stage, "Review");
   assert.ok(detail.row.choices.caseIds.includes("gm"));
   assert.equal(detail.row.choices.personalAuthor, "");
@@ -134,6 +134,25 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
   assert.equal(second.unchanged, 1);
   assert.equal(second.contactsAdded, 0);
 
+  // A new agent pair replaces the agent pair on the site.
+  const shown = detail.row.choices.caseIds;
+  const swap = (case_ids: string[]) =>
+    saveDraft(store, {
+      id: "w27-9001",
+      personal_line: "I saw Cobalt Data launched a live telemetry warehouse for 45 manufacturing plants.",
+      personal_line_url: url,
+      personal_line_quote: quote,
+      project_idea: "build a plant telemetry anomaly pipeline for 45 manufacturing plants",
+      project_idea_url: url,
+      project_idea_quote: quote,
+      case_ids,
+    });
+  swap(["gm", "koops"]);
+  assert.notDeepEqual(shown, ["gm", "koops"]);
+  assert.equal((await bridgeLink(f.agentEnv, store, true)).updated, 1);
+  detail = await readCompany(f.env, approver, "w27-9001");
+  assert.deepEqual(detail.row.choices.caseIds, ["gm", "koops"]);
+
   // Human edits by the approver are preserved on subsequent bridge runs.
   await mutate(f.env, approver, {
     op: "edit",
@@ -141,11 +160,14 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
     version: detail.row.version,
     choices: {
       personalLine: "Ayaan reviewed this opening for Cobalt Data.",
+      caseIds: ["events", "reports"],
     },
   });
+  swap(["gm", "scheduling"]);
   const afterHuman = await bridgeLink(f.agentEnv, store, true);
   assert.equal(afterHuman.unchanged, 1);
   const preserved = await readCompany(f.env, approver, "w27-9001");
   assert.equal(preserved.row.choices.personalLine, "Ayaan reviewed this opening for Cobalt Data.");
   assert.equal(preserved.row.choices.personalAuthor, approver.id);
+  assert.deepEqual(preserved.row.choices.caseIds, ["events", "reports"]);
 });

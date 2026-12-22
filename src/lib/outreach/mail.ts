@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caseSuggestions, exampleFor } from "./cases.ts";
+import { caseSuggestions, exampleFor, followUpExample } from "./cases.ts";
 import { identity, packets, proof, type Lead, type Policy, type Packet } from "./policy.ts";
 import type { Result } from "./targeting.ts";
 import {
@@ -110,31 +110,40 @@ export const variableNames = [
   "service_line_area",
   "case_line_1",
   "case_line_2",
+  "case_line_3",
   "project_idea",
   "prospect_name",
 ] as const;
 
+// Legal suffixes read badly in a greeting. The stored company name stays as it is.
+export function plainName(name: string) {
+  const short = name
+    .replace(/\s*\((?:United States|USA?|U\.S\.)\)\s*$/i, "")
+    .replace(/,?\s+(?:Inc|Incorporated|LLC|L\.L\.C|Ltd|Corp)\.?\s*$/i, "")
+    .trim();
+  return short || name;
+}
 // One source for both preview and the Apollo template contract. Render one or
 // two bullet variants explicitly. Do not let missing values become empty bullets.
+// Offer the range of work and let the reader pick. The researched project idea
+// is preparation for the call, so it never appears in an email.
 export function templates(v: Record<string, string>, sender: Sender, first: string) {
   const sign = sender.name,
     role = sender.title,
     company = v.prospect_name;
   return [
     {
-      subject: `${company} x Michigan engineers, Winter 2027`,
+      subject: `${company} and a Michigan student team`,
       body: `Hi ${first},
 
 ${v.personal_line}
 
-I'm ${sign}, ${role} at the Michigan Engineering Consulting Group (MECG), a student-run consulting organization of 80+ University of Michigan engineering and data students. We take on real technical and strategy work for companies, scoped anywhere from a focused few-week sprint to a full semester engagement.
-
-For ${company}, I could see us helping with ${v.service_line_phrase}. Some recent work that's close to this:
+I'm ${sign}, ${role} at the Michigan Engineering Consulting Group (MECG), a student-run group of 80+ University of Michigan engineering and data students. Small teams of us work with companies for anywhere from a few weeks to a semester. ${v.case_line_2 ? "Two recent projects" : "One recent project"}:
 - ${v.case_line_1}${v.case_line_2 ? "\n- " + v.case_line_2 : ""}
 
-I've attached a short overview prepared for ${company}, with more examples and how a project runs.
+You know ${company} far better than we do. Is there a software, data, product or operations project on your list that could use an extra team this winter? If you or someone you know there has one in mind, I'd be glad to set up a short call in January. I've attached a short overview with more examples.
 
-Would you be open to a 20-minute call in the first week of January to see if there's a project worth scoping? If this isn't relevant, just let me know and I won't follow up.
+If not, just tell me and I won't follow up.
 
 Best,
 ${sign}
@@ -145,11 +154,11 @@ mecgmichigan.com`,
       subject: "",
       body: `Hi ${first},
 
-Quick follow-up in case this got buried over the holidays. We match teams to projects in mid-January, so now is when we scope.
+Following up on my earlier note in case it got buried.
 
-One idea for ${company}: ${v.project_idea}. A team of our engineers could have a first version in front of you by midterm.
+One more example, since our projects don't all look alike: ${v.case_line_3}
 
-Happy to set up a short call if it's useful.
+We put teams together in January. If anything at ${company} comes to mind, a quick call is usually enough for us to tell you honestly whether it's a good fit for a student team.
 
 Best,
 ${sign}`,
@@ -158,7 +167,7 @@ ${sign}`,
       subject: "",
       body: `Hi ${first},
 
-I'll close the loop here so I'm not crowding your inbox. If a project isn't a fit this winter, is there someone on your team who owns ${v.service_line_area} I should reach instead?
+Last note from me so I'm not crowding your inbox. If this winter doesn't work, or someone else at ${company} would be the right person to ask, a name would help a lot.
 
 Either way, thanks for reading.
 
@@ -230,13 +239,14 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
   const ids = choices.caseIds.length
     ? choices.caseIds
     : service && research.service
-      ? caseSuggestions(research.sector, research.service, packet, c.id).map((m) => m.id)
+      ? caseSuggestions(packet).map((m) => m.id)
       : [];
   const selected = ids.map((id) => exampleFor(id, packet));
   if (!ids.length || ids.length > 2 || new Set(ids).size !== ids.length || selected.some((item) => !item))
     problems.push("Choose one or two distinct examples from the matching case library");
   if (!selected.some((item) => item && item.inPacket !== "neither"))
     problems.push("Include an example from the attached packet");
+  if (!followUpExample(ids, packet)) problems.push("Choose a different example for email 2");
   const sender = ctx.sender ?? {
     name: "[sender]",
     email: "",
@@ -255,8 +265,9 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     service_line_area: choices.serviceArea || service?.area || "",
     case_line_1: selected[0]?.text ?? "",
     case_line_2: selected[1]?.text ?? "",
+    case_line_3: followUpExample(ids, packet)?.text ?? "",
     project_idea: research.projectIdea.replace(/[.!?]+$/u, ""),
-    prospect_name: c.name,
+    prospect_name: plainName(c.name),
   };
   // Only immutable case-library outcomes may refer to financial figures.
   const phrase = variables.service_line_phrase;

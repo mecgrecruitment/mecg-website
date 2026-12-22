@@ -33,11 +33,9 @@ const tokens = {
   first_name: "{{first_name}}",
   prospect_name: "{{company}}",
   personal_line: "{{opening}}",
-  service_line_phrase: "{{phrase}}",
   case_line_1: "{{case1}}",
   case_line_2: "{{case2}}",
-  project_idea: "{{project}}",
-  service_line_area: "{{area}}",
+  case_line_3: "{{case3}}",
 };
 const contract: SequenceContract = {
   tokens,

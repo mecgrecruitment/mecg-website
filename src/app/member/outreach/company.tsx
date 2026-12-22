@@ -503,7 +503,7 @@ function Evidence() {
                     <small>
                       {staffSignal.floor
                         ? "Supports an initial size check."
-                        : "Confirm employer size before lookup."}{" "}
+                        : "The Apollo lookup will report the size."}{" "}
                       Only Apollo headcount determines the contact role.
                     </small>
                   </div>

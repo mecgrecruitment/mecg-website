@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { after, test } from "node:test";
+import { ApolloFailure } from "../../../../src/lib/outreach/apollo.ts";
 import { choicesSchema, researchSchema } from "../../../../src/lib/outreach/policy.ts";
 import { clubApollo } from "./contacts.ts";
 import { advance, firecrawl, pickLinks, progress, queue } from "./firecrawl.ts";
@@ -288,6 +289,28 @@ test("a lookup with a lost answer is not bought again", async () => {
   assert.ok((await run(s, "find_contact", lookup)).error);
   assert.match((await run(s, "find_contact", lookup)).text, /already had its lookup/);
   assert.equal(club.calls.filter((c) => c === "/organizations/enrich").length, 1);
+});
+test("a missing headcount does not block the lookup, and a refused key leaves the company open", async () => {
+  const { store } = await ready();
+  const unsized = Object.fromEntries(Object.entries(fit).filter(([k]) => !k.startsWith("staff")));
+  let denied = true;
+  const club = fakeApollo();
+  const api = {
+    ...club.api,
+    request: (async (method, path, options) => {
+      if (denied && path === "/mixed_people/api_search") throw new ApolloFailure(403, false);
+      return club.api.request(method, path, options);
+    }) as typeof club.api.request,
+  };
+  const s = setup(store, { apollo: api });
+  await run(s, "save_fit", unsized);
+  assert.equal(store.company("T1").result.gate.status, "hold");
+  await run(s, "confirm_apollo_account", { team: "clubteam", user_confirmed: true });
+  assert.match((await run(s, "find_contact", lookup)).text, /denied/);
+  assert.equal(store.fact("T1", "contact"), null);
+  denied = false;
+  assert.equal(JSON.parse((await run(s, "find_contact", lookup)).text).verified, true);
+  assert.equal(store.company("T1").result.gate.status, "pass");
 });
 test("there is no tool that sends, enrolls or publishes", async () => {
   assert.deepEqual(

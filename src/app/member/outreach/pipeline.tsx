@@ -971,8 +971,8 @@ function Chosen() {
         ? "Select a company first."
         : batch && rows.some((r) => !r.reviewed || r.stage !== "Review")
           ? "Every company must have a current individual review. Open each missing preview."
-          : lookup && rows.some((r) => r.tier !== "C" || r.verified || !lookupStage(r))
-            ? "Choose only gate passes parked for a missing verified contact."
+          : lookup && rows.some((r) => !["C", "H"].includes(r.tier) || r.verified || !lookupStage(r))
+            ? "Choose companies that still need a verified contact. A held company may be missing only its headcount."
             : !batch && !lookup && !changes.size
               ? "Choose a field to change."
               : "";

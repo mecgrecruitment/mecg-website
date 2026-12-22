@@ -101,7 +101,6 @@ export function saveDraft(store: Store, d: Input) {
   const idea = d.project_idea.trim().replace(/[.!?]+$/, "");
   must(line.length >= 25 && line.length <= 320, "Keep the personal line between 25 and 320 characters.");
   must(idea.length >= 15 && idea.length <= 240, "Keep the project idea between 15 and 240 characters.");
-  const usedPairs = new Map<string, number>();
   for (const row of store.db
     .prepare("select company,body from facts where kind='draft' and company<>?")
     .all(d.id)) {
@@ -110,16 +109,12 @@ export function saveDraft(store: Store, d: Input) {
       plain(other.personalLine) !== plain(line),
       "Another company already has this exact opening.",
     );
-    if (other.caseIds.length) {
-      const key = [...other.caseIds].sort().join(",");
-      usedPairs.set(key, (usedPairs.get(key) ?? 0) + 1);
-    }
   }
   const service = initialPolicy.services[lead.research.service];
   const packet = lead.choices.packet ?? service?.packet ?? packets[0];
   const caseIds = d.case_ids?.length
     ? d.case_ids
-    : caseSuggestions(lead.research.sector, lead.research.service, packet, d.id, usedPairs).map((c) => c.id);
+    : caseSuggestions(packet).map((c) => c.id);
   const previous = store.fact<Draft>(d.id, "draft");
   const draft: Draft = {
     personalLine: line,
@@ -127,6 +122,10 @@ export function saveDraft(store: Store, d: Input) {
     projectIdea: idea,
     ideaProof: cite(store, d.id, d.project_idea_url, d.project_idea_quote),
     caseIds,
+    earlierCaseIds: [
+      ...(previous?.earlierCaseIds ?? []),
+      ...(previous && previous.caseIds.join() !== caseIds.join() ? [previous.caseIds] : []),
+    ],
     savedAt: store.now(),
   };
   store.saveFact(d.id, "draft", draft);

@@ -21,6 +21,8 @@ import {
   sendWindow,
 } from "./schedule.ts";
 import { admin, approver, available, leadership, revoke, touch } from "./leads.ts";
+import { lookupReady } from "./targeting.ts";
+import { repeatsExamples } from "./cases.ts";
 
 export function drawSample(b: Book): Sample {
   const items: Sample["items"] = [];
@@ -63,7 +65,7 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
       approver(ctx);
       uniqueRefs(cmd.items);
       checkCapacity(b, cmd.items.length);
-      const pairs = new Set<string>();
+      const examples: string[][] = [];
       for (const item of cmd.items) {
         const row = rowAt(b, item.id, item.version);
         const { mail, hash } = getPreview(ctx, b, row);
@@ -75,7 +77,7 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
           await db`select 1 from previews where id=${item.receipt} and mecg_id=${row.id} and actor_id=${actor.id}
           and revision=${row.version} and digest=${hash} and packet_id=${row.packet!.id}`;
         check(receipt, "Individually review the current messages and packet for every company first.", 409);
-        pairs.add([...mail.cases].sort().join("+"));
+        examples.push(mail.cases);
         const senderApproverId = b.config.delivery?.senderApproverId;
         if (senderApproverId)
           check(
@@ -105,7 +107,7 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         );
       }
       check(
-        cmd.items.length < 3 || pairs.size > 1,
+        !repeatsExamples(examples),
         "The entire batch repeats the same examples. Review the case choices.",
       );
       return { approved: cmd.items.length };
@@ -362,8 +364,8 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         available(r);
         const assessment = b.results.get(r.id);
         check(
-          assessment?.gate.status === "pass" &&
-            !assessment.verified &&
+          lookupReady(assessment?.gate) &&
+            !assessment?.verified &&
             lookupStage(r) &&
             !r.apolloId &&
             !r.approval &&

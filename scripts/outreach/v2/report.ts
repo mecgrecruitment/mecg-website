@@ -25,16 +25,10 @@ function extract({ companies, review, summary }: VerifiedBatch) {
     const item = r.service ? initialPolicy.services[r.service] : null;
     const examples =
       r.service && item
-        ? caseSuggestions(r.sector, r.service, item.packet, c.id).map((e) => ({
+        ? caseSuggestions(item.packet).map((e) => ({
             client: e.client,
             text: e.text,
-            reason: [
-              e.sectorMatch ? "Industry" : "",
-              e.serviceMatch ? "Service" : "",
-              e.included ? "In packet" : "Outside packet · type only",
-            ]
-              .filter(Boolean)
-              .join(" · "),
+            reason: e.inPacket === "neither" ? "Outside the packet" : "In packet",
           }))
         : [];
     const second = p.comparisonSource

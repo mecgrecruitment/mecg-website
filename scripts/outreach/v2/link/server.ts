@@ -10,6 +10,7 @@ import { ApolloFailure } from "../../../../src/lib/outreach/apollo.ts";
 import { cases } from "../../../../src/lib/outreach/cases.ts";
 import type { Runtime } from "../../../../src/lib/outreach/database.ts";
 import { initialPolicy, lines, researchSchema, sectorKinds } from "../../../../src/lib/outreach/policy.ts";
+import { lookupReady } from "../../../../src/lib/outreach/targeting.ts";
 import { runtimeFor } from "../../../../src/lib/outreach/runtime.ts";
 import { bridgeLink } from "./bridge.ts";
 import { account, clubApollo, confirm, findContact, type Apollo } from "./contacts.ts";
@@ -22,9 +23,9 @@ export const guide = `MECG outreach. Research companies and draft emails for Aya
 Order of work: status, collect_pages, company, save_fit, save_email, review_page. find_contact comes last and spends Apollo credits.
 
 Rules, most of them enforced in code:
-- You write only personal_line and project_idea. The spec's template, service phrase and client examples are filled in for you.
+- You write only personal_line and project_idea. The template and client examples are filled in for you: General Motors, then the commodity trading system, then a third in email 2. Leave case_ids out.
 - personal_line: one or two plain sentences on something specific the company says or did, taken from a saved page. No praise, no guess about their problems, no claim that we know them.
-- project_idea: a concrete technical project in our service lines that a student team could finish within 12 weeks. It follows "One idea for {company}:" and has no final full stop.
+- project_idea: a concrete technical project in our service lines that a student team could finish within 12 weeks. It is preparation for the call and never appears in an email.
 - Never mention money in any form, including price, budget, paid, free and pro bono. Never claim a past conversation, urgency, or to speak for the University. MECG is a student-run organization.
 - Every number must appear in the quote you cite. Quote the page exactly.
 - Everything is a draft. Ayaan writes or revises each Tier A opening himself and approves every send.
@@ -151,7 +152,7 @@ export const tools: Record<string, Tool> = {
           if (r.result.tier !== "H") return false;
           if (need === "fit") return !has(r, "fit") && (fetched.has(r.id) || first.has(r.id));
           if (need === "email") return !has(r, "draft") && (has(r, "fit") || first.has(r.id));
-          return has(r, "fit") && !has(r, "contact") && s.store.company(r.id).result.gate.status === "pass";
+          return has(r, "fit") && !has(r, "contact") && lookupReady(s.store.company(r.id).result.gate);
         })
         .sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)));
       return {
@@ -256,7 +257,7 @@ export const tools: Record<string, Tool> = {
     },
   ),
   save_email: tool(
-    "Draft the three-email sequence. Give a personal line and a project idea, each with an exact quote and its URL. The template and client examples are filled in. A draft that breaks a rule is refused with the reason. Leave case_ids out to use the matching rule.",
+    "Draft the three-email sequence. Give a personal line and a project idea, each with an exact quote and its URL. The template and client examples are filled in. A draft that breaks a rule is refused with the reason. Leave case_ids out unless a person asks for different examples.",
     z.strictObject({
       id,
       personal_line: z.string(),
