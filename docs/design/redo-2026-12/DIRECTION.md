@@ -339,3 +339,14 @@ The owner asked to keep the earlier scroll-through story and its gears and to el
 - **How:** `LookFor` paints the navy around the wheel and the four orange teeth on one canvas (`LOOK_WHEEL` in `mecg-gears.ts`, 64 teeth in the logo's tooth shape). The photo and every word stay page content; the traits are turned about the wheel's centre with CSS transforms. The photo is placed so the back row's heads stay below the tooth roots at every window size. Native scrolling only, and no frames run while the page is still.
 - **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and short windows (under 600px, or 700px on phones) get the photo, the logo gears and the four traits on one screen.
 - **Unchanged:** the Home scroll story and its gears. The headline gear stays removed, as the owner asked.
+
+## Light grounds, trial (December 21, 2026)
+
+An audit of every public page found the identity lived in the navy scenes (the Home story, the rush calendar, the gear wheel) while the white and pale sections between them read as a generic template. The owner asked to trial the fix. It is one commit so it can be dropped.
+
+- **Rack edges:** where a navy section meets a light one, the boundary is a gear rack in the logo's tooth shape. The upper colour's teeth hang into the section below; under a photo, the light section's teeth rise into it instead (Team and Join heroes, the end of the Join wheel). Light-to-light and navy-to-navy boundaries stay straight.
+- **Heading mark:** each light-section heading stands on a three-tooth rack, blue with an orange middle tooth, the wheel's mark for what matters. It replaces the orange bar on the Before You Apply card. Orange here is a shape, not text, so the no-orange-text-on-light rule holds.
+- **Paper:** light grounds carry a faint navy-tinted grain.
+- **Prints:** the Why Join photos have a white border, the photo table's shadow, and a slight tilt on wider screens.
+- **Off:** forced colours and print drop the rack edges.
+
