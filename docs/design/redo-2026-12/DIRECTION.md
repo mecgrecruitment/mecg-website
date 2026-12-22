@@ -291,15 +291,14 @@ The owner asked for a stronger identity on Home, then for a page that "should ma
 
 Still needed from the club: one publishable client project from question to outcome, two or three member quotes in their own words, and candid working photos.
 
-## One idea per public page (December 21, 2026)
+## Elevate the public pages, keep the identity (December 21, 2026)
 
-The owner asked to improve each public page with a brief written in the right design vocabulary. The briefs are in [page-briefs.md](page-briefs.md). Team, Client Services and Join all opened on a navy-tinted photo with the last word in orange, so the pages looked interchangeable. This is a candidate until the owner approves it.
+A first pass gave every public page its own look. The owner's direction: preserve the identity we had, that is the core, and elevate it. So the full-width navy-tinted club photo, the orange last word, rounded photos and cards, and navy grounds all stay. This is a candidate until the owner approves it. [page-briefs.md](page-briefs.md) has one brief per page.
 
-- **Titles:** one colour, closed by an orange full stop, on every page. This replaces the one orange word.
-- **Our Team is the yearbook.** A one-line title on white, then the ten portraits as a grid with one 4:5 crop, one head size and one eyeline. `FRAMING` in `src/components/rush/board-roll.tsx` holds the measurements; add an entry when a portrait changes. The header is solid white here. Two hard-edged club photos replace the faded band, and the founding story moves to navy with the stadium photo on the window's left edge.
-- **Client Services is the engagement.** It opens on MECG blue with an untinted team photo that runs off the right edge and drops into the next section. The client questions are drawn as an issue tree and the process as a workplan waterfall. The bars show order only; no dates or durations are implied. The client logos share one ruled table.
-- **Contact is a letter.** The form is a sheet of letterhead with ruled fields, lying across navy and pale ground, with the board's portraits beside it.
-- **Join is the itinerary.** The date stamps stay. Scored rounds carry a filled tag, a candid photo fills the empty column, preparation notes are tick boxes, and the staircase photo reaches the window's left edge.
-- **Motion:** nothing new moves on Team, Client Services, Join or Contact, so the December 6 motion rule still holds.
-- **Copy:** unchanged, except "The board reads your message." on Contact (shortened from the sentence below it) and "To The MECG Board" on the letterhead.
-
+- **Titles:** the last word is orange on photo or navy, on every page including Home. Orange words still never sit on light grounds.
+- **Photo openings:** no tint over faces. The navy is a short shade under the menu and a rise behind the words. Each crop lifts the faces clear of the headline. Text over photos keeps 4.5:1, headlines 3:1; recheck both when a photo changes.
+- **Our Team:** the staggered, rounded board portraits stay. Every head is now one size on one eyeline; `FRAMING` in `src/components/rush/board-portraits.tsx` holds the measurements, so add an entry when a portrait changes. The retreat photo falls into navy, and the founding story sits on that navy so "started." passes contrast.
+- **Client Services:** photo, orange figures and question list as before. The client logos share one ruled table. One line runs through the four project stages to an orange stop; it shows order only, not dates or durations.
+- **Join:** scored rounds carry a filled tag, a candid photo fills the empty column, and preparation notes are tick boxes.
+- **Contact:** the white rounded card stays, lit by logo blue. The board's portraits sit above the line that says the board reads the message.
+- **Motion and copy:** nothing new moves on Team, Client Services, Join or Contact. No wording changed.

@@ -39,8 +39,7 @@ export default function SiteHeader() {
   const segment = useSelectedLayoutSegment();
   const menuButton = useRef<HTMLButtonElement>(null);
   // Vercel can prerender the root with an /index pathname. The marketing layout’s root has no child segment.
-  // Our Team opens on white, so it takes the solid bar with the colour logo.
-  const overlay = segment === null || ["/home", "/join", "/work", "/contact"].includes(pathname);
+  const overlay = segment === null || ["/home", "/join", "/team", "/work", "/contact"].includes(pathname);
   // Over a photo opening the bar stays clear so the photo reads edge to edge; it picks up the glass once the page moves.
   const [scrolled, setScrolled] = useState(false);
   // Read restored scroll before paint to avoid flashing the wrong header state.

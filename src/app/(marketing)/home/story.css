@@ -5,11 +5,9 @@
    ScrollStage sets data-armed, --p (0 to 1) and data-phase; nothing here hides content before it runs. */
 
 /* ---------- The gears ---------- */
-/* Orange is the reader: the full stop in the headline, the gear that joins at the end, and the buttons that get
+/* Orange is the reader: the last word of the headline, the gear that joins at the end, and the buttons that get
    them there. The club's own gears are blue. All are flat logo colours, with no glow or gradient. */
 .gear-spin { transform: rotate(calc(var(--p, 0) * var(--gear-turn, 540deg) * var(--ratio))); }
-[data-marketing] [data-rush] .rush-reel .rush-hot { color: var(--rush-white); }
-[data-marketing] [data-rush] .rush-reel .rush-stop { color: var(--rush-orange); }
 
 /* ---------- 1. The story: 2, 50, 80+ ---------- */
 /* Three beats, one number. Two people on quiet navy, a first cohort, then the photo opens to fill the screen. */

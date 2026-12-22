@@ -57,7 +57,7 @@ export default async function JoinPage() {
       <section className="rush-hero rush-hero-join" aria-labelledby="join-title">
         <Image src="/mecg/chapter-presentation-2026.jpeg" alt="MECG members in suits standing in front of the MECG presentation slides" fill preload sizes="100vw" />
         <div className="rush-hero-copy">
-          <h1 id="join-title" className="rush-display">Join MECG<span className="rush-stop">.</span></h1>
+          <h1 id="join-title" className="rush-display">Join <span className="rush-hot">MECG.</span></h1>
           <div className="rush-reel-side">
             <p>All majors. No consulting experience needed.</p>
             <Link href={action.href} className="rush-button">{action.label} <Arrow /></Link>
@@ -183,7 +183,7 @@ export default async function JoinPage() {
             src="/mecg/rush/why-join-staircase.jpg"
             alt="Thirteen MECG members in business attire on a stone staircase"
             fill
-            sizes="(max-width: 900px) 100vw, 58vw"
+            sizes="(max-width: 900px) 100vw, (max-width: 1440px) 55vw, 704px"
           />
         </div>
         <ul className="rush-why-reasons">

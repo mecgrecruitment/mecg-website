@@ -4,10 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA } from "@/lib/seo";
 import MemberPlacements from "@/components/member-placements";
-import BoardRoll from "@/components/rush/board-roll";
+import BoardPortraits from "@/components/rush/board-portraits";
 import RushCloser from "@/components/rush/rush-closer";
 import { BOARD, FOUNDERS, FOUNDERS_MESSAGE, STATS } from "@/lib/site-content";
-import "./team.css";
 
 export const metadata: Metadata = MARKETING_METADATA.team;
 
@@ -16,33 +15,38 @@ const MEMBERS = STATS.find((stat) => stat.label === "Members")?.value;
 export default function TeamPage() {
   return (
     <main id="main-content" data-rush className="identity-team">
-      <section className="roll" aria-labelledby="team-title">
-        <h1 id="team-title" className="rush-display">Meet the club<span className="rush-stop">.</span></h1>
-        <div className="roll-lede">
-          <p>{MEMBERS} members from all majors, run by a board of {BOARD.length} students.</p>
-        </div>
-        <div id="the-board" className="roll-board">
-          <div className="roll-board-head">
-            <h2 className="rush-display">2027 Board</h2>
-            <Link href="/contact" className="rush-link">Contact the board</Link>
+      <section className="rush-hero rush-hero-team" aria-labelledby="team-title">
+        <Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at the 2026 club formal" fill preload sizes="100vw" />
+        <div className="rush-hero-copy">
+          <h1 id="team-title" className="rush-display"><span>Meet the</span>{" "}<span className="rush-hot">club.</span></h1>
+          <div className="rush-reel-side">
+            <p>{MEMBERS} members from all majors, run by a board of {BOARD.length} students.</p>
+            <a href="#the-board" className="rush-button">Meet The Board <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M6 13l6 6 6-6" /></svg></a>
           </div>
-          <BoardRoll />
         </div>
       </section>
 
-      {/* The rest of the club, between the board and its history. */}
-      <div className="team-diptych">
-        <figure><Image src="/mecg/rush/retreat-house.jpg" alt="A group of MECG members arm in arm beside a staircase in a retreat house" fill sizes="(max-width: 640px) 100vw, 58vw" style={{ objectPosition: "50% 58%" }} /></figure>
-        <figure><Image src="/mecg/formal-group-2026.jpeg" alt="MECG members together at the 2026 club formal" fill sizes="(max-width: 640px) 100vw, 60vw" style={{ objectPosition: "42% 48%", filter: "brightness(1.18)" }} /></figure>
-      </div>
+      <section id="the-board" className="rush-board" aria-labelledby="board-title">
+        <div className="rush-board-head">
+          <h2 id="board-title" className="rush-display">2027 Board</h2>
+          <Link href="/contact" className="rush-link">Contact the board</Link>
+        </div>
+        <BoardPortraits />
+      </section>
 
-      <section className="team-story" aria-labelledby="founders-title">
-        <figure className="team-story-photo">
-          <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 960px) 100vw, 42vw" />
+      {/* A full-width photo break between the board and the club's history. */}
+      <figure className="rush-band" aria-label="MECG members together on a retreat">
+        <Image src="/mecg/rush/retreat-house.jpg" alt="A group of MECG members arm in arm beside a staircase in a retreat house" fill sizes="100vw" style={{ objectPosition: "50% 40%" }} />
+      </figure>
+
+      <section className="rush-founders" aria-labelledby="founders-title">
+        <figure className="rush-founders-photo">
+          <Image src={FOUNDERS.photo} alt={FOUNDERS.photoAlt} fill sizes="(max-width: 900px) 100vw, 45vw" />
           <figcaption>{FOUNDERS.names}, Founders</figcaption>
         </figure>
-        <div className="team-story-copy">
-          <h2 id="founders-title" className="rush-display">How MECG started</h2>
+        <div className="rush-founders-copy">
+          <p className="rush-kicker">Since 2023</p>
+          <h2 id="founders-title" className="rush-display">How MECG <span className="rush-hot">started.</span></h2>
           {FOUNDERS_MESSAGE ? (
             <blockquote><p>{FOUNDERS_MESSAGE.text}</p><footer>{FOUNDERS_MESSAGE.signedBy}</footer></blockquote>
           ) : null}

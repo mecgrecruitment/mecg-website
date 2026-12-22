@@ -20,20 +20,25 @@ const FRAMING: Readonly<Record<string, readonly [zoom: number, eyeX: number, eye
 };
 const DEFAULT_FRAMING = [1.2, 0.5, 0.36] as const;
 
-/** The board as a yearbook spread: one crop, one head size, one eyeline. */
-export default function BoardRoll() {
+/** The board portraits: one head size, one eyeline, each linked to LinkedIn. */
+export default function BoardPortraits() {
   return (
-    <ul className="roll-grid" role="list">
+    <ul role="list">
       {BOARD.map(({ name, role, portrait, linkedin }) => {
         const [zoom, eyeX, eyeY] = FRAMING[portrait] ?? DEFAULT_FRAMING;
         return (
           <li key={name}>
-            <a className="roll-person" href={linkedin} target="_blank" rel="noreferrer">
-              <span className="roll-frame" style={{ "--zoom": zoom, "--eye-x": eyeX, "--eye-y": eyeY } as CSSProperties}>
+            <a className="rush-board-profile" href={linkedin} target="_blank" rel="noreferrer">
+              <span className="rush-board-portrait" style={{ "--zoom": zoom, "--eye-x": eyeX, "--eye-y": eyeY } as CSSProperties}>
                 <Image src={portrait} alt="" width={800} height={800} unoptimized />
               </span>
-              <b>{name}</b>
-              <small>{role}</small>
+              <span className="rush-board-caption">
+                <b>{name}</b>
+                <small>{role}</small>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 18 18 6M8 6h10v10" />
+                </svg>
+              </span>
               <span className="sr-only"> on LinkedIn, opens in a new tab</span>
             </a>
           </li>

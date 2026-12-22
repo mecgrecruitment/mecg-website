@@ -1,30 +1,30 @@
 # Page briefs
 
-December 21, 2026. One brief per public page. Each names the page's idea, then the devices that carry it. Reuse a brief as the prompt when changing that page.
+December 21, 2026. One brief per public page. Each names what stays, then what to push. Reuse a brief as the prompt when changing that page.
 
 ## Every page
 
-Headline in one colour, closed by an orange full stop, like "Welcome to MECG." Each page has its own ground and one signature device taken from what the page is about. Real photos, logo colours, Schibsted Grotesk 800 for display and Public Sans for text. No scrim over faces unless type must sit on the photo.
+Keep: full-bleed club photograph, navy scrim, bottom-left display headline with the last word in orange, pill buttons, 20px photo radius, 28px card radius, navy and pale grounds. Push: art-directed crop, shadow detail, scrim that never covers a face, optical alignment of large type, one accent per section.
 
 ## Home: the gear train
 
 Gear train as the narrative device. Three-beat scroll story, one figure per beat, one full-bleed photo as the climax. The reader's gear is orange and joins last.
 
-## Our Team: the yearbook
+## Our Team: the group portrait
 
-White ground. Single-line masthead at full measure, then the ten board portraits as a typology grid: 4:5 crop, shared eyeline, normalised head size, tight gutters, captions flush left. First row above the fold. A hard-edged diptych of club photos, no fades. The founding story on navy, stadium photo bleeding off the left edge, first paragraph set as a lede.
+Keep: formal photo, staggered portrait grid, retreat photo, stadium photo. Push: lifted exposure, faces in the upper half of the frame, normalised head size and shared eyeline across the ten portraits, retreat photo falling into navy, first paragraph of the founding story as a lede.
 
 ## Client Services: the engagement
 
-MECG-blue colour field. Two-line headline against an untinted team photo that bleeds right and breaks the section edge. Client questions as an issue tree: root, trunk, elbows, leaf questions. The process as a workplan waterfall, each bar ending in a deliverable milestone, the last one orange. Client logos in one ruled table with matched optical size.
+Keep: suited team photo, orange figures row, ruled question list, four numbered stages. Push: headline scale, faces clear of type, matched optical size for client logos in one ruled table, a single process line ending in an orange stop, deliverables set apart from the description.
 
 ## Join: the itinerary
 
-Date stamps as the hero device. Scored rounds separated from open steps by a filled tag. A portrait-format candid in the intro column. Preparation notes as a tick-box checklist. The staircase photo bleeds off the left edge.
+Keep: short photo opening, date stamps, numbered route. Push: faces clear of the menu, a filled tag for scored rounds, a portrait-format candid in the intro column, a tick-box checklist.
 
-## Contact: the letter
+## Contact: the open door
 
-The form is a sheet of letterhead: logo, "To The MECG Board", ruled fields instead of filled boxes, print-square corners. The sheet straddles navy and pale ground, so the page ends before the footer begins. A facepile of the board shows who reads it.
+Keep: navy page, white card, filled fields. Push: headline scale, soft logo-blue light behind the card, a facepile of the board, a hairline before the footer.
 
 ## Case studies: the report
 
