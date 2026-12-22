@@ -216,11 +216,11 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 
 ## Public scroll and motion (December 6, 2026)
 
-- Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
+- (The Join rush dates are an exception since December 21, 2026.) Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
 - The Team photo band has a short image-only drift as it passes through the viewport. FAQ answers ease in when opened. Keep both static in reduced motion.
 - Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
 - Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
-- Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
+- (Superseded on December 21, 2026; see "Rush dates as a flight". The boxed stamps remain in the plain list.) Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
 
 ## Join page hierarchy (December 6, 2026)
 
@@ -315,3 +315,15 @@ The owner called Join the weakest page, then asked for a better story. Measured 
 - **Cut:** two questions the steps already answer, a repeated "See Rush Dates" button and two of the four "nothing to memorize" lines.
 - **Menu bar:** 96% navy once the page scrolls, on every page with a photo opening. At 66% headings showed through the logo.
 - **Still needed from the club:** the application deadline, Speed Dating and interview dates, a line on what each event is, and two or three member quotes in their own words.
+
+## Rush dates as a flight (December 21, 2026)
+
+The owner asked for the events calendar on Join to become a dramatic parallax. **This reverses the December 6 "Public scroll and motion" rule for the Join rush dates only.** It is a candidate until the owner approves it.
+
+- **Idea:** scrolling flies one camera through the month. Depth stands for time: the further apart two dates are, the longer the flight between them (`src/lib/rush-flight.ts`). The days in between whip past as numerals, and a lit track carries an orange tie for every day.
+- **Each date:** a giant numeral the camera flies through (orange for the next event, light blue for the rest), two club photos at different depths and the white event card in front. The camera parks at every date, and only that date shows while it is parked.
+- **Real depth:** one CSS 3D camera moves everything (`RushFlight`), so the parallax is perspective, not hand-set speeds. Native scrolling only, no libraries, and no frames run while the page is still.
+- **Getting around:** the ruler along the bottom is the month to scale, and every date on it is a button. Tabbing to a card's link brings its date to the front. "See Rush Dates" lands on the first event.
+- **Photos** set the mood and are not pictures of the events, so they carry no caption and are hidden from screen readers. `gameday-jerseys.jpg` stays out (a cup is in view).
+- **Plain list instead:** Reduce Motion, no JavaScript, forced colours, print, windows under 600px tall, and a schedule with a single date.
+- **Cost:** the section is one screen plus 85% of a screen for each further date.

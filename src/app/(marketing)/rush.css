@@ -338,72 +338,8 @@
 .rush-event[data-state="next"] .rush-event-date time::after { --rush-date-tick: color-mix(in srgb, var(--color-mecg-orange-ink) 48%, transparent); }
 .rush-event[data-state="next"] .rush-event-day { color: var(--color-mecg-orange-ink); }
 .rush-event[data-state="next"] .rush-event-add { border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
-@media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-inked]::after { animation: rush-date-ink 560ms var(--ease-out) both; }
-  .rush-event[data-revealed] .rush-event-date time {
-    animation: rush-date-flip 720ms var(--ease-out) var(--rush-date-delay, 0ms) backwards;
-  }
-  .rush-event[data-revealed] .rush-event-date time::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(105deg, transparent 25%, var(--rush-orange) 100%);
-    pointer-events: none;
-    animation: rush-date-sweep 720ms var(--ease-out) var(--rush-date-delay, 0ms) both;
-  }
-  .rush-event[data-revealed] .rush-event-day {
-    animation: rush-date-number 620ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 70ms) backwards;
-  }
-  .rush-event[data-revealed] .rush-event-body {
-    animation: rush-date-details 560ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 130ms) backwards;
-  }
-  .rush-event-add { transition: background-color 0.15s ease, border-color 0.15s ease; }
-}
-@keyframes rush-date-ink { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes rush-date-flip {
-  0% { transform: perspective(400px) rotateX(-76deg) translateY(18px) scale(0.92); opacity: 0.35; }
-  60% { transform: perspective(400px) rotateX(12deg) translateY(-4px) scale(1.04); opacity: 1; }
-  82% { transform: perspective(400px) rotateX(-4deg); }
-  100% { transform: perspective(400px) rotateX(0); }
-}
-@keyframes rush-date-sweep {
-  0% { transform: translateX(-105%) skewX(-18deg); opacity: 0; }
-  30% { opacity: 0.72; }
-  100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
-}
-@keyframes rush-date-number {
-  0% { transform: translateY(65%); opacity: 0.25; }
-  56% { transform: translateY(-8%); opacity: 1; }
-  100% { transform: translateY(0); }
-}
-@keyframes rush-date-details {
-  from { transform: translateY(16px); opacity: 0.55; }
-  to { transform: translateY(0); opacity: 1; }
-}
-/* Linked timeline (RushSchedule turns it on when motion is allowed). A line
-   joins the date stamps, from the first stamp's centre to the last; the orange
-   fill grows with --rush-fill as the page scrolls. Rows the fill has not
-   reached wait a little lower and lighter, then get the stamp flip above once
-   it arrives. The gap label sits on the line between two dates. */
-.rush-events[data-timeline] {
-  background: linear-gradient(var(--rush-wash), var(--rush-wash)) no-repeat;
-  background-position: calc(var(--rush-date-column) / 2 - 1px) var(--rush-spine-start, 0);
-  background-size: 2px var(--rush-spine-length, 0);
-}
-.rush-events[data-timeline]::after {
-  inset: var(--rush-spine-start, 0) auto auto calc(var(--rush-date-column) / 2 - 2px);
-  z-index: 0; width: 4px; height: var(--rush-spine-length, 0); border-radius: var(--rush-radius-pill);
-  transform: scaleY(var(--rush-fill, 0)); transform-origin: top center; animation: none;
-}
-.rush-events[data-timeline] > .rush-event { z-index: 1; }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) .rush-event-date time { border-color: var(--rush-wash); }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) :is(.rush-event-body, .rush-event-add, .rush-event-day) { opacity: 0.4; }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) .rush-event-body { transform: translateY(8px); }
-.rush-events[data-timeline] > .rush-event[data-reached] .rush-event-date time { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rush-orange) 22%, transparent); }
-.rush-events[data-timeline] .rush-event-body, .rush-events[data-timeline] .rush-event-add, .rush-events[data-timeline] .rush-event-day, .rush-events[data-timeline] .rush-event-date time {
-  transition: opacity 360ms var(--ease-out), transform 420ms var(--ease-out), border-color 360ms var(--ease-out), box-shadow 360ms var(--ease-out);
-}
+.rush-event-card { display: contents; }
+.rush-event-when, .rush-event-photo, .rush-flight-dust, .rush-flight-days, .rush-flight-ruler { display: none; }
 .rush-event-gap {
   position: absolute; z-index: 2; top: 0; left: calc(var(--rush-date-column) / 2);
   margin: 0; padding: 2px 12px; border: 1px solid var(--rush-wash); border-radius: var(--rush-radius-pill);
@@ -412,11 +348,6 @@
   transform: translate(-50%, -50%);
 }
 .rush-event[data-state="next"] .rush-event-gap { top: -6px; }
-.rush-events[data-timeline] > .rush-event[data-revealed] .rush-event-gap { border-color: var(--rush-orange); color: var(--color-mecg-orange-ink); transition: border-color 360ms var(--ease-out), color 360ms var(--ease-out); }
-@media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-timeline] > .rush-event[data-revealed] .rush-event-gap { animation: rush-gap-in 420ms var(--ease-out) both; }
-}
-@keyframes rush-gap-in { from { transform: translate(-50%, -50%) scale(0.8); } }
 @media (max-width: 640px) {
   .rush-cycle { align-items: flex-start; }
   .rush-events { --rush-date-column: 64px; }
@@ -434,6 +365,123 @@
   .rush-event:not([data-state="next"]) .rush-event-add { position: relative; justify-content: center; width: 44px; min-height: 44px; padding: 0; }
   .rush-event:not([data-state="next"]) .rush-event-add > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rush-event[data-state="next"] { margin-inline: -12px; padding-inline: 12px; }
+}
+/* Rush dates as a flight. RushFlight moves one camera through the month as the page scrolls; everything below only
+   places planes in depth. Without script, with Reduce Motion, on a very short window or in print, the plain list above stays.
+   --d is how far the camera is past a date, in thousands of pixels: -2 is ahead, 0 is parked in front of it. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (forced-colors: none) {
+  .rush-path:has(.rush-dates[data-flight]) { overflow-x: clip; }
+  .rush-dates[data-flight] { position: relative; z-index: 1; grid-column: 1 / -1; scroll-margin-top: -5.5rem; margin: 40px calc(50% - 50vw) 0; padding: 0; border-radius: 0; background: var(--rush-deep); box-shadow: none; }
+  .rush-dates[data-flight] .rush-flight { height: calc(100svh + (var(--stops) - 1) * 85svh); }
+  .rush-dates[data-flight] .rush-flight-stage {
+    position: sticky; top: 0; overflow: clip; height: 100svh; container-type: size; perspective: 1100px; color: var(--rush-white);
+    background: radial-gradient(70% 60% at 50% 46%, color-mix(in srgb, var(--rush-blue) 52%, var(--rush-deep)), var(--rush-deep));
+  }
+  .rush-dates[data-flight] .rush-flight-dust { display: block; position: absolute; inset: 0; width: 100%; height: 100%; mask-image: linear-gradient(#000 calc(100% - 180px), transparent calc(100% - 96px)); }
+  .rush-dates[data-flight] .rush-cycle { position: absolute; z-index: 3; inset: calc(var(--site-header-height) + 20px) var(--rush-gutter) auto; margin: 0; color: var(--rush-white); }
+  .rush-dates[data-flight] .rush-cycle span { color: var(--rush-on-dark-muted); }
+  .rush-dates[data-flight] :is(.rush-flight-world, .rush-flight-days, .rush-events) { display: block; position: absolute; inset: 0; margin: 0; padding: 0; transform-style: preserve-3d; }
+  .rush-dates[data-flight] .rush-events::before, .rush-dates[data-flight] .rush-events::after { content: none; }
+  .rush-dates[data-flight] .rush-event {
+    --side: 1;
+    display: block; position: absolute; top: 50%; left: 50%; width: 0; height: 0; margin: 0; padding: 0; isolation: auto; transform-style: preserve-3d;
+    transform: translate3d(calc(var(--x) * 1cqw), calc(var(--y) * 1cqh), calc(var(--z) * -1px));
+  }
+  .rush-dates[data-flight] .rush-event:nth-child(even) { --side: -1; }
+  .rush-dates[data-flight] .rush-event::before, .rush-dates[data-flight] .rush-event::after { content: none; }
+  .rush-flight-days span {
+    position: absolute; top: 50%; left: 50%; color: var(--rush-light); font: 800 clamp(120px, 17cqw, 260px)/1 var(--rush-display); letter-spacing: var(--tracking-display); opacity: 0;
+    transform: translate(-50%, -50%) translate3d(calc(var(--x) * 1cqw), calc(var(--y) * 1cqh), calc(var(--z) * -1px)); will-change: transform, opacity;
+  }
+
+  /* The date itself: a numeral as tall as the stage allows, behind everything, that the camera flies through. */
+  .rush-dates[data-flight] .rush-event-date { display: contents; }
+  .rush-dates[data-flight] .rush-event-date time { display: contents; }
+  .rush-dates[data-flight] .rush-event-date time::after { content: none; }
+  .rush-dates[data-flight] :is(.rush-event-month, .rush-event-weekday) { display: none; }
+  .rush-dates[data-flight] .rush-event-day {
+    position: absolute; min-width: 0; color: var(--rush-light); font-size: min(88cqh, 50cqw); line-height: 0.8; letter-spacing: var(--tracking-display); white-space: nowrap;
+    transform: translate(-50%, -50%) translate3d(calc(var(--side) * -15cqw), -3cqh, -260px);
+    opacity: calc(var(--go, 1) * min(1, (var(--d) + 3.6) / 2.4, (1.15 - var(--d)) / 0.4)); will-change: transform, opacity;
+  }
+  .rush-dates[data-flight] .rush-event[data-state="next"] .rush-event-day { color: var(--rush-orange); }
+
+  /* Club photos hang at two depths, so they slide past the numeral and the card at their own speeds. */
+  .rush-dates[data-flight] .rush-event-photo {
+    display: block; position: absolute; overflow: hidden; width: 31cqw; aspect-ratio: 3 / 2; border: 6px solid var(--rush-white); border-radius: var(--rush-radius-media); background: var(--rush-wash); box-shadow: var(--rush-shadow-lift);
+    transform: translate(-50%, -50%) translate3d(calc(var(--side) * 27cqw), -23cqh, -420px) rotateY(calc(var(--side) * -14deg)) rotateZ(calc(var(--side) * 4deg));
+    opacity: calc(var(--go, 1) * min(1, (var(--d) + 3) / 1.4, (1.2 - var(--d)) / 0.4)); will-change: transform, opacity;
+  }
+  .rush-dates[data-flight] .rush-event-photo img { object-fit: cover; }
+  .rush-dates[data-flight] .rush-event-photo + .rush-event-photo {
+    width: min(21cqw, 34cqh);
+    transform: translate(-50%, -50%) translate3d(calc(var(--side) * -33cqw), 15cqh, 170px) rotateY(calc(var(--side) * 16deg)) rotateZ(calc(var(--side) * -5deg));
+    opacity: calc(var(--go, 1) * min(1, (var(--d) + 2.6) / 1.2, (0.8 - var(--d)) / 0.35));
+  }
+  .rush-dates[data-flight] .rush-event[data-off] :is(.rush-event-photo, .rush-event-day) { visibility: hidden; }
+
+  .rush-dates[data-flight] .rush-event-card {
+    display: grid; justify-items: start; position: absolute; width: min(420px, 86cqw); padding: 28px; border-radius: var(--rush-radius-card); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-card);
+    /* Hung from its bottom edge, so it always clears the ruler. */
+    transform: translate(-50%, -100%) translate3d(calc(var(--side) * 15cqw), min(33cqh, 50cqh - 124px), 0);
+    opacity: calc(var(--go, 1) * min(1, (var(--d) + 1.5) / 0.7, (0.36 - var(--d)) / 0.22)); pointer-events: none; will-change: transform, opacity;
+  }
+  .rush-dates[data-flight] .rush-event[data-current] .rush-event-card { pointer-events: auto; }
+  .rush-dates[data-flight] .rush-event-gap { position: static; margin: 0 0 16px; background: var(--rush-ground); transform: none; }
+  .rush-dates[data-flight] .rush-event-when { display: block; margin: 0 0 8px; color: var(--rush-blue); font-weight: 700; }
+  .rush-dates[data-flight] .rush-event-tag { margin: 0 0 16px; }
+  .rush-dates[data-flight] .rush-event h4 { font-size: clamp(32px, 3.2cqw, 44px); }
+  .rush-dates[data-flight] .rush-event-meta { flex-direction: column; margin: 12px 0 20px; }
+  .rush-dates[data-flight] .rush-event-meta > .rush-event-place::before { content: none !important; }
+  .rush-dates[data-flight] .rush-event .rush-event-add { width: auto; padding: 0 20px; border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
+  .rush-dates[data-flight] .rush-event .rush-event-add > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+
+  /* Whatever flies past the bottom edge goes dark before it reaches the ruler's labels. */
+  .rush-dates[data-flight] .rush-flight-stage::after { content: ""; position: absolute; z-index: 2; inset: auto 0 0; height: 120px; background: linear-gradient(transparent, var(--rush-deep) 44%); pointer-events: none; }
+  /* The month, drawn to scale along the bottom. Every date is a button. */
+  .rush-dates[data-flight] .rush-flight-ruler { --inset: max(80px, calc(50cqw - 520px)); display: block; position: absolute; z-index: 3; inset: auto var(--inset) 24px; height: 76px; }
+  .rush-flight-ruler::before, .rush-flight-ruler::after { content: ""; position: absolute; top: 8px; left: 0; width: 100%; height: 2px; background: var(--rush-on-dark-line); }
+  .rush-flight-ruler::after { background: var(--rush-orange); transform: scaleX(var(--run, 0)); transform-origin: left center; }
+  .rush-flight-ruler i { position: absolute; top: 5px; left: calc(var(--at) * 100%); width: 2px; height: 8px; margin-left: -1px; background: var(--rush-light); opacity: 0.5; }
+  .rush-flight-ruler button { position: absolute; z-index: 1; top: 0; left: calc(var(--at) * 100%); display: grid; justify-items: center; align-content: start; min-width: 48px; min-height: 72px; padding: 0 4px; border: 0; background: none; color: var(--rush-on-dark-muted); font: inherit; font-size: var(--text-sm); line-height: 1.3; white-space: nowrap; cursor: pointer; transform: translateX(-50%); }
+  .rush-flight-ruler button::before { content: ""; width: 18px; height: 18px; border: 3px solid var(--rush-deep); border-radius: var(--rush-radius-pill); background: var(--rush-light); transition: background-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  .rush-flight-ruler b { margin-top: 4px; font: 800 20px/1.2 var(--rush-display); color: var(--rush-white); }
+  .rush-flight-ruler button:hover { color: var(--rush-white); }
+  .rush-flight-ruler button[aria-current] { color: var(--rush-white); font-weight: 700; }
+  .rush-flight-ruler button[aria-current]::before { background: var(--rush-orange); transform: scale(1.3); }
+  .rush-flight-ruler button:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 4px; border-radius: var(--rush-radius-control); }
+
+  .rush-dates[data-flight] .rush-subscribe { margin: 0; padding: 32px var(--rush-gutter); border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-white); }
+  .rush-dates[data-flight] .rush-subscribe .rush-button { background: var(--rush-orange); color: var(--rush-ink); }
+  .rush-dates[data-flight] .rush-subscribe .rush-link { color: var(--rush-white); }
+  .rush-dates[data-flight] .rush-interest { margin: 0 var(--rush-gutter); }
+
+  @container (max-width: 1099px) { .rush-flight-ruler button span { display: none; } }
+  @container (max-width: 760px) {
+    /* Phones stack the scene: numeral and photos above, card below. Dates are spaced evenly so each stays a full tap target. */
+    .rush-dates[data-flight] .rush-event-day { font-size: min(50cqh, 88cqw); transform: translate(-50%, -50%) translate3d(0, -17cqh, -260px); }
+    .rush-dates[data-flight] .rush-event-photo { --lift: -39cqh; width: 58cqw; border-width: 4px; transform: translate(-50%, -50%) translate3d(calc(var(--side) * 26cqw), var(--lift), -420px) rotateY(calc(var(--side) * -14deg)) rotateZ(calc(var(--side) * 5deg)); }
+    .rush-dates[data-flight] .rush-event-photo + .rush-event-photo { width: 34cqw; box-shadow: none; transform: translate(-50%, -50%) translate3d(calc(var(--side) * -29cqw), -7cqh, -70px) rotateY(calc(var(--side) * 16deg)) rotateZ(calc(var(--side) * -6deg)); }
+    .rush-dates[data-flight] .rush-event-card { padding: 20px; transform: translate(-50%, -100%) translate3d(0, min(35cqh, 50cqh - 88px), 0); }
+    .rush-dates[data-flight] .rush-flight-ruler { --inset: 40px; bottom: 12px; height: 60px; }
+    .rush-dates[data-flight] .rush-flight-stage::after { height: 84px; }
+    .rush-flight-ruler button { left: calc(var(--even) * 100%); min-height: 56px; }
+    .rush-flight-ruler::after { transform: scaleX(var(--run-even, 0)); }
+    .rush-flight-ruler i { display: none; }
+  }
+  /* Laptops with little height and small phones: a tighter card, and the scene lifts to make room for it. */
+  @container (max-height: 740px) {
+    .rush-dates[data-flight] .rush-event-card { padding: 16px 20px; border-radius: var(--rush-radius-media); }
+    .rush-dates[data-flight] :is(.rush-event-gap, .rush-event-tag) { margin-bottom: 8px; }
+    .rush-dates[data-flight] .rush-event-when { margin-bottom: 4px; }
+    .rush-dates[data-flight] .rush-event h4 { font-size: 28px; }
+    .rush-dates[data-flight] .rush-event-meta { margin: 8px 0 12px; }
+  }
+  @container (max-height: 740px) and (max-width: 760px) {
+    .rush-dates[data-flight] .rush-event-photo { --lift: -34cqh; }
+    .rush-dates[data-flight] .rush-event-day { transform: translate(-50%, -50%) translate3d(0, -23cqh, -260px); }
+    .rush-dates[data-flight] .rush-event-photo + .rush-event-photo { transform: translate(-50%, -50%) translate3d(calc(var(--side) * -29cqw), -15cqh, -70px) rotateY(calc(var(--side) * 16deg)) rotateZ(calc(var(--side) * -6deg)); }
+  }
 }
 .rush-interest { scroll-margin-top: 96px; margin-top: 24px; padding: 32px; border-radius: var(--rush-radius-card); background: var(--rush-deep); color: var(--rush-white); }
 .rush-interest h4 { margin: 0; font-size: clamp(32px, 3vw, 44px); line-height: 1; }
