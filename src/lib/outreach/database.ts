@@ -344,6 +344,7 @@ export async function book(ctx: Context) {
     config.delivery?.limit,
   );
   const people = users.map(userActor);
+  const approverIds = people.filter((u) => u.approver && u.active).map((u) => u.id);
   const approver = people.find((u) => u.approver && u.active);
   const views: SavedView[] = users.find((u) => u.id === ctx.actor.id)?.views ?? [];
   const sampleNeeded = rows.some((r) => r.research.judgment === "model");
@@ -354,7 +355,7 @@ export async function book(ctx: Context) {
       ["pass", "cut"].every(
         (kind) =>
           config.sample!.items.filter(
-            (x) => x.kind === kind && x.decision === "agree" && x.actor === approver?.id,
+            (x) => x.kind === kind && x.decision === "agree" && !!x.actor && approverIds.includes(x.actor),
           ).length === 20,
       ));
   const computed = rank(
@@ -387,7 +388,7 @@ export async function book(ctx: Context) {
   if (senderConflict) blockers.push("The approver and pinned sending mailbox no longer match.");
   if (!sampleComplete) blockers.push("Finish the random fit review.");
   if (missing.length) blockers.push(`${missing.length} acceptance results still need independent evidence.`);
-  if (!config.release || config.release.manifest !== manifest || config.release.by !== approver?.id)
+  if (!config.release || config.release.manifest !== manifest || !approverIds.includes(config.release.by))
     blockers.push("Ayaan’s release sign-off is outstanding.");
   if (config.frozen) blockers.push("Enrollment is paused.");
   return {
@@ -398,6 +399,7 @@ export async function book(ctx: Context) {
     byId,
     results,
     approver,
+    approverIds,
     senderConflict,
     guard: {
       plan,
@@ -425,6 +427,7 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     policy: b.config.policy,
     sender: b.config.sender,
     approverId: b.approver?.id ?? "",
+    approverIds: b.approverIds,
     asOf: ctx.today,
     start: b.config.wave,
     packet: row.packet,

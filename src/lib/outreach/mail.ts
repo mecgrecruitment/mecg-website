@@ -162,6 +162,7 @@ export type MailContext = {
   policy: Policy;
   sender: Sender | null;
   approverId: string;
+  approverIds?: string[];
   asOf: string;
   start: string;
   packet: PacketSummary | null;
@@ -193,7 +194,8 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     problems.push("Replace the date-specific winter copy before a later wave");
   if (r.tier !== "A" && ctx.start === waveDay) problems.push("December 23 is for Tier A only");
   if (!choices.personalLine.trim()) problems.push("Write a personal opening");
-  if (r.tier === "A" && (!ctx.approverId || choices.personalAuthor !== ctx.approverId))
+  const approvers = ctx.approverIds?.length ? ctx.approverIds : ctx.approverId ? [ctx.approverId] : [];
+  if (r.tier === "A" && (!approvers.length || !approvers.includes(choices.personalAuthor)))
     problems.push("Ayaan must write or revise the Tier A opening");
   if (!proof(choices.lineProof, ctx.asOf)) problems.push("Save the source and passage behind the opening");
   if (!proof(choices.ideaProof, ctx.asOf)) problems.push("Save the source and passage behind the project");

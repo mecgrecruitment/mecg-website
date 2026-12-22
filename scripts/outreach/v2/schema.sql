@@ -13,11 +13,9 @@ create table users(
   id uuid primary key, display_name text not null, email_digest text not null unique,
   role text not null check(role in ('admin','vp','pm')), active boolean not null default true,
   approver boolean not null default false, principal boolean not null default false,
-  check(not (approver or principal) or role='admin'), check(not (approver and principal)),
+  check(not (approver or principal) or role='admin'),
   views jsonb not null default '[]', revision integer not null default 1
 );
-create unique index one_approver on users(approver) where approver;
-create unique index one_principal on users(principal) where principal;
 
 -- RLS reads the membership row, never a role claimed in a browser request.
 create function actor() returns uuid language sql stable set search_path=pg_catalog as $$
