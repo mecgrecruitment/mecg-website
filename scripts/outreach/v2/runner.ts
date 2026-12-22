@@ -30,7 +30,7 @@ export async function connected(env: Runtime, b: Binding, readOnly = false) {
       contract.verifiedSequenceUpdatedAt && digest(contract) === m.contractHash,
       "Check the sequence contract.",
     );
-    for (const zone of contract.zones) checkContract(m, contract, cfg.sender, zone, cfg.wave);
+    for (const zone of contract.zones) checkContract(m, contract, cfg.sender, zone, cfg.wave, cfg.followUpDay);
     return cfg.sender.email;
   }
   return { client, outbound };

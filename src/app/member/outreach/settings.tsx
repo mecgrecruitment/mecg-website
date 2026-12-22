@@ -1,5 +1,6 @@
 "use client";
 import { roles } from "../../../lib/outreach/vocabulary.ts";
+import { restartDay, returnDay, type ReturnOffset } from "../../../lib/outreach/schedule.ts";
 import { useState } from "react";
 import type { Person } from "../../../lib/outreach/contract.ts";
 import { Action, Block, Check, Dialog, Empty, Field, SegmentToggle, Submit, text, useDesk } from "./interface";
@@ -11,6 +12,8 @@ function SettingsForm() {
     s = cfg.sender;
   const [problem, setProblem] = useState("");
   const [enabled, enable] = useState(!!s);
+  const [followUpDay, setFollowUpDay] = useState(cfg.followUpDay || restartDay);
+  const [returnOffset, setReturnOffset] = useState<ReturnOffset>(cfg.returnOffset || "next_business_day");
   return (
     <Block
       title="Sender and targeting rules"
@@ -36,7 +39,15 @@ function SettingsForm() {
                   }
                 : null;
               void save(
-                { op: "configure", version: cfg.version, policy: rule, wave: text(data, "wave"), sender },
+                {
+                  op: "configure",
+                  version: cfg.version,
+                  policy: rule,
+                  wave: text(data, "wave"),
+                  followUpDay,
+                  returnOffset,
+                  sender,
+                },
                 "Policy saved and enrollment paused",
               );
             } catch {
@@ -44,8 +55,55 @@ function SettingsForm() {
             }
           }}
         >
-          <Field label="First send date">
+          <Field label="First send date" hint="Pre-Christmas sends (Dec 21–23) or post-break return wave.">
             <input type="date" name="wave" required defaultValue={cfg.wave} />
+          </Field>
+          <Field
+            label="Return-to-work follow-up date"
+            hint="Email 2 for pre-Christmas sends. Day after return avoids the Monday inbox flood."
+          >
+            <input
+              type="date"
+              name="followUpDay"
+              required
+              min={returnDay}
+              value={followUpDay}
+              onChange={(e) => setFollowUpDay(e.target.value)}
+            />
+          </Field>
+          <div className="ow-actions ow-wide">
+            <Action
+              kind={followUpDay === returnDay ? "primary" : "normal"}
+              onClick={() => {
+                setFollowUpDay(returnDay);
+                setReturnOffset("same_day");
+              }}
+            >
+              Mon Jan 4 (Return day)
+            </Action>
+            <Action
+              kind={followUpDay === restartDay ? "primary" : "normal"}
+              onClick={() => {
+                setFollowUpDay(restartDay);
+                setReturnOffset("next_business_day");
+              }}
+            >
+              Tue Jan 5 (Day after · Recommended)
+            </Action>
+          </div>
+          <Field
+            label="Default OOO follow-up timing"
+            hint="Used when rescheduling a contact who replies Out of Office with a return date."
+            wide
+          >
+            <select
+              name="returnOffset"
+              value={returnOffset}
+              onChange={(e) => setReturnOffset(e.target.value as ReturnOffset)}
+            >
+              <option value="next_business_day">Next business day after return (recommended)</option>
+              <option value="same_day">Same day they return to work</option>
+            </select>
           </Field>
           <Check checked={enabled} onChange={enable}>
             Set the approved sender

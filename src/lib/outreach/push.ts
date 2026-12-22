@@ -315,7 +315,7 @@ async function authorized(
       mail.cases.length === api.settings.casesPerTemplate,
     "The approved content or case template changed.",
   );
-  checkContract(api.settings, contract, b.config.sender, row.contact.zone, b.config.wave);
+  checkContract(api.settings, contract, b.config.sender, row.contact.zone, b.config.wave, b.config.followUpDay);
   check(
     // Enrollment opens a manual task, so it may run before 8 am and leave
     // time to attach the packet. Delivery has its own window check.

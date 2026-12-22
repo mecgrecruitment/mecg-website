@@ -339,6 +339,34 @@ export function apollo(settings: ApolloSettings, request: Transport) {
       check(!!str(message.id), "Apollo did not return the email draft.");
       return message;
     },
+    async draftFollowUp(input: {
+      contact: string;
+      to: string;
+      subject: string;
+      html: string;
+      threadId?: string | null;
+      inReplyTo?: string | null;
+    }) {
+      const data: ApiObject = {
+        contact_id: pathId(input.contact),
+        subject: input.subject,
+        body_html: input.html,
+        recipients: [
+          {
+            email: input.to,
+            contact_id: input.contact,
+            recipient_type_cd: "to",
+          },
+        ],
+        enable_tracking: false,
+      };
+      if (input.threadId) data.provider_thread_id = input.threadId;
+      if (input.inReplyTo) data.in_reply_to_emailer_message_id = input.inReplyTo;
+      const result = await request("POST", "/emailer_messages", { data, write: true });
+      const message = object(result.emailer_message);
+      check(!!str(message.id), "Apollo did not return the follow-up draft.");
+      return message;
+    },
     drafts: () =>
       providerPages("emailer_messages", (page) =>
         request("GET", "/emailer_messages/search", {

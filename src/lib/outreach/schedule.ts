@@ -1,6 +1,9 @@
+export const earliestWaveDay = "2026-12-21";
 export const waveDay = "2026-12-23";
+export const returnDay = "2027-01-04";
 export const restartDay = "2027-01-05";
 export const dailyLimit = 50;
+export type ReturnOffset = "same_day" | "next_business_day";
 export function localClock(instant: Date, zone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,
@@ -20,20 +23,41 @@ export function localClock(instant: Date, zone: string) {
     weekday: !["Sat", "Sun"].includes(pick("weekday")),
   };
 }
-export function inBreak(day: string) {
-  return day > waveDay && day < restartDay;
+export function isWeekday(day: string) {
+  const dow = new Date(day + "T12:00:00Z").getUTCDay();
+  return dow !== 0 && dow !== 6;
 }
-export function allowedTime(instant: Date, zone: string) {
+export function nextWeekday(day: string) {
+  const date = new Date(day + "T12:00:00Z");
+  while ([0, 6].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+export function inBreak(day: string, resumeDay: string = restartDay) {
+  return day > waveDay && day < resumeDay;
+}
+export function isPreChristmasWave(day: string) {
+  return day >= earliestWaveDay && day <= waveDay && isWeekday(day);
+}
+export function allowedTime(instant: Date, zone: string, resumeDay: string = restartDay) {
   const t = localClock(instant, zone);
   return (
-    t.weekday && t.hour >= 8 && t.hour < 11 && !inBreak(t.day) && (t.day === waveDay || t.day >= restartDay)
+    t.weekday &&
+    t.hour >= 8 &&
+    t.hour < 11 &&
+    !inBreak(t.day, resumeDay) &&
+    ((t.day >= earliestWaveDay && t.day <= waveDay) || t.day >= resumeDay)
   );
 }
-// When a queued first email may leave. "wait" keeps it queued for the morning.
-export function sendWindow(instant: Date, zone: string, wave: string): "wait" | "open" | "closed" {
+// When a queued email may leave. "wait" keeps it queued for the morning.
+export function sendWindow(
+  instant: Date,
+  zone: string,
+  targetDay: string,
+  resumeDay: string = targetDay >= returnDay && targetDay < restartDay ? targetDay : restartDay,
+): "wait" | "open" | "closed" {
   const t = localClock(instant, zone);
-  if (t.day < wave || (t.day === wave && t.hour < 8)) return "wait";
-  return t.day === wave && allowedTime(instant, zone) ? "open" : "closed";
+  if (t.day < targetDay || (t.day === targetDay && t.hour < 8)) return "wait";
+  return t.day === targetDay && allowedTime(instant, zone, resumeDay) ? "open" : "closed";
 }
 export function businessDay(day: string, advance: number) {
   const date = new Date(day + "T12:00:00Z");
@@ -43,10 +67,22 @@ export function businessDay(day: string, advance: number) {
   }
   return date.toISOString().slice(0, 10);
 }
-// The two dates are required outcomes of the W27 test, never an inference
-// about how a particular Apollo account counts paused days or holidays.
-export function plannedDates(start: string) {
-  const second = start === waveDay ? restartDay : businessDay(start, 5);
+// Compute the follow-up date for a contact returning to work on `returnDate`.
+// Defaults to the next business day so the email lands after their return-day inbox flood.
+export function followUpDateForReturn(returnDate: string, offset: ReturnOffset = "next_business_day") {
+  const firstBack = nextWeekday(returnDate);
+  return offset === "same_day" ? firstBack : businessDay(firstBack, 1);
+}
+// Pre-Christmas waves (Dec 21-23) anchor Email 2 to the configured return-to-work
+// follow-up day (Mon Jan 4 return day, Tue Jan 5 day-after default, or custom weekday).
+export function plannedDates(start: string, followUpDay?: string) {
+  const resolvedFollowUp =
+    followUpDay && followUpDay >= returnDay && isWeekday(followUpDay) ? followUpDay : restartDay;
+  const second = isPreChristmasWave(start)
+    ? resolvedFollowUp
+    : followUpDay && followUpDay > start && isWeekday(followUpDay)
+      ? followUpDay
+      : businessDay(start, 5);
   return [start, second, businessDay(second, 7)];
 }
 export function due(now: Date, lastFull: string | null, lastEvents: string | null) {
@@ -60,12 +96,23 @@ export function due(now: Date, lastFull: string | null, lastEvents: string | nul
 // Count the whole sequence, including follow-ups from earlier cohorts. The
 // provider remains the final cap on actual messages in any one mailbox day.
 export type Commitment = { id: string; day: string };
-export function deliveryPlan(start: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
+export function deliveryPlan(
+  start: string,
+  committed: Commitment[],
+  other = 0,
+  limit: number = dailyLimit,
+  followUpDay?: string,
+) {
   const ceiling = Math.min(dailyLimit, limit);
-  const days = plannedDates(start).map((day) => {
+  const days = plannedDates(start, followUpDay).map((day) => {
     const booked = new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
     return { day, booked, other, remaining: ceiling - booked - other };
   });
   return { limit: ceiling, days, available: Math.min(...days.map((d) => d.remaining)) };
+}
+export function dayCapacity(day: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
+  const ceiling = Math.min(dailyLimit, limit);
+  const booked = new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
+  return { day, booked, other, remaining: ceiling - booked - other, limit: ceiling };
 }
 export type DeliveryPlan = ReturnType<typeof deliveryPlan>;

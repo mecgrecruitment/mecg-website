@@ -521,6 +521,9 @@ test("Apollo contract simulation · network disabled", async (t) => {
       assert.equal(jan.rows[0].stage, "Enrolled");
       assert.equal(jan.rows[0].approval?.id, dec.rows[0].approval?.id);
       assert.equal(jan.guard.plan.days[0].day, "2027-01-05");
+      // The December return date stays put; the January cohort gets its own email 2.
+      assert.equal(jan.config.followUpDay, "2027-01-05");
+      assert.equal(jan.guard.plan.days[1].day, "2027-01-12");
     },
   );
   await t.test(

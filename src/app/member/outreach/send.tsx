@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import type { SummaryRow, Workspace } from "../../../lib/outreach/contract.ts";
 import { maySend } from "../../../lib/outreach/vocabulary.ts";
-import { localClock } from "../../../lib/outreach/schedule.ts";
-import { Action, Block, Empty, useDesk } from "./interface";
+import { followUpDateForReturn, localClock, returnDay, type ReturnOffset } from "../../../lib/outreach/schedule.ts";
+import { Action, Block, Empty, Field, Submit, useDesk } from "./interface";
 import { formatDate } from "./grid-data";
 import { sendGroups, sendQueue, sendState, sendSteps, type SendState } from "./send-queue";
 import { Messages } from "./sequence";
@@ -39,29 +39,42 @@ function Outbox({ rows }: { rows: SummaryRow[] }) {
   if (!rows.length) return null;
   return (
     <section className="ow-outbox" aria-label="Going out">
-      {rows.map((r) => (
-        <div key={r.id} className="ow-heading">
-          <p>
-            <strong>{r.name}</strong>{" "}
-            {r.dispatch!.state === "sending"
-              ? "is sending. Apollo has it now."
-              : "is in the send queue. Emails leave between 8 and 11 am, recipient’s time."}
-          </p>
-          {r.dispatch!.state === "requested" && maySend(w.actor, r.approval) && (
-            <Action
-              disabled={busy}
-              onClick={() =>
-                void save(
-                  { op: "unsend", id: r.id, version: r.version },
-                  "Cancelled. " + r.name + " was not emailed.",
-                )
-              }
-            >
-              Undo send
-            </Action>
-          )}
-        </div>
-      ))}
+      {rows.map((r) => {
+        const isFollowUp =
+          r.dispatch?.state === "sent" && ["requested", "sending"].includes(r.followUp?.state ?? "");
+        const state = isFollowUp ? r.followUp!.state : r.dispatch!.state;
+        return (
+          <div key={r.id} className="ow-heading">
+            <p>
+              <strong>{r.name}</strong>{" "}
+              {isFollowUp
+                ? state === "sending"
+                  ? "follow-up is sending. Apollo has it now."
+                  : "follow-up is queued for " +
+                    formatDate(r.followUp!.sendDay, true) +
+                    " (8–11 am, recipient’s time)."
+                : state === "sending"
+                  ? "is sending. Apollo has it now."
+                  : "is in the send queue. Emails leave between 8 and 11 am, recipient’s time."}
+            </p>
+            {state === "requested" && maySend(w.actor, r.approval) && (
+              <Action
+                disabled={busy}
+                onClick={() =>
+                  void save(
+                    { op: isFollowUp ? "unsendFollowUp" : "unsend", id: r.id, version: r.version },
+                    isFollowUp
+                      ? "Cancelled. " + r.name + " follow-up was removed from the queue."
+                      : "Cancelled. " + r.name + " was not emailed.",
+                  )
+                }
+              >
+                {isFollowUp ? "Undo follow-up" : "Undo send"}
+              </Action>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -84,7 +97,13 @@ function List({ rows, current, pick }: { rows: SummaryRow[]; current: string; pi
                     onClick={() => pick(r.id)}
                   >
                     <strong>{r.name}</strong>
-                    <span>{g.key === "sent" ? formatDate(r.dispatch!.sentAt) : "Tier " + r.tier}</span>
+                    <span>
+                      {g.key === "sent"
+                        ? formatDate(r.dispatch!.sentAt)
+                        : g.key === "followup" || g.key === "followup_queued"
+                          ? formatDate(r.followUp?.sendDay ?? null, true)
+                          : "Tier " + r.tier}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -104,6 +123,9 @@ const guidance: Record<SendState, string> = {
   ready: "Checked against the approved copy. Sending email 1 also starts the two follow-ups.",
   requested: "Queued. You can still undo it.",
   sending: "Apollo has this email and is sending it.",
+  followup:
+    "Email 1 went out. Queue the return-to-work follow-up (Email 2) below, or set their OOO return date.",
+  followup_queued: "Follow-up queued. It will reply in-thread between 8 and 11 am recipient local time.",
   sent: "Sent. Answers show up in Replies.",
   failed: "This email did not go out.",
   blocked: "The draft in Apollo doesn’t match what was approved. Fix it there or stop this contact.",
@@ -195,6 +217,168 @@ function Controls({ state, next }: { state: SendState; next: () => void }) {
     </div>
   );
 }
+function FollowUpControls({ next }: { next: () => void }) {
+  const { w, co, save, busy, offline, stale } = useDesk();
+  const { row } = co!;
+  const a = row.approval;
+  const f = row.followUp;
+  const [retDay, setRetDay] = useState(f?.returnDay ?? returnDay);
+  const [offset, setOffset] = useState<ReturnOffset>(f?.returnOffset ?? w.config.returnOffset ?? "next_business_day");
+  if (!a || (row.dispatch?.state !== "sent" && !f)) return null;
+  const allowed = maySend(w.actor, a);
+  const leader = w.actor.role === "admin" || w.actor.role === "vp";
+  const off = busy || offline || stale;
+  const blocked = !w.test && w.guard.blockers[0];
+  const computedDay = retDay ? followUpDateForReturn(retDay, offset) : null;
+  const clock = row.contact ? localClock(new Date(w.now), row.contact.zone) : null;
+  const early = f && clock && (clock.day < f.sendDay || clock.hour < 8);
+  const canQueue =
+    allowed &&
+    row.dispatch?.state === "sent" &&
+    f &&
+    ["ready", "failed"].includes(f.state) &&
+    !row.respondedAt &&
+    !row.suppressed;
+  const canEdit = leader && (!f || !["sending", "sent"].includes(f.state));
+  return (
+    <Block
+      title="Return-to-work follow-up (Email 2)"
+      detail={
+        f
+          ? f.state === "sent"
+            ? "Sent " + formatDate(f.sentAt, true)
+            : f.state === "skipped"
+              ? "Skipped"
+              : "Planned for " +
+                formatDate(f.sendDay, true) +
+                (f.source === "ooo"
+                  ? " · OOO return"
+                  : f.source === "manual"
+                    ? " · Custom date"
+                    : " · Holiday return wave")
+          : "Planned for " + formatDate(co?.approvedPreview?.messages[1]?.day ?? w.guard.plan.days[1].day, true)
+      }
+    >
+      <div className="ow-stack">
+        {f?.problem && <p className="ow-warning">{f.problem}</p>}
+        {row.enrollment?.outOfOffice && (
+          <p className="ow-meta">
+            Contact sent an Out-of-Office reply. Enter their return-to-work date below to send on their return
+            day or the next business day.
+          </p>
+        )}
+        <div className="ow-actions">
+          {canQueue && (
+            <Action
+              kind="primary"
+              disabled={off || !!blocked}
+              onClick={() =>
+                void save(
+                  {
+                    op: "sendFollowUp",
+                    id: row.id,
+                    version: row.version,
+                    approval: a.id,
+                    digest: a.digest,
+                  },
+                  early
+                    ? "Follow-up queued for " + formatDate(f.sendDay, true) + " at 8 am."
+                    : "Sending follow-up to " + row.name + ".",
+                  next,
+                )
+              }
+            >
+              {f.state === "failed"
+                ? "Retry follow-up"
+                : early
+                  ? "Queue for " + formatDate(f.sendDay, true) + " (8 am)"
+                  : "Send follow-up now"}
+            </Action>
+          )}
+          {f?.state === "requested" && allowed && (
+            <Action
+              disabled={off}
+              onClick={() =>
+                void save(
+                  { op: "unsendFollowUp", id: row.id, version: row.version },
+                  "Follow-up removed from the send queue.",
+                )
+              }
+            >
+              Undo follow-up
+            </Action>
+          )}
+          {canEdit && f?.state !== "skipped" && (
+            <Action
+              disabled={off}
+              onClick={() =>
+                void save(
+                  {
+                    op: "skipFollowUp",
+                    id: row.id,
+                    version: row.version,
+                    reason: "Skipped follow-up from Send view",
+                  },
+                  "Follow-up skipped for " + row.name + ".",
+                )
+              }
+            >
+              Skip follow-up
+            </Action>
+          )}
+        </div>
+        {canEdit && (
+          <details open={row.enrollment?.outOfOffice || undefined}>
+            <summary>
+              {row.enrollment?.outOfOffice ? "Set OOO return-to-work date" : "Reschedule follow-up date"}
+            </summary>
+            <form
+              className="ow-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!retDay) return;
+                void save(
+                  {
+                    op: "scheduleFollowUp",
+                    id: row.id,
+                    version: row.version,
+                    returnDay: retDay,
+                    offset,
+                    source: row.enrollment?.outOfOffice ? "ooo" : "manual",
+                  },
+                  "Follow-up scheduled for " + formatDate(followUpDateForReturn(retDay, offset), true) + ".",
+                );
+              }}
+            >
+              <Field label="Return-to-work date">
+                <input
+                  type="date"
+                  required
+                  min={returnDay}
+                  value={retDay}
+                  onChange={(e) => setRetDay(e.target.value)}
+                />
+              </Field>
+              <Field label="When to send">
+                <select value={offset} onChange={(e) => setOffset(e.target.value as ReturnOffset)}>
+                  <option value="next_business_day">Next business day (recommended — avoids flood)</option>
+                  <option value="same_day">Same day they return to work</option>
+                </select>
+              </Field>
+              {computedDay && (
+                <p className="ow-meta ow-wide">
+                  Will send in-thread on <strong>{formatDate(computedDay, true)}</strong> (8–11 am{" "}
+                  {row.contact?.zone || "local"} time).
+                </p>
+              )}
+              <Submit>Save follow-up date</Submit>
+            </form>
+          </details>
+        )}
+      </div>
+    </Block>
+  );
+}
 function Attachment() {
   const { co, service } = useDesk();
   const pdf = co!.approvedPreview?.pdf;
@@ -213,7 +397,9 @@ function Attachment() {
 export function Send({ id }: { id: string }) {
   const { w, co, navigate, reload, busy, panel } = useDesk();
   const queue = sendQueue(w);
-  const moving = w.rows.filter((r) => ["requested", "sending"].includes(sendState(r) ?? ""));
+  const moving = w.rows.filter((r) =>
+    ["requested", "sending", "followup_queued"].includes(sendState(r) ?? ""),
+  );
   const pick = (next: string) => navigate("Send", next, "Sequence");
   const at = queue.findIndex((r) => r.id === id);
   const row = queue[at];
@@ -289,7 +475,8 @@ export function Send({ id }: { id: string }) {
                 </button>
               </div>
               <Controls state={state} next={next} />
-              <Messages mail={co.approvedPreview} />
+              <FollowUpControls next={next} />
+              <Messages mail={co.approvedPreview} followUpDay={co.row.followUp?.sendDay} />
               <Attachment />
             </article>
           ) : (

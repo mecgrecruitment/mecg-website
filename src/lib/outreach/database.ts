@@ -19,7 +19,7 @@ import { preview, type Preview } from "./mail.ts";
 import { cases } from "./cases.ts";
 import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
 import { responseWindow } from "./response.ts";
-import { deliveryPlan } from "./schedule.ts";
+import { deliveryPlan, restartDay } from "./schedule.ts";
 
 export type Tx = postgres.TransactionSql;
 export type Runtime = {
@@ -136,7 +136,7 @@ export async function requestEmergency(ctx: Context, key: string) {
   await db`select pg_notify('mecg_outreach_control','kill')`;
 }
 export async function getSettings(db: Tx): Promise<Config> {
-  const [s] = await db`select *,wave::text as wave_date from settings where id=true`;
+  const [s] = await db`select *,wave::text as wave_date,follow_up_day::text as follow_up_date from settings where id=true`;
   check(s, "Outreach needs its private setup before use.", 503);
   return {
     register: s.register_summary,
@@ -145,6 +145,8 @@ export async function getSettings(db: Tx): Promise<Config> {
     policy: s.policy,
     sender: s.sender,
     wave: s.wave_date,
+    followUpDay: s.follow_up_date ?? restartDay,
+    returnOffset: s.return_offset ?? "next_business_day",
     frozen: s.frozen,
     killRequested: stamp(s.kill_requested_at),
     killConfirmed: stamp(s.kill_confirmed_at),
@@ -201,13 +203,18 @@ export async function getRows(ctx: Context): Promise<Row[]> {
         case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver,
         (select count(*)::int from confirmations cf where cf.approval_id=a.id) as confirmations,
         d.state as dstate,d.requested_at,d.sent_at as dispatched_at,d.problem as dproblem,
-        (select display_name from users u where u.id=d.requested_by) as requested_name
+        (select display_name from users u where u.id=d.requested_by) as requested_name,
+        f.state as fstate,f.send_day::text as fsend_day,f.return_day::text as freturn_day,
+        f.return_offset as freturn_offset,f.source as fsource,f.thread_id as fthread_id,
+        f.requested_at as frequested_at,f.sent_at as fsent_at,f.problem as fproblem,
+        (select display_name from users u where u.id=f.requested_by) as frequested_name
       from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
       left join projects pr on pr.mecg_id=c.mecg_id
       left join lateral (select id,manifest from packets_sent p where p.mecg_id=c.mecg_id order by p.created_at desc,p.id desc limit 1) m on true
       left join lateral (select * from enrollments en where en.mecg_id=c.mecg_id and (ct.id is null or en.contact_id=ct.id) order by en.created_at desc limit 1) e on true
       left join approvals a on a.mecg_id=c.mecg_id and a.revoked_at is null
       left join dispatches d on d.approval_id=a.id
+      left join follow_ups f on f.approval_id=a.id
       order by c.created_at desc,c.mecg_id`,
     db`select digest from suppression`,
     db`select digest,kind from company_register`,
@@ -279,6 +286,20 @@ export async function getRows(ctx: Context): Promise<Row[]> {
             problem: c.dproblem,
           }
         : null,
+      followUp: c.fstate
+        ? {
+            state: c.fstate,
+            sendDay: c.fsend_day,
+            returnDay: c.freturn_day ?? null,
+            returnOffset: c.freturn_offset ?? "next_business_day",
+            source: c.fsource ?? "wave",
+            threadId: c.fthread_id ?? null,
+            requestedAt: stamp(c.frequested_at),
+            requestedBy: c.frequested_name ?? null,
+            sentAt: stamp(c.fsent_at),
+            problem: c.fproblem ?? null,
+          }
+        : null,
     };
     if (register)
       row.screen = {
@@ -319,6 +340,8 @@ export function manifestHash(env: Runtime, config: Config) {
     policy: config.policy,
     sender: config.sender,
     wave: config.wave,
+    followUpDay: config.followUpDay,
+    returnOffset: config.returnOffset,
     cases,
   });
 }
@@ -329,19 +352,25 @@ export async function book(ctx: Context) {
     getRows(ctx),
     db`select * from users order by display_name`,
     db`select * from provider_evidence where expires_at>${now} and checked_at<=${now}`,
-    db`select a.id::text id,m->>'day' as day from approvals a join companies c using(mecg_id)
-       cross join lateral jsonb_array_elements(a.snapshot->'messages') m
+    db`select a.id::text id,
+         case when m.ord=2 and f.send_day is not null then f.send_day::text else m.msg->>'day' end as day
+       from approvals a join companies c using(mecg_id)
+       left join follow_ups f on f.approval_id=a.id
+       cross join lateral jsonb_array_elements(a.snapshot->'messages') with ordinality as m(msg,ord)
        where a.revoked_at is null and c.stage in ('Approved','Enrolled','Paused')
+         and not (m.ord=2 and f.state='skipped')
        union
        select coalesce(en.approval_id::text,e.id),coalesce(e.data->>'localDay',to_char(e.occurred_at at time zone 'America/Detroit','YYYY-MM-DD'))
        from activities e left join enrollments en on en.contact_id=e.contact_id
        where e.kind='sent'`,
   ]);
+  const commitmentList = commitments.map((c) => ({ id: c.id, day: c.day }));
   const plan = deliveryPlan(
     config.wave,
-    commitments.map((c) => ({ id: c.id, day: c.day })),
+    commitmentList,
     config.delivery?.other,
     config.delivery?.limit,
+    config.followUpDay,
   );
   const people = users.map(userActor);
   const approverIds = people.filter((u) => u.approver && u.active).map((u) => u.id);
@@ -401,6 +430,7 @@ export async function book(ctx: Context) {
     approver,
     approverIds,
     senderConflict,
+    commitments: commitmentList,
     guard: {
       plan,
       sampleNeeded,
@@ -430,6 +460,7 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     approverIds: b.approverIds,
     asOf: ctx.today,
     start: b.config.wave,
+    followUpDay: b.config.followUpDay,
     packet: row.packet,
     test: ctx.env.test,
     duplicate:
@@ -589,6 +620,7 @@ export function summary(
     enrollment,
     approval,
     dispatch,
+    followUp,
   } = r;
   const service = r.research.service;
   return {
@@ -605,6 +637,7 @@ export function summary(
     enrollment,
     approval,
     dispatch,
+    followUp,
     tier: score.tier,
     score: score.factors.length ? score.score : null,
     service,

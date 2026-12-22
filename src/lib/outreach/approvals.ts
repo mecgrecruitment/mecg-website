@@ -13,7 +13,13 @@ import {
   type Context,
   type Book,
 } from "./database.ts";
-import { sendWindow } from "./schedule.ts";
+import {
+  dayCapacity,
+  followUpDateForReturn,
+  isWeekday,
+  returnDay,
+  sendWindow,
+} from "./schedule.ts";
 import { admin, approver, available, leadership, revoke, touch } from "./leads.ts";
 
 export function drawSample(b: Book): Sample {
@@ -179,6 +185,130 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         where approval_id=${row.approval!.id} and state='requested' returning approval_id`;
       check(cancelled.length, "Apollo already has this email. It cannot be recalled.", 409);
       await audit(ctx, row.id, "Send cancelled", null, { approval: row.approval!.id }, row.version);
+      return;
+    }
+    case "scheduleFollowUp": {
+      leadership(ctx);
+      const row = rowAt(b, cmd.id, cmd.version);
+      const a = row.approval;
+      check(a, "Approve the sequence before scheduling a return-to-work follow-up.");
+      check(
+        !row.suppressed &&
+          !row.respondedAt &&
+          !["Replied", "Opted out", "Bounced", "Cut", "Closed", "Won", "Lost"].includes(row.stage),
+        "This company already replied, bounced, opted out, or closed.",
+      );
+      check(
+        !row.followUp || !["sending", "sent"].includes(row.followUp.state),
+        "This follow-up is already sending or sent.",
+        409,
+      );
+      const sendDay = followUpDateForReturn(cmd.returnDay, cmd.offset);
+      check(
+        sendDay >= returnDay && isWeekday(sendDay) && sendDay >= ctx.today,
+        "Choose a return-to-work date on or after January 4.",
+      );
+      const cap = dayCapacity(
+        sendDay,
+        b.commitments.filter((c) => c.id !== a.id),
+        b.config.delivery?.other,
+        b.config.delivery?.limit,
+      );
+      check(
+        cap.remaining >= 1,
+        "No mailbox capacity remains on " + sendDay + ". Pick another day or check Settings.",
+      );
+      const source = cmd.source ?? (row.enrollment?.outOfOffice ? "ooo" : "manual");
+      const nextState = row.dispatch?.state === "sent" ? "ready" : "scheduled";
+      const threadId = row.followUp?.threadId ?? row.provider.thread ?? null;
+      await db`insert into follow_ups(approval_id,mecg_id,state,send_day,return_day,return_offset,source,thread_id,updated_at)
+        values(${a.id},${row.id},${nextState},${sendDay},${cmd.returnDay},${cmd.offset},${source},${threadId},${ctx.now})
+        on conflict(approval_id) do update set
+          state=${nextState},send_day=${sendDay},return_day=${cmd.returnDay},return_offset=${cmd.offset},
+          source=${source},thread_id=coalesce(follow_ups.thread_id,${threadId}),
+          requested_by=null,requested_at=null,problem=null,updated_at=${ctx.now}`;
+      await audit(
+        ctx,
+        row.id,
+        "Follow-up scheduled",
+        row.followUp
+          ? {
+              sendDay: row.followUp.sendDay,
+              returnDay: row.followUp.returnDay,
+              returnOffset: row.followUp.returnOffset,
+              source: row.followUp.source,
+            }
+          : null,
+        { sendDay, returnDay: cmd.returnDay, returnOffset: cmd.offset, source },
+        row.version,
+      );
+      return { sendDay };
+    }
+    case "sendFollowUp": {
+      const row = rowAt(b, cmd.id, cmd.version);
+      const a = row.approval;
+      check(maySend(actor, a), "Only the account owner or the verified sender can send this follow-up.", 403);
+      check(
+        a && a.id === cmd.approval && a.digest === cmd.digest,
+        "This follow-up no longer matches the approval. Reload it before sending.",
+        409,
+      );
+      check(row.dispatch?.state === "sent", "Send email 1 before queueing the follow-up.", 409);
+      const f = row.followUp;
+      check(
+        f && ["ready", "failed"].includes(f.state),
+        "This follow-up is not ready to queue. Reload to see its current state.",
+        409,
+      );
+      const allowedStage =
+        row.stage === "Enrolled" ||
+        (row.stage === "Paused" && (row.enrollment?.outOfOffice || row.reason === "Holiday pause"));
+      check(
+        !row.suppressed && !row.respondedAt && allowedStage && row.contact,
+        "This company replied, opted out or was stopped. Nothing was queued.",
+      );
+      check(ctx.env.test || !b.guard.blockers.length, b.guard.blockers[0] ?? "");
+      check(
+        sendWindow(ctx.now, row.contact.zone, f.sendDay) !== "closed",
+        "The 8 to 11 am local window for " + f.sendDay + " has passed. Reschedule the follow-up date first.",
+      );
+      await db`update follow_ups set state='requested',requested_by=${actor.id},requested_at=${ctx.now},problem=null,updated_at=${ctx.now} where approval_id=${a.id}`;
+      await audit(
+        ctx,
+        row.id,
+        "Follow-up send requested",
+        null,
+        { approval: a.id, sendDay: f.sendDay, source: f.source },
+        row.version,
+      );
+      return;
+    }
+    case "unsendFollowUp": {
+      const row = rowAt(b, cmd.id, cmd.version);
+      check(maySend(actor, row.approval), "Only a designated sender can cancel this follow-up.", 403);
+      const cancelled =
+        await db`update follow_ups set state='ready',requested_by=null,requested_at=null,updated_at=${ctx.now}
+        where approval_id=${row.approval!.id} and state='requested' returning approval_id`;
+      check(cancelled.length, "Apollo already has this follow-up. It cannot be recalled.", 409);
+      await audit(ctx, row.id, "Follow-up send cancelled", null, { approval: row.approval!.id }, row.version);
+      return;
+    }
+    case "skipFollowUp": {
+      leadership(ctx);
+      const row = rowAt(b, cmd.id, cmd.version);
+      const a = row.approval;
+      check(a, "No approved sequence for this company.");
+      check(
+        !row.followUp || !["sending", "sent"].includes(row.followUp.state),
+        "This follow-up is already sending or sent.",
+        409,
+      );
+      const fallbackDay = row.followUp?.sendDay ?? b.config.followUpDay;
+      await db`insert into follow_ups(approval_id,mecg_id,state,send_day,problem,updated_at)
+        values(${a.id},${row.id},'skipped',${fallbackDay},${cmd.reason},${ctx.now})
+        on conflict(approval_id) do update set
+          state='skipped',requested_by=null,requested_at=null,problem=${cmd.reason},updated_at=${ctx.now}`;
+      await audit(ctx, row.id, "Follow-up skipped", null, { approval: a.id, reason: cmd.reason }, row.version);
       return;
     }
     case "revoke": {

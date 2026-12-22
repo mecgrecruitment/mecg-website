@@ -6,6 +6,7 @@ import {
   book,
   digest,
   getRows,
+  getSettings,
   job,
   requestEmergency,
   scoped,
@@ -80,6 +81,8 @@ export async function pull(env: Runtime, api: Apollo) {
     env,
     async (ctx) => {
       const { db } = ctx;
+      const cfg = await getSettings(db);
+      const resumeDay = cfg.followUpDay || restartDay;
       const fresh = await getRows(ctx);
       const byId = new Map(fresh.map((r) => [r.id, r]));
       for (const remote of contacts) {
@@ -159,7 +162,7 @@ export async function pull(env: Runtime, api: Apollo) {
           !row.enrollment.outOfOffice &&
           !row.respondedAt &&
           row.contact &&
-          localClock(ctx.now, row.contact.zone).day >= restartDay &&
+          localClock(ctx.now, row.contact.zone).day >= resumeDay &&
           row.reason === "Holiday pause"
         ) {
           await db`update companies set stage='Enrolled',reason='',updated_at=${ctx.now},version=version+1 where mecg_id=${row.id}`;
@@ -185,6 +188,7 @@ export async function pull(env: Runtime, api: Apollo) {
                 messages.filter((m) => m.contact_id === row.apolloId),
                 s,
                 signed.snapshot,
+                row.followUp?.sendDay,
               )
             : "Missing approved snapshot.";
           if (reason)
@@ -286,7 +290,8 @@ export async function protectHolidays(env: Runtime, api: Apollo) {
   const s = api.settings;
   const b = await agent(env, (ctx) => book(ctx));
   // A date-only cohort change must never turn off earlier holiday checks.
-  const scheduled = plannedDates(waveDay);
+  const targetResume = b.config.followUpDay || restartDay;
+  const scheduled = plannedDates(waveDay, targetResume);
   let count = 0;
   const rows = b.rows.filter(
     (c) =>
@@ -300,7 +305,7 @@ export async function protectHolidays(env: Runtime, api: Apollo) {
   );
   for (const row of rows) {
     const clock = localClock(env.now(), row.contact!.zone);
-    if (!inBreak(clock.day) && !(clock.day === waveDay && clock.hour >= 11)) continue;
+    if (!inBreak(clock.day, targetResume) && !(clock.day === waveDay && clock.hour >= 11)) continue;
     if (row.reason === "Holiday pause" && row.enrollment?.status === "paused") continue;
     const provider = await api.contact(row.apolloId!);
     const state = campaignStatus(provider, s);
@@ -332,7 +337,7 @@ export async function protectHolidays(env: Runtime, api: Apollo) {
           contact: row.apolloId,
           reason: "holiday",
         });
-        await audit(ctx, row.id, "Holiday schedule unconfirmed", null, { required: restartDay });
+        await audit(ctx, row.id, "Holiday schedule unconfirmed", null, { required: targetResume });
       },
       true,
     );

@@ -21,7 +21,15 @@ import { admin, approver, leadCommands, revoke } from "./leads.ts";
 import { collaborate } from "./collaboration.ts";
 import { reviewCommands } from "./approvals.ts";
 import { recent } from "./policy.ts";
-import { inBreak, waveDay, restartDay } from "./schedule.ts";
+import {
+  earliestWaveDay,
+  inBreak,
+  isPreChristmasWave,
+  isWeekday,
+  restartDay,
+  returnDay,
+  waveDay,
+} from "./schedule.ts";
 
 export async function controls(ctx: Context, b: Book, cmd: Command) {
   const { actor, db } = ctx;
@@ -58,10 +66,21 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
       return;
     }
     case "configure": {
-      check(!inBreak(cmd.wave) && cmd.wave >= waveDay, "The enrollment date is outside the winter schedule.");
+      const followUpDay = cmd.followUpDay ?? cfg.followUpDay ?? restartDay;
+      const returnOffset = cmd.returnOffset ?? cfg.returnOffset ?? "next_business_day";
+      check(
+        !inBreak(cmd.wave, returnDay) && cmd.wave >= earliestWaveDay && isWeekday(cmd.wave),
+        "The enrollment date is outside the winter schedule.",
+      );
+      // The return date belongs to the pre-Christmas cohort. It may equal or
+      // precede a January wave, whose email 2 is five business days after email 1.
+      check(
+        followUpDay >= returnDay && isWeekday(followUpDay),
+        "Choose a weekday on or after January 4 for the return-to-work follow-up.",
+      );
       const nextWave =
-        cfg.wave === waveDay &&
-        cmd.wave === restartDay &&
+        isPreChristmasWave(cfg.wave) &&
+        (cmd.wave === returnDay || cmd.wave === restartDay) &&
         !cfg.delivery?.exact &&
         ctx.today > waveDay &&
         digest(cfg.policy) === digest(cmd.policy) &&
@@ -73,20 +92,32 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
             (r) =>
               r.enrollment && ["active", "reserved", "uncertain", "paused"].includes(r.enrollment.status),
           ),
-        "Finish or stop existing enrollments before changing the sequence policy. Only a date-only move to January 5 is compatible with active contacts on a relative schedule.",
+        "Finish or stop existing enrollments before changing the sequence policy. Only a date-only move to the return-to-work wave is compatible with active contacts on a relative schedule.",
       );
       for (const row of b.rows.filter((r) => r.stage === "Approved")) {
         await revoke(ctx, row, "Configuration changed");
         await db`update companies set stage='Review',version=version+1,updated_at=${ctx.now} where mecg_id=${row.id}`;
       }
-      await db`update settings set revision=revision+1,policy=${asJson(db, cmd.policy)},sender=${cmd.sender ? asJson(db, cmd.sender) : null},wave=${cmd.wave},
+      await db`update settings set revision=revision+1,policy=${asJson(db, cmd.policy)},sender=${cmd.sender ? asJson(db, cmd.sender) : null},wave=${cmd.wave},follow_up_day=${followUpDay},return_offset=${returnOffset},
         frozen=true,release=null,spot_check=case when ${nextWave} then spot_check else null end,updated_at=${ctx.now} where id`;
       await audit(
         ctx,
         null,
         "Settings",
-        { policy: cfg.policy, sender: cfg.sender, wave: cfg.wave },
-        { policy: cmd.policy, sender: cmd.sender, wave: cmd.wave },
+        {
+          policy: cfg.policy,
+          sender: cfg.sender,
+          wave: cfg.wave,
+          followUpDay: cfg.followUpDay,
+          returnOffset: cfg.returnOffset,
+        },
+        {
+          policy: cmd.policy,
+          sender: cmd.sender,
+          wave: cmd.wave,
+          followUpDay,
+          returnOffset,
+        },
       );
       return;
     }
@@ -193,6 +224,10 @@ export async function execute(ctx: Context, cmd: Command) {
     case "confirm":
     case "send":
     case "unsend":
+    case "scheduleFollowUp":
+    case "sendFollowUp":
+    case "unsendFollowUp":
+    case "skipFollowUp":
     case "revoke":
     case "sample":
     case "spot":
