@@ -5,8 +5,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { check } from "../../../src/lib/outreach/contract.ts";
-import { asJson, audit, fingerprint, suppressionKeys, type Runtime } from "../../../src/lib/outreach/database.ts";
-import { keyCheckAddress, unconfirmedAction } from "../../../src/lib/outreach/hand.ts";
+import {
+  asJson,
+  audit,
+  fingerprint,
+  suppressionKeys,
+  type Runtime,
+} from "../../../src/lib/outreach/database.ts";
+import {
+  backupAction,
+  bouncedAction,
+  keyCheckAddress,
+  switchAction,
+  unconfirmedAction,
+} from "../../../src/lib/outreach/hand.ts";
 import { choicesSchema, researchSchema } from "../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../src/lib/outreach/runtime.ts";
@@ -20,6 +32,8 @@ export type Entry = {
   hold: boolean;
   person?: { firstName: string; fullName: string; title: string; address: string; note: string };
   // Found, but the company's mail server accepts any address. Used last, and labelled.
+  // A second person, offered on the page only after the first is done.
+  backup?: { firstName: string; fullName: string; title: string; address: string; status: string };
   unconfirmed?: { firstName: string; fullName: string; title: string; address: string; note: string };
   lead?: {
     domain: string;
@@ -49,7 +63,9 @@ export function readEntries(data: string): Entry[] {
     greeting.set(part.match(/^## \d+\. (.*?): /)![1], part.match(/^Hi (.+),$/m)![1]);
   // {"Company": {"email": "..."}}, written after the contact lookups.
   const lookups = "w27-senders/send-pack/addresses.json";
-  const found: Record<string, { email?: string }> = existsSync(join(data, lookups)) ? JSON.parse(read(lookups)) : {};
+  const found: Record<string, { email?: string }> = existsSync(join(data, lookups))
+    ? JSON.parse(read(lookups))
+    : {};
   const doubtful = "w27-senders/send-pack/unconfirmed.json";
   const unconfirmed = existsSync(join(data, doubtful))
     ? (json(doubtful) as unknown as (NonNullable<Entry["unconfirmed"]> & {
@@ -100,10 +116,21 @@ export function readEntries(data: string): Entry[] {
   });
   for (const u of unconfirmed) {
     // First-batch companies may have no ID in either file, so match those by name.
-    const entry = entries.find((e) => (u.id && e.id === u.id) || (u.firstBatch && e.first && e.company === u.company));
+    const entry = entries.find(
+      (e) => (u.id && e.id === u.id) || (u.firstBatch && e.first && e.company === u.company),
+    );
     check(entry, "The unconfirmed list has a company with no assigned sender: " + u.company);
     const { firstName, fullName, title, note } = u;
     entry.unconfirmed = { firstName, fullName, title, note, address: u.address.trim().toLowerCase() };
+  }
+  const spares = "w27-senders/send-pack/backups.json";
+  for (const b of existsSync(join(data, spares)) ? json(spares) : []) {
+    const entry = entries.find((e) => (b.id && e.id === b.id) || (!b.id && e.company === b.company));
+    check(entry, "The backup list has a company with no assigned sender: " + b.company);
+    const { firstName, fullName, title, status } = b;
+    check(["verified", "may bounce"].includes(status), "A backup has an unknown status: " + b.company);
+    if (b.address)
+      entry.backup = { firstName, fullName, title, status, address: b.address.trim().toLowerCase() };
   }
   return entries;
 }
@@ -140,6 +167,11 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         unconfirmedRefused: [] as string[],
         // Unsent, still on an unconfirmed address, though a verified one now exists.
         verifiedNowAvailable: [] as string[],
+        backupsAdded: [] as string[],
+        // Blocked, already used here, or the first contact at any company.
+        backupsRefused: [] as string[],
+        // Companies that never had an address. The person found becomes the first contact.
+        firstFromBackups: [] as string[],
         holdsAdded: [] as string[],
         // The file says hold, but a person has already saved this recipient.
         holdsLeftToPeople: [] as string[],
@@ -219,10 +251,23 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         from hand_sends h join companies c using(mecg_id)
         left join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
         where h.approved_at is null and c.stage='Review'`;
-      const used = new Set((await db`select address from hand_sends where address<>''`).map((r) => String(r.address)));
-      const reviewed = new Set(
-        (await db`select distinct mecg_id from audit_log where action='Hand send: recipient'`).map((r) => String(r.mecg_id)),
+      const used = new Set(
+        (await db`select address from hand_sends where address<>''`).map((r) => String(r.address)),
       );
+      const reviewed = new Set(
+        (await db`select distinct mecg_id from audit_log where action='Hand send: recipient'`).map((r) =>
+          String(r.mecg_id),
+        ),
+      );
+      // Never put back someone this company was already emailed as.
+      const emailed = new Set(
+        (
+          await db`select mecg_id,before_value->'hand'->>'address' address from audit_log
+            where action in (${switchAction},${bouncedAction})`
+        ).map((r) => r.mecg_id + " " + r.address),
+      );
+      const emailedAt = new Set([...emailed].map((k) => k.split(" ")[0]));
+      const promoted = new Set<string>();
       // Confirmed addresses go first, so a doubtful one never takes their place.
       const sure = (r: (typeof open)[number]) =>
         Boolean(r.contact_address || wanted.get(String(r.mecg_id))?.person?.address);
@@ -241,8 +286,14 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
           : null;
         // Never put back an address that already bounced.
         const doubt = sure(r) ? undefined : e?.unconfirmed;
-        const usable = [e?.person, fromContact, doubt].find(
-          (x) => x?.address && !String(r.note).includes(x.address + " bounced"),
+        // Once anyone was emailed here, a backup only comes in through the page.
+        const untouched = !String(r.note).includes(" bounced on ") && !emailedAt.has(String(r.mecg_id));
+        const standIn = untouched ? e?.backup : undefined;
+        const usable = [e?.person, fromContact, doubt, standIn].find(
+          (x) =>
+            x?.address &&
+            !String(r.note).includes(x.address + " bounced") &&
+            !emailed.has(r.mecg_id + " " + x.address),
         );
         const p = r.address ? null : usable;
         const keys = p
@@ -258,14 +309,56 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
           used.add(fill.address);
           report.recipientsFilled.push(String(r.name));
           if (fill === doubt) report.unconfirmedFilled.push(String(r.name));
+          if (fill === standIn) {
+            report.firstFromBackups.push(String(r.name));
+            promoted.add(String(r.mecg_id));
+          }
         } else if (doubt && !r.address) report.unconfirmedRefused.push(String(r.name));
         if (hold && !r.hold) report.holdsAdded.push(String(r.name));
         if (commit && (fill || hold !== r.hold))
           await db`update hand_sends set first_name=${fill?.firstName ?? r.first_name},full_name=${fill?.fullName ?? r.full_name},
             person_title=${fill?.title ?? r.person_title},address=${fill?.address ?? r.address},hold=${hold},version=version+1,updated_at=${now}
             where mecg_id=${r.mecg_id}`;
-        if (commit && fill && fill === doubt)
-          await audit(ctx, String(r.mecg_id), unconfirmedAction, null, { address: fill.address, note: doubt.note });
+        if (commit && fill && (fill === doubt || (fill === standIn && standIn.status === "may bounce")))
+          await audit(ctx, String(r.mecg_id), unconfirmedAction, null, { address: fill.address });
+      }
+      const logged = new Map(
+        (
+          await db`select distinct on (mecg_id) mecg_id,after_value from audit_log
+            where action=${backupAction} and actor_id is null order by mecg_id,id desc`
+        ).map((r) => [String(r.mecg_id), r.after_value]),
+      );
+      const rows =
+        await db`select h.mecg_id,h.address,h.note,c.name,c.domain,c.parent_domain,c.aliases,c.stage
+        from hand_sends h join companies c using(mecg_id)`;
+      const spareUsed = new Set<string>();
+      for (const r of rows) {
+        const b = wanted.get(String(r.mecg_id))?.backup;
+        if (!b || r.stage !== "Review") continue;
+        const keys = suppressionKeys(env.key, {
+          domain: r.domain,
+          parent: r.parent_domain,
+          aliases: r.aliases,
+          contact: { address: b.address } as never,
+        });
+        const past =
+          emailed.has(r.mecg_id + " " + b.address) || String(r.note).includes(b.address + " bounced");
+        // Already the person being emailed, so not a backup.
+        if (promoted.has(String(r.mecg_id)) || r.address === b.address) continue;
+        if (
+          past ||
+          used.has(b.address) ||
+          spareUsed.has(b.address) ||
+          keys.some((k) => blocks.has(k.digest))
+        ) {
+          report.backupsRefused.push(String(r.name));
+          continue;
+        }
+        spareUsed.add(b.address);
+        const old = logged.get(String(r.mecg_id));
+        if (old && (Object.keys(b) as (keyof typeof b)[]).every((k) => old[k] === b[k])) continue;
+        report.backupsAdded.push(String(r.name));
+        if (commit) await audit(ctx, String(r.mecg_id), backupAction, null, b);
       }
       const upgrades = await db`
         select c.name from hand_sends h join companies c using(mecg_id)

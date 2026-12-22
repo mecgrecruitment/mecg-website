@@ -146,6 +146,7 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 **Emails to send** on `/member/outreach` covers companies a VP emails by hand from the shared mecgrecruitment@gmail.com mailbox, signed with their own name. The website never sends these. It records which exact text the assigned sender approved, opens a prefilled Gmail draft, and tracks sends, follow-up dates and results in `hand_sends`.
 
 - Senders must be signed in to that account. The links go through Google's account chooser, because a plain Gmail link opens the default account when the named one isn't signed in. Links can't open delegated access, and Google shows recipients the delegate's own address.
+- A company can have a backup person, loaded from `backups.json`. The page offers a switch only after the first person's email bounces, or 7 business days after email 3 with no reply. A switch starts again at email 1 with a fresh approval and keeps what the first person was sent. A "no" from anyone closes the company. Backups live in `audit_log`, never in `contacts`. If a company never had an address, the loader uses that person as the first contact instead.
 - Only the assigned sender can approve or record a send. Any admin or VP can fix a recipient before approval. The database enforces both.
 - A company approved here cannot also enter the Apollo sequence.
 - Moving the company out of Review, or an opt-out anywhere, closes its emails at once. Addresses are checked against the permanent do-not-contact list.
