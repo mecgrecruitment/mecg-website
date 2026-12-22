@@ -9,9 +9,9 @@ import {
   type Contact,
   type Lead,
 } from "./policy.ts";
-import { assess, gate, rank, titleMatch, chooseContact, groupIdentities, sponsorPlan } from "./targeting.ts";
-import { caseSuggestions, exampleFor, cases } from "./cases.ts";
-import { packetName, preview, screenText, type PacketSummary } from "./mail.ts";
+import { assess, gate, rank, titleMatch, chooseContact, groupIdentities, lookupReady, sponsorPlan } from "./targeting.ts";
+import { caseSuggestions, exampleFor, followUpExample, cases } from "./cases.ts";
+import { packetName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
 import { transport, ApolloFailure } from "./apollo.ts";
@@ -301,11 +301,9 @@ test("T10 / T11 · contract checks exact local dates, no holiday, weekend or aft
         "first_name",
         "prospect_name",
         "personal_line",
-        "service_line_phrase",
         "case_line_1",
         "case_line_2",
-        "project_idea",
-        "service_line_area",
+        "case_line_3",
       ].map((key) => [key, "{{" + key + "}}"]),
     ),
   );
@@ -334,29 +332,62 @@ test("T18 · packet follows each technical service independently", () => {
     [a, b].map((c) => render(c).packet),
     packets,
   );
-  assert.equal(render(a).messages[0].body.includes("student-run consulting organization"), true);
+  assert.ok(render(a).messages[0].body.includes("a student-run group"));
   assert.ok(render(a).messages[0].body.includes("I won't follow up"));
-  assert.ok(render(a).messages[1].body.includes(a.research.projectIdea));
-  assert.ok(render(b).messages[2].body.includes("owns operations"));
+  // The researched project stays out of every email. The reader names the work.
+  for (const c of [a, b])
+    for (const m of render(c).messages) {
+      assert.ok(!m.body.includes(c.research.projectIdea));
+      assert.doesNotMatch(m.subject + m.body, /midterm|real technical|One idea for|undefined/);
+    }
 });
-test("T20 · industry first, exact approved case copy, both Koops names and NDA protection", () => {
+test("Every sequence shows General Motors once and three different examples", () => {
+  const gm = exampleFor("gm", packets[0])!.text;
+  for (const line of ["product", "data", "automation", "operations", "diligence"] as const)
+    for (const ids of [["koops", "nda"], ["gm", "koops"], ["koops", "gm"], ["gm"]]) {
+      const c = synthetic(3, line);
+      c.choices.caseIds = ids;
+      const mail = render(c);
+      const all = mail.messages.map((m) => m.body).join("\n");
+      assert.equal(all.split(gm).length, 2, line + ids);
+      assert.ok(mail.variables.case_line_3);
+      assert.ok(!mail.messages[0].body.includes(mail.variables.case_line_3));
+      assert.deepEqual(mail.problems, []);
+    }
+  assert.equal(followUpExample(["gm", "ctrm"], packets[1])!.id, "koops");
+});
+test("Emails drop legal suffixes from a company name", () => {
+  assert.equal(plainName("Plastipak Holdings (United States)"), "Plastipak Holdings");
+  assert.equal(plainName("Lively, Inc."), "Lively");
+  assert.equal(plainName("Detroit Charter Company"), "Detroit Charter Company");
+  assert.equal(plainName("Inc"), "Inc");
+});
+test("Only a missing headcount lets a held company reach the Apollo lookup", () => {
+  const c = synthetic();
+  c.contact = null;
+  c.research.staff = null;
+  c.research.sizeSignal = c.research.directoryStaff = null;
+  assert.deepEqual(gate(c, day).issues, ["Source at least 10 employees"]);
+  assert.ok(lookupReady(gate(c, day)));
+  c.research.priorHold = "Confirm who owns the relationship.";
+  assert.ok(!lookupReady(gate(c, day)));
+  assert.ok(!lookupReady(undefined));
+});
+test("T20 · General Motors then the trading system, exact approved copy, both Koops names and NDA protection", () => {
   const c = synthetic(4, "diligence");
-  assert.equal(caseSuggestions("medtech", "diligence", packets[1], c.id)[0].id, "amstron");
   const mail = render(c);
-  assert.ok(mail.messages[0].body.includes(exampleFor("amstron", packets[1])!.text));
+  const [first, second] = mail.messages.map((m) => m.body);
+  const at = (id: string) => first.indexOf(exampleFor(id, packets[1])!.text);
+  assert.ok(at("gm") > 0 && at("ctrm") > at("gm"));
+  assert.ok(second.includes(exampleFor("koops", packets[1])!.text));
   assert.deepEqual(mail.problems, []);
-  assert.equal(cases.length, 11);
+  for (const line of ["product", "data", "automation", "operations", "diligence"] as const)
+    assert.deepEqual(render(synthetic(1, line)).cases, ["gm", "ctrm"]);
+  assert.equal(cases.length, 12);
   assert.match(exampleFor("koops", packets[1])!.text, /Koops Automation Systems/);
   assert.doesNotMatch(exampleFor("koops", packets[0])!.text, /Koops/);
   assert.equal(exampleFor("nda", packets[0])!.client, "Fortune 500 fintech");
   assert.equal(exampleFor("filtration", packets[0]), null);
-  assert.ok(new Set([0, 1, 2, 3, 4].map((i) => render(synthetic(i)).cases.join(","))).size >= 4);
-  const firstData = caseSuggestions("b2b software", "data", packets[0], "gb").map((e) => e.id);
-  assert.ok(firstData.includes("gm"), "data companies should get the General Motors dashboard case");
-  const used = new Map([[ [...firstData].sort().join(","), 1 ]]);
-  const secondData = caseSuggestions("b2b software", "data", packets[0], "amb", used).map((e) => e.id);
-  assert.ok(secondData.includes("gm"));
-  assert.notEqual([...secondData].sort().join(","), [...firstData].sort().join(","));
 });
 test("T21 · university misrepresentation, fake familiarity and false urgency", () => {
   for (const phrase of [

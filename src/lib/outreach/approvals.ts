@@ -21,6 +21,7 @@ import {
   sendWindow,
 } from "./schedule.ts";
 import { admin, approver, available, leadership, revoke, touch } from "./leads.ts";
+import { lookupReady } from "./targeting.ts";
 
 export function drawSample(b: Book): Sample {
   const items: Sample["items"] = [];
@@ -362,8 +363,8 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         available(r);
         const assessment = b.results.get(r.id);
         check(
-          assessment?.gate.status === "pass" &&
-            !assessment.verified &&
+          lookupReady(assessment?.gate) &&
+            !assessment?.verified &&
             lookupStage(r) &&
             !r.apolloId &&
             !r.approval &&

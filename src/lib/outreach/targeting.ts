@@ -175,6 +175,7 @@ export function sponsorPlan(c: Lead, asOf: string, p: Policy): string {
     ? chosen + " · Apollo reports " + estimate.value.toLocaleString("en-US") + " employees."
     : chosen + " if Apollo confirms " + band + " employees.";
 }
+const needsHeadcount = "Source at least 10 employees";
 export type Gate = { status: "pass" | "cut" | "hold" | "community"; reason: string; issues: string[] };
 // Public names authorized in the W27 case library. Never put a confidential
 // client name here. Its domain belongs in the private register.
@@ -185,6 +186,7 @@ const publicClients = new Set([
   "amstron power solutions",
   "accuproducts",
   "the storehouse",
+  "mount meru",
 ]);
 function namedClient(name: string) {
   return publicClients.has(
@@ -249,7 +251,7 @@ export function gate(c: Lead, asOf: string): Gate {
   if (!r.service || !proof(r.evidence, asOf)) issues.push("Source a service match");
   if (!r.weeks || r.projectIdea.length < 15 || !r.measure || !r.stop)
     issues.push("Define a deliverable, measure and stopping point");
-  if (!staff) issues.push("Source at least 10 employees");
+  if (!staff) issues.push(needsHeadcount);
   if (
     !r.website ||
     !recent(r.liveOn, asOf, 30) ||
@@ -269,6 +271,11 @@ export function gate(c: Lead, asOf: string): Gate {
     issues.push("Check clients, opt-outs and open conversations");
   if (r.judgment === "unreviewed" || !r.reason) issues.push("Record the fit decision and reason");
   return { status: issues.length ? "hold" : "pass", reason: issues[0] ?? r.reason, issues };
+}
+// Apollo reports headcount in the first step of a lookup and stops there under
+// 10 employees. So a missing headcount alone does not hold back the lookup.
+export function lookupReady(g: Gate | undefined) {
+  return g?.status === "pass" || (g?.status === "hold" && g.issues.every((i) => i === needsHeadcount));
 }
 export type Factor = { label: string; points: number; max: number; reason: string };
 export type Result = {

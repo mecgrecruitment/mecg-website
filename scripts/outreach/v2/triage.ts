@@ -101,7 +101,7 @@ const results = leads.map((c, i) => {
     packet,
     workReady: criteria.filter(Boolean).length,
     suggestion:
-      r.service && packet ? caseSuggestions(r.sector, r.service, packet, c.id).map((item) => item.id) : [],
+      r.service && packet ? caseSuggestions(packet).map((item) => item.id) : [],
   };
 });
 const order = results

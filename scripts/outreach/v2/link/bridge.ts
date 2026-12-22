@@ -43,12 +43,15 @@ function mergeChoices(existing: Choices, draft: Draft | null): Choices {
   if (!draft) return existing;
   // Never overwrite a personal opening that Ayaan or a VP already authored.
   const keepHumanLine = Boolean(existing.personalAuthor);
+  // Replace examples only while the site still shows a pair an agent put there.
+  const shown = existing.caseIds.join();
+  const replaceable = !shown || (draft.earlierCaseIds ?? []).some((ids) => ids.join() === shown);
   return choicesSchema.parse({
     ...existing,
     personalLine: keepHumanLine ? existing.personalLine : draft.personalLine,
     lineProof: keepHumanLine ? existing.lineProof : draft.lineProof,
     ideaProof: draft.ideaProof,
-    caseIds: existing.caseIds.length ? existing.caseIds : draft.caseIds,
+    caseIds: replaceable ? draft.caseIds : existing.caseIds,
   });
 }
 

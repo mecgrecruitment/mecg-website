@@ -15,7 +15,7 @@ import {
 import { agent, trustedRecipient } from "./pull.ts";
 import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
-import { titleRule, titleMatch, domainsOf, verified, sponsorOrder } from "./targeting.ts";
+import { titleRule, titleMatch, domainsOf, lookupReady, verified, sponsorOrder } from "./targeting.ts";
 import { canonical, contactSchema, type Contact, type Policy } from "./policy.ts";
 import { localClock, sendWindow } from "./schedule.ts";
 import { checkContract, type SequenceContract } from "./sequence.ts";
@@ -67,8 +67,8 @@ async function lookupAllowed(ctx: Context, job: Job) {
   check(
     b.approverIds.includes(String(job.payload.by)) &&
       b.guard.sampleComplete &&
-      result?.gate.status === "pass" &&
-      !result.verified &&
+      lookupReady(result?.gate) &&
+      !result?.verified &&
       (row.screen?.digest ?? null) === (job.payload.register ?? null) &&
       lookupStage(row) &&
       !row.approval &&

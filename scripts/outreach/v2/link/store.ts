@@ -17,6 +17,7 @@ export type Draft = {
   projectIdea: string;
   ideaProof: { url: string; quote: string; date: string };
   caseIds: string[];
+  earlierCaseIds?: string[][];
   savedAt: string;
 };
 export type Found = {

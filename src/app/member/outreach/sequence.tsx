@@ -90,14 +90,13 @@ export function Messages({ mail, followUpDay }: { mail: Preview; followUpDay?: s
   );
 }
 function CopyForm() {
-  const { w, co, save } = useDesk();
+  const { co, save } = useDesk();
   const { row, preview } = co!;
   const choice = row.choices;
   const [packet, setPacket] = useState(preview.packet);
   const [ids, setIds] = useState(preview.cases);
   const s = row.research.service;
-  const line = s ? w.config.policy.services[s] : null;
-  const recommended = s ? caseSuggestions(row.research.sector, s, packet, row.id) : [];
+  const recommended = caseSuggestions(packet);
   const [error, message] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -109,7 +108,7 @@ function CopyForm() {
       ideaProof: readSource(data, "idea"),
       packet,
       caseIds: ids,
-      serviceArea: text(data, "area"),
+      serviceArea: choice.serviceArea,
     };
     void save(
       {
@@ -143,8 +142,8 @@ function CopyForm() {
           source={choice.lineProof.url ? choice.lineProof : row.research.evidence}
         />
         <Field
-          label="Technical project for email 2"
-          hint="Finish the sentence that starts with “One idea for this company”."
+          label="Project idea for the call"
+          hint="Preparation only. This does not appear in any email."
         >
           <textarea name="project" rows={4} maxLength={500} defaultValue={row.research.projectIdea} />
         </Field>
@@ -153,16 +152,13 @@ function CopyForm() {
           label="Project source"
           source={choice.ideaProof.url ? choice.ideaProof : row.research.evidence}
         />
-        <Field label="Area for email 3">
-          <input name="area" defaultValue={choice.serviceArea || line?.area || ""} maxLength={80} />
-        </Field>
         <Field label="Packet">
           <select
             value={packet}
             onChange={(e) => {
               const next = e.target.value as Packet;
               setPacket(next);
-              setIds(s ? caseSuggestions(row.research.sector, s, next, row.id).map((item) => item.id) : []);
+              setIds(caseSuggestions(next).map((item) => item.id));
             }}
           >
             {packets.map((p) => (
@@ -171,7 +167,8 @@ function CopyForm() {
           </select>
         </Field>
         <fieldset className="ow-cases">
-          <legend>Case examples · {ids.length} of 2</legend>
+          <legend>Case examples for email 1 · {ids.length} of 2</legend>
+          <small>Email 2 adds General Motors, or another project when email 1 already has it.</small>
           {cases
             .map((item) => exampleFor(item.id, packet))
             .filter((item) => !!item)
@@ -192,7 +189,7 @@ function CopyForm() {
               >
                 <strong>{item.client}</strong>
                 {recommended.some((e) => e.id === item.id) && <small>Suggested match</small>}
-                {item.inPacket === "neither" && <small>Type only · Outside the packet</small>}
+                {item.inPacket === "neither" && <small>Outside the packet</small>}
                 <span>{item.text}</span>
               </Check>
             ))}
