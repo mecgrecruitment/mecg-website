@@ -110,8 +110,11 @@ test("hand sends in PostgreSQL", async (t) => {
     const filled = await row(b.id);
     assert.deepEqual([filled.address, filled.first_name, filled.hold], ["verified@example.test", "Test", true]);
     await root`update mecg_outreach.hand_sends set address='',hold=false,note='verified@example.test bounced on 2027-01-05.' where mecg_id=${b.id}`;
-    const again = await loadHandBatch(worker, [entry(b, owner.name)], true);
-    assert.deepEqual(again.recipientsFilled, []);
+    // A person saved this recipient without the hold, so the file no longer decides.
+    await root`insert into mecg_outreach.audit_log(mecg_id,actor_name,action) values(${b.id},'Test','Hand send: recipient')`;
+    const again = await loadHandBatch(worker, [{ ...entry(b, owner.name), hold: true }], true);
+    assert.deepEqual([again.recipientsFilled, again.holdsAdded, again.holdsLeftToPeople], [[], [], [b.name]]);
+    assert.equal((await row(b.id)).hold, false);
     assert.equal((await row(b.id)).address, "");
   });
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {

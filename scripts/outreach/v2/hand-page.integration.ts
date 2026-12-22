@@ -7,7 +7,6 @@ import { loadHandBatch } from "./hand-batch.ts";
 const web = testConnection("mecg_outreach_web");
 mock.module("server-only", { namedExports: {} });
 mock.module("postgres", { defaultExport: () => web });
-process.env.MECG_OUTREACH_FINGERPRINT_KEY = "synthetic-test-key-".repeat(3);
 process.env.MECG_OUTREACH_WEB_DATABASE_URL = "postgres://unused:unused@localhost/unused";
 const { getOutreachCompany, listOutreachCompanies, updateHandSend, updateOutreachCompany } =
   await import("../../../src/lib/outreach/fast.ts");
@@ -15,6 +14,7 @@ const { shownText } = await import("../../../src/lib/outreach/hand.ts");
 
 test("a sender approves, sends and follows up from the page", async (t) => {
   const f = await fixture();
+  process.env.MECG_OUTREACH_FINGERPRINT_KEY = f.env.key;
   const worker = { ...f.env, sql: testConnection("mecg_outreach_worker") };
   t.after(async () => {
     await worker.sql.end();
@@ -96,7 +96,7 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   await act(approver.id, { op: "sent", step: 1 });
   assert.equal(await act(approver.id, { op: "outcome", outcome: "declined" }), "done");
   assert.equal(company.stage, "Opted out");
-  assert.equal((await root`select 1 from mecg_outreach.suppression`).length, 3);
+  assert.equal((await root`select 1 from mecg_outreach.suppression`).length, 4);
   // Moving the company back does not reopen it.
   await root`update mecg_outreach.companies set stage='Review' where mecg_id=${a.id}`;
   await reset(a.id, "one@example.test");
@@ -121,4 +121,38 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   assert.equal((await listOutreachCompanies(approver.id, { view: "send" })).items.find((x) => x.id === b.id)?.hand?.state, "done");
   assert.equal((await getOutreachCompany(approver.id, b.id))!.hand!.closed, "Company is marked Opted out");
   await assert.rejects(second({ op: "sent", step: 1 }), /Opted out/);
+
+  // They replied, then asked us to stop: from the panel, or as a stage change.
+  const third = { op: "recipient", firstName: "Test", fullName: "", personTitle: "", hold: false };
+  for (const [n, viaStage] of [[3, true], [4, false]] as const) {
+    const lead = { ...synthetic(n), contact: null };
+    await f.seed(lead);
+    await loadHandBatch(worker, [{ id: lead.id, company: lead.name, sender: approver.name, first: false, hold: false }], true);
+    const go = async (op: object) => {
+      const { hand } = (await getOutreachCompany(approver.id, lead.id))!;
+      return (await updateHandSend(approver.id, "Test", { id: lead.id, version: hand!.version, ...op })).company;
+    };
+    const address = `stop${n}@example.test`;
+    const saved = await go({ ...third, address });
+    await go({ op: "approve", shown: shownText(saved.emails) });
+    await go({ op: "sent", step: 1 });
+    await go({ op: "outcome", outcome: "replied" });
+    if (viaStage) await updateOutreachCompany(approver.id, "Test", { id: lead.id, stage: "Opted out" });
+    else assert.equal((await go({ op: "outcome", outcome: "declined" })).stage, "Opted out");
+    // Moving it back doesn't reopen it, and the person can't be added elsewhere.
+    await updateOutreachCompany(approver.id, "Test", { id: lead.id, stage: "Review" });
+    assert.equal((await getOutreachCompany(approver.id, lead.id))!.hand!.closed, "On the do-not-contact list");
+    await f.seed({ ...synthetic(n + 10), contact: null });
+    const elsewhere = synthetic(n + 10);
+    await loadHandBatch(worker, [{ id: elsewhere.id, company: elsewhere.name, sender: approver.name, first: false, hold: false }], true);
+    await assert.rejects(
+      updateHandSend(approver.id, "Test", { ...third, id: elsewhere.id, version: 1, address }),
+      /asked not to be contacted/,
+    );
+  }
+
+  // A website with a different key refuses to show or change anything.
+  process.env.MECG_OUTREACH_FINGERPRINT_KEY = "a-different-synthetic-key-".repeat(2);
+  await assert.rejects(listOutreachCompanies(approver.id, { view: "send" }), /can't be checked/);
+  await assert.rejects(updateHandSend(approver.id, "Test", { ...third, id: b.id, version: 1, address: "" }), /can't be checked/);
 });

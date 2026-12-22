@@ -5,7 +5,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { check } from "../../../src/lib/outreach/contract.ts";
-import { asJson, audit, suppressionKeys, type Runtime } from "../../../src/lib/outreach/database.ts";
+import { asJson, audit, fingerprint, suppressionKeys, type Runtime } from "../../../src/lib/outreach/database.ts";
+import { keyCheckAddress } from "../../../src/lib/outreach/hand.ts";
 import { choicesSchema, researchSchema } from "../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../src/lib/outreach/runtime.ts";
@@ -116,6 +117,8 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         newWithAddress: 0,
         recipientsFilled: [] as string[],
         holdsAdded: [] as string[],
+        // The file says hold, but a person has already saved this recipient.
+        holdsLeftToPeople: [] as string[],
         skipped: [] as string[],
         committed: commit,
       };
@@ -193,9 +196,14 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         left join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
         where h.approved_at is null and c.stage='Review'`;
       const used = new Set((await db`select address from hand_sends where address<>''`).map((r) => String(r.address)));
+      const reviewed = new Set(
+        (await db`select distinct mecg_id from audit_log where action='Hand send: recipient'`).map((r) => String(r.mecg_id)),
+      );
       for (const r of open) {
         const e = wanted.get(String(r.mecg_id));
-        const hold = r.hold || Boolean(e?.hold);
+        const byPerson = reviewed.has(String(r.mecg_id));
+        const hold = r.hold || Boolean(e?.hold && !byPerson);
+        if (e?.hold && !hold) report.holdsLeftToPeople.push(String(r.name));
         const fromContact = r.contact_address
           ? {
               firstName: String(r.person.first),
@@ -228,6 +236,9 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
             person_title=${fill?.title ?? r.person_title},address=${fill?.address ?? r.address},hold=${hold},version=version+1,updated_at=${now}
             where mecg_id=${r.mecg_id}`;
       }
+      if (commit)
+        await db`insert into suppression(digest,kind,reason) values(${fingerprint(env.key, "address", keyCheckAddress)},'address','Key check, not a person')
+          on conflict do nothing`;
       if (commit) await audit(ctx, null, "Hand send batch loaded", null, report);
       return report;
     },

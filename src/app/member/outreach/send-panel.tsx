@@ -248,6 +248,16 @@ export default function SendPanel({
           </button>
         </div>
       )}
+      {hand.outcome === "replied" && (
+        <button
+          type="button"
+          disabled={saving || !hand.mine}
+          className={secondary}
+          onClick={() => onCommand({ op: "outcome", outcome: "declined" }, "Marked as do not contact.")}
+        >
+          They asked us to stop
+        </button>
+      )}
       {other && <p className="font-medium text-slate-700">{other}</p>}
     </section>
   );

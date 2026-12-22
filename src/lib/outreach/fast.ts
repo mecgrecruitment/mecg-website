@@ -3,11 +3,12 @@ import postgres from "postgres";
 import { z } from "zod";
 import { cases, emailCases, exampleFor, followUpExample, hasRetired } from "./cases.ts";
 import { packetName, plainName, screenText, templates, type Sender } from "./mail.ts";
-import { suppressionKeys } from "./database.ts";
+import { fingerprint, suppressionKeys } from "./database.ts";
 import {
   applyHand,
   HandError,
   handSchema,
+  keyCheckAddress,
   mapHand,
   type HandSend,
   type HandState,
@@ -317,10 +318,22 @@ function contactKeys(row: Record<string, unknown>, address: string) {
   });
 }
 async function readBlocks(db: postgres.TransactionSql) {
-  return new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
+  const blocks = new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
+  // With the wrong key every lookup would quietly miss, so stop instead.
+  if (!blocks.has(fingerprint(secret("FINGERPRINT_KEY", 32), "address", keyCheckAddress))) {
+    throw new OutreachError("The do-not-contact list can't be checked, so emails are paused. Tell Rahil.", 503);
+  }
+  return blocks;
+}
+async function neverContact(db: postgres.TransactionSql, row: Record<string, unknown>, reason: string) {
+  const addresses = [handAddress(row), asString(row.contact_address)];
+  const keys = new Map(addresses.flatMap((a) => contactKeys(row, a)).map((k) => [k.digest, k.kind]));
+  for (const [digest, kind] of keys) {
+    await db`insert into suppression (digest, kind, reason) values (${digest}, ${kind}, ${reason}) on conflict do nothing`;
+  }
 }
 const isBlocked = (blocks: Set<string>, row: Record<string, unknown>, address: string) =>
-  blocks.size > 0 && contactKeys(row, address).some((k) => blocks.has(k.digest));
+  contactKeys(row, address).some((k) => blocks.has(k.digest));
 const handAddress = (row: Record<string, unknown>) => asString(asRecord(row.hand).address);
 
 export function mapCompanyDetail(row: postgres.Row, actorId = "", blocked = false): OutreachCompany {
@@ -427,7 +440,7 @@ async function listSends(
       and (${search}::text is null or c.name ilike ${search} or c.domain ilike ${search}
         or hs.hand->>'full_name' ilike ${search})
   `;
-  const blocks = await readBlocks(db);
+  const blocks = rows.length ? await readBlocks(db) : new Set<string>();
   const all = rows.map((r) => ({
     row: r,
     hand: mapHand(r.hand as postgres.Row, actorId, {
@@ -753,6 +766,11 @@ export async function updateOutreachCompany(
       returning *
     `;
 
+    // An opt-out is permanent however it is recorded.
+    if (nextStage === "Opted out" && existing.stage !== "Opted out") {
+      await neverContact(db, existing, "Marked as opted out");
+    }
+
     const [countsRow] = await db`
       select
         count(*)::int as total,
@@ -838,14 +856,7 @@ export async function updateHandSend(
       if (error instanceof HandError) throw new OutreachError(error.message, error.status);
       throw error;
     }
-    if (result.suppress) {
-      for (const k of contactKeys(row, handAddress(row))) {
-        await db`
-          insert into suppression (digest, kind, reason) values (${k.digest}, ${k.kind}, 'Said no to a hand-sent email')
-          on conflict do nothing
-        `;
-      }
-    }
+    if (result.suppress) await neverContact(db, row, "Said no to a hand-sent email");
     if (result.stage) {
       await db`
         update companies set stage = ${result.stage}, version = version + 1, updated_at = now()

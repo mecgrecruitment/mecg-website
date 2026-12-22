@@ -38,6 +38,7 @@ const EDITABLE_STAGES: OutreachStage[] = [
   "Scoped",
   "Won",
   "Lost",
+  "Opted out",
 ];
 
 function stageBadgeClass(stage: OutreachStage) {

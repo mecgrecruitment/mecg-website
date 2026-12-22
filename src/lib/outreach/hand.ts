@@ -37,6 +37,9 @@ export class HandError extends Error {
 const need: (ok: unknown, message: string, status?: number) => asserts ok = (ok, message, status = 400) => {
   if (!ok) throw new HandError(message, status);
 };
+// The loader stores this address's fingerprint in the do-not-contact list. The
+// website must produce the same one, which proves both use the same key.
+export const keyCheckAddress = "key-check@mecg.invalid";
 export const eastern = (at: Date) => localClock(at, "America/Detroit").day;
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 
@@ -149,8 +152,10 @@ export async function applyHand(
   const hand = mapHand(old, actorId, company, now);
   need(hand.version === cmd.version, "This email was updated elsewhere. Reload and try again.", 409);
   need(cmd.op === "recipient" || hand.mine, `Only ${hand.senderName} can approve or record this email.`, 403);
+  // Someone who replied can still ask us to stop.
+  const stop = cmd.op === "outcome" && cmd.outcome === "declined" && hand.outcome === "replied";
   need(
-    !hand.closed || cmd.op === "withdraw",
+    !hand.closed || cmd.op === "withdraw" || stop,
     `${hand.closed}. Don't email this company.`,
     409,
   );
@@ -211,7 +216,7 @@ export async function applyHand(
       break;
     case "outcome":
       need(hand.sent[0], "Record the first email as sent before its result.");
-      need(!hand.outcome, "This conversation is closed.");
+      need(!hand.outcome || stop, "This conversation is closed.");
       if (cmd.outcome === "bounced") {
         // The address was wrong, so the company needs a new one and a new approval.
         Object.assign(next, {

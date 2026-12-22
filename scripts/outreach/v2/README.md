@@ -148,7 +148,8 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 - Only the assigned sender can approve or record a send. Any admin or VP can fix a recipient before approval. The database enforces both.
 - A company approved here cannot also enter the Apollo sequence.
 - Moving the company out of Review, or an opt-out anywhere, closes its emails at once. Addresses are checked against the permanent do-not-contact list.
-- "They said no" moves the company to Opted out and adds it to that list permanently. "It bounced" clears the address and approval.
+- Every move to Opted out, from the panel or as a stage change, adds the company and the person to that list permanently.
+- The website and the worker must share one `FINGERPRINT_KEY`. The loader stores a test fingerprint, and the page stops with a clear error if its own key doesn't match. "It bounced" clears the address and approval.
 
 Release in this order, because the page reads the new table:
 
