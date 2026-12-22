@@ -83,6 +83,13 @@ export default function SendPanel({
       </div>
       {hand.note && <p className="text-slate-700">{hand.note}</p>}
 
+      {hand.mayBounce && !hand.closed && !hand.outcome && (
+        <p className="rounded-lg border border-warning/30 bg-warning-wash p-3 text-slate-900">
+          <strong>This email may bounce.</strong> The company&apos;s mail server accepts any address, so nobody could
+          confirm this one. Send only a few of these at a time, and stop if several bounce.
+        </p>
+      )}
+
       {hand.closed && !hand.outcome && (
         <p className="font-semibold text-danger">{hand.closed}. Don&apos;t email this company.</p>
       )}

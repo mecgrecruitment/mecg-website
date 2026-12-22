@@ -12,6 +12,7 @@ import {
   mapHand,
   type HandSend,
   type HandState,
+  unconfirmedAction,
 } from "./hand.ts";
 import { secret } from "./runtime.ts";
 import { initialPolicy, lines, packets, type Line, type Packet } from "./policy.ts";
@@ -43,7 +44,7 @@ export type OutreachCounts = {
   total: number;
 };
 
-export type HandSummary = Pick<HandSend, "state" | "senderName" | "mine" | "next" | "fullName"> | null;
+export type HandSummary = Pick<HandSend, "state" | "senderName" | "mine" | "next" | "fullName" | "mayBounce"> | null;
 export type SendCounts = Record<HandState, number>;
 export type SenderOption = { id: string; name: string };
 
@@ -301,7 +302,13 @@ const fullName = (person: Record<string, unknown>) =>
 type Fragment = postgres.TransactionSql;
 const handJoin = (db: Fragment) => db`
   left join lateral (
-    select to_jsonb(h) || jsonb_build_object('sender_name', u.display_name) as hand
+    select to_jsonb(h) || jsonb_build_object(
+      'sender_name', u.display_name,
+      'may_bounce', h.address <> '' and exists(
+        select 1 from audit_log a
+        where a.mecg_id = h.mecg_id and a.action = ${unconfirmedAction} and a.after_value->>'address' = h.address
+      )
+    ) as hand
     from hand_sends h join users u on u.id = h.sender_id
     where h.mecg_id = c.mecg_id
   ) hs on true

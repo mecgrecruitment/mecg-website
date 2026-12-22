@@ -570,6 +570,11 @@ export default function OutreachWorkspace({
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <span>{view === "send" ? item.contactName || "No contact yet" : item.domain}</span>
+                      {view === "send" && item.hand?.mayBounce && item.hand.state !== "done" && (
+                        <span className="rounded bg-warning-wash px-2 py-0.5 font-semibold text-warning">
+                          May bounce
+                        </span>
+                      )}
                       {view === "send" && item.hand?.next && (
                         <span>
                           Email {item.hand.next.step} due {item.hand.next.day}
