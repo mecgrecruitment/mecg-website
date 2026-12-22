@@ -35,20 +35,15 @@ const secondary =
   "inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
 
-// Google opens another account in some cases, and the page can't see which one.
+// Gmail can open another account, and the page can't see which one.
 function AccountWarning() {
   return (
-    <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-wash p-3 text-slate-900">
-      <p>
-        <strong>Before you send, check the account in Gmail&apos;s top right corner.</strong> It must be{" "}
-        <span className="break-words">{sendingAccount}</span>. If it shows your own account, close the draft without
-        sending and sign in to the MECG account.
-      </p>
-      <p>
-        Delegated access won&apos;t work with this link, and it shows your own address to the company. Sign in to the
-        MECG account itself.
-      </p>
-    </div>
+    <p className="rounded-lg border border-warning/30 bg-warning-wash p-3 text-slate-900">
+      <strong>Before you send, check the From address.</strong> It must be{" "}
+      <span className="break-words">{sendingAccount}</span>. If you don&apos;t see a From line, look for the address in
+      the browser tab&apos;s title or under your Gmail profile picture. If it&apos;s your own address, or you can&apos;t
+      tell, don&apos;t send. Sign in to the MECG account and open the draft again.
+    </p>
   );
 }
 
