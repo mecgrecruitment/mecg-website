@@ -1,5 +1,5 @@
 import { object, str, type ApiObject, type Apollo } from "./apollo.ts";
-import { check, deliveryConfirmed, type Row } from "./contract.ts";
+import { check, deliveryConfirmed, preparationConfirmed, type Row } from "./contract.ts";
 import {
   asJson,
   audit,
@@ -169,7 +169,10 @@ export async function pull(env: Runtime, api: Apollo) {
           const variables = object(signed?.snapshot?.variables);
           if (
             ["active", "paused"].includes(status) &&
-            (!deliveryConfirmed(row.approval, s.senderApproverId) ||
+            (!preparationConfirmed(row.approval, s.senderApproverId) ||
+              // A delivered email always needs its recorded Send permission.
+              (messages.some((m) => m.contact_id === row.apolloId && m.completed_at) &&
+                !deliveryConfirmed(row.approval, s.senderApproverId)) ||
               Object.entries(variables).some(([k, v]) => v !== summary.custom[k]))
           )
             events.push(

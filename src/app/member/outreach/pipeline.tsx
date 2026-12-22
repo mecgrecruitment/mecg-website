@@ -23,6 +23,7 @@ import {
   Field,
   RowName,
   Score,
+  SegmentToggle,
   Submit,
   TeamPicker,
   text,
@@ -91,14 +92,24 @@ export function StagePicker({ row }: { row: SummaryRow }) {
     />
   );
 }
-function Cell({ row, k, review }: { row: SummaryRow; k: Column; review: boolean }) {
+function Cell({
+  row,
+  k,
+  review,
+  inlineEdit = false,
+}: {
+  row: SummaryRow;
+  k: Column;
+  review: boolean;
+  inlineEdit?: boolean;
+}) {
   const { w, save, busy } = useDesk();
   const leaders = w.actor.role !== "pm",
     ref = { id: row.id, version: row.version };
   if (k === "company")
     return (
       <div className="ow-co-name">
-        <RowName row={row} tab="Evidence" />
+        <RowName row={row} tab={review ? "Sequence" : "Evidence"} />
         {!!row.reviewOrder && row.tier === "H" && <small>Research priority {row.reviewOrder}</small>}
         {waiting(row) && !review && <NextStep row={row} />}
       </div>
@@ -111,9 +122,9 @@ function Cell({ row, k, review }: { row: SummaryRow; k: Column; review: boolean 
       </span>
     );
   if (k === "score") return <Score row={row} />;
-  if (k === "stage") return <StagePicker row={row} />;
+  if (k === "stage") return inlineEdit ? <StagePicker row={row} /> : <Badge stage={row.stage} />;
   if (k === "next" && review) return <NextStep row={row} />;
-  if (leaders) {
+  if (leaders && inlineEdit) {
     if (k === "pm" || k === "owner")
       return (
         <TeamPicker
@@ -210,8 +221,9 @@ function direction(v: SavedView, k: Column) {
   return v.sort === k ? (v.ascending ? "ascending" : "descending") : "none";
 }
 export function Pipeline() {
-  const { w, page, selected, select, view, setView, show } = useDesk();
+  const { w, page, selected, select, view, setView, show, navigate } = useDesk();
   const review = page === "Review";
+  const [inlineEdit, setInlineEdit] = useState(false);
   const [scope, setScope] = useState<Scope>(() =>
     w.rows.some((r) => inScope(r, "Tier A"))
       ? "Tier A"
@@ -307,6 +319,17 @@ export function Pipeline() {
           )}
         </div>
         <div className="ow-actions">
+          {!review && (
+            <SegmentToggle
+              label="Company layout"
+              value="Pipeline"
+              options={[
+                ["Pipeline", "List"],
+                ["Board", "Board"],
+              ]}
+              onChange={(next) => navigate(next)}
+            />
+          )}
           {!review && leaders && (
             <Action className="ow-desktop-only" onClick={() => show("import")}>
               Import CSV
@@ -368,6 +391,15 @@ export function Pipeline() {
               <Action onClick={() => show("columns")}>Columns</Action>
               <Action onClick={() => show("views")}>Saved views</Action>
             </>
+          )}
+          {leaders && !narrow && (
+            <Action
+              kind={inlineEdit ? "primary" : "quiet"}
+              aria-pressed={inlineEdit}
+              onClick={() => setInlineEdit((v) => !v)}
+            >
+              {inlineEdit ? "Done editing" : "Quick edit"}
+            </Action>
           )}
           <Action kind="quiet" disabled={!rows.length} onClick={() => downloadCSV(asCsv(w, rows, visible))}>
             Export CSV
@@ -490,7 +522,7 @@ export function Pipeline() {
                             .map((k) => (
                               <div key={k} className="ow-field">
                                 <span>{columnNames[k]}</span>
-                                <Cell row={r} k={k} review={review} />
+                                <Cell row={r} k={k} review={review} inlineEdit={!review && leaders} />
                               </div>
                             ))}
                         </div>
@@ -566,7 +598,7 @@ export function Pipeline() {
                             {k === "score" ? (
                               <FitButton row={row} expanded={expanded} toggle={toggleFit} />
                             ) : (
-                              <Cell row={row} k={k} review={review} />
+                              <Cell row={row} k={k} review={review} inlineEdit={inlineEdit} />
                             )}
                           </td>
                         ))}

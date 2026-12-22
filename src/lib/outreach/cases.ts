@@ -132,14 +132,20 @@ export function exampleFor(id: string, packet: Packet) {
   return entry;
 }
 
-export function caseSuggestions(sector: string, line: Line, packet: Packet, seed: string) {
+export function caseSuggestions(
+  sector: string,
+  line: Line,
+  packet: Packet,
+  seed: string,
+  usedPairs?: ReadonlyMap<string, number>,
+) {
   const fields = sector
     .toLowerCase()
     .split(/[,/&]+/)
     .map((s) => s.trim());
   const hash = (value: string) =>
     [...value].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-  const ranked = cases
+  const eligible = cases
     .flatMap((c) => {
       const entry = exampleFor(c.id, packet);
       if (!entry) return [];
@@ -152,6 +158,39 @@ export function caseSuggestions(sector: string, line: Line, packet: Packet, seed
       return [{ ...entry, score, sectorMatch, serviceMatch, included }];
     })
     .sort((a, b) => b.score - a.score || hash(a.id + seed) - hash(b.id + seed));
-  // Never fill a second slot with an unrelated example just to make two bullets.
-  return ranked.filter((entry, index) => index === 0 || entry.sectorMatch || entry.serviceMatch).slice(0, 2);
+  const relevant = eligible.filter((e) => e.sectorMatch || e.serviceMatch);
+  if (!relevant.length) return eligible.filter((e) => e.included).slice(0, 1);
+  const candidates: (typeof eligible)[] = [];
+  for (let i = 0; i < relevant.length; i++) {
+    if (relevant[i].included) candidates.push([relevant[i]]);
+    for (let j = i + 1; j < relevant.length; j++) {
+      if (relevant[i].included || relevant[j].included) candidates.push([relevant[i], relevant[j]]);
+    }
+  }
+  const pairKey = (items: typeof eligible) =>
+    items
+      .map((e) => e.id)
+      .sort()
+      .join(",");
+  const rank = (items: typeof eligible) => {
+    const hasSector = items.some((e) => e.sectorMatch);
+    const hasService = items.some((e) => e.serviceMatch);
+    const bothSector = items.length === 2 && items.every((e) => e.sectorMatch);
+    const bothService = items.length === 2 && items.every((e) => e.serviceMatch);
+    const includedCount = items.filter((e) => e.included).length;
+    const specificity = items.reduce((n, e) => n + e.specificity, 0);
+    const uses = usedPairs?.get(pairKey(items)) ?? 0;
+    return (
+      Number(hasSector) * 2000 +
+      Number(hasService) * 1500 +
+      Number(bothSector) * 300 +
+      Number(bothService) * 200 +
+      Number(items.length === 2) * 100 +
+      includedCount * 20 +
+      specificity -
+      uses * 800
+    );
+  };
+  candidates.sort((a, b) => rank(b) - rank(a) || hash(pairKey(a) + seed) - hash(pairKey(b) + seed));
+  return candidates[0] ?? eligible.filter((e) => e.included).slice(0, 1);
 }

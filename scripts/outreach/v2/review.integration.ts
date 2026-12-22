@@ -87,9 +87,11 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await assert.rejects(mutate(env, owner, { ...confirm, step: 2 }));
       await assert.rejects(mutate(env, approver, confirm));
       await mutate(env, owner, confirm);
-      await assert.rejects(mutate(env, owner, { ...confirm, step: 2 }));
+      await assert.rejects(mutate(env, owner, confirm), /already accepted/);
       f.setNow("2026-12-22T16:00:05Z");
-      await mutate(env, owner, { ...confirm, step: 2 });
+      const press = { ...confirm, op: "send", step: undefined };
+      delete press.step;
+      await assert.rejects(mutate(env, owner, press), /not ready/);
       const ws = await readWorkspace(env, owner);
       assert.equal(ws.config.frozen, true);
       assert.equal(ws.guard.missing.length, 25);

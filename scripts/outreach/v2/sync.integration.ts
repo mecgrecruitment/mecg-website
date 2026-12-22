@@ -49,7 +49,11 @@ test("Apollo contract simulation · network disabled", async (t) => {
     };
     await mutate(env, owner, { ...consent, step: 1 });
     f.setNow("2026-12-22T16:02:00Z");
-    await mutate(env, owner, { ...consent, step: 2 });
+    // These cases start from a delivered email, so record its Send permission.
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`insert into confirmations(approval_id,actor_id,step,created_at) values(${consent.approval},${owner.id},2,${env.now()})`;
+    });
     const remote = mock.record(a, signed.approvedPreview!.variables);
     await f.root.begin(async (db) => {
       await scoped(db);

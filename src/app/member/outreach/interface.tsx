@@ -36,7 +36,6 @@ export type Panel =
   | "revoke"
   | "close"
   | "approve"
-  | "consent"
   | "shortcuts"
   | "alerts"
   | "confirmRelease"
@@ -243,6 +242,32 @@ export function Dialog({
         {children}
       </div>
     </dialog>
+  );
+}
+export function SegmentToggle<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="ow-segment" role="group" aria-label={label}>
+      {options.map(([k, textLabel]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+        >
+          {textLabel}
+        </button>
+      ))}
+    </div>
   );
 }
 export function Choice({

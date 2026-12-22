@@ -29,6 +29,12 @@ export function allowedTime(instant: Date, zone: string) {
     t.weekday && t.hour >= 8 && t.hour < 11 && !inBreak(t.day) && (t.day === waveDay || t.day >= restartDay)
   );
 }
+// When a queued first email may leave. "wait" keeps it queued for the morning.
+export function sendWindow(instant: Date, zone: string, wave: string): "wait" | "open" | "closed" {
+  const t = localClock(instant, zone);
+  if (t.day < wave || (t.day === wave && t.hour < 8)) return "wait";
+  return t.day === wave && allowedTime(instant, zone) ? "open" : "closed";
+}
 export function businessDay(day: string, advance: number) {
   const date = new Date(day + "T12:00:00Z");
   for (let i = 0; i < advance;) {

@@ -1,4 +1,4 @@
-import { check, deliveryConfirmed, type Row } from "./contract.ts";
+import { check, preparationConfirmed, type Row } from "./contract.ts";
 import { object, str, num, type ApiObject, type Apollo, type Credits } from "./apollo.ts";
 import {
   asJson,
@@ -17,7 +17,7 @@ import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events
 import { lookupStage } from "./vocabulary.ts";
 import { titleRule, titleMatch, domainsOf, verified, sponsorOrder } from "./targeting.ts";
 import { canonical, contactSchema, type Contact, type Policy } from "./policy.ts";
-import { allowedTime, localClock } from "./schedule.ts";
+import { localClock, sendWindow } from "./schedule.ts";
 import { checkContract, type SequenceContract } from "./sequence.ts";
 import type { Runtime } from "./database.ts";
 
@@ -290,7 +290,7 @@ async function authorized(
       b.config.sender &&
       row.stage === "Approved" &&
       row.approval &&
-      deliveryConfirmed(row.approval, api.settings.senderApproverId) &&
+      preparationConfirmed(row.approval, api.settings.senderApproverId) &&
       api.settings.senderApproverId === b.config.delivery?.senderApproverId &&
       row.approval.id === task.payload.approval &&
       row.contactId &&
@@ -317,7 +317,10 @@ async function authorized(
   );
   checkContract(api.settings, contract, b.config.sender, row.contact.zone, b.config.wave);
   check(
-    localClock(ctx.now, row.contact.zone).day === b.config.wave && allowedTime(ctx.now, row.contact.zone),
+    // Enrollment opens a manual task, so it may run before 8 am and leave
+    // time to attach the packet. Delivery has its own window check.
+    localClock(ctx.now, row.contact.zone).day === b.config.wave &&
+      sendWindow(ctx.now, row.contact.zone, b.config.wave) !== "closed",
     "Outside this company’s approved local delivery window.",
   );
   check(
@@ -408,6 +411,7 @@ export async function enroll(env: Runtime, api: Apollo, task: Job, contract: Seq
       check(!cfg.frozen, "Enrollment paused during sync. Reconcile immediately.");
       await db`update enrollments set status=${statusCode(status.status)},provider_id=${str(status.id)},step=1 where contact_id=${row.contactId} and sequence_id=${api.settings.sequence}`;
       await db`update companies set stage=${statusCode(status.status) === "paused" ? "Paused" : "Enrolled"},version=version+1,updated_at=${ctx.now} where mecg_id=${row.id} and stage='Approved'`;
+      await db`insert into dispatches(approval_id,mecg_id,state,updated_at) values(${row.approval!.id},${row.id},'drafting',${ctx.now}) on conflict do nothing`;
       await audit(
         ctx,
         row.id,

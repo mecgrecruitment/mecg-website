@@ -1,4 +1,4 @@
-import { lookupStage } from "./vocabulary.ts";
+import { lookupStage, maySend } from "./vocabulary.ts";
 import { randomInt } from "node:crypto";
 import { check, uniqueRefs, type Command, type Sample } from "./contract.ts";
 import {
@@ -13,6 +13,7 @@ import {
   type Context,
   type Book,
 } from "./database.ts";
+import { sendWindow } from "./schedule.ts";
 import { admin, approver, available, leadership, revoke, touch } from "./leads.ts";
 
 export function drawSample(b: Book): Sample {
@@ -123,28 +124,61 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
         409,
       );
       check(
-        a.confirmations === cmd.step - 1,
-        "Confirm the draft and final permission in two separate actions.",
+        a.confirmations === 0,
+        "This draft is already accepted. Use Send when Apollo has prepared it.",
         409,
       );
-      if (cmd.step === 2) {
-        const [prior] = await db`select created_at from confirmations where approval_id=${a.id} and step=1`;
-        check(
-          prior && prior.created_at < ctx.now,
-          "A separate final permission is required after accepting the draft.",
-          409,
-        );
-      }
       await db`insert into confirmations(approval_id,actor_id,step,created_at) values(${a.id},${actor.id},${cmd.step},${ctx.now})`;
-      await audit(
-        ctx,
-        row.id,
-        cmd.step === 1 ? "Draft confirmed" : "Final permission recorded",
-        null,
-        { approval: a.id, digest: hash },
-        row.version,
+      await audit(ctx, row.id, "Draft accepted", null, { approval: a.id, digest: hash }, row.version);
+      // Enrollment only opens Apollo's manual first step. Delivery needs the
+      // separate Send action below.
+      await job(db, "enroll", row.id, "enroll:" + a.id, {
+        approval: a.id,
+        digest: hash,
+      });
+      return;
+    }
+    case "send": {
+      const row = rowAt(b, cmd.id, cmd.version);
+      const a = row.approval;
+      check(maySend(actor, a), "Only the account owner or the verified sender can send this email.", 403);
+      check(
+        a && a.id === cmd.approval && a.digest === cmd.digest && getPreview(ctx, b, row).hash === a.digest,
+        "This email no longer matches the approval. Reload it before sending.",
+        409,
       );
-      if (cmd.step === 2) await job(db, "enroll", row.id, "enroll:" + a.id, { approval: a.id, digest: hash });
+      check(
+        ["ready", "failed"].includes(row.dispatch?.state ?? ""),
+        "This email is not ready to send. Reload to see its current state.",
+        409,
+      );
+      check(
+        !row.suppressed && !row.respondedAt && row.stage === "Enrolled" && row.contact,
+        "This company replied, opted out or was paused. Nothing was sent.",
+      );
+      check(ctx.env.test || !b.guard.blockers.length, b.guard.blockers[0] ?? "");
+      check(
+        sendWindow(ctx.now, row.contact.zone, b.config.wave) !== "closed",
+        "The 8 to 11 am local window for this email has passed.",
+      );
+      if (!a.senderApproverId) {
+        check(a.confirmations >= 1, "Accept the exact draft before sending it.", 409);
+        await db`insert into confirmations(approval_id,actor_id,step,created_at) values(${a.id},${actor.id},2,${ctx.now}) on conflict do nothing`;
+      }
+      await db`update dispatches set state='requested',requested_by=${actor.id},requested_at=${ctx.now},problem=null,updated_at=${ctx.now} where approval_id=${a.id}`;
+      await audit(ctx, row.id, "Send requested", null, { approval: a.id, digest: a.digest }, row.version);
+      return;
+    }
+    case "unsend": {
+      const row = rowAt(b, cmd.id, cmd.version);
+      check(maySend(actor, row.approval), "Only a designated sender can cancel this email.", 403);
+      // The worker locks the same row before it calls Apollo, so exactly one
+      // of the cancellation and the delivery can win.
+      const cancelled =
+        await db`update dispatches set state='ready',requested_by=null,requested_at=null,updated_at=${ctx.now}
+        where approval_id=${row.approval!.id} and state='requested' returning approval_id`;
+      check(cancelled.length, "Apollo already has this email. It cannot be recalled.", 409);
+      await audit(ctx, row.id, "Send cancelled", null, { approval: row.approval!.id }, row.version);
       return;
     }
     case "revoke": {

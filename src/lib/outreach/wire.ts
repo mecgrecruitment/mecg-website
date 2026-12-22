@@ -11,6 +11,7 @@ const defaults = {
   project: null,
   enrollment: null,
   approval: null,
+  dispatch: null,
   score: null,
   service: null,
   owner: "",

@@ -125,6 +125,18 @@ create table enrollments(
   unique(contact_id,sequence_id)
 );
 create unique index one_live_enrollment on enrollments(mecg_id) where status in ('reserved','uncertain','active','paused');
+-- One row per approved sequence: the first email from draft to delivery.
+create table dispatches(
+  approval_id uuid primary key references approvals on delete cascade,
+  mecg_id text not null references companies on delete cascade,
+  state text not null check(state in ('drafting','attach','ready','requested','sending','sent','failed','blocked')),
+  message_id text unique,task_id text unique,requested_by uuid references users,requested_at timestamptz,
+  attempted_at timestamptz,checked_at timestamptz,sent_at timestamptz,problem text,
+  updated_at timestamptz not null default now(),
+  check(state not in ('attach','ready','requested','sending') or message_id is not null),
+  check(state<>'requested' or (requested_by is not null and requested_at is not null))
+);
+create index open_dispatches on dispatches(state) where state in ('drafting','attach','requested','sending');
 create table activities(
   id text primary key,mecg_id text not null references companies on delete cascade,contact_id uuid,
   kind text not null, occurred_at timestamptz, seen_at timestamptz not null default now(),
@@ -183,6 +195,7 @@ create policy approve on approvals for insert to mecg_outreach_web with check (i
 create policy invalidate on approvals for update to mecg_outreach_web using (actor_role() in ('admin','vp') and revoked_at is null) with check (revoked_at is not null);
 create policy record_review on previews for insert to mecg_outreach_web with check (is_approver() and actor_id=actor());
 create policy record_confirm on confirmations for insert to mecg_outreach_web with check (is_principal() and actor_id=actor());
+create policy request_send on dispatches for update to mecg_outreach_web using (is_principal() or is_approver()) with check (is_principal() or is_approver());
 create policy pm_create on companies for insert to mecg_outreach_web with check(actor_role()='pm' and origin='manual' and created_by=actor() and choices->>'pm'=actor()::text and stage='Review');
 create policy pm_edit on companies for update to mecg_outreach_web using(actor_role()='pm' and choices->>'pm'=actor()::text) with check(choices->>'pm'=actor()::text);
 create function assigned(company text) returns boolean language sql stable security invoker set search_path=pg_catalog as $$
@@ -211,11 +224,12 @@ grant insert on users,companies,contacts,projects,packets_sent,files,notes,previ
 grant update(views,revision,display_name,role,active,email_digest) on users to mecg_outreach_web;
 grant update(revision,policy,sender,wave,frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,spot_check,release,register_confirmation,updated_at) on settings to mecg_outreach_web;
 grant update(research,choices,locks,stage,reason,version,updated_at,handled_at,name) on companies to mecg_outreach_web;
+grant update(state,requested_by,requested_at,problem,updated_at) on dispatches to mecg_outreach_web;
 grant update(details) on projects to mecg_outreach_web;
 grant update(removed) on files,notes to mecg_outreach_web;
 grant update(closed_at) on contacts to mecg_outreach_web;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_web;
-grant insert,update on companies,contacts,enrollments,activities,jobs,sync_runs,alerts,packets_sent to mecg_outreach_worker;
+grant insert,update on companies,contacts,enrollments,dispatches,activities,jobs,sync_runs,alerts,packets_sent to mecg_outreach_worker;
 grant insert on suppression,audit_log to mecg_outreach_worker;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_worker;
 grant update(frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,updated_at) on settings to mecg_outreach_worker;
@@ -246,6 +260,36 @@ begin
 end $$;
 create trigger dispatch_guard before update on settings for each row execute function protect_dispatch();
 revoke all on function protect_dispatch() from public;
+-- The website can only queue a prepared email or take it back out of the
+-- queue. The worker owns every other transition.
+create function guard_send() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
+begin
+  if current_user='mecg_outreach_web' then
+    if not ((old.state in ('ready','failed') and new.state='requested' and new.requested_by=actor())
+         or (old.state='requested' and new.state='ready')) then
+      raise exception 'This email cannot move to that state';
+    end if;
+    if not (is_principal() or exists(select 1 from approvals a where a.id=old.approval_id
+         and a.revoked_at is null and is_approver() and a.snapshot->>'senderApproverId'=actor()::text)) then
+      raise exception 'Only a designated sender can send this email';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger send_guard before update on dispatches for each row execute function guard_send();
+revoke all on function guard_send() from public;
+-- Any pause or emergency stop empties the send queue. Resuming enrollment
+-- must never release an email that someone queued before the stop.
+create function clear_send_queue() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
+begin
+  if new.frozen then
+    update dispatches set state='ready',requested_by=null,requested_at=null,
+      problem='The queue was paused. Send it again.',updated_at=new.updated_at where state='requested';
+  end if;
+  return new;
+end $$;
+create trigger clear_queue after update on settings for each row execute function clear_send_queue();
+revoke all on function clear_send_queue() from public;
 -- Defend column boundaries even when a client issues SQL without the UI.
 create function validate_user_edit() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
 begin

@@ -341,6 +341,12 @@ test("T20 · industry first, exact approved case copy, both Koops names and NDA 
   assert.equal(exampleFor("nda", packets[0])!.client, "Fortune 500 fintech");
   assert.equal(exampleFor("filtration", packets[0]), null);
   assert.ok(new Set([0, 1, 2, 3, 4].map((i) => render(synthetic(i)).cases.join(","))).size >= 4);
+  const firstData = caseSuggestions("b2b software", "data", packets[0], "gb").map((e) => e.id);
+  assert.ok(firstData.includes("gm"), "data companies should get the General Motors dashboard case");
+  const used = new Map([[ [...firstData].sort().join(","), 1 ]]);
+  const secondData = caseSuggestions("b2b software", "data", packets[0], "amb", used).map((e) => e.id);
+  assert.ok(secondData.includes("gm"));
+  assert.notEqual([...secondData].sort().join(","), [...firstData].sort().join(","));
 });
 test("T21 · university misrepresentation, fake familiarity and false urgency", () => {
   for (const phrase of [

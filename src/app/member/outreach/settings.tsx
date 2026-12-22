@@ -2,7 +2,7 @@
 import { roles } from "../../../lib/outreach/vocabulary.ts";
 import { useState } from "react";
 import type { Person } from "../../../lib/outreach/contract.ts";
-import { Action, Block, Check, Dialog, Empty, Field, Submit, text, useDesk } from "./interface";
+import { Action, Block, Check, Dialog, Empty, Field, SegmentToggle, Submit, text, useDesk } from "./interface";
 import { formatDate } from "./grid-data";
 
 function SettingsForm() {
@@ -71,20 +71,23 @@ function SettingsForm() {
               </div>
             </>
           )}
-          <Field
-            wide
-            label="Service lines, weights, title rules and wave limits"
-            hint="Use JSON. The four factor maximums must add up to 100."
-          >
-            <textarea
-              className="ow-config"
-              spellCheck={false}
-              name="policy"
-              defaultValue={JSON.stringify(cfg.policy, null, 2)}
-              rows={20}
-              required
-            />
-          </Field>
+          <details className="ow-wide ow-subdetails">
+            <summary>Advanced policy JSON (service lines, weights, title rules and wave limits)</summary>
+            <Field
+              wide
+              label="Policy JSON"
+              hint="The four factor maximums must add up to 100."
+            >
+              <textarea
+                className="ow-config"
+                spellCheck={false}
+                name="policy"
+                defaultValue={JSON.stringify(cfg.policy, null, 2)}
+                rows={16}
+                required
+              />
+            </Field>
+          </details>
           {problem && (
             <p className="ow-alert ow-wide" role="alert">
               {problem}
@@ -181,16 +184,27 @@ function Allowlist() {
   );
 }
 export function Admin() {
-  const { w, open, show, save, busy } = useDesk();
+  const { w, open, show, save, busy, navigate } = useDesk();
   const cfg = w.config;
   const sample = cfg.sample?.items ?? [],
     admin = w.actor.role === "admin",
     reviewer = w.actor.approver;
   return (
     <section className="ow-section">
-      <div className="ow-title">
-        <h2>Settings and sync</h2>
-        <p className="ow-meta">Winter 2027 · Version {cfg.version}</p>
+      <div className="ow-heading">
+        <div className="ow-title">
+          <h2>Settings and sync</h2>
+          <p className="ow-meta">Winter 2027 · Version {cfg.version}</p>
+        </div>
+        <SegmentToggle
+          label="Admin view"
+          value="Settings"
+          options={[
+            ["Metrics", "Metrics"],
+            ["Settings", "Settings"],
+          ]}
+          onChange={(next) => navigate(next)}
+        />
       </div>
       <div className="ow-two">
         <Block

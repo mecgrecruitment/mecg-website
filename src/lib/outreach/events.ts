@@ -330,6 +330,7 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
     provider.sentAt = when;
     if (data.step === 1 && row.approval) {
       await db`update packets_sent p set sent_at=${when} from approvals a where a.id=${row.approval.id} and p.id=(a.snapshot->'pdf'->>'id')::uuid and p.mecg_id=${row.id} and p.sent_at is null`;
+      await db`update dispatches set state='sent',sent_at=${when},problem=null,updated_at=${now} where approval_id=${row.approval.id} and state<>'sent'`;
     }
   }
   if (kind === "opt_out") {

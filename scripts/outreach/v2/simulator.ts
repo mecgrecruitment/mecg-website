@@ -61,7 +61,8 @@ export function simulator() {
   const calls: { method: string; path: string; params: ApiObject; body: ApiObject }[] = [];
   const contacts: ApiObject[] = [],
     messages: ApiObject[] = [],
-    tasks: ApiObject[] = [];
+    tasks: ApiObject[] = [],
+    drafts: ApiObject[] = [];
   const events = new Map<string, ApiObject[]>();
   const sequence = {
     id: s.sequence,
@@ -83,6 +84,7 @@ export function simulator() {
   };
   const data = {
     revoked: false,
+    now: "2026-12-23T13:30:00.000Z",
     used: 0,
     organization: {} as ApiObject,
     people: [] as ApiObject[],
@@ -132,7 +134,44 @@ export function simulator() {
       case "/contacts/search":
         return { contacts: body.q_keywords ? contacts.filter((c) => c.email === body.q_keywords) : contacts };
       case "/emailer_messages/search":
-        return { emailer_messages: messages };
+        return {
+          emailer_messages: params["emailer_message_stats[]"]
+            ? drafts.filter((d) => d.status === "drafted")
+            : messages,
+        };
+      case "/emailer_messages": {
+        const known = drafts.find((d) => d.task === body.outreach_task_id);
+        if (known) return { emailer_message: known };
+        const to = list(body.recipients);
+        const draft: ApiObject = {
+          id: "draft-" + str(body.contact_id),
+          task: body.outreach_task_id,
+          status: "drafted",
+          contact_id: body.contact_id,
+          email_account_id: s.mailbox,
+          from_email: sender.email,
+          to_email: to[0]?.email,
+          recipients: to,
+          cc_emails: [],
+          bcc_emails: [],
+          subject: body.subject,
+          body_html: "<html><head></head><body><div>" + str(body.body_html) + "</div></body></html>",
+          enable_tracking: body.enable_tracking,
+          attachment_ids: [],
+        };
+        drafts.push(draft);
+        return { emailer_message: draft };
+      }
+      case "/emailer_messages/email_send_status": {
+        const d = drafts.find((m) => m.id === body.id);
+        if (!d) throw new ApolloFailure(404);
+        return {
+          id: d.id,
+          status: d.status,
+          completed_at: d.completed_at,
+          failure_reason: d.failure_reason,
+        };
+      }
       case "/tasks/search":
         return { tasks };
       case "/emailer_campaigns/activity_feed":
@@ -171,6 +210,15 @@ export function simulator() {
             auto_unpause_at: params.auto_unpause_at ?? null,
           },
         ];
+        tasks.push({
+          id: "task-" + id,
+          type: "outreach_manual_email",
+          contact_id: id,
+          emailer_campaign_id: s.sequence,
+          status: "scheduled",
+          completed_at: null,
+          skipped_at: null,
+        });
         return { contacts: [c], skipped_contact_ids: [] };
       }
       case "/contacts": {
@@ -193,6 +241,23 @@ export function simulator() {
       case "/people/match":
         data.used++;
         return { person: data.person };
+    }
+    if (path.endsWith("/send_now")) {
+      const d = drafts.find((m) => path.split("/").at(-2) === m.id);
+      if (!d || d.status !== "drafted") throw new ApolloFailure(422);
+      Object.assign(d, { status: "completed", completed_at: data.now });
+      Object.assign(
+        tasks.find((t) => t.id === d.task)!,
+        { status: "completed", completed_at: data.now },
+      );
+      messages.push({
+        ...d,
+        emailer_campaign_id: s.sequence,
+        campaign_position: 1,
+        provider_thread_id: "thread-" + str(d.contact_id),
+        account_id: contact(d.contact_id)?.account_id,
+      });
+      return { emailer_message: d };
     }
     if (path.startsWith("/contacts/")) {
       const c = contact(path.split("/").at(-1));
@@ -296,6 +361,7 @@ export function simulator() {
     calls,
     messages,
     tasks,
+    drafts,
     contacts,
     events,
     data,

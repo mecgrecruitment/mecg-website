@@ -219,8 +219,37 @@
   gap: 4px 16px;
 }
 .ow .ow-sync-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ow-ink);
+}
+.ow .ow-sync-label[data-state="stopping"] {
+  color: var(--color-danger);
+}
+.ow .ow-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ow-sub);
+  flex: none;
+}
+.ow .ow-sync-label[data-state="active"] .ow-status-dot {
+  background: #1d7a46;
+}
+.ow .ow-sync-label[data-state="paused"] .ow-status-dot {
+  background: var(--color-mecg-orange-ink);
+}
+.ow .ow-sync-label[data-state="stopping"] .ow-status-dot {
+  background: var(--color-danger);
+}
+.ow .ow-pill-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ow-tint);
+  color: var(--ow-ink);
   font-weight: 650;
-  color: var(--color-mecg-orange-ink);
 }
 .ow .ow-sync-state strong {
   color: var(--ow-ink);
@@ -234,7 +263,54 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 clamp(12px, 1.9cqi, 32px);
+  gap: 0 clamp(14px, 2.2cqi, 32px);
+}
+.ow .ow-tabs .ow-tab-end {
+  margin-inline-start: auto;
+}
+.ow .ow-segment {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--ow-guide);
+  border-radius: var(--ow-action);
+  background: var(--color-public-ground);
+  gap: 2px;
+}
+.ow .ow-segment button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: calc(var(--ow-action) - 2px);
+  font-weight: 550;
+  color: var(--ow-sub);
+  background: transparent;
+}
+.ow .ow-segment button[aria-pressed="true"] {
+  background: var(--ow-paper);
+  color: var(--ow-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+}
+.ow .ow-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ow .ow-subdetails {
+  border: var(--ow-rule);
+  border-radius: var(--ow-action);
+  padding: 12px 16px;
+  background: var(--color-public-ground);
+}
+.ow .ow-subdetails > summary {
+  font-weight: 600;
+  color: var(--ow-ink);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.ow .ow-subdetails[open] > summary {
+  margin-bottom: 12px;
 }
 .ow :is(.ow-tabs, .ow-record-nav) button {
   position: relative;
@@ -1425,5 +1501,129 @@ body:has(.ow-dialog[open]) {
     text-decoration: underline;
     text-underline-offset: 4px;
     color: var(--ow-link);
+  }
+}
+
+/* Send. One email at a time beside the queue, with the action always in reach. */
+.ow .ow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  list-style: none;
+  padding-block: 12px 16px;
+  border-bottom: var(--ow-rule);
+  color: var(--ow-sub);
+}
+.ow .ow-steps button {
+  color: var(--ow-link);
+  font-weight: 600;
+  min-height: 44px;
+}
+.ow .ow-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.ow .ow-steps [data-now] {
+  color: var(--ow-ink);
+}
+.ow .ow-outbox {
+  display: grid;
+  gap: 4px;
+  background: var(--ow-tint);
+  border-radius: var(--ow-radius);
+  padding: 12px var(--ow-pad);
+  margin-block-start: 16px;
+}
+.ow .ow-send {
+  display: grid;
+  gap: 24px;
+  padding-block-start: 20px;
+}
+.ow .ow-send-list {
+  display: none;
+}
+.ow .ow-send-list[data-open] {
+  display: block;
+}
+.ow .ow-send-list section + section {
+  margin-block-start: 20px;
+}
+.ow .ow-send-list h3 {
+  font-size: var(--text-lg);
+}
+.ow .ow-send-list ul {
+  list-style: none;
+  margin-block-start: 8px;
+}
+.ow .ow-send-list button {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  min-height: 44px;
+  padding: 12px 12px;
+  text-align: start;
+  border-radius: var(--ow-action);
+}
+.ow .ow-send-list button span {
+  color: var(--ow-sub);
+}
+.ow .ow-send-list [aria-current],
+.ow .ow-send-list [aria-current]:hover {
+  background: var(--ow-paper);
+  box-shadow: inset 0 0 0 1px var(--ow-link);
+}
+.ow .ow-send-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  background: var(--ow-paper);
+  border: var(--ow-rule);
+  border-radius: var(--ow-radius);
+  padding: 16px var(--ow-pad);
+}
+.ow .ow-send-bar > div:first-child {
+  flex: 1 1 20rem;
+}
+.ow .ow-send-bar .ow-warning {
+  margin-block-start: 8px;
+  padding: 8px 12px;
+}
+.ow .ow-send-to {
+  font-size: var(--text-lg);
+}
+.ow .ow-pdf-frame {
+  display: block;
+  width: 100%;
+  height: min(80dvh, 46rem);
+  border: var(--ow-rule);
+}
+@media (hover: hover) {
+  .ow .ow-send-list button:hover {
+    background: var(--ow-tint);
+  }
+}
+@media (forced-colors: active) {
+  .ow .ow-send-list [aria-current] {
+    outline: 2px solid Highlight;
+  }
+}
+@container outreach (min-width: 58rem) {
+  .ow .ow-send {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .ow .ow-send-list {
+    display: block;
+    position: sticky;
+    inset-block-start: 0;
+    max-height: 100dvh;
+    overflow: auto;
   }
 }

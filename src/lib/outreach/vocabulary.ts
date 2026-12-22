@@ -1,6 +1,6 @@
 // Shared with the desk. Keep the validation schemas on the server.
 import type { Actor, Project } from "./policy.ts";
-import type { Row } from "./contract.ts";
+import type { Approval, Row } from "./contract.ts";
 export const lines = ["product", "data", "automation", "operations", "diligence"] as const;
 export const packets = ["Software & Engineering", "Strategy & Supply Chain"] as const;
 export const tiers = ["A", "B", "C", "H", "X", "Community"] as const;
@@ -83,3 +83,7 @@ export const blankProject: Project = {
   callAt: "",
   outcome: "",
 };
+// Shared by the Send button and the server, so both apply the same rule.
+export function maySend(actor: Actor, approval: Approval | null) {
+  return !!approval && (actor.principal || (actor.approver && approval.senderApproverId === actor.id));
+}

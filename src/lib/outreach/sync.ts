@@ -6,7 +6,7 @@ import { campaignStatus, statusCode } from "./events.ts";
 import { asJson, audit, getRows, getSettings, requestEmergency, type Runtime } from "./database.ts";
 import { check, Refused } from "./contract.ts";
 import { humanStages } from "./policy.ts";
-import { allowedTime, localClock, due } from "./schedule.ts";
+import { localClock, sendWindow, due } from "./schedule.ts";
 import type { SequenceContract } from "./sequence.ts";
 
 export type AlertNotice = {
@@ -209,9 +209,9 @@ async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceC
       if (!candidate?.person || candidate.stage !== "Approved" || candidate.digest !== task.payload.digest)
         return "cancelled";
       const clock = localClock(env.now(), candidate.person.zone);
-      if (clock.day < cfg.wave || (clock.day === cfg.wave && clock.hour < 8)) return "pending";
+      if (clock.day < cfg.wave) return "pending";
       check(
-        clock.day === cfg.wave && allowedTime(env.now(), candidate.person.zone),
+        sendWindow(env.now(), candidate.person.zone, cfg.wave) !== "closed",
         "The approved send window has expired.",
       );
       check(contract, "Load the verified sequence contract.");

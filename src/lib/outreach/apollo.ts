@@ -4,7 +4,8 @@ import { check } from "./contract.ts";
 import { humanStages } from "./policy.ts";
 import { digest } from "./database.ts";
 
-// This client has no send-email, reply, browser, or arbitrary URL operation.
+// This client can send only a draft it created for an approved company. It has
+// no reply, browser, or arbitrary URL operation.
 // The worker is provisioned with its own restricted key. No response body,
 // recipient, raw URL, token, or generated request is put into an error message.
 const key = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
@@ -312,6 +313,55 @@ export function apollo(settings: ApolloSettings, request: Transport) {
       });
       check(res.contact_id === contact && Array.isArray(res.events), "Incomplete Apollo activity feed.");
       return list(res.events);
+    },
+    // Draft, send and status are Apollo's documented one-off email endpoints.
+    // Linking the sequence task makes a repeated draft request return the same
+    // message, and Apollo refuses to send one message twice.
+    async draft(input: { contact: string; task: string; to: string; subject: string; html: string }) {
+      const result = await request("POST", "/emailer_messages", {
+        data: {
+          contact_id: pathId(input.contact),
+          outreach_task_id: pathId(input.task),
+          subject: input.subject,
+          body_html: input.html,
+          recipients: [
+            {
+              email: input.to,
+              contact_id: input.contact,
+              recipient_type_cd: "to",
+            },
+          ],
+          enable_tracking: false,
+        },
+        write: true,
+      });
+      const message = object(result.emailer_message);
+      check(!!str(message.id), "Apollo did not return the email draft.");
+      return message;
+    },
+    drafts: () =>
+      providerPages("emailer_messages", (page) =>
+        request("GET", "/emailer_messages/search", {
+          params: {
+            "emailer_message_stats[]": ["drafted"],
+            page,
+            per_page: 100,
+          },
+        }),
+      ),
+    async sendNow(id: string) {
+      const result = await request("POST", "/emailer_messages/" + pathId(id) + "/send_now", {
+        data: {},
+        write: true,
+      });
+      check(object(result.emailer_message).id === id, "Apollo did not acknowledge this email.");
+    },
+    async sendStatus(id: string) {
+      const result = await request("POST", "/emailer_messages/email_send_status", {
+        data: { id: pathId(id) },
+      });
+      check(result.id === id, "Apollo returned the status of a different email.");
+      return result;
     },
     async contact(id: string) {
       return object((await request("GET", "/contacts/" + pathId(id))).contact);

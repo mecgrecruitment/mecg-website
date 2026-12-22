@@ -6,6 +6,7 @@ export const viewNames = [
   "Pipeline",
   "Board",
   "Review",
+  "Send",
   "Replies",
   "Today",
   "Projects",

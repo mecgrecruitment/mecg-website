@@ -16,6 +16,8 @@ import { viewNames, defaultView, formatDate, type Page, type RecordTab } from ".
 import { Pipeline, GridDialog } from "./pipeline";
 import { Board, Replies, Today, Projects, Metrics } from "./views";
 import { Company, RecordDialog } from "./company";
+import { Send } from "./send";
+import { sendQueue, sendState } from "./send-queue";
 import { Admin, AdminDialog } from "./settings";
 
 export class RequestError extends Error {
@@ -64,6 +66,8 @@ export default function Desk({
 }) {
   const [w, setWorkspace] = useState(() => unpack(initial));
   const [route, setRoute] = useState(initialLocation);
+  // A direct link or a refresh of Send opens the first email, like the tab does.
+  const [firstEmail] = useState(() => sendQueue(w)[0]?.id ?? "");
   const { page, tab, id } = route;
   const [co, setCo] = useState<CompanyView | null>(null);
   const [selected, select] = useState<Set<string>>(new Set());
@@ -147,7 +151,9 @@ export default function Desk({
   );
   useEffect(() => {
     const read = () => {
-      go(locationState(), false);
+      const at = locationState();
+      if (at.page === "Send" && !at.id) at.id = firstEmail;
+      go(at, false);
       const q = new URLSearchParams(location.search);
       const filters: SavedView["filters"] = {};
       for (const key of ["stage", "tier", "service", "pm", "owner", "origin"] as const)
@@ -165,7 +171,7 @@ export default function Desk({
       window.removeEventListener("online", connect);
       window.removeEventListener("offline", connect);
     };
-  }, [go]);
+  }, [go, firstEmail]);
   const setView = useCallback((next: SavedView) => {
     setViewState(next);
     const u = new URL(location.href);
@@ -226,7 +232,15 @@ export default function Desk({
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   }, [go, id, page, panel]);
-  const navigate: Controls["navigate"] = (page, id = "", tab = "Evidence") => go({ page, id, tab }, true);
+  const navigate: Controls["navigate"] = (page, id = "", tab = "Evidence") =>
+    go(
+      {
+        page,
+        id: id || (page === "Send" ? (sendQueue(w)[0]?.id ?? "") : ""),
+        tab,
+      },
+      true,
+    );
   const open: Controls["open"] = (id, t) =>
     navigate(
       page,
@@ -329,16 +343,48 @@ export default function Desk({
   const priority = w.rows.filter(
     (r) => r.reviewOrder && r.stage === "Review" && r.tier !== "X" && r.tier !== "Community",
   ).length;
+  const toSend = w.rows.filter((r) => ["accept", "ready", "failed"].includes(sendState(r) ?? "")).length;
+  const navGroups: { key: Page; label: string; active: Page[]; end?: boolean }[] = [
+    { key: "Pipeline", label: "Companies", active: ["Pipeline", "Board"] },
+    {
+      key: "Review",
+      label: review ? `Review (${review})` : priority ? `Review (${priority})` : "Review",
+      active: ["Review"],
+    },
+    { key: "Send", label: toSend ? `Send (${toSend})` : "Send", active: ["Send"] },
+    { key: "Replies", label: replyCount ? `Inbox (${replyCount})` : "Inbox", active: ["Replies", "Today"] },
+    { key: "Projects", label: "Projects", active: ["Projects"] },
+    { key: "Metrics", label: "Admin", active: ["Metrics", "Settings"], end: true },
+  ];
   const label = (v: Page) =>
-    v === "Replies" && replyCount
-      ? `Replies (${replyCount})`
-      : v === "Review" && review
-        ? `Review (${review} Tier A)`
-        : v === "Review" && priority
-          ? `Review (${priority} priority)`
-          : v;
-  const activeSync = w.config.syncRequested;
+    v === "Pipeline"
+      ? "Companies · List"
+      : v === "Board"
+        ? "Companies · Board"
+        : v === "Send" && toSend
+          ? `Send (${toSend})`
+          : v === "Replies" && replyCount
+            ? `Inbox · Replies (${replyCount})`
+            : v === "Replies"
+              ? "Inbox · Replies"
+              : v === "Today"
+                ? "Inbox · Today"
+                : v === "Review" && review
+                  ? `Review (${review})`
+                  : v === "Review" && priority
+                    ? `Review (${priority})`
+                    : v === "Metrics"
+                      ? "Admin · Metrics"
+                      : v === "Settings"
+                        ? "Admin · Settings"
+                        : v;
   const failure = last?.status === "failed" ? last.problem || "Sync failed" : null;
+  const statusKind =
+    w.config.killRequested && !w.config.killConfirmed
+      ? "stopping"
+      : w.config.frozen
+        ? "paused"
+        : "active";
   return (
     <DeskContext.Provider value={controls}>
       <div className="ow" data-test-mode={w.test || undefined}>
@@ -358,44 +404,33 @@ export default function Desk({
         <div className="ow-main" ref={main} tabIndex={-1} aria-busy={busy}>
           <div className="ow-statusline">
             <div className="ow-sync-state">
-              {w.test && <strong>Synthetic data</strong>}
-              <span className="ow-sync-label">
-                {w.config.killRequested && !w.config.killConfirmed
+              {w.test && <span className="ow-pill-tag">Synthetic data</span>}
+              <span className="ow-sync-label" data-state={statusKind}>
+                <span className="ow-status-dot" aria-hidden="true" />
+                {statusKind === "stopping"
                   ? "Stop requested · awaiting Apollo"
-                  : w.config.frozen
-                    ? "Enrollment paused"
-                    : "Enrollment enabled"}
+                  : statusKind === "paused"
+                    ? "Paused"
+                    : "Active"}
               </span>
               <span className="ow-last-time">
                 {lastOk?.finished
                   ? "Synced " + formatDate(lastOk.finished)
                   : w.guard.connection
-                    ? "No successful sync"
+                    ? "Not synced yet"
                     : "Apollo disconnected"}
               </span>
             </div>
-            <Action className="ow-compact-controls" onClick={() => show("controls")}>
-              Controls{w.alerts.length ? " (" + w.alerts.length + ")" : ""}
-            </Action>
-            <div className="ow-actions ow-desk-controls">
+            <div className="ow-actions">
               {w.alerts.length > 0 && (
                 <Action kind="quiet" onClick={() => show("alerts")}>
                   Alerts ({w.alerts.length})
                 </Action>
               )}
-              {w.actor.role === "admin" && (
-                <>
-                  <Action
-                    kind="quiet"
-                    disabled={busy || offline || !!activeSync || !w.guard.connection}
-                    onClick={() => void save({ op: "sync" }, "Sync requested")}
-                  >
-                    {activeSync ? "Sync requested" : "Sync now"}
-                  </Action>
-                  <Action className="ow-stop" disabled={busy || offline} onClick={() => show("kill")}>
-                    Emergency stop
-                  </Action>
-                </>
+              {(w.actor.role === "admin" || w.alerts.length > 0) && (
+                <Action kind="quiet" disabled={busy || offline} onClick={() => show("controls")}>
+                  Controls
+                </Action>
               )}
             </div>
           </div>
@@ -408,16 +443,20 @@ export default function Desk({
             </div>
           )}
           {!panel && <ErrorBar />}
-          <nav aria-label="Outreach views" className={"ow-nav" + (id ? " ow-on-record" : "")}>
+          <nav
+            aria-label="Outreach views"
+            className={"ow-nav" + (id && page !== "Send" ? " ow-on-record" : "")}
+          >
             <div className="ow-tabs">
-              {viewNames.map((v) => (
+              {navGroups.map((g) => (
                 <button
                   type="button"
-                  key={v}
-                  aria-current={page === v ? "page" : undefined}
-                  onClick={() => navigate(v)}
+                  key={g.key}
+                  className={g.end ? "ow-tab-end" : undefined}
+                  aria-current={g.active.includes(page) ? "page" : undefined}
+                  onClick={() => navigate(g.key)}
                 >
-                  {label(v)}
+                  {g.label}
                 </button>
               ))}
             </div>
@@ -434,7 +473,9 @@ export default function Desk({
           <div role="status" aria-live="polite" className={notice ? "ow-notice" : "ow-visually-hidden"}>
             {notice}
           </div>
-          {id ? (
+          {page === "Send" ? (
+            <Send id={id} />
+          ) : id ? (
             co ? (
               <Company key={co.row.id + "-" + co.row.version} />
             ) : (

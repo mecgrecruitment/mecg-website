@@ -191,6 +191,8 @@ export async function execute(ctx: Context, cmd: Command) {
     case "review":
     case "approve":
     case "confirm":
+    case "send":
+    case "unsend":
     case "revoke":
     case "sample":
     case "spot":

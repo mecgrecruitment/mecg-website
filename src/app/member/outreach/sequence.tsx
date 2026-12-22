@@ -6,6 +6,8 @@ import type { Packet } from "../../../lib/outreach/policy.ts";
 import type { Preview } from "../../../lib/outreach/mail.ts";
 import { Action, Block, Check, Dialog, Field, Submit, text, useDesk } from "./interface";
 import { formatDate } from "./grid-data";
+import { maySend } from "../../../lib/outreach/vocabulary.ts";
+import { sendState } from "./send-queue";
 import { SourceEditor, readSource } from "./company";
 
 function Recipients({ mail }: { mail: Preview }) {
@@ -38,7 +40,7 @@ function Recipients({ mail }: { mail: Preview }) {
     </dl>
   );
 }
-function Messages({ mail }: { mail: Preview }) {
+export function Messages({ mail }: { mail: Preview }) {
   const { service } = useDesk();
   return (
     <div className="ow-mails">
@@ -254,7 +256,7 @@ function PacketPanel() {
   );
 }
 export function Sequence() {
-  const { w, co, show, save, busy, stale } = useDesk();
+  const { w, co, show, save, busy, stale, navigate } = useDesk();
   const { row, preview: current, digest, receipt, approvedPreview } = co!;
   const approval = row.approval;
   const [original, setOriginal] = useState(!!approval);
@@ -306,22 +308,23 @@ export function Sequence() {
                 Sequence {approval.digest.slice(0, 12)} ·{" "}
                 {approval.senderApproverId
                   ? "Approved by the verified sender"
-                  : approval.confirmations + " of 2 delivery permissions"}
+                  : approval.confirmations
+                    ? "Draft accepted"
+                    : "Waiting for the account owner to accept the draft"}
               </p>
               {approval.digest !== digest && (
                 <p className="ow-warning">
                   The current record differs from the signed copy. Revoke and review it again.
                 </p>
               )}
-              {w.actor.principal &&
-                !approval.senderApproverId &&
-                approval.confirmations < 2 &&
-                row.stage === "Approved" &&
-                approval.digest === digest && (
-                  <Action kind="primary" onClick={() => show("consent")}>
-                    {approval.confirmations === 0 ? "Review exact draft" : "Review final permission"}
-                  </Action>
-                )}
+              {sendState(row) && (
+                <Action
+                  kind={maySend(w.actor, approval) ? "primary" : "normal"}
+                  onClick={() => navigate("Send", row.id, "Sequence")}
+                >
+                  Open in Send
+                </Action>
+              )}
               {w.actor.role !== "pm" && !row.enrollment && (
                 <Action onClick={() => show("revoke")}>Revoke approval</Action>
               )}
@@ -411,50 +414,30 @@ export function Sequence() {
   );
 }
 export function ApprovalDialog() {
-  const { co, panel, save } = useDesk();
-  const { row, receipt, preview, digest, approvedPreview } = co!;
-  const a = row.approval,
-    consent = panel === "consent";
-  const step = a?.confirmations === 1 ? 2 : 1;
-  const title = consent
-    ? step === 1
-      ? "Confirm the exact draft"
-      : "Grant final permission"
-    : "Approve three messages";
+  const { co, save } = useDesk();
+  const { row, receipt, preview, digest } = co!;
   return (
-    <Dialog title={title}>
+    <Dialog title="Approve three messages">
       <p>
         {row.name} · {digest.slice(0, 12)}
       </p>
-      {consent && step === 2 && (
-        <p className="ow-warning">
-          This is a separate permission for the exact approved sequence. Apollo may enroll it only after all
-          release checks pass.
-        </p>
-      )}
-      <Messages mail={approvedPreview ?? preview} />
+      <Messages mail={preview} />
       <form
         className="ow-stack"
         onSubmit={(e) => {
           e.preventDefault();
-          if (consent && a)
+          if (receipt)
             void save(
-              { op: "confirm", id: row.id, version: row.version, approval: a.id, digest, step },
-              step === 1 ? "Draft confirmed. Final permission is separate." : "Final permission recorded",
-            );
-          else if (receipt)
-            void save(
-              { op: "approve", items: [{ id: row.id, version: row.version, receipt }] },
-              "Sequence approved",
+              {
+                op: "approve",
+                items: [{ id: row.id, version: row.version, receipt }],
+              },
+              "Sequence approved. It is now in Send.",
             );
         }}
       >
-        <Check required>
-          {consent && step === 2
-            ? "I give final permission for these messages to go to the exact recipients shown."
-            : "I approve this exact recipient list, copy and attachment."}
-        </Check>
-        <Submit>{title}</Submit>
+        <Check required>I approve this exact recipient list, copy and attachment.</Check>
+        <Submit>Approve three messages</Submit>
       </form>
     </Dialog>
   );

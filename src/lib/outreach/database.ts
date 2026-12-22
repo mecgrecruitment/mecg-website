@@ -199,12 +199,15 @@ export async function getRows(ctx: Context): Promise<Row[]> {
         m.manifest,m.id as packet_id,e.id as eid,e.status as estate,e.next_at,e.step,e.out_of_office,e.sequence_id,
         a.id as aid,a.actor_name,a.digest as signed_digest,a.created_at as approved_at,
         case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver,
-        (select count(*)::int from confirmations cf where cf.approval_id=a.id) as confirmations
+        (select count(*)::int from confirmations cf where cf.approval_id=a.id) as confirmations,
+        d.state as dstate,d.requested_at,d.sent_at as dispatched_at,d.problem as dproblem,
+        (select display_name from users u where u.id=d.requested_by) as requested_name
       from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
       left join projects pr on pr.mecg_id=c.mecg_id
       left join lateral (select id,manifest from packets_sent p where p.mecg_id=c.mecg_id order by p.created_at desc,p.id desc limit 1) m on true
       left join lateral (select * from enrollments en where en.mecg_id=c.mecg_id and (ct.id is null or en.contact_id=ct.id) order by en.created_at desc limit 1) e on true
       left join approvals a on a.mecg_id=c.mecg_id and a.revoked_at is null
+      left join dispatches d on d.approval_id=a.id
       order by c.created_at desc,c.mecg_id`,
     db`select digest from suppression`,
     db`select digest,kind from company_register`,
@@ -265,6 +268,15 @@ export async function getRows(ctx: Context): Promise<Row[]> {
             at: stamp(c.approved_at)!,
             confirmations: c.confirmations,
             ...(c.sender_approver ? { senderApproverId: c.sender_approver } : {}),
+          }
+        : null,
+      dispatch: c.dstate
+        ? {
+            state: c.dstate,
+            requestedAt: stamp(c.requested_at),
+            requestedBy: c.requested_name ?? null,
+            sentAt: stamp(c.dispatched_at),
+            problem: c.dproblem,
           }
         : null,
     };
@@ -573,6 +585,7 @@ export function summary(
     project,
     enrollment,
     approval,
+    dispatch,
   } = r;
   const service = r.research.service;
   return {
@@ -588,6 +601,7 @@ export function summary(
     project,
     enrollment,
     approval,
+    dispatch,
     tier: score.tier,
     score: score.factors.length ? score.score : null,
     service,

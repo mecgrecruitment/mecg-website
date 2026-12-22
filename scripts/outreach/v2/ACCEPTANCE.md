@@ -48,6 +48,17 @@ Also verify stop and unsubscribe requests survive retention cleanup and repeated
 **Date constraint.** A Dec 22 check can exercise a virtual clock, dates and a shorter controlled rehearsal. It cannot establish that the later calendar events actually happened. Do not certify T10 or T11 solely from a simulation. Keep delivery blocked until the evidence is sufficient. If the board revises the dates, update the templates, schedule, tests and approval basis together.
 
 
+## Check the Send button in the test account
+
+These behaviors come from Apollo's documentation or are assumed. None has been observed in an account. Confirm each one with controlled inboxes before the first wave.
+
+1. Creating a message with `outreach_task_id` returns a draft tied to the manual first step. Repeating the call returns the same draft.
+2. A PDF attached in Apollo appears in `attachment_ids` for that draft, and the recipient gets that exact file.
+3. `send_now` completes the first step, and email 2 is then scheduled in the same thread. If the step stays open, stop. The follow-ups would never start.
+4. The stored draft keeps the recipient, mailbox, subject, body and tracking values that the worker compares. Added markup or a signature must appear as a mismatch.
+5. The holiday pause still applies to a contact whose first email went out through `send_now`.
+6. An undo within 20 seconds, a click before 8 am and an emergency stop each leave the controlled inbox empty.
+
 ## Read the test account without sending
 
 The [observer](observe.ts) has five kinds of read requests. It checks the profile, test sequence, mailbox, label contacts and outreach messages. It refuses a mismatched team, sequence, user, mailbox, address or unexpected recipient. Never point this command at production.

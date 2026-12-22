@@ -24,6 +24,7 @@ import { canonicalJson, digest, scoped, testIds } from "../../../src/lib/outreac
 import { attach, verifyPacket } from "../../../src/lib/outreach/attachments.ts";
 import { sequenceDraft, type SequenceContract } from "../../../src/lib/outreach/sequence.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
+import { deliver } from "../../../src/lib/outreach/send.ts";
 import { synchronize } from "../../../src/lib/outreach/sync.ts";
 import { apollo, ApolloFailure } from "../../../src/lib/outreach/apollo.ts";
 import { relay } from "../../../src/lib/outreach/alerts.ts";
@@ -353,13 +354,13 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
         assert.equal((await db`select * from confirmations`).length, 0);
       });
     } else {
-      await mutate(env, owner, { ...confirm, step: 1 });
       await f.root.begin(async (db) => {
         await scoped(db);
         assert.equal((await db`select * from jobs where kind='enroll'`).length, 0);
       });
+      await mutate(env, owner, { ...confirm, step: 1 });
+      await assert.rejects(mutate(env, owner, { ...confirm, step: 2 }));
       f.setNow("2026-12-22T16:01:00Z");
-      await mutate(env, owner, { ...confirm, step: 2 });
     }
     const controls = async () => (await readWorkspace(env, owner)).config;
     const resume = async () =>
@@ -380,6 +381,179 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     f.setNow("2026-12-23T13:15:00Z");
     return sync;
   }
+  const state = async () => (await readCompany(env, owner, id)).row.dispatch;
+  const step = (mock: ReturnType<typeof simulator>) => deliver(worker, mock.api);
+  const press = async (who = owner, op = "send") => {
+    const { row } = await readCompany(env, owner, id);
+    const ref = { op, id, version: row.version };
+    return mutate(
+      env,
+      who,
+      op === "send" ? { ...ref, approval: row.approval!.id, digest: row.approval!.digest } : ref,
+    );
+  };
+  const later = (seconds: number) => f.setNow(new Date(+env.now() + seconds * 1000).toISOString());
+  const sends = (mock: ReturnType<typeof simulator>) =>
+    mock.calls.filter((c) => c.path.endsWith("/send_now")).length;
+  async function toReady(mock: ReturnType<typeof simulator>) {
+    await step(mock);
+    assert.equal((await state())?.state, "attach");
+    mock.drafts[0].attachment_ids = ["packet"];
+    later(61);
+    await step(mock);
+    assert.equal((await state())?.state, "ready");
+  }
+  async function pressSend(mock: ReturnType<typeof simulator>) {
+    await toReady(mock);
+    await press();
+    later(21);
+    mock.data.now = env.now().toISOString();
+    assert.deepEqual(await step(mock), { status: "ok", sent: 1 });
+  }
+  async function enrolled(change?: (m: ReturnType<typeof simulator>) => void) {
+    const m = isolatedProvider();
+    change?.(m);
+    const sync = await readyToDispatch(m);
+    assert.equal((await sync()).status, "ok");
+    return { m, sync };
+  }
+  await t.test("Send · nothing leaves without the click, and one click sends one exact email", async () => {
+    const { m, sync } = await enrolled();
+    await toReady(m);
+    const draft = m.calls.find((c) => c.path === "/emailer_messages")!.body;
+    assert.equal(draft.enable_tracking, false);
+    assert.equal(m.drafts.length, 1);
+    for (let i = 0; i < 3; i++) {
+      later(60);
+      await step(m);
+    }
+    assert.equal(sends(m), 0);
+    for (const who of [approver, vp]) await assert.rejects(press(who), /account owner|sender/);
+    await press();
+    assert.equal((await state())?.state, "requested");
+    await assert.rejects(press(), /not ready/);
+    await step(m);
+    assert.equal(sends(m), 0, "The undo window holds the email.");
+    await press(owner, "unsend");
+    later(30);
+    await step(m);
+    assert.equal(sends(m), 0);
+    assert.equal((await state())?.state, "ready");
+    await press();
+    later(21);
+    m.data.now = env.now().toISOString();
+    await Promise.all([step(m), step(m)]);
+    await step(m);
+    assert.equal(sends(m), 1);
+    const done = await readCompany(env, owner, id);
+    assert.equal(done.row.dispatch?.state, "sent");
+    assert.equal(done.activities.filter((e) => e.kind === "sent").length, 1);
+    await assert.rejects(press(owner, "unsend"), /already/);
+    await assert.rejects(press(), /not ready/);
+    later(60);
+    assert.equal((await sync()).status, "ok");
+    const synced = await readCompany(env, owner, id);
+    assert.equal(synced.row.stage, "Enrolled");
+    assert.equal(synced.activities.filter((e) => e.kind === "sent").length, 1);
+  });
+  await t.test("Send · a changed draft, a missing file or an extra file stops before Apollo", async () => {
+    const { m } = await enrolled();
+    await toReady(m);
+    const draft = m.drafts[0];
+    const attempts: [Record<string, unknown>, RegExp][] = [
+      [{ subject: "Changed" }, /differs/],
+      [{ body_html: "Hi" }, /differs/],
+      [{ to_email: "someone@example.test" }, /recipient/],
+      [{ cc_emails: ["someone@example.test"] }, /recipient/],
+      [{ email_account_id: "other" }, /mailbox/],
+      [{ enable_tracking: true }, /Tracking/],
+      [{ attachment_ids: [] }, /one PDF/],
+      [{ attachment_ids: ["a", "b"] }, /one PDF/],
+    ];
+    for (const [edit, message] of attempts) {
+      const original = { ...draft };
+      await press();
+      Object.assign(draft, edit);
+      later(21);
+      await step(m);
+      const d = await state();
+      assert.equal(d?.state, "ready");
+      assert.match(d!.problem!, message);
+      Object.assign(draft, original);
+    }
+    assert.equal(sends(m), 0);
+  });
+  await t.test("T16 · an emergency stop empties the send queue for good", async () => {
+    const { m } = await enrolled();
+    await toReady(m);
+    await press();
+    await mutate(env, owner, { op: "kill" });
+    const d = await state();
+    assert.equal(d?.state, "ready");
+    assert.match(d!.problem!, /paused/);
+    later(30);
+    await step(m);
+    assert.equal(sends(m), 0);
+    await assert.rejects(press());
+  });
+  await t.test("Send · a queued email waits for 8 am and expires at 11", async () => {
+    const { m } = await enrolled();
+    await toReady(m);
+    await press();
+    f.setNow("2026-12-23T16:01:00Z");
+    await step(m);
+    assert.equal(sends(m), 0);
+    assert.match((await state())!.problem!, /window/);
+    await assert.rejects(press(), /window/);
+  });
+  await t.test("Send · a lost response never sends twice", async () => {
+    const { m } = await enrolled();
+    await toReady(m);
+    for (const arrived of [false, true]) {
+      await press();
+      later(21);
+      m.data.now = env.now().toISOString();
+      const lossy = apollo(m.s, async (method, path, options) => {
+        if (path.endsWith("/send_now")) {
+          if (arrived) await m.handler(method, path, options);
+          throw new ApolloFailure(0, true);
+        }
+        return m.handler(method, path, options);
+      });
+      await deliver(worker, lossy);
+      if (!arrived) {
+        assert.equal((await state())?.state, "sending");
+        await assert.rejects(press(), /not ready/);
+        later(130);
+        await step(m);
+        assert.equal((await state())?.state, "ready");
+        assert.match((await state())!.problem!, /did not receive/);
+      }
+    }
+    assert.equal((await state())?.state, "sent");
+    assert.equal(sends(m), 1);
+    assert.equal(m.messages.length, 1);
+  });
+  await t.test("Send · the website role cannot forge a state or a sender", async () => {
+    const { m } = await enrolled();
+    await step(m);
+    const attempt = (user: string, set: string) =>
+      env.sql.begin(async (db) => {
+        await scoped(db, user);
+        const rows = await db.unsafe("update dispatches set " + set + " returning approval_id");
+        if (!rows.length) throw Error("No visible row");
+      });
+    await assert.rejects(attempt(owner.id, "state='ready'"));
+    await assert.rejects(attempt(owner.id, "state='sent'"));
+    m.drafts[0].attachment_ids = ["packet"];
+    later(61);
+    await step(m);
+    const queue = (by: string) => `state='requested',requested_at=now(),requested_by='${by}'`;
+    await assert.rejects(attempt(owner.id, queue(vp.id)));
+    await assert.rejects(attempt(approver.id, queue(approver.id)));
+    await assert.rejects(attempt(vp.id, queue(vp.id)));
+    await assert.rejects(attempt(owner.id, "message_id='other'"), /permission/);
+  });
   await t.test(
     "Exact approvals → separate owner actions → freeze → release → one enrollment → one synced thread",
     async () => {
@@ -391,7 +565,8 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.equal(enrolled.row.apolloId, mock.contacts[0].id);
       assert.equal(mock.contacts.length, 1);
       assert.equal(mock.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
-      mock.deliver("2026-12-23T13:16:00Z");
+      f.setNow("2026-12-23T13:16:00Z");
+      await pressSend(mock);
       f.setNow("2026-12-23T13:20:00Z");
       const again = await sync();
       assert.equal(again.status, "ok", JSON.stringify(again));
@@ -448,6 +623,12 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.equal(enrolled.row.stage, "Enrolled");
       assert.equal(enrolled.row.approval?.senderApproverId, approver.id);
       assert.equal(enrolled.row.approval?.confirmations, 0);
+      await toReady(direct);
+      await assert.rejects(press(vp), /sender/);
+      await press(approver);
+      later(21);
+      direct.data.now = env.now().toISOString();
+      assert.deepEqual(await step(direct), { status: "ok", sent: 1 });
     },
   );
   assert.equal(noNetwork.mock.callCount(), 0);

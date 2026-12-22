@@ -5,7 +5,18 @@ import type { Stage } from "../../../lib/outreach/policy.ts";
 import type { SummaryRow } from "../../../lib/outreach/contract.ts";
 import { rate, responseDays } from "../../../lib/outreach/response.ts";
 import { localClock } from "../../../lib/outreach/schedule.ts";
-import { Action, Badge, Block, Choice, Empty, RowName, SourceLink, namedUser, useDesk } from "./interface";
+import {
+  Action,
+  Badge,
+  Block,
+  Choice,
+  Empty,
+  RowName,
+  SegmentToggle,
+  SourceLink,
+  namedUser,
+  useDesk,
+} from "./interface";
 import { elapsed, formatDate, personName, pipelineGroups, service } from "./grid-data";
 import { StagePicker } from "./pipeline";
 
@@ -38,7 +49,7 @@ function Waiting({ row }: { row: SummaryRow }) {
   );
 }
 export function Replies() {
-  const { w, open, save, busy } = useDesk();
+  const { w, open, save, busy, navigate } = useDesk();
   const [all, setAll] = useState(false);
   const queue = w.rows
     .filter((r) => r.respondedAt && (all || !r.handledAt) && !r.outOfOffice && r.stage !== "Opted out")
@@ -51,15 +62,26 @@ export function Replies() {
           n={queue.length}
           detail="Oldest first. Follow the thread link when Apollo provides one."
         />
-        <Choice
-          label="Reply status"
-          options={[
-            ["open", "Needs a response"],
-            ["all", "All replies"],
-          ]}
-          value={all ? "all" : "open"}
-          change={(v) => setAll(v === "all")}
-        />
+        <div className="ow-actions">
+          <SegmentToggle
+            label="Inbox view"
+            value="Replies"
+            options={[
+              ["Replies", "Replies"],
+              ["Today", "Today"],
+            ]}
+            onChange={(next) => navigate(next)}
+          />
+          <Choice
+            label="Reply status"
+            options={[
+              ["open", "Needs a response"],
+              ["all", "All replies"],
+            ]}
+            value={all ? "all" : "open"}
+            change={(v) => setAll(v === "all")}
+          />
+        </div>
       </div>
       {!queue.length ? (
         <Empty title={all ? "No replies recorded" : "No replies waiting"}>
@@ -106,7 +128,7 @@ export function Replies() {
   );
 }
 export function Board() {
-  const { w, save, setError, busy } = useDesk();
+  const { w, save, setError, busy, navigate } = useDesk();
   const [stage, setStage] = useState<string>(""),
     [drag, setDrag] = useState(""),
     [highlight, setHighlight] = useState("");
@@ -135,16 +157,27 @@ export function Board() {
     <section className="ow-section">
       <div className="ow-heading">
         <Title
-          title="Board"
-          detail="After a reply, move the company to a project stage by dragging it or using its stage menu."
+          title="Companies"
+          detail="After a reply, move a company to a project stage by dragging or using its stage menu."
         />
-        <Choice
-          label="Show stage"
-          value={stage}
-          change={setStage}
-          empty="All stages"
-          options={groups.map((g) => [g.s, g.s + " (" + count(g.rows.length) + ")"])}
-        />
+        <div className="ow-actions">
+          <SegmentToggle
+            label="Company layout"
+            value="Board"
+            options={[
+              ["Pipeline", "List"],
+              ["Board", "Board"],
+            ]}
+            onChange={(next) => navigate(next)}
+          />
+          <Choice
+            label="Show stage"
+            value={stage}
+            change={setStage}
+            empty="All stages"
+            options={groups.map((g) => [g.s, g.s + " (" + count(g.rows.length) + ")"])}
+          />
+        </div>
       </div>
       <div
         className={"ow-board" + (stage ? " ow-single" : "")}
@@ -210,7 +243,7 @@ function dayPlus(value: string, n: number) {
   return at.toISOString().slice(0, 10);
 }
 export function Today() {
-  const { w } = useDesk();
+  const { w, navigate } = useDesk();
   const today = day(w.now),
     dow = new Date(today + "T12:00:00Z").getUTCDay();
   const end = dayPlus(today, (7 - dow) % 7);
@@ -226,7 +259,18 @@ export function Today() {
     .sort((a, b) => a.project!.callAt.localeCompare(b.project!.callAt));
   return (
     <section className="ow-section">
-      <Title title="Today" detail={formatDate(today, true) + " · Automatic activity comes from Apollo."} />
+      <div className="ow-heading">
+        <Title title="Today" detail={formatDate(today, true) + " · Automatic activity comes from Apollo."} />
+        <SegmentToggle
+          label="Inbox view"
+          value="Today"
+          options={[
+            ["Replies", "Replies"],
+            ["Today", "Today"],
+          ]}
+          onChange={(next) => navigate(next)}
+        />
+      </div>
       <div className="ow-two">
         <Block title={"Tasks due · " + tasks.length}>
           {!tasks.length && <p className="ow-meta">No open tasks due today.</p>}
@@ -369,14 +413,25 @@ export function Metrics() {
   const peak = Math.max(1, ...active.map(([, n]) => n));
   return (
     <section className="ow-section">
-      <Title
-        title="Metrics"
-        detail={
-          w.test
-            ? "Synthetic activity illustrates the calculations. It cannot predict response."
-            : "Counts use distinct companies. A fit score is not a response probability."
-        }
-      />
+      <div className="ow-heading">
+        <Title
+          title="Metrics"
+          detail={
+            w.test
+              ? "Synthetic activity illustrates the calculations. It cannot predict response."
+              : "Counts use distinct companies. A fit score is not a response probability."
+          }
+        />
+        <SegmentToggle
+          label="Admin view"
+          value="Metrics"
+          options={[
+            ["Metrics", "Metrics"],
+            ["Settings", "Settings"],
+          ]}
+          onChange={(next) => navigate(next)}
+        />
+      </div>
       <Block
         title={closed ? "28-day reply rate" : "Responses and calls"}
         detail={

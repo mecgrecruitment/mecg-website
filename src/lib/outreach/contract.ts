@@ -147,8 +147,16 @@ export const commands = z.discriminatedUnion("op", [
     ...ref,
     approval: member,
     digest: z.string().length(64),
-    step: z.union([z.literal(1), z.literal(2)]),
+    step: z.literal(1),
   }),
+  // The Send button. It queues one exact, already prepared Apollo draft.
+  z.strictObject({
+    op: z.literal("send"),
+    ...ref,
+    approval: member,
+    digest: z.string().length(64),
+  }),
+  z.strictObject({ op: z.literal("unsend"), ...ref }),
   z.strictObject({ op: z.literal("revoke"), ...ref, reason: note }),
   z.strictObject({
     op: z.literal("configure"),
@@ -213,6 +221,7 @@ export type Row = Lead & {
   provider: ProviderFields;
   enrollment: Enrollment | null;
   approval: Approval | null;
+  dispatch: Dispatch | null;
   packet: PacketSummary | null;
   project: Project | null;
   provenance: Record<string, unknown> | null;
@@ -233,6 +242,20 @@ export type Approval = {
   confirmations: number;
   senderApproverId?: string;
 };
+// The first email of one approved sequence, from Apollo draft to delivery.
+export type Dispatch = {
+  state: "drafting" | "attach" | "ready" | "requested" | "sending" | "sent" | "failed" | "blocked";
+  requestedAt: string | null;
+  requestedBy: string | null;
+  sentAt: string | null;
+  problem: string | null;
+};
+// Enough to enroll the contact and build the draft. Apollo's first step is
+// manual, so this permission alone cannot deliver anything.
+export function preparationConfirmed(approval: Approval, senderApproverId?: string) {
+  if (senderApproverId) return approval.senderApproverId === senderApproverId;
+  return !approval.senderApproverId && approval.confirmations >= 1;
+}
 export function deliveryConfirmed(approval: Approval, senderApproverId?: string) {
   if (senderApproverId) return approval.senderApproverId === senderApproverId;
   return !approval.senderApproverId && approval.confirmations === 2;
@@ -349,6 +372,7 @@ export type SummaryRow = Pick<
   | "project"
   | "enrollment"
   | "approval"
+  | "dispatch"
 > & {
   tier: Result["tier"];
   score: number | null;

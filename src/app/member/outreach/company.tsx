@@ -177,21 +177,17 @@ function ResearchForm({ row }: { row: Row }) {
       <Field label="Last live website check">
         <input type="date" name="liveOn" defaultValue={r.liveOn} />
       </Field>
-      <SourceEditor label="Service match" k="evidence" source={r.evidence} />
-      <SourceEditor label="Dated news, hiring or post" k="activity" source={r.activity} />
-      <Field label="What changed?" wide>
-        <textarea name="trigger" defaultValue={r.trigger} maxLength={500} />
-      </Field>
       <Field label="Employees" hint="Record a count only when a source supports it.">
         <input name="staff" type="number" min={1} defaultValue={r.staff ?? ""} />
       </Field>
       <Field label="Scope in weeks">
         <input type="number" min={1} name="weeks" defaultValue={r.weeks ?? ""} />
       </Field>
-      <SourceEditor label="Headcount" k="staff" source={r.staffSource} />
-      <SourceEditor label="Funding" k="funding" source={r.funding} />
       <Field label="Project idea for email 2" wide>
         <textarea name="projectIdea" defaultValue={r.projectIdea} maxLength={500} />
+      </Field>
+      <Field label="What changed?" wide>
+        <textarea name="trigger" defaultValue={r.trigger} maxLength={500} />
       </Field>
       <Field label="How to measure the result">
         <textarea name="measure" defaultValue={r.measure} maxLength={500} />
@@ -199,6 +195,15 @@ function ResearchForm({ row }: { row: Row }) {
       <Field label="When to stop">
         <textarea name="stop" defaultValue={r.stop} maxLength={500} />
       </Field>
+      <details className="ow-wide ow-subdetails">
+        <summary>Sources &amp; citations (service match, activity, headcount, funding)</summary>
+        <div className="ow-form">
+          <SourceEditor label="Service match" k="evidence" source={r.evidence} />
+          <SourceEditor label="Dated news, hiring or post" k="activity" source={r.activity} />
+          <SourceEditor label="Headcount" k="staff" source={r.staffSource} />
+          <SourceEditor label="Funding" k="funding" source={r.funding} />
+        </div>
+      </details>
       <Field label="Warm introduction reference" wide>
         <input name="warmReference" defaultValue={r.warmReference} />
       </Field>
@@ -463,58 +468,65 @@ function Evidence() {
             </p>
           )}
           {row.aliases.length > 0 && <p className="ow-meta">Related domains · {row.aliases.join(", ")}</p>}
-          {directory && (
-            <p>
-              {directory.count} employees listed by <SourceLink url={directory.url}>YC</SourceLink> · checked{" "}
-              {formatDate(directory.checked, true)}. Verify headcount in Apollo before picking a role.
-            </p>
-          )}
-          {staffSignal && (
-            <div className="ow-stack">
-              <h4>Public staffing evidence</h4>
-              <p>
-                <SourceLink url={staffSignal.url}>{staffSignal.publisher}</SourceLink> ·{" "}
-                {staffSignal.reported} · checked {formatDate(staffSignal.checked, true)}
-              </p>
-              <blockquote>{staffSignal.excerpt}</blockquote>
-              <p>{staffSignal.note}</p>
-              {staffSignal.comparison && (
-                <details>
-                  <summary>Compare staffing sources</summary>
+          {(directory || staffSignal || hint("staffLabel") || r.staffSource.url || r.staffSource.quote || r.funding.url || r.funding.quote) && (
+            <details className="ow-subdetails">
+              <summary>Headcount &amp; funding sources</summary>
+              <div className="ow-stack">
+                {directory && (
                   <p>
-                    <SourceLink url={staffSignal.comparison.url}>
-                      {staffSignal.comparison.publisher}
-                    </SourceLink>{" "}
-                    · {staffSignal.comparison.reported} · checked{" "}
-                    {formatDate(staffSignal.comparison.checked, true)}
+                    {directory.count} employees listed by <SourceLink url={directory.url}>YC</SourceLink> · checked{" "}
+                    {formatDate(directory.checked, true)}. Verify headcount in Apollo before picking a role.
                   </p>
-                  <blockquote>{staffSignal.comparison.excerpt}</blockquote>
-                </details>
-              )}
-              <small>
-                {staffSignal.floor
-                  ? "Supports an initial size check."
-                  : "Confirm employer size before lookup."}{" "}
-                Only Apollo headcount determines the contact role.
-              </small>
-            </div>
+                )}
+                {staffSignal && (
+                  <div className="ow-stack">
+                    <h4>Public staffing evidence</h4>
+                    <p>
+                      <SourceLink url={staffSignal.url}>{staffSignal.publisher}</SourceLink> ·{" "}
+                      {staffSignal.reported} · checked {formatDate(staffSignal.checked, true)}
+                    </p>
+                    <blockquote>{staffSignal.excerpt}</blockquote>
+                    <p>{staffSignal.note}</p>
+                    {staffSignal.comparison && (
+                      <details>
+                        <summary>Compare staffing sources</summary>
+                        <p>
+                          <SourceLink url={staffSignal.comparison.url}>
+                            {staffSignal.comparison.publisher}
+                          </SourceLink>{" "}
+                          · {staffSignal.comparison.reported} · checked{" "}
+                          {formatDate(staffSignal.comparison.checked, true)}
+                        </p>
+                        <blockquote>{staffSignal.comparison.excerpt}</blockquote>
+                      </details>
+                    )}
+                    <small>
+                      {staffSignal.floor
+                        ? "Supports an initial size check."
+                        : "Confirm employer size before lookup."}{" "}
+                      Only Apollo headcount determines the contact role.
+                    </small>
+                  </div>
+                )}
+                {hint("staffLabel") && !directory && !staffSignal && (
+                  <p>
+                    Prior staffing estimate · {hint("staffLabel")} ({hint("staffScope")}). Confirm with a current
+                    source.
+                  </p>
+                )}
+                <Citation title="Staff evidence" source={r.staffSource} />
+                <Citation
+                  title={
+                    r.funding.date && r.funding.url && r.funding.quote.trim().length >= 10
+                      ? "Funding evidence"
+                      : "Funding lead · source incomplete"
+                  }
+                  source={r.funding}
+                />
+                {r.funding.quote && hint("fundingBasis") && <small>{hint("fundingBasis")}</small>}
+              </div>
+            </details>
           )}
-          {hint("staffLabel") && !directory && !staffSignal && (
-            <p>
-              Prior staffing estimate · {hint("staffLabel")} ({hint("staffScope")}). Confirm with a current
-              source.
-            </p>
-          )}
-          <Citation title="Staff evidence" source={r.staffSource} />
-          <Citation
-            title={
-              r.funding.date && r.funding.url && r.funding.quote.trim().length >= 10
-                ? "Funding evidence"
-                : "Funding lead · source incomplete"
-            }
-            source={r.funding}
-          />
-          {r.funding.quote && hint("fundingBasis") && <small>{hint("fundingBasis")}</small>}
           {c ? (
             <div className="ow-contact">
               <h4>
@@ -951,14 +963,33 @@ export function Company() {
   const { co, w, page, tab, navigate, open, show } = useDesk();
   const { row, result } = co!;
   const leaders = w.actor.role !== "pm";
+  const peers = page === "Review" ? w.rows.filter((r) => r.stage === "Review") : w.rows;
+  const idx = peers.findIndex((r) => r.id === row.id);
+  const prev = idx > 0 ? peers[idx - 1] : null;
+  const next = idx >= 0 && idx < peers.length - 1 ? peers[idx + 1] : null;
   return (
     <section className="ow-section">
       <div className="ow-record-head">
         <div className="ow-heading">
           <Action kind="quiet" onClick={() => navigate(page)}>
-            ← Back<span className="ow-long-label">to {page.toLowerCase()}</span>
+            ← Back<span className="ow-long-label"> to {page === "Pipeline" ? "companies" : page.toLowerCase()}</span>
           </Action>
-          {leaders && !row.suppressed && <Action onClick={() => show("recordActions")}>More actions</Action>}
+          <div className="ow-actions">
+            {(prev || next) && (
+              <div className="ow-stepper" role="group" aria-label="Step through companies">
+                <Action kind="quiet" disabled={!prev} onClick={() => prev && open(prev.id, tab)}>
+                  ← Prev
+                </Action>
+                <span className="ow-meta">
+                  {idx + 1} / {peers.length}
+                </span>
+                <Action kind="quiet" disabled={!next} onClick={() => next && open(next.id, tab)}>
+                  Next →
+                </Action>
+              </div>
+            )}
+            {leaders && !row.suppressed && <Action onClick={() => show("recordActions")}>More actions</Action>}
+          </div>
         </div>
         <div className="ow-heading">
           <div>
@@ -1038,7 +1069,7 @@ export function RecordDialog() {
         </Action>
       </Dialog>
     );
-  if (panel === "approve" || panel === "consent") return <ApprovalDialog />;
+  if (panel === "approve") return <ApprovalDialog />;
   if (!panel || !["cut", "close", "revoke", "suppress", "clearance"].includes(panel)) return null;
   const reason =
     panel === "clearance"

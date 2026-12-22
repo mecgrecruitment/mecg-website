@@ -6,6 +6,7 @@ import { digest, getSettings, type Runtime } from "../../../src/lib/outreach/dat
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { demandConnection } from "../../../src/lib/outreach/push.ts";
 import { secret } from "../../../src/lib/outreach/runtime.ts";
+import { deliver } from "../../../src/lib/outreach/send.ts";
 import { synchronize, type RunMode, type SyncOptions } from "../../../src/lib/outreach/sync.ts";
 import { checkContract } from "../../../src/lib/outreach/sequence.ts";
 import type { Binding } from "./provision.ts";
@@ -71,6 +72,19 @@ export async function runWorker(
   const run = (mode?: RunMode) => synchronize(env, client, { ...options, mode });
   if (command !== "watch")
     return run(command === "control" ? "control" : command === "once" ? "full" : undefined);
+  let sending: Promise<void> | null = null;
+  // The Send lane needs the same dispatch switch and checks as enrollment.
+  function send() {
+    if (stopping || sending || !options.contract) return;
+    sending = deliver(env, client)
+      .then((result) => {
+        if (result.status === "ok") console.log(JSON.stringify({ lane: "send", ...result }));
+      })
+      .catch(() => console.error("The send lane stopped early. Queued emails stay queued."))
+      .finally(() => {
+        sending = null;
+      });
+  }
   let normal: Promise<void> | null = null,
     control: Promise<void> | null = null,
     stopping = false;
@@ -112,11 +126,12 @@ export async function runWorker(
       );
       if (state?.urgent) fire("control");
       fire(state?.sync_requested_at ? "full" : undefined);
+      send();
       await delay(30000, undefined, { signal: abort.signal }).catch(() => undefined);
     }
   } finally {
     await listener.unlisten();
-    await Promise.all([normal, control]);
+    await Promise.all([normal, control, sending]);
     process.removeListener("SIGINT", stop);
     process.removeListener("SIGTERM", stop);
   }
