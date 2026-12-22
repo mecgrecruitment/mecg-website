@@ -15,7 +15,17 @@ import { packetName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
 import { transport, ApolloFailure } from "./apollo.ts";
-import { due, allowedTime, plannedDates, deliveryPlan } from "./schedule.ts";
+import {
+  due,
+  allowedTime,
+  plannedDates,
+  deliveryPlan,
+  dayCapacity,
+  followUpDateForReturn,
+  sendWindow,
+} from "./schedule.ts";
+import { followUpDraftMismatch } from "./send.ts";
+import { sendState } from "../../app/member/outreach/send-queue.ts";
 import { dispatchMismatch, replyKind } from "./events.ts";
 import { checkContract, sequenceDraft, tokenSchema } from "./sequence.ts";
 import { synthetic, fixtureDay as day, sender, approver } from "../../../scripts/outreach/v2/synthetic.ts";
@@ -591,4 +601,168 @@ test("Controlled test observation exposes no recipient data, requests only reads
   await assert.rejects(observe(plan, m.handler), /unexpected/);
   await assert.rejects(observe({ ...plan, team: "wrong" }, m.handler), /identity/);
   await assert.rejects(observe({ ...plan, sequenceName: "MECG W27 Outreach" }, m.handler));
+});
+
+test("Return-to-work follow-up supports Jan 4 / Jan 5 wave presets, Dec 21-23 sends, OOO offsets and draft checks", () => {
+  // OOO / return-to-work offset math
+  assert.equal(followUpDateForReturn("2027-01-04", "same_day"), "2027-01-04");
+  assert.equal(followUpDateForReturn("2027-01-04", "next_business_day"), "2027-01-05");
+  assert.equal(followUpDateForReturn("2027-01-08", "next_business_day"), "2027-01-11");
+  assert.equal(followUpDateForReturn("2027-01-09", "same_day"), "2027-01-11");
+  assert.equal(followUpDateForReturn("2027-01-09", "next_business_day"), "2027-01-12");
+
+  // Pre-Christmas waves (Dec 21, 22, 23) anchor Email 2 to either return day (Jan 4) or day after (Jan 5)
+  assert.deepEqual(plannedDates("2026-12-21"), ["2026-12-21", "2027-01-05", "2027-01-14"]);
+  assert.deepEqual(plannedDates("2026-12-22", "2027-01-04"), ["2026-12-22", "2027-01-04", "2027-01-13"]);
+  assert.deepEqual(plannedDates("2026-12-23", "2027-01-04"), ["2026-12-23", "2027-01-04", "2027-01-13"]);
+
+  // Allowed window respects configured return day (Jan 4 when explicitly chosen, Jan 5 by default)
+  assert.equal(allowedTime(new Date("2027-01-04T14:00Z"), "America/Detroit"), false);
+  assert.equal(allowedTime(new Date("2027-01-04T14:00Z"), "America/Detroit", "2027-01-04"), true);
+  assert.equal(sendWindow(new Date("2027-01-04T12:30Z"), "America/Detroit", "2027-01-04"), "wait");
+  assert.equal(sendWindow(new Date("2027-01-04T14:00Z"), "America/Detroit", "2027-01-04"), "open");
+  assert.equal(sendWindow(new Date("2027-01-04T17:00Z"), "America/Detroit", "2027-01-04"), "closed");
+
+  // Preview accepts Dec 21 start with Jan 4 return-to-work follow-up
+  const a = synthetic();
+  const packet = a.choices.packet ?? p.services[a.research.service!].packet;
+  const mail = preview(a, rank([a], "2026-12-21", p)[0], {
+    policy: p,
+    sender,
+    approverId: approver.id,
+    asOf: "2026-12-21",
+    start: "2026-12-21",
+    followUpDay: "2027-01-04",
+    packet: {
+      id: "synthetic",
+      name: packetName(a.name, packet),
+      digest: digest(a.name),
+      packet,
+      company: a.name,
+      sender,
+      pages: 4,
+      sourceHash: digest(packet),
+      checked: true,
+      synthetic: false,
+    },
+    test: true,
+    duplicate: false,
+  });
+  assert.deepEqual(mail.problems, []);
+  assert.equal(mail.messages[0].day, "2026-12-21");
+  assert.equal(mail.messages[1].day, "2027-01-04");
+  assert.equal(mail.messages[2].day, "2027-01-13");
+
+  // Mailbox capacity check for a rescheduled OOO day
+  const cap = dayCapacity(
+    "2027-01-07",
+    Array.from({ length: 48 }, (_, i) => ({ id: "a-" + i, day: "2027-01-07" })),
+    2,
+    50,
+  );
+  assert.equal(cap.remaining, 0);
+
+  // Follow-up draft mismatch validation
+  const m = simulator();
+  const okDraft = {
+    contact_id: "c-1",
+    email_account_id: m.s.mailbox,
+    from_email: mail.from,
+    to_email: mail.to,
+    recipients: [{ email: mail.to, recipient_type_cd: "to" }],
+    cc_emails: [],
+    bcc_emails: [],
+    subject: "Re: " + mail.messages[0].subject,
+    body_html: mail.messages[1].body.replaceAll("\n", "<br>"),
+    enable_tracking: false,
+    attachment_ids: [],
+  };
+  assert.equal(followUpDraftMismatch(okDraft, mail, m.s.mailbox, "c-1"), null);
+  assert.ok(followUpDraftMismatch({ ...okDraft, attachment_ids: ["pdf-1"] }, mail, m.s.mailbox, "c-1"));
+  assert.ok(followUpDraftMismatch({ ...okDraft, enable_tracking: true }, mail, m.s.mailbox, "c-1"));
+  assert.ok(followUpDraftMismatch({ ...okDraft, body_html: "changed" }, mail, m.s.mailbox, "c-1"));
+
+  // Send queue state transitions for Email 2 follow-up (including OOO paused contacts)
+  const base = {
+    stage: "Enrolled" as const,
+    reason: "",
+    respondedAt: null,
+    enrollment: { id: "e1", status: "active", step: 1, nextAt: null, outOfOffice: false, sequenceId: "s1" },
+    approval: { id: "a1", actor: "Ayaan", at: "2026-12-21T10:00:00Z", digest: "x", confirmations: 2 },
+    dispatch: { state: "sent" as const, requestedAt: null, requestedBy: null, sentAt: "2026-12-23T14:00:00Z", problem: null },
+  };
+  assert.equal(
+    sendState({
+      ...base,
+      followUp: {
+        state: "ready",
+        sendDay: "2027-01-05",
+        returnDay: null,
+        returnOffset: "next_business_day",
+        source: "wave",
+        threadId: "t1",
+        requestedAt: null,
+        requestedBy: null,
+        sentAt: null,
+        problem: null,
+      },
+    }),
+    "followup",
+  );
+  assert.equal(
+    sendState({
+      ...base,
+      stage: "Paused",
+      enrollment: { ...base.enrollment, status: "paused", outOfOffice: true },
+      followUp: {
+        state: "ready",
+        sendDay: "2027-01-07",
+        returnDay: "2027-01-06",
+        returnOffset: "next_business_day",
+        source: "ooo",
+        threadId: "t1",
+        requestedAt: null,
+        requestedBy: null,
+        sentAt: null,
+        problem: null,
+      },
+    }),
+    "followup",
+  );
+  assert.equal(
+    sendState({
+      ...base,
+      followUp: {
+        state: "requested",
+        sendDay: "2027-01-05",
+        returnDay: null,
+        returnOffset: "next_business_day",
+        source: "wave",
+        threadId: "t1",
+        requestedAt: "2026-12-23T15:00:00Z",
+        requestedBy: "Ayaan",
+        sentAt: null,
+        problem: null,
+      },
+    }),
+    "followup_queued",
+  );
+  assert.equal(
+    sendState({
+      ...base,
+      followUp: {
+        state: "sent",
+        sendDay: "2027-01-05",
+        returnDay: null,
+        returnOffset: "next_business_day",
+        source: "wave",
+        threadId: "t1",
+        requestedAt: null,
+        requestedBy: null,
+        sentAt: "2027-01-05T14:00:00Z",
+        problem: null,
+      },
+    }),
+    "sent",
+  );
 });

@@ -140,12 +140,24 @@ export function simulator() {
             : messages,
         };
       case "/emailer_messages": {
-        const known = drafts.find((d) => d.task === body.outreach_task_id);
+        const known = body.outreach_task_id
+          ? drafts.find((d) => d.task === body.outreach_task_id)
+          : drafts.find(
+              (d) =>
+                !d.task &&
+                d.contact_id === body.contact_id &&
+                d.status === "drafted" &&
+                d.subject === body.subject,
+            );
         if (known) return { emailer_message: known };
         const to = list(body.recipients);
         const draft: ApiObject = {
-          id: "draft-" + str(body.contact_id),
-          task: body.outreach_task_id,
+          id: body.outreach_task_id
+            ? "draft-" + str(body.contact_id)
+            : "followup-" + str(body.contact_id) + "-" + drafts.length,
+          task: body.outreach_task_id ?? null,
+          provider_thread_id: body.provider_thread_id ?? null,
+          in_reply_to_emailer_message_id: body.in_reply_to_emailer_message_id ?? null,
           status: "drafted",
           contact_id: body.contact_id,
           email_account_id: s.mailbox,
@@ -246,15 +258,13 @@ export function simulator() {
       const d = drafts.find((m) => path.split("/").at(-2) === m.id);
       if (!d || d.status !== "drafted") throw new ApolloFailure(422);
       Object.assign(d, { status: "completed", completed_at: data.now });
-      Object.assign(
-        tasks.find((t) => t.id === d.task)!,
-        { status: "completed", completed_at: data.now },
-      );
+      const task = d.task ? tasks.find((t) => t.id === d.task) : null;
+      if (task) Object.assign(task, { status: "completed", completed_at: data.now });
       messages.push({
         ...d,
         emailer_campaign_id: s.sequence,
-        campaign_position: 1,
-        provider_thread_id: "thread-" + str(d.contact_id),
+        campaign_position: task ? 1 : 2,
+        provider_thread_id: str(d.provider_thread_id) || "thread-" + str(d.contact_id),
         account_id: contact(d.contact_id)?.account_id,
       });
       return { emailer_message: d };

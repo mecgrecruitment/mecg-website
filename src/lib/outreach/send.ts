@@ -23,6 +23,20 @@ type Item = {
   attempted: Date | null;
   snapshot: Preview;
 };
+type FollowUpItem = {
+  approval: string;
+  company: string;
+  state: string;
+  sendDay: string;
+  source: string;
+  threadId: string | null;
+  firstMessageId: string | null;
+  message: string | null;
+  contact: string;
+  attempted: Date | null;
+  requested: Date | null;
+  snapshot: Preview;
+};
 
 export function plainText(html: string) {
   return html
@@ -61,6 +75,33 @@ export function draftMismatch(m: ApiObject, signed: Preview, mailbox: string, co
   )
     return "The draft in Apollo differs from the approved email.";
   if (m.enable_tracking !== false) return "Tracking is on for this draft in Apollo.";
+  return null;
+}
+export function followUpDraftMismatch(m: ApiObject, signed: Preview, mailbox: string, contact: string) {
+  const first = signed.messages[0];
+  const mail = signed.messages[1];
+  const people = list(m.recipients);
+  if (
+    m.contact_id !== contact ||
+    str(m.to_email).toLowerCase() !== signed.to.toLowerCase() ||
+    people.length !== 1 ||
+    str(people[0].email).toLowerCase() !== signed.to.toLowerCase() ||
+    people[0].recipient_type_cd !== "to" ||
+    (Array.isArray(m.cc_emails) && m.cc_emails.length) ||
+    (Array.isArray(m.bcc_emails) && m.bcc_emails.length)
+  )
+    return "The follow-up draft in Apollo has a different recipient.";
+  if (m.email_account_id !== mailbox || str(m.from_email).toLowerCase() !== signed.from.toLowerCase())
+    return "The follow-up draft in Apollo uses a different mailbox.";
+  const subject = str(m.subject).trim();
+  const expectedSubject = "Re: " + first.subject;
+  if (
+    (subject !== expectedSubject && subject !== first.subject) ||
+    plainText(str(m.body_html)) !== plainText(htmlText(mail.body))
+  )
+    return "The follow-up draft in Apollo differs from the approved email 2.";
+  if (m.enable_tracking !== false) return "Tracking is on for this follow-up draft in Apollo.";
+  if (attached(m) !== 0) return "Follow-up email 2 must not include attachments.";
   return null;
 }
 const attached = (m: ApiObject) => (Array.isArray(m.attachment_ids) ? m.attachment_ids.length : 0);
@@ -227,17 +268,30 @@ export async function deliver(env: Runtime, api: Apollo) {
     [{ acquired: locked }] = await connection`select pg_try_advisory_lock(137426179,29) acquired`;
     if (!locked) return { status: "busy" as const };
     const items = await open(env);
+    const followUps = await openFollowUps(env);
     const now = +env.now();
     const drafting = items.filter((i) => i.state === "drafting");
     const waiting = items.filter((i) => i.state === "attach" && (!i.checked || now - +i.checked >= 60000));
     const queued = items.filter((i) => i.state === "requested" && now - +i.requested! >= undoSeconds * 1000);
     const flying = items.filter((i) => i.state === "sending");
-    if (!drafting.length && !waiting.length && !queued.length && !flying.length)
+    const followUpQueued = followUps.filter(
+      (i) => i.state === "requested" && i.requested && now - +i.requested >= undoSeconds * 1000,
+    );
+    const followUpFlying = followUps.filter((i) => i.state === "sending");
+    if (
+      !drafting.length &&
+      !waiting.length &&
+      !queued.length &&
+      !flying.length &&
+      !followUpQueued.length &&
+      !followUpFlying.length
+    )
       return { status: "idle" as const };
     demandConnection(env, api);
     let sent = 0;
     // Always learn the outcome of earlier sends first, even while paused.
     for (const item of flying) if (await resolve(env, api, item)) sent++;
+    for (const item of followUpFlying) if (await resolveFollowUp(env, api, item)) sent++;
     const { blockers } = await agent(env, async (ctx) => (await book(ctx)).guard);
     if (blockers.length || env.test) return { status: "ok" as const, sent };
     await api.identity();
@@ -273,9 +327,182 @@ export async function deliver(env: Runtime, api: Apollo) {
         }
       }
     }
+    const followUpsDue = followUpQueued.filter(
+      (i) => sendWindow(env.now(), i.snapshot.zone, i.sendDay) !== "wait",
+    );
+    for (const item of followUpsDue.slice(0, batch)) {
+      try {
+        if (await dispatchFollowUp(env, api, item)) sent++;
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        await settleFollowUp(env, item, ["requested"], "ready", error.message);
+      }
+    }
     return { status: "ok" as const, sent };
   } finally {
     if (locked) await connection`select pg_advisory_unlock(137426179,29)`;
     connection.release();
   }
+}
+
+async function openFollowUps(env: Runtime) {
+  return agent(env, async ({ db }) =>
+    (
+      await db`select f.*,f.send_day::text as send_date,a.snapshot,t.apollo_contact_id,d.message_id as first_message_id
+        from follow_ups f
+        join approvals a on a.id=f.approval_id and a.revoked_at is null
+        join contacts t on t.mecg_id=f.mecg_id and t.closed_at is null and t.apollo_contact_id is not null
+        left join dispatches d on d.approval_id=f.approval_id
+        where f.state in ('requested','sending')
+        order by f.send_day,f.requested_at nulls last,f.updated_at`
+    ).map(
+      (f): FollowUpItem => ({
+        approval: f.approval_id,
+        company: f.mecg_id,
+        state: f.state,
+        sendDay: f.send_date,
+        source: f.source,
+        threadId: f.thread_id,
+        firstMessageId: f.first_message_id,
+        message: f.message_id,
+        contact: f.apollo_contact_id,
+        attempted: f.attempted_at,
+        requested: f.requested_at,
+        snapshot: f.snapshot,
+      }),
+    ),
+  );
+}
+async function settleFollowUp(
+  env: Runtime,
+  item: FollowUpItem,
+  from: string[],
+  state: string,
+  problem: string | null = null,
+) {
+  return agent(
+    env,
+    async (ctx) => {
+      const { db, now } = ctx;
+      const changed =
+        await db`update follow_ups set state=${state},problem=${problem},checked_at=${now},updated_at=${now}
+        where approval_id=${item.approval} and state=any(${from}::text[]) returning approval_id`;
+      if (changed.length && problem) await audit(ctx, item.company, "Follow-up · " + state, null, { problem });
+      return changed.length > 0;
+    },
+    true,
+  );
+}
+function followUpSendable(
+  ctx: Context,
+  b: Awaited<ReturnType<typeof book>>,
+  item: FollowUpItem,
+  api: Apollo,
+): Row {
+  const row = rowAt(b, item.company);
+  check(!ctx.env.test && !b.guard.blockers.length, b.guard.blockers[0] ?? "Delivery is off.");
+  const allowedStage =
+    row.stage === "Enrolled" ||
+    (row.stage === "Paused" && (row.enrollment?.outOfOffice || row.reason === "Holiday pause"));
+  check(
+    allowedStage && !row.suppressed && !row.respondedAt && row.dispatch?.state === "sent",
+    "The company replied, opted out, was stopped, or has not received email 1.",
+  );
+  check(
+    row.approval?.id === item.approval && deliveryConfirmed(row.approval, api.settings.senderApproverId),
+    "The approval is no longer active for this follow-up.",
+  );
+  return row;
+}
+async function resolveFollowUp(env: Runtime, api: Apollo, item: FollowUpItem) {
+  const result = await api.sendStatus(item.message!);
+  const status = str(result.status);
+  if (status === "completed") {
+    await agent(
+      env,
+      async (ctx) => {
+        const row = rowAt(await book(ctx), item.company);
+        const at = moment(result.completed_at) ?? ctx.now.toISOString();
+        await applyEvent(
+          ctx,
+          row,
+          eventFor(row, "sent", item.message!, at, {
+            step: 2,
+            attachments: 0,
+            localDay: item.sendDay,
+            source: item.source,
+          }),
+        );
+        await ctx.db`update follow_ups set state='sent',sent_at=${at},problem=null,updated_at=${ctx.now} where approval_id=${item.approval}`;
+        await audit(ctx, item.company, "Email 2 sent", null, {
+          approval: item.approval,
+          at,
+          sendDay: item.sendDay,
+          source: item.source,
+        });
+      },
+      true,
+    );
+    return true;
+  }
+  if (status === "failed") {
+    const why = str(result.failure_reason) || str(result.not_sent_reason).replaceAll("_", " ");
+    await settleFollowUp(
+      env,
+      item,
+      ["sending"],
+      "failed",
+      "Apollo could not send this follow-up. " + why.slice(0, 160),
+    );
+  } else if (status === "drafted" && item.attempted && +env.now() - +item.attempted > 120000) {
+    await settleFollowUp(
+      env,
+      item,
+      ["sending"],
+      "ready",
+      "Apollo did not receive this follow-up send. Nothing went out.",
+    );
+  }
+  return false;
+}
+async function dispatchFollowUp(env: Runtime, api: Apollo, item: FollowUpItem) {
+  const row = await agent(env, async (ctx) => followUpSendable(ctx, await book(ctx), item, api));
+  const window = sendWindow(env.now(), row.contact!.zone, item.sendDay);
+  if (window === "wait") return false;
+  check(window === "open", "The 8 to 11 am local window for " + item.sendDay + " passed. Reschedule first.");
+  const remote = await api.contact(item.contact);
+  check(!risk(remote), "Apollo no longer clears this contact.");
+  const subject = "Re: " + item.snapshot.messages[0].subject;
+  const draft = await api.draftFollowUp({
+    contact: item.contact,
+    to: item.snapshot.to,
+    subject,
+    html: htmlText(item.snapshot.messages[1].body),
+    threadId: item.threadId ?? row.provider.thread ?? null,
+    inReplyTo: item.firstMessageId,
+  });
+  const problem = followUpDraftMismatch(draft, item.snapshot, api.settings.mailbox, item.contact);
+  check(!problem, problem ?? "");
+  const messageId = str(draft.id);
+  const claimed = await agent(
+    env,
+    async (ctx) => {
+      followUpSendable(ctx, await book(ctx), item, api);
+      return ctx.db`update follow_ups set state='sending',message_id=${messageId},attempted_at=${ctx.now},updated_at=${ctx.now}
+        where approval_id=${item.approval} and state='requested' returning approval_id`;
+    },
+    true,
+  );
+  if (!claimed.length) return false;
+  item.message = messageId;
+  item.attempted = env.now();
+  try {
+    await api.sendNow(messageId);
+  } catch (error) {
+    if (error instanceof ApolloFailure && !error.ambiguous && error.status !== 422) {
+      await settleFollowUp(env, item, ["sending"], "failed", error.message);
+      return false;
+    }
+  }
+  return resolveFollowUp(env, api, item);
 }

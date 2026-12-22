@@ -157,6 +157,22 @@ export const commands = z.discriminatedUnion("op", [
     digest: z.string().length(64),
   }),
   z.strictObject({ op: z.literal("unsend"), ...ref }),
+  // Return-to-work follow-up (Email 2): schedule/reschedule (e.g. OOO), queue, undo, or skip.
+  z.strictObject({
+    op: z.literal("scheduleFollowUp"),
+    ...ref,
+    returnDay: z.iso.date(),
+    offset: z.enum(["same_day", "next_business_day"]),
+    source: z.enum(["ooo", "manual"]).optional(),
+  }),
+  z.strictObject({
+    op: z.literal("sendFollowUp"),
+    ...ref,
+    approval: member,
+    digest: z.string().length(64),
+  }),
+  z.strictObject({ op: z.literal("unsendFollowUp"), ...ref }),
+  z.strictObject({ op: z.literal("skipFollowUp"), ...ref, reason: note }),
   z.strictObject({ op: z.literal("revoke"), ...ref, reason: note }),
   z.strictObject({
     op: z.literal("configure"),
@@ -164,6 +180,8 @@ export const commands = z.discriminatedUnion("op", [
     policy: policySchema,
     sender: senderSchema.nullable(),
     wave: z.iso.date(),
+    followUpDay: z.iso.date().optional(),
+    returnOffset: z.enum(["same_day", "next_business_day"]).optional(),
   }),
   z.strictObject({
     op: z.literal("member"),
@@ -222,6 +240,7 @@ export type Row = Lead & {
   enrollment: Enrollment | null;
   approval: Approval | null;
   dispatch: Dispatch | null;
+  followUp: FollowUp | null;
   packet: PacketSummary | null;
   project: Project | null;
   provenance: Record<string, unknown> | null;
@@ -245,6 +264,19 @@ export type Approval = {
 // The first email of one approved sequence, from Apollo draft to delivery.
 export type Dispatch = {
   state: "drafting" | "attach" | "ready" | "requested" | "sending" | "sent" | "failed" | "blocked";
+  requestedAt: string | null;
+  requestedBy: string | null;
+  sentAt: string | null;
+  problem: string | null;
+};
+// The return-to-work follow-up (Email 2) managed by the dashboard and worker.
+export type FollowUp = {
+  state: "scheduled" | "ready" | "requested" | "sending" | "sent" | "failed" | "blocked" | "skipped";
+  sendDay: string;
+  returnDay: string | null;
+  returnOffset: "same_day" | "next_business_day";
+  source: "wave" | "ooo" | "manual";
+  threadId: string | null;
   requestedAt: string | null;
   requestedBy: string | null;
   sentAt: string | null;
@@ -289,6 +321,8 @@ export type Config = {
   policy: Policy;
   sender: Sender | null;
   wave: string;
+  followUpDay: string;
+  returnOffset: "same_day" | "next_business_day";
   frozen: boolean;
   killRequested: string | null;
   killConfirmed: string | null;
@@ -373,6 +407,7 @@ export type SummaryRow = Pick<
   | "enrollment"
   | "approval"
   | "dispatch"
+  | "followUp"
 > & {
   tier: Result["tier"];
   score: number | null;

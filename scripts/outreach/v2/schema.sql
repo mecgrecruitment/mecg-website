@@ -36,6 +36,8 @@ grant execute on all functions in schema mecg_outreach to mecg_outreach_web,mecg
 create table settings (
   id boolean primary key default true check(id), revision integer not null default 1,
   policy jsonb not null,sender jsonb, wave date not null default '2026-12-23',
+  follow_up_day date not null default '2027-01-05',
+  return_offset text not null default 'next_business_day' check(return_offset in ('same_day','next_business_day')),
   frozen boolean not null default true, kill_requested_at timestamptz,
   kill_confirmed_at timestamptz, sync_requested_at timestamptz,
   spot_check jsonb, release jsonb, provider_manifest jsonb,
@@ -135,6 +137,28 @@ create table dispatches(
   check(state<>'requested' or (requested_by is not null and requested_at is not null))
 );
 create index open_dispatches on dispatches(state) where state in ('drafting','attach','requested','sending');
+-- One row per approved sequence: the return-to-work follow-up (Email 2),
+-- supporting wave-level return dates and per-contact OOO return reschedules.
+create table follow_ups(
+  approval_id uuid primary key references approvals on delete cascade,
+  mecg_id text not null references companies on delete cascade,
+  state text not null check(state in ('scheduled','ready','requested','sending','sent','failed','blocked','skipped')),
+  send_day date not null,
+  return_day date,
+  return_offset text not null default 'next_business_day' check(return_offset in ('same_day','next_business_day')),
+  source text not null default 'wave' check(source in ('wave','ooo','manual')),
+  thread_id text,
+  message_id text unique,
+  requested_by uuid references users,
+  requested_at timestamptz,
+  attempted_at timestamptz,
+  checked_at timestamptz,
+  sent_at timestamptz,
+  problem text,
+  updated_at timestamptz not null default now(),
+  check(state<>'requested' or (requested_by is not null and requested_at is not null))
+);
+create index open_follow_ups on follow_ups(state,send_day) where state in ('ready','requested','sending');
 create table activities(
   id text primary key,mecg_id text not null references companies on delete cascade,contact_id uuid,
   kind text not null, occurred_at timestamptz, seen_at timestamptz not null default now(),
@@ -194,6 +218,8 @@ create policy invalidate on approvals for update to mecg_outreach_web using (act
 create policy record_review on previews for insert to mecg_outreach_web with check (is_approver() and actor_id=actor());
 create policy record_confirm on confirmations for insert to mecg_outreach_web with check (is_principal() and actor_id=actor());
 create policy request_send on dispatches for update to mecg_outreach_web using (is_principal() or is_approver()) with check (is_principal() or is_approver());
+create policy add_follow_up on follow_ups for insert to mecg_outreach_web with check (actor_role() in ('admin','vp'));
+create policy manage_follow_up on follow_ups for update to mecg_outreach_web using (actor_role() in ('admin','vp') or is_principal() or is_approver()) with check (actor_role() in ('admin','vp') or is_principal() or is_approver());
 create policy pm_create on companies for insert to mecg_outreach_web with check(actor_role()='pm' and origin='manual' and created_by=actor() and choices->>'pm'=actor()::text and stage='Review');
 create policy pm_edit on companies for update to mecg_outreach_web using(actor_role()='pm' and choices->>'pm'=actor()::text) with check(choices->>'pm'=actor()::text);
 create function assigned(company text) returns boolean language sql stable security invoker set search_path=pg_catalog as $$
@@ -218,16 +244,17 @@ create policy add_alert on alerts for insert to mecg_outreach_web with check(act
 
 grant select on all tables in schema mecg_outreach to mecg_outreach_web,mecg_outreach_worker;
 grant usage,select on all sequences in schema mecg_outreach to mecg_outreach_web,mecg_outreach_worker;
-grant insert on users,companies,contacts,projects,packets_sent,files,notes,previews,approvals,confirmations,suppression,audit_log,jobs,alerts to mecg_outreach_web;
+grant insert on users,companies,contacts,projects,packets_sent,files,notes,previews,approvals,confirmations,suppression,audit_log,jobs,alerts,follow_ups to mecg_outreach_web;
 grant update(views,revision,display_name,role,active,email_digest) on users to mecg_outreach_web;
-grant update(revision,policy,sender,wave,frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,spot_check,release,register_confirmation,updated_at) on settings to mecg_outreach_web;
+grant update(revision,policy,sender,wave,follow_up_day,return_offset,frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,spot_check,release,register_confirmation,updated_at) on settings to mecg_outreach_web;
 grant update(research,choices,locks,stage,reason,version,updated_at,handled_at,name) on companies to mecg_outreach_web;
 grant update(state,requested_by,requested_at,problem,updated_at) on dispatches to mecg_outreach_web;
+grant update(state,send_day,return_day,return_offset,source,requested_by,requested_at,problem,updated_at) on follow_ups to mecg_outreach_web;
 grant update(details) on projects to mecg_outreach_web;
 grant update(removed) on files,notes to mecg_outreach_web;
 grant update(closed_at) on contacts to mecg_outreach_web;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_web;
-grant insert,update on companies,contacts,enrollments,dispatches,activities,jobs,sync_runs,alerts,packets_sent to mecg_outreach_worker;
+grant insert,update on companies,contacts,enrollments,dispatches,follow_ups,activities,jobs,sync_runs,alerts,packets_sent to mecg_outreach_worker;
 grant insert on suppression,audit_log to mecg_outreach_worker;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_worker;
 grant update(frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,updated_at) on settings to mecg_outreach_worker;
@@ -276,6 +303,34 @@ begin
 end $$;
 create trigger send_guard before update on dispatches for each row execute function guard_send();
 revoke all on function guard_send() from public;
+-- The website can schedule a contact's return-to-work follow-up date, skip it,
+-- or queue/unqueue delivery. The worker owns sending and final settlement.
+create function guard_follow_up() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
+begin
+  if current_user='mecg_outreach_web' then
+    if old.state in ('sending','sent') then
+      raise exception 'This follow-up is already sending or sent';
+    end if;
+    if new.state in ('sending','sent','blocked') then
+      raise exception 'This follow-up cannot move to that state';
+    end if;
+    if new.state='requested' or old.state='requested' then
+      if not ((old.state in ('ready','failed') and new.state='requested' and new.requested_by=actor())
+           or (old.state='requested' and new.state='ready')) then
+        raise exception 'This follow-up cannot move to that state';
+      end if;
+      if not (is_principal() or exists(select 1 from approvals a where a.id=old.approval_id
+           and a.revoked_at is null and is_approver() and a.snapshot->>'senderApproverId'=actor()::text)) then
+        raise exception 'Only a designated sender can queue this follow-up';
+      end if;
+    elsif actor_role() not in ('admin','vp') then
+      raise exception 'Only outreach leaders can reschedule or skip a follow-up';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger follow_up_guard before update on follow_ups for each row execute function guard_follow_up();
+revoke all on function guard_follow_up() from public;
 -- Any pause or emergency stop empties the send queue. Resuming enrollment
 -- must never release an email that someone queued before the stop.
 create function clear_send_queue() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
@@ -283,6 +338,8 @@ begin
   if new.frozen then
     update dispatches set state='ready',requested_by=null,requested_at=null,
       problem='The queue was paused. Send it again.',updated_at=new.updated_at where state='requested';
+    update follow_ups set state='ready',requested_by=null,requested_at=null,
+      problem='The queue was paused. Queue it again.',updated_at=new.updated_at where state='requested';
   end if;
   return new;
 end $$;

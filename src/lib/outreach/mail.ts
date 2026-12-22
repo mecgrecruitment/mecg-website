@@ -2,7 +2,16 @@ import { z } from "zod";
 import { caseSuggestions, exampleFor } from "./cases.ts";
 import { identity, packets, proof, type Lead, type Policy, type Packet } from "./policy.ts";
 import type { Result } from "./targeting.ts";
-import { inBreak, plannedDates, restartDay, waveDay } from "./schedule.ts";
+import {
+  earliestWaveDay,
+  inBreak,
+  isPreChristmasWave,
+  isWeekday,
+  plannedDates,
+  restartDay,
+  returnDay,
+  waveDay,
+} from "./schedule.ts";
 
 export const senderSchema = z.strictObject({
   name: identity,
@@ -165,6 +174,7 @@ export type MailContext = {
   approverIds?: string[];
   asOf: string;
   start: string;
+  followUpDay?: string;
   packet: PacketSummary | null;
   test: boolean;
   duplicate: boolean;
@@ -184,15 +194,21 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     problems.push("Confirm the real sender and monitored reply inbox");
   if (!ctx.test && c.origin === "synthetic") problems.push("Synthetic leads cannot be released");
   if (
-    inBreak(ctx.start) ||
-    ctx.start < waveDay ||
+    inBreak(ctx.start, returnDay) ||
+    ctx.start < earliestWaveDay ||
     ctx.start < ctx.asOf ||
-    [0, 6].includes(new Date(ctx.start).getUTCDay())
+    !isWeekday(ctx.start)
   )
     problems.push("Choose a future weekday outside the holiday break");
-  if (ctx.start !== waveDay && ctx.start !== restartDay)
+  if (!isPreChristmasWave(ctx.start) && ctx.start !== returnDay && ctx.start !== restartDay)
     problems.push("Replace the date-specific winter copy before a later wave");
-  if (r.tier !== "A" && ctx.start === waveDay) problems.push("December 23 is for Tier A only");
+  if (
+    ctx.followUpDay &&
+    (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay) || ctx.followUpDay <= ctx.start)
+  )
+    problems.push("Choose a weekday on or after January 4 for the return-to-work follow-up");
+  if (r.tier !== "A" && isPreChristmasWave(ctx.start))
+    problems.push(ctx.start === waveDay ? "December 23 is for Tier A only" : "Pre-Christmas sends are for Tier A only");
   if (!choices.personalLine.trim()) problems.push("Write a personal opening");
   const approvers = ctx.approverIds?.length ? ctx.approverIds : ctx.approverId ? [ctx.approverId] : [];
   if (r.tier === "A" && (!approvers.length || !approvers.includes(choices.personalAuthor)))
@@ -258,7 +274,7 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     phrase,
   ])
     problems.push(...screenText(field));
-  const dates = plannedDates(ctx.start);
+  const dates = plannedDates(ctx.start, ctx.followUpDay);
   const messages = templates(variables, sender, contact?.first ?? "[name]").map((mail, i) => ({
     ...mail,
     day: dates[i],

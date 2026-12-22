@@ -10,11 +10,13 @@ export const sendGroups = [
   { key: "requested", title: "Queued", act: false, step: 0 },
   { key: "sending", title: "Sending", act: false, step: 0 },
   { key: "preparing", title: "Preparing", act: false, step: 2 },
+  { key: "followup", title: "Follow-up ready", act: true, step: 5 },
+  { key: "followup_queued", title: "Follow-up queued", act: false, step: 0 },
   { key: "hold", title: "On hold", act: false, step: 0 },
-  { key: "sent", title: "Sent", act: false, step: 5 },
+  { key: "sent", title: "Sent", act: false, step: 6 },
 ] as const;
 export type SendState = (typeof sendGroups)[number]["key"];
-type Entry = Pick<Row | SummaryRow, "stage" | "approval" | "dispatch">;
+type Entry = Pick<Row | SummaryRow, "stage" | "reason" | "respondedAt" | "enrollment" | "approval" | "dispatch" | "followUp">;
 export function sendState(r: Entry): SendState | null {
   if (!r.approval) return null;
   const d = r.dispatch;
@@ -22,7 +24,19 @@ export function sendState(r: Entry): SendState | null {
     if (r.stage !== "Approved") return null;
     return r.approval.senderApproverId || r.approval.confirmations > 0 ? "preparing" : "accept";
   }
-  if (d.state === "sent" || d.state === "sending") return d.state;
+  if (d.state === "sending") return "sending";
+  if (d.state === "sent") {
+    const f = r.followUp;
+    if (f) {
+      if (f.state === "requested" || f.state === "sending") return "followup_queued";
+      const followUpActive =
+        !r.respondedAt &&
+        (r.stage === "Enrolled" ||
+          (r.stage === "Paused" && (r.enrollment?.outOfOffice || r.reason === "Holiday pause")));
+      if (followUpActive && ["ready", "failed", "blocked"].includes(f.state)) return "followup";
+    }
+    return "sent";
+  }
   if (r.stage !== "Enrolled") return "hold";
   return d.state === "drafting" ? "preparing" : d.state;
 }

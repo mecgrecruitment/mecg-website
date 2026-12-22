@@ -2,7 +2,7 @@ import { z } from "zod";
 import { check } from "./contract.ts";
 import { templates, type Sender } from "./mail.ts";
 import { digest } from "./database.ts";
-import { allowedTime, localClock, plannedDates } from "./schedule.ts";
+import { allowedTime, localClock, plannedDates, restartDay } from "./schedule.ts";
 import type { ApolloSettings } from "./apollo.ts";
 
 const tokens = [
@@ -101,6 +101,7 @@ export function checkContract(
   sender: Sender,
   zone: string,
   firstDay: string,
+  followUpDay?: string,
 ) {
   const spec = contractSchema.parse(contract);
   check(
@@ -110,10 +111,11 @@ export function checkContract(
   const draft = sequenceDraft(s, sender, spec.tokens, spec.times);
   check(digest(draft) === s.templateHash, "Apollo templates require a new proof.");
   if (s.dateMode === "verified-exact") {
-    const days = plannedDates(firstDay);
+    const days = plannedDates(firstDay, followUpDay);
+    const resume = followUpDay ?? restartDay;
     check(
       spec.times?.every(
-        (dt, i) => allowedTime(new Date(dt), zone) && localClock(new Date(dt), zone).day === days[i],
+        (dt, i) => allowedTime(new Date(dt), zone, resume) && localClock(new Date(dt), zone).day === days[i],
       ),
       "The exact schedule conflicts with a contact’s local window.",
     );

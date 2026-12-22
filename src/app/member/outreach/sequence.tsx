@@ -40,7 +40,7 @@ function Recipients({ mail }: { mail: Preview }) {
     </dl>
   );
 }
-export function Messages({ mail }: { mail: Preview }) {
+export function Messages({ mail, followUpDay }: { mail: Preview; followUpDay?: string | null }) {
   const { service } = useDesk();
   return (
     <div className="ow-mails">
@@ -48,12 +48,18 @@ export function Messages({ mail }: { mail: Preview }) {
       <p className="ow-meta">
         Planned for 8–11 am local time{mail.zone ? " · " + mail.zone : " · Confirm time zone"}.
       </p>
-      {mail.messages.map((m, i) => (
-        <article className="ow-email" key={i} aria-label={"Email " + (i + 1)}>
-          <div className="ow-heading">
-            <h4>Email {i + 1}</h4>
-            <span>{formatDate(m.day, true)}</span>
-          </div>
+      {mail.messages.map((m, i) => {
+        const displayDay = i === 1 && followUpDay ? followUpDay : m.day;
+        const rescheduled = i === 1 && followUpDay && followUpDay !== m.day;
+        return (
+          <article className="ow-email" key={i} aria-label={"Email " + (i + 1)}>
+            <div className="ow-heading">
+              <h4>Email {i + 1}</h4>
+              <span>
+                {formatDate(displayDay, true)}
+                {rescheduled ? " · Rescheduled" : ""}
+              </span>
+            </div>
           {i > 0 && <p className="ow-subject">{m.thread ? "Reply in the same thread" : m.subject}</p>}
           <p className="ow-answer">{m.body}</p>
           <footer>
@@ -78,7 +84,8 @@ export function Messages({ mail }: { mail: Preview }) {
             )}
           </footer>
         </article>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -288,7 +295,7 @@ export function Sequence() {
               {original ? "Compare with current record" : "See approved copy"}
             </Action>
           )}
-          <Messages mail={mail} />
+          <Messages mail={mail} followUpDay={row.followUp?.sendDay} />
         </Block>
       </div>
       <aside className="ow-stack">
