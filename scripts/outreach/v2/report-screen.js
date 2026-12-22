@@ -195,6 +195,11 @@
     for (const warning of new Set([r.reason, ...r.issues, r.conflict].filter(Boolean)))
       reasons.append(node("li", warning));
     unresolved.append(reasons);
+    if (r.warnings?.length) {
+      const notes = node("ul");
+      for (const warning of r.warnings) notes.append(node("li", warning));
+      unresolved.append(node("p", "Worth checking. These do not block the company.", "muted"), notes);
+    }
     if (r.tier !== "H" || !r.order) detail.append(unresolved);
     if (r.order || r.proposal) {
       const proposal = node("section", undefined, "proposal");

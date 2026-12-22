@@ -82,15 +82,55 @@ export const policySchema = z
       ctx.addIssue({ code: "custom", message: "Choose one sector group for each industry." });
   });
 export type Policy = z.infer<typeof policySchema>;
+// The client, opt-out and open-conversation check stays good this long.
+export const checkDays = 30;
+// Functions whose leaders can own a technical student project.
+const ownerFunctions = [
+  "engineering",
+  "operations",
+  "product",
+  "strategy",
+  "innovation",
+  "data",
+  "analytics",
+  "supply chain",
+  "purchasing",
+  "procurement",
+  "manufacturing",
+  "quality",
+  "IT",
+  "software",
+  "automation",
+  "logistics",
+  "continuous improvement",
+  "technology",
+  "research",
+  "plant",
+];
+const topRoles = [
+  "founder",
+  "co-founder",
+  "CEO",
+  "COO",
+  "CTO",
+  "chief executive officer",
+  "chief operating officer",
+  "chief technology officer",
+  "chief product officer",
+  "president",
+  "owner",
+];
 export const initialPolicy: Policy = policySchema.parse({
   services: {
     product: {
       name: "Technical and product strategy",
       roleOrder: [
         "product",
+        "software",
         "engineering",
         "innovation",
         "strategy",
+        "technology",
         "CTO",
         "chief technology officer",
         "CEO",
@@ -105,8 +145,13 @@ export const initialPolicy: Policy = policySchema.parse({
     data: {
       name: "Data and analytics",
       roleOrder: [
+        "data",
+        "analytics",
         "engineering",
         "operations",
+        "IT",
+        "software",
+        "technology",
         "innovation",
         "strategy",
         "CTO",
@@ -123,10 +168,14 @@ export const initialPolicy: Policy = policySchema.parse({
     automation: {
       name: "AI and automation",
       roleOrder: [
+        "automation",
         "engineering",
+        "software",
         "product",
         "innovation",
         "operations",
+        "continuous improvement",
+        "IT",
         "strategy",
         "CTO",
         "chief technology officer",
@@ -143,6 +192,12 @@ export const initialPolicy: Policy = policySchema.parse({
       name: "Operations and process",
       roleOrder: [
         "operations",
+        "supply chain",
+        "manufacturing",
+        "logistics",
+        "continuous improvement",
+        "quality",
+        "plant",
         "engineering",
         "strategy",
         "innovation",
@@ -163,6 +218,7 @@ export const initialPolicy: Policy = policySchema.parse({
         "strategy",
         "product",
         "innovation",
+        "research",
         "engineering",
         "CEO",
         "chief executive officer",
@@ -181,24 +237,19 @@ export const initialPolicy: Policy = policySchema.parse({
   titleRules: [
     {
       max: 99,
-      roles: [
-        "founder",
-        "co-founder",
-        "CEO",
-        "COO",
-        "CTO",
-        "chief executive officer",
-        "chief operating officer",
-        "chief technology officer",
-      ],
-      functions: [],
+      roles: [...topRoles, "VP", "vice president", "director", "head"],
+      functions: ownerFunctions,
     },
     {
       max: 1000,
-      roles: ["VP", "vice president", "director"],
-      functions: ["engineering", "operations", "product", "strategy"],
+      roles: ["VP", "vice president", "director", "head", "senior manager", "manager", ...topRoles],
+      functions: ownerFunctions,
     },
-    { max: null, roles: ["director"], functions: ["strategy", "innovation"] },
+    {
+      max: null,
+      roles: ["director", "VP", "vice president", "head", "senior manager"],
+      functions: ownerFunctions,
+    },
   ],
   capacity: 50,
   threshold: 50,

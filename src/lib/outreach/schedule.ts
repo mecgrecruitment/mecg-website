@@ -2,6 +2,15 @@ export const earliestWaveDay = "2026-12-21";
 export const waveDay = "2026-12-23";
 export const returnDay = "2027-01-04";
 export const restartDay = "2027-01-05";
+export const lastStartDay = "2027-01-22";
+// Weekdays with no first emails or follow-ups: Martin Luther King Jr. Day.
+const holidays = ["2027-01-18"];
+export function isWinterStart(day: string): boolean {
+  return day >= returnDay && day <= lastStartDay && isBusinessDay(day);
+}
+export function isBusinessDay(day: string) {
+  return isWeekday(day) && !holidays.includes(day);
+}
 export const dailyLimit = 50;
 export type ReturnOffset = "same_day" | "next_business_day";
 export function localClock(instant: Date, zone: string) {
@@ -27,9 +36,10 @@ export function isWeekday(day: string) {
   const dow = new Date(day + "T12:00:00Z").getUTCDay();
   return dow !== 0 && dow !== 6;
 }
+// The first day on or after `day` that is a weekday and not a holiday.
 export function nextWeekday(day: string) {
   const date = new Date(day + "T12:00:00Z");
-  while ([0, 6].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + 1);
+  while (!isBusinessDay(date.toISOString().slice(0, 10))) date.setUTCDate(date.getUTCDate() + 1);
   return date.toISOString().slice(0, 10);
 }
 export function inBreak(day: string, resumeDay: string = restartDay) {
@@ -41,7 +51,7 @@ export function isPreChristmasWave(day: string) {
 export function allowedTime(instant: Date, zone: string, resumeDay: string = restartDay) {
   const t = localClock(instant, zone);
   return (
-    t.weekday &&
+    isBusinessDay(t.day) &&
     t.hour >= 8 &&
     t.hour < 11 &&
     !inBreak(t.day, resumeDay) &&
@@ -63,7 +73,7 @@ export function businessDay(day: string, advance: number) {
   const date = new Date(day + "T12:00:00Z");
   for (let i = 0; i < advance;) {
     date.setUTCDate(date.getUTCDate() + 1);
-    if (![0, 6].includes(date.getUTCDay())) i++;
+    if (isBusinessDay(date.toISOString().slice(0, 10))) i++;
   }
   return date.toISOString().slice(0, 10);
 }
@@ -75,14 +85,11 @@ export function followUpDateForReturn(returnDate: string, offset: ReturnOffset =
 }
 // Pre-Christmas waves (Dec 21-23) anchor Email 2 to the configured return-to-work
 // follow-up day (Mon Jan 4 return day, Tue Jan 5 day-after default, or custom weekday).
+// January waves ignore that setting: email 2 is five business days after email 1.
 export function plannedDates(start: string, followUpDay?: string) {
   const resolvedFollowUp =
-    followUpDay && followUpDay >= returnDay && isWeekday(followUpDay) ? followUpDay : restartDay;
-  const second = isPreChristmasWave(start)
-    ? resolvedFollowUp
-    : followUpDay && followUpDay > start && isWeekday(followUpDay)
-      ? followUpDay
-      : businessDay(start, 5);
+    followUpDay && followUpDay >= returnDay && isBusinessDay(followUpDay) ? followUpDay : restartDay;
+  const second = isPreChristmasWave(start) ? resolvedFollowUp : businessDay(start, 5);
   return [start, second, businessDay(second, 7)];
 }
 export function due(now: Date, lastFull: string | null, lastEvents: string | null) {

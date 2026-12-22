@@ -9,8 +9,17 @@ import {
   type Contact,
   type Lead,
 } from "./policy.ts";
-import { assess, gate, rank, titleMatch, chooseContact, groupIdentities, lookupReady, sponsorPlan } from "./targeting.ts";
-import { caseSuggestions, exampleFor, followUpExample, repeatsExamples, cases } from "./cases.ts";
+import {
+  assess,
+  gate,
+  rank,
+  titleMatch,
+  chooseContact,
+  groupIdentities,
+  lookupReady,
+  sponsorPlan,
+} from "./targeting.ts";
+import { exampleFor, followUpExample, repeatsExamples, cases } from "./cases.ts";
 import { packetName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
@@ -94,13 +103,13 @@ test("T2 · three candidates, the right title, role-matched alumnus first and du
   assert.equal(chooseContact(people, row, day, p)?.title, people[2].title);
   for (const [size, title, ok] of [
     [99, "CEO", true],
-    [100, "Founder", false],
+    [100, "Founder", true],
     [100, "Director of Operations", true],
     [1000, "VP Product", true],
     [1001, "Chief Executive Officer", false],
     [1001, "Director of Innovation", true],
-    [1001, "VP of Innovation", false],
-    [1001, "Director of Product", false],
+    [1001, "VP of Innovation", true],
+    [1001, "Director of Product", true],
     [100, "VP, Engineering", true],
     [200, "Vice President, Product", true],
     [2500, "Director, Innovation", true],
@@ -165,7 +174,7 @@ test("T4 · unverified, generic, stale or wrong-employer addresses never qualify
     { first: "" },
     { last: "" },
     { employer: "else.example.test" },
-    { title: "CEO" },
+    { title: "Account Manager" },
     { address: "sales@" + synthetic().domain },
   ]) {
     const c = synthetic();
@@ -186,7 +195,7 @@ test("T5 · seven employees, oversize scope, old activity, missing evidence and 
   assert.equal(gate(c, day).status, "cut");
   c.research.weeks = 12;
   c.research.activity.date = "2025-12-21";
-  assert.equal(gate(c, day).status, "hold");
+  assert.equal(gate(c, day).warnings.length, 1);
   c.research.activity.date = "2025-12-22";
   assert.equal(gate(c, day).status, "pass");
   c.research.evidence.quote = "";
@@ -304,6 +313,7 @@ test("T10 / T11 · contract checks exact local dates, no holiday, weekend or aft
         "case_line_1",
         "case_line_2",
         "case_line_3",
+        "project_idea",
       ].map((key) => [key, "{{" + key + "}}"]),
     ),
   );
@@ -334,10 +344,10 @@ test("T18 · packet follows each technical service independently", () => {
   );
   assert.ok(render(a).messages[0].body.includes("a student-run group"));
   assert.ok(render(a).messages[0].body.includes("I won't follow up"));
-  // The researched project stays out of every email. The reader names the work.
+  // Email 1 asks about the researched project. The follow-ups do not repeat it.
   for (const c of [a, b])
-    for (const m of render(c).messages) {
-      assert.ok(!m.body.includes(c.research.projectIdea));
+    for (const [i, m] of render(c).messages.entries()) {
+      assert.equal(m.body.includes(c.research.projectIdea.replace(/\.$/, "")), i === 0);
       assert.doesNotMatch(m.subject + m.body, /midterm|real technical|One idea for|undefined/);
     }
 });
@@ -361,9 +371,22 @@ test("A batch may repeat the standard pair but no other", () => {
   assert.equal(repeatsExamples([0, 1, 2].map((i) => render(synthetic(i)).cases)), false);
   assert.equal(repeatsExamples(three(["ctrm", "gm"])), false);
   assert.equal(repeatsExamples(three(["koops", "nda"])), true);
-  assert.equal(repeatsExamples([["koops", "nda"], ["nda", "koops"], ["koops", "nda"]]), true);
+  assert.equal(
+    repeatsExamples([
+      ["koops", "nda"],
+      ["nda", "koops"],
+      ["koops", "nda"],
+    ]),
+    true,
+  );
   assert.equal(repeatsExamples([...three(["koops", "nda"]), ["gm", "ctrm"]]), false);
-  assert.equal(repeatsExamples([["koops", "nda"], ["koops", "nda"]]), false);
+  assert.equal(
+    repeatsExamples([
+      ["koops", "nda"],
+      ["koops", "nda"],
+    ]),
+    false,
+  );
 });
 test("Emails drop legal suffixes from a company name", () => {
   assert.equal(plainName("Plastipak Holdings (United States)"), "Plastipak Holdings");
@@ -371,27 +394,35 @@ test("Emails drop legal suffixes from a company name", () => {
   assert.equal(plainName("Detroit Charter Company"), "Detroit Charter Company");
   assert.equal(plainName("Inc"), "Inc");
 });
-test("Only a missing headcount lets a held company reach the Apollo lookup", () => {
+test("A missing headcount warns and still reaches the Apollo lookup", () => {
   const c = synthetic();
   c.contact = null;
   c.research.staff = null;
   c.research.sizeSignal = c.research.directoryStaff = null;
-  assert.deepEqual(gate(c, day).issues, ["Source at least 10 employees"]);
+  assert.deepEqual(gate(c, day).issues, []);
+  assert.match(gate(c, day).warnings.join(), /Headcount unconfirmed/);
   assert.ok(lookupReady(gate(c, day)));
   c.research.priorHold = "Confirm who owns the relationship.";
   assert.ok(!lookupReady(gate(c, day)));
   assert.ok(!lookupReady(undefined));
 });
-test("T20 · General Motors then the trading system, exact approved copy, both Koops names and NDA protection", () => {
+test("T20 · General Motors then a matched example, exact approved copy, both Koops names and NDA protection", () => {
   const c = synthetic(4, "diligence");
   const mail = render(c);
   const [first, second] = mail.messages.map((m) => m.body);
   const at = (id: string) => first.indexOf(exampleFor(id, packets[1])!.text);
-  assert.ok(at("gm") > 0 && at("ctrm") > at("gm"));
-  assert.ok(second.includes(exampleFor("koops", packets[1])!.text));
+  assert.ok(at("gm") > 0 && at("amstron") > at("gm"));
+  assert.ok(second.includes(exampleFor("accuproducts", packets[1])!.text));
   assert.deepEqual(mail.problems, []);
-  for (const line of ["product", "data", "automation", "operations", "diligence"] as const)
-    assert.deepEqual(render(synthetic(1, line)).cases, ["gm", "ctrm"]);
+  // The synthetic sector for each line decides the second example.
+  for (const [line, second] of [
+    ["data", "koops"],
+    ["operations", "filtration"],
+    ["product", "events"],
+    ["automation", "koops"],
+    ["diligence", "amstron"],
+  ] as const)
+    assert.deepEqual(render(synthetic(1, line)).cases, ["gm", second], line);
   assert.equal(cases.length, 12);
   assert.match(exampleFor("koops", packets[1])!.text, /Koops Automation Systems/);
   assert.doesNotMatch(exampleFor("koops", packets[0])!.text, /Koops/);
@@ -511,13 +542,19 @@ test("Service preferences choose among eligible people only, after an evidenced 
   assert.equal(chooseContact(contacts, lead, day, p)?.title, "Director of Operations");
   const policy = structuredClone(p);
   policy.services.operations.roleOrder = ["CEO", "engineering"];
-  assert.equal(chooseContact(contacts, lead, day, policy)?.title, "VP of Engineering");
+  assert.equal(chooseContact(contacts, lead, day, policy)?.title, "CEO");
   contacts[2].alumReference = "Synthetic alumni record";
   assert.equal(chooseContact(contacts, lead, day, p)?.title, "VP of Engineering");
   contacts[2].status = "unverified";
   assert.equal(chooseContact(contacts, lead, day, p)?.title, "Director of Operations");
-  lead.organization = { id: "test", domain: lead.domain, checked: day, outcome: "Fixture", staff: 1001 };
-  assert.match(sponsorPlan(lead, day, p), /^Director of Strategy/);
+  lead.organization = {
+    id: "test",
+    domain: lead.domain,
+    checked: day,
+    outcome: "Fixture",
+    staff: 1001,
+  };
+  assert.match(sponsorPlan(lead, day, p), /^Director of Operations/);
   lead.organization.staff = 99;
   assert.match(sponsorPlan(lead, day, p), /^COO/);
 });
@@ -546,15 +583,19 @@ test("A cited staffing floor does not invent a point estimate or choose a contac
   c.research.sizeSignal = { ...c.research.sizeSignal, floor: 51, excerpt: "51-200 people", label: "51–200" };
   assert.match(sponsorPlan(c, day, p), /crosses title bands/);
   assert.equal(rank([c], day, p)[0].verified, false);
-  c.research.sizeSignal = { ...c.research.sizeSignal, kind: "estimate", floor: null };
-  assert.equal(gate(c, day).status, "hold");
+  c.research.sizeSignal = {
+    ...c.research.sizeSignal,
+    kind: "estimate",
+    floor: null,
+  };
+  assert.equal(gate(c, day).warnings.length, 1);
   c.research.sizeSignal = {
     ...c.research.sizeSignal,
     kind: "range",
     floor: 11,
     domain: "other.example.test",
   };
-  assert.equal(gate(c, day).status, "hold");
+  assert.equal(gate(c, day).warnings.length, 1);
 });
 
 test("Approved steps bind each date, recipient, attachment, mailbox and thread", () => {
@@ -729,7 +770,13 @@ test("Return-to-work follow-up supports Jan 4 / Jan 5 wave presets, Dec 21-23 se
     respondedAt: null,
     enrollment: { id: "e1", status: "active", step: 1, nextAt: null, outOfOffice: false, sequenceId: "s1" },
     approval: { id: "a1", actor: "Ayaan", at: "2026-12-21T10:00:00Z", digest: "x", confirmations: 2 },
-    dispatch: { state: "sent" as const, requestedAt: null, requestedBy: null, sentAt: "2026-12-23T14:00:00Z", problem: null },
+    dispatch: {
+      state: "sent" as const,
+      requestedAt: null,
+      requestedBy: null,
+      sentAt: "2026-12-23T14:00:00Z",
+      problem: null,
+    },
   };
   assert.equal(
     sendState({

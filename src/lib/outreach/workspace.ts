@@ -20,12 +20,11 @@ import {
 import { admin, approver, leadCommands, revoke } from "./leads.ts";
 import { collaborate } from "./collaboration.ts";
 import { reviewCommands } from "./approvals.ts";
-import { recent } from "./policy.ts";
+import { checkDays, recent } from "./policy.ts";
 import {
-  earliestWaveDay,
-  inBreak,
+  isBusinessDay,
   isPreChristmasWave,
-  isWeekday,
+  isWinterStart,
   restartDay,
   returnDay,
   waveDay,
@@ -56,7 +55,7 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
           cfg.register &&
           cmd.digest === cfg.register.digest &&
           !cfg.registerConfirmation &&
-          recent(cfg.register.date, ctx.today, 7),
+          recent(cfg.register.date, ctx.today, checkDays),
         "Review the current private register while enrollment is paused.",
         409,
       );
@@ -69,20 +68,25 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
       const followUpDay = cmd.followUpDay ?? cfg.followUpDay ?? restartDay;
       const returnOffset = cmd.returnOffset ?? cfg.returnOffset ?? "next_business_day";
       check(
-        !inBreak(cmd.wave, returnDay) && cmd.wave >= earliestWaveDay && isWeekday(cmd.wave),
-        "The enrollment date is outside the winter schedule.",
+        isPreChristmasWave(cmd.wave) || isWinterStart(cmd.wave),
+        "Choose a first send date on December 21 to 23, or a weekday from January 4 to 22, 2027, except January 18.",
       );
       // The return date belongs to the pre-Christmas cohort. It may equal or
       // precede a January wave, whose email 2 is five business days after email 1.
       check(
-        followUpDay >= returnDay && isWeekday(followUpDay),
-        "Choose a weekday on or after January 4 for the return-to-work follow-up.",
+        followUpDay >= returnDay && isBusinessDay(followUpDay),
+        "Choose a weekday on or after January 4, other than January 18, for the return-to-work follow-up.",
       );
+      // Move only after the current wave's send day, so no accepted first email is
+      // left waiting. Approved and sent contacts keep the dates in their snapshots.
+      const waveOver = isPreChristmasWave(cfg.wave)
+        ? ctx.today > waveDay
+        : isWinterStart(cfg.wave) && ctx.today > cfg.wave;
       const nextWave =
-        isPreChristmasWave(cfg.wave) &&
-        (cmd.wave === returnDay || cmd.wave === restartDay) &&
+        waveOver &&
+        isWinterStart(cmd.wave) &&
+        cmd.wave > cfg.wave &&
         !cfg.delivery?.exact &&
-        ctx.today > waveDay &&
         digest(cfg.policy) === digest(cmd.policy) &&
         digest(cfg.sender) === digest(cmd.sender) &&
         !b.rows.some((r) => r.enrollment && ["reserved", "uncertain"].includes(r.enrollment.status));
@@ -92,7 +96,7 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
             (r) =>
               r.enrollment && ["active", "reserved", "uncertain", "paused"].includes(r.enrollment.status),
           ),
-        "Finish or stop existing enrollments before changing the sequence policy. Only a date-only move to the return-to-work wave is compatible with active contacts on a relative schedule.",
+        "Finish or stop existing enrollments before changing the sequence policy. Only a date-only move to a later January wave, after the current wave's send day, is compatible with active contacts on a relative schedule.",
       );
       for (const row of b.rows.filter((r) => r.stage === "Approved")) {
         await revoke(ctx, row, "Configuration changed");

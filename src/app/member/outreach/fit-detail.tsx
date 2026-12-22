@@ -159,6 +159,16 @@ export function FitDetail({ row, close }: { row: SummaryRow; close: () => void }
                 </ul>
               </>
             )}
+            {!!result.gate.warnings.length && (
+              <>
+                <p className="ow-meta">Worth checking. These do not block the company.</p>
+                <ul className="ow-list">
+                  {result.gate.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -11,11 +11,19 @@ import {
   suppressionKeys,
   type Runtime,
 } from "../../../../src/lib/outreach/database.ts";
+import { isStandardPair } from "../../../../src/lib/outreach/cases.ts";
 import { applyEngine } from "../../../../src/lib/outreach/leads.ts";
-import { choicesSchema, contactSchema, type Choices } from "../../../../src/lib/outreach/policy.ts";
+import {
+  choicesSchema,
+  contactSchema,
+  initialPolicy,
+  type Choices,
+  type Research,
+} from "../../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../../src/lib/outreach/runtime.ts";
-import { openStore, type Draft, type Found, type Store } from "./store.ts";
+import { pickedCases, type SavedDraft } from "./drafts.ts";
+import { openStore, type Found, type Store } from "./store.ts";
 
 export type BridgeReport = {
   examined: number;
@@ -39,19 +47,31 @@ const lockedStages = new Set([
   "Opted out",
 ]);
 
-function mergeChoices(existing: Choices, draft: Draft | null): Choices {
+function mergeChoices(existing: Choices, draft: SavedDraft | null, service: Research["service"]): Choices {
   if (!draft) return existing;
   // Never overwrite a personal opening that Ayaan or a VP already authored.
   const keepHumanLine = Boolean(existing.personalAuthor);
-  // Replace examples only while the site still shows a pair an agent put there.
+  // A default is sent as no pair, so the site matches it to the company.
+  const caseIds = pickedCases(draft) ? draft.caseIds : [];
+  // Replace examples only while the site still shows a pair an agent put there:
+  // the standard pair or an earlier draft's. Saving the copy on the site records
+  // a packet, and writing the opening records an author. Either means a person
+  // has seen the pair and it stays.
   const shown = existing.caseIds.join();
-  const replaceable = !shown || (draft.earlierCaseIds ?? []).some((ids) => ids.join() === shown);
+  const replaceable =
+    !shown ||
+    (!existing.packet &&
+      !existing.personalAuthor &&
+      (isStandardPair(existing.caseIds) || (draft.earlierCaseIds ?? []).some((ids) => ids.join() === shown)));
+  // Someone asked for the standard pair by name: record the packet so it holds.
+  const hold = replaceable && draft.casesPicked && isStandardPair(caseIds) && service;
   return choicesSchema.parse({
     ...existing,
     personalLine: keepHumanLine ? existing.personalLine : draft.personalLine,
     lineProof: keepHumanLine ? existing.lineProof : draft.lineProof,
     ideaProof: draft.ideaProof,
-    caseIds: replaceable ? draft.caseIds : existing.caseIds,
+    caseIds: replaceable ? caseIds : existing.caseIds,
+    packet: hold ? initialPolicy.services[service].packet : existing.packet,
   });
 }
 
@@ -84,14 +104,13 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
 
       for (const id of companyIds) {
         const lead = store.company(id);
-        const draft = store.fact<Draft>(id, "draft");
+        const draft = store.fact<SavedDraft>(id, "draft");
         const found = store.fact<Found>(id, "contact");
         const old = index.get(id);
 
         if (
           old &&
-          (lockedStages.has(old.stage) ||
-            (old.enrollment && activeStatuses.has(old.enrollment.status)))
+          (lockedStages.has(old.stage) || (old.enrollment && activeStatuses.has(old.enrollment.status)))
         ) {
           skippedActive++;
           continue;
@@ -101,7 +120,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
         const suppressed = lead.suppressed || old?.suppressed || keys.some((k) => blocks.has(k.digest));
 
         if (!old) {
-          const choices = mergeChoices(choicesSchema.parse({}), draft);
+          const choices = mergeChoices(choicesSchema.parse({}), draft, lead.research.service);
           const stage = suppressed ? "Opted out" : lead.result.tier === "X" ? "Cut" : "Review";
           created++;
           if (commit) {
@@ -120,7 +139,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
           }
         } else {
           const nextResearch = applyEngine(old.research, lead.research, old.locks);
-          const nextChoices = mergeChoices(old.choices, draft);
+          const nextChoices = mergeChoices(old.choices, draft, nextResearch.service);
           const nextStage = suppressed
             ? "Opted out"
             : lead.result.tier === "X" && old.stage === "Review"
@@ -137,11 +156,18 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
                 set research=${asJson(db, nextResearch)},choices=${asJson(db, nextChoices)},
                     stage=${nextStage},updated_at=${now},version=version+1
                 where mecg_id=${old.id}`;
-              await audit(ctx, old.id, "Link drafts imported", null, {
-                stage: nextStage,
-                hasDraft: Boolean(draft),
-                caseIds: nextChoices.caseIds,
-              }, old.version + 1);
+              await audit(
+                ctx,
+                old.id,
+                "Link drafts imported",
+                null,
+                {
+                  stage: nextStage,
+                  hasDraft: Boolean(draft),
+                  caseIds: nextChoices.caseIds,
+                },
+                old.version + 1,
+              );
             }
           }
         }
@@ -187,7 +213,7 @@ if (import.meta.url === "file://" + process.argv[1] && process.argv[1]?.endsWith
   const args = process.argv.slice(2);
   const flag = (name: string) => {
     const idx = args.indexOf(name);
-    return idx >= 0 ? args[idx + 1] ?? "" : "";
+    return idx >= 0 ? (args[idx + 1] ?? "") : "";
   };
   const data = flag("--data") || (process.env.MECG_LINK_DATA ?? "");
   const auditPath = flag("--audit") || (process.env.MECG_LINK_AUDIT ?? "");

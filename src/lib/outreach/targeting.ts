@@ -1,5 +1,6 @@
 import {
   canonical,
+  checkDays,
   exclusions,
   family,
   proof,
@@ -25,44 +26,61 @@ function includes(haystack: string, needle: string) {
 export function titleRule(size: number, policy: Policy) {
   return policy.titleRules.find((rule) => rule.max === null || size <= rule.max)!;
 }
+// Matched as the whole position. Every other role also needs an owned function.
+const executives = new Set(
+  [
+    "founder",
+    "co-founder",
+    "owner",
+    "president",
+    "CEO",
+    "COO",
+    "CTO",
+    "CPO",
+    "chief executive officer",
+    "chief operating officer",
+    "chief technology officer",
+    "chief product officer",
+  ].map(clean),
+);
+export const isExecutive = (role: string) => executives.has(clean(role));
+function normalTitle(value: string) {
+  return clean(value.replace(/\bR\s*&\s*D\b/gi, "research"))
+    .replace(/\bsr\b/g, "senior")
+    .replace(/\b[se]vp\b/g, "vp");
+}
+// Nobody holding these owns a project, whatever else the title says.
+const neverOwner =
+  /\b(former|formerly|retired|emeritus|assistant|associate director|deputy|board member|board director|board observer|board chair|board of|of the board|office of|chief of staff|advisor|adviser|advisory|intern|internship|student|recruiter|coordinator|executive support|fractional)\b|^ex\b/;
+const otherWork =
+  /\b(marketing|sales|account|accounts|accounting|finance|financial|human resources|hr|people|talent|recruiting|recruitment|legal|counsel|communications|brand|content|social media|public relations|investor relations|business development|customer success)\b/;
+// "Senior Engineering Manager" is a senior manager too.
+const holds = (part: string, role: string) =>
+  clean(role) === "senior manager" ? /\bsenior\b.*\bmanager\b/.test(part) : includes(part, role);
 export function titleMatch(title: string, size: number, policy: Policy) {
   const rule = titleRule(size, policy);
-  const normalized = clean(title);
-  if (
-    /\b(former|retired|interim assistant|assistant|associate director|deputy|board of directors|office of|chief of staff|advisor|adviser|intern|recruiter|coordinator|executive support|fractional)\b/.test(
-      normalized,
-    )
-  )
-    return false;
+  if (neverOwner.test(normalTitle(title))) return false;
   // A comma may join a title and its function ("Director, Strategy").
   // Other separators identify distinct roles, so "VP of Sales / Engineering"
   // cannot borrow a qualifying function from a separate role.
-  const parts = title.split(/[;/|&]|\s+and\s+/i).flatMap((segment) => {
-    const chunks = segment.split(",").map(clean);
-    return chunks.flatMap((part, i) => {
-      const bare = part.replace(/^(executive |senior |sr )/, "");
-      return i + 1 < chunks.length && rule.roles.some((r) => clean(r) === bare)
-        ? [part, part + " " + chunks[i + 1]]
-        : [part];
+  const parts = title
+    .replace(/\bR\s*&\s*D\b/gi, "research")
+    .split(/[;/|&]|\s+and\s+/i)
+    .flatMap((segment) => {
+      const chunks = segment.split(",").map(normalTitle);
+      return chunks.flatMap((part, i) =>
+        i + 1 < chunks.length && rule.roles.some((r) => (" " + part).endsWith(" " + clean(r)))
+          ? [part, part + " " + chunks[i + 1]]
+          : [part],
+      );
     });
-  });
   return parts.some((part) => {
-    const position = part.replace(/^(executive |senior |sr )/, "");
-    if (!rule.functions.length) return rule.roles.some((role) => position === clean(role));
-    return rule.roles.some((role) => {
-      const r = clean(role);
-      return rule.functions.some((unit) => {
-        const f = clean(unit);
-        return (
-          position === f + " " + r ||
-          position.startsWith(f + " " + r + " ") ||
-          (position.startsWith(r + " ") &&
-            [r + " of ", r + " for ", r + " "].some(
-              (prefix) => position.startsWith(prefix) && includes(position.slice(prefix.length), f),
-            ))
-        );
-      });
-    });
+    const position = part.replace(/^(?:(?:executive|senior|global|group) )+/, "");
+    return rule.roles.some((role) =>
+      !rule.functions.length || isExecutive(role)
+        ? position === clean(role)
+        : !otherWork.test(part) && holds(part, role) && rule.functions.some((f) => includes(part, f)),
+    );
   });
 }
 export function verified(
@@ -95,13 +113,22 @@ export function verified(
 export function domainsOf(c: Pick<Lead, "parent" | "domain" | "aliases">) {
   return [...new Set([c.parent, c.domain, ...c.aliases].map(canonical).filter(Boolean))];
 }
-// Preferences only break ties among titles that already passed the employer
-// size rule. Neither a desired function nor an alumni link expands that rule.
+function seniority(title: string) {
+  const t = normalTitle(title).replace(/\bvice president\b/g, "vp");
+  if (/\b(founder|chief|ceo|coo|cto|cpo|president)\b|^owner\b/.test(t)) return 0;
+  return [/\bvp\b/, /\bhead\b/, /\bdirector\b/, /\bsenior\b.*\bmanager\b/].reduce(
+    (rank, level, i) => (rank === 5 && level.test(t) ? i + 1 : rank),
+    5,
+  );
+}
+// Preferences only order titles that already passed the employer size rule:
+// the service line's functions first, then the more senior owner. Neither a
+// desired function nor an alumni link expands that rule.
 export function sponsorOrder(title: string, lead: Lead, policy: Policy) {
   const line = lead.research.service;
   const terms = line ? (policy.services[line].roleOrder ?? []) : [];
   const order = terms.findIndex((term) => includes(title, term));
-  return order < 0 ? terms.length : order;
+  return (order < 0 ? terms.length : order) * 10 + seniority(title);
 }
 export function chooseContact(contacts: Contact[], lead: Lead, asOf: string, policy: Policy) {
   return (
@@ -136,7 +163,8 @@ export function staffEstimate(c: Lead, asOf: string) {
 export function sponsorPlan(c: Lead, asOf: string, p: Policy): string {
   if (!c.research.service) return "";
   const estimate = staffEstimate(c, asOf);
-  if (!estimate || estimate.value < 10) return "Confirm at least 10 employees at the right business first.";
+  if (!estimate) return "Headcount unconfirmed. The Apollo lookup reports it before a role is chosen.";
+  if (estimate.value < 10) return "Confirm at least 10 employees at the right business first.";
   const observation = c.research.sizeSignal;
   let upper = estimate.value;
   if (observation && estimate.basis === observation.publisher) {
@@ -151,9 +179,13 @@ export function sponsorPlan(c: Lead, asOf: string, p: Policy): string {
   const candidate = (rule: typeof lower) => {
     const preferred = (terms: string[]) =>
       [...terms].sort((a, b) => sponsorOrder(a, c, p) - sponsorOrder(b, c, p))[0];
-    const role = rule.functions.length ? rule.roles[0] : preferred(rule.roles);
+    // Small companies lead with a top role. Larger ones lead with a function.
+    const top = !rule.functions.length || isExecutive(rule.roles[0]);
+    const role = top
+      ? preferred(rule.functions.length ? rule.roles.filter(isExecutive) : rule.roles)
+      : rule.roles[0];
     const name = role.charAt(0).toUpperCase() + role.slice(1);
-    if (!rule.functions.length) return name;
+    if (top) return name;
     const area = preferred(rule.functions);
     return name + " of " + area.charAt(0).toUpperCase() + area.slice(1);
   };
@@ -175,8 +207,15 @@ export function sponsorPlan(c: Lead, asOf: string, p: Policy): string {
     ? chosen + " · Apollo reports " + estimate.value.toLocaleString("en-US") + " employees."
     : chosen + " if Apollo confirms " + band + " employees.";
 }
-const needsHeadcount = "Source at least 10 employees";
-export type Gate = { status: "pass" | "cut" | "hold" | "community"; reason: string; issues: string[] };
+// Warnings are shown beside a company and never block it.
+export const headcountWarning = "Headcount unconfirmed. Apollo reports it during the contact lookup.";
+export const activityWarning = "No dated company activity from the last 12 months.";
+export type Gate = {
+  status: "pass" | "cut" | "hold" | "community";
+  reason: string;
+  issues: string[];
+  warnings: string[];
+};
 // Public names authorized in the W27 case library. Never put a confidential
 // client name here. Its domain belongs in the private register.
 const publicClients = new Set([
@@ -205,7 +244,12 @@ const excludedNames: [RegExp, string][] = [
 export function gate(c: Lead, asOf: string): Gate {
   const r = c.research,
     domains = domainsOf(c);
-  const cut = (reason: string): Gate => ({ status: "cut", reason, issues: [reason] });
+  const cut = (reason: string): Gate => ({
+    status: "cut",
+    reason,
+    issues: [reason],
+    warnings: [],
+  });
   if (c.suppressed) return cut("Permanent suppression");
   if (!c.retainUntil || c.retainUntil <= asOf) return cut("Retention deadline reached");
   if (
@@ -234,6 +278,7 @@ export function gate(c: Lead, asOf: string): Gate {
       status: "community",
       reason: "Separate nonprofit list",
       issues: [...(r.excluded ? [r.excluded] : []), ...(r.conflict ? [r.conflict] : [])],
+      warnings: [],
     };
   if (r.excluded) return cut(r.excluded);
   const staff = staffEstimate(c, asOf);
@@ -242,6 +287,7 @@ export function gate(c: Lead, asOf: string): Gate {
   if (r.weeks && r.weeks > 12) return cut("Deliverable exceeds 12 weeks");
   if (r.judgment !== "unreviewed" && r.reason && !r.service) return cut("No matching service. " + r.reason);
   const issues: string[] = [];
+  const warnings: string[] = [];
   if (c.screen?.hit === "campaign") issues.push("Active campaign in the private register");
   if (r.conflict || r.otherCampaign) issues.push(r.conflict || "Another campaign is active");
   if (r.priorHold) issues.push(r.priorHold);
@@ -251,7 +297,7 @@ export function gate(c: Lead, asOf: string): Gate {
   if (!r.service || !proof(r.evidence, asOf)) issues.push("Source a service match");
   if (!r.weeks || r.projectIdea.length < 15 || !r.measure || !r.stop)
     issues.push("Define a deliverable, measure and stopping point");
-  if (!staff) issues.push(needsHeadcount);
+  if (!staff) warnings.push(headcountWarning);
   if (
     !r.website ||
     !recent(r.liveOn, asOf, 30) ||
@@ -265,17 +311,24 @@ export function gate(c: Lead, asOf: string): Gate {
     })
   )
     issues.push("Verify the company website");
-  if (!proof(r.activity, asOf) || !withinMonths(r.activity.date, asOf, 12))
-    issues.push("Source activity in the last 12 months");
-  if (!recent(r.ledgerCheckedOn, asOf, 7) && !(c.screen?.confirmed && recent(c.screen.date, asOf, 7)))
+  if (!proof(r.activity, asOf) || !withinMonths(r.activity.date, asOf, 12)) warnings.push(activityWarning);
+  if (
+    !recent(r.ledgerCheckedOn, asOf, checkDays) &&
+    !(c.screen?.confirmed && recent(c.screen.date, asOf, checkDays))
+  )
     issues.push("Check clients, opt-outs and open conversations");
   if (r.judgment === "unreviewed" || !r.reason) issues.push("Record the fit decision and reason");
-  return { status: issues.length ? "hold" : "pass", reason: issues[0] ?? r.reason, issues };
+  return {
+    status: issues.length ? "hold" : "pass",
+    reason: issues[0] ?? r.reason,
+    issues,
+    warnings,
+  };
 }
 // Apollo reports headcount in the first step of a lookup and stops there under
-// 10 employees. So a missing headcount alone does not hold back the lookup.
+// 10 employees, so a passing company may still have an unconfirmed headcount.
 export function lookupReady(g: Gate | undefined) {
-  return g?.status === "pass" || (g?.status === "hold" && g.issues.every((i) => i === needsHeadcount));
+  return g?.status === "pass";
 }
 export type Factor = { label: string; points: number; max: number; reason: string };
 export type Result = {
@@ -307,9 +360,9 @@ export function assess(c: Lead, asOf: string, p: Policy): Result {
     w = p.weights;
   const learning = r.depth === "technical" ? w.technical : r.depth === "some" ? w.some : 0;
   const funded = sourcedRaise(r.funding, asOf);
-  const size = staffEstimate(c, asOf)!;
-  const n = size.value;
-  const reachable = verified(c.contact, domainsOf(c), asOf, p) && c.contact.apolloStaff === size.value;
+  const size = staffEstimate(c, asOf);
+  const n = size?.value ?? 0;
+  const reachable = verified(c.contact, domainsOf(c), asOf, p) && c.contact.apolloStaff === size?.value;
   const warm = !!r.warmReference;
   const core = p.core.some((s) => clean(s) === clean(r.sector)),
     adjacent = p.adjacent.some((s) => clean(s) === clean(r.sector));
@@ -326,7 +379,7 @@ export function assess(c: Lead, asOf: string, p: Policy): Result {
       label: "Paid potential",
       points: (funded ? w.raised : 0) + (n > 50 ? w.staff : 0),
       max: w.raised + w.staff,
-      reason: `${size.label ?? n} employees (${size.basis}) · ${funded ? "raise on " + funded.date : "no sourced raise in 24 months"}`,
+      reason: `${size ? `${size.label ?? n} employees (${size.basis})` : "Headcount unconfirmed"} · ${funded ? "raise on " + funded.date : "no sourced raise in 24 months"}`,
     },
     {
       label: "Reachability",

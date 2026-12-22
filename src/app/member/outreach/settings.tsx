@@ -1,9 +1,26 @@
 "use client";
 import { roles } from "../../../lib/outreach/vocabulary.ts";
-import { restartDay, returnDay, type ReturnOffset } from "../../../lib/outreach/schedule.ts";
+import {
+  earliestWaveDay,
+  lastStartDay,
+  restartDay,
+  returnDay,
+  type ReturnOffset,
+} from "../../../lib/outreach/schedule.ts";
 import { useState } from "react";
 import type { Person } from "../../../lib/outreach/contract.ts";
-import { Action, Block, Check, Dialog, Empty, Field, SegmentToggle, Submit, text, useDesk } from "./interface";
+import {
+  Action,
+  Block,
+  Check,
+  Dialog,
+  Empty,
+  Field,
+  SegmentToggle,
+  Submit,
+  text,
+  useDesk,
+} from "./interface";
 import { formatDate } from "./grid-data";
 
 function SettingsForm() {
@@ -55,12 +72,22 @@ function SettingsForm() {
             }
           }}
         >
-          <Field label="First send date" hint="Pre-Christmas sends (Dec 21–23) or post-break return wave.">
-            <input type="date" name="wave" required defaultValue={cfg.wave} />
+          <Field
+            label="First send date"
+            hint="Dec 21 to 23, or any weekday from Jan 4 to Jan 22, 2027. No sends on Jan 18 (MLK Day)."
+          >
+            <input
+              type="date"
+              name="wave"
+              required
+              min={earliestWaveDay}
+              max={lastStartDay}
+              defaultValue={cfg.wave}
+            />
           </Field>
           <Field
             label="Return-to-work follow-up date"
-            hint="Email 2 for pre-Christmas sends. Day after return avoids the Monday inbox flood."
+            hint="Email 2 date for December sends only. January sends get email 2 five business days after email 1."
           >
             <input
               type="date"
@@ -131,11 +158,7 @@ function SettingsForm() {
           )}
           <details className="ow-wide ow-subdetails">
             <summary>Advanced policy JSON (service lines, weights, title rules and wave limits)</summary>
-            <Field
-              wide
-              label="Policy JSON"
-              hint="The four factor maximums must add up to 100."
-            >
+            <Field wide label="Policy JSON" hint="The four factor maximums must add up to 100.">
               <textarea
                 className="ow-config"
                 spellCheck={false}
@@ -348,7 +371,7 @@ export function Admin() {
         </Block>
         <Block
           title="Client and campaign checks"
-          detail="Confirmed registers cover parent domains, subsidiaries and aliases for seven days."
+          detail="Confirmed registers cover parent domains, subsidiaries and aliases for 30 days."
         >
           {!cfg.register ? (
             <p className="ow-meta">No private register loaded. Record checks on each company.</p>

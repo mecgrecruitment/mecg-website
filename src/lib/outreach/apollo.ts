@@ -475,7 +475,7 @@ export function apollo(settings: ApolloSettings, request: Transport) {
         params: {
           "q_organization_domains_list[]": [domain],
           "person_titles[]": titles,
-          include_similar_titles: false,
+          include_similar_titles: true,
           "contact_email_status[]": ["verified"],
           page: 1,
           per_page: 100,

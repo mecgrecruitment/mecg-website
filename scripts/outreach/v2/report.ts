@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { caseSuggestions } from "../../../src/lib/outreach/cases.ts";
 import { choicesSchema, initialPolicy, sourcedRaise } from "../../../src/lib/outreach/policy.ts";
-import { rank, sponsorPlan } from "../../../src/lib/outreach/targeting.ts";
+import { headcountWarning, rank, sponsorPlan } from "../../../src/lib/outreach/targeting.ts";
 import { jsonFile, location } from "./provision.ts";
 import { verifyAudit, type VerifiedBatch } from "./intake.ts";
 
@@ -25,7 +25,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
     const item = r.service ? initialPolicy.services[r.service] : null;
     const examples =
       r.service && item
-        ? caseSuggestions(item.packet).map((e) => ({
+        ? caseSuggestions(item.packet, r).map((e) => ({
             client: e.client,
             text: e.text,
             reason: e.inPacket === "neither" ? "Outside the packet" : "In packet",
@@ -59,6 +59,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       order,
       tier: g.tier,
       issues: g.gate.issues,
+      warnings: g.gate.warnings,
       reason: g.reason,
       parked: r.pausedPool,
       conflict: r.conflict,
@@ -76,7 +77,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       yc: r.directoryStaff ?? undefined,
       priorSize: p.staffLabel,
       priorSizeSource: r.staffSource.url,
-      needsSize: g.gate.issues.includes("Source at least 10 employees"),
+      needsSize: g.gate.warnings.includes(headcountWarning),
       funding: sourcedRaise(r.funding, summary.asOf),
       fundingBasis: p.fundingBasis,
       service: item?.name,

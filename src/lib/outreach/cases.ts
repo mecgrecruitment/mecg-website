@@ -25,7 +25,7 @@ export const cases: readonly Example[] = [
     id: "ctrm",
     client: "Mount Meru",
     line: "operations",
-    sectors: ["commodities", "logistics"],
+    sectors: ["commodities", "commodity", "logistics"],
     inPacket: "neither",
     text: "We built a trade and risk management system for Mount Meru, covering contracts, shipments and inventory.",
   },
@@ -33,7 +33,7 @@ export const cases: readonly Example[] = [
     id: "reports",
     client: "Dubai-based conglomerate",
     line: "automation",
-    sectors: ["finance", "fintech"],
+    sectors: ["finance", "financial", "fintech", "banking"],
     inPacket: "software",
     text: "We built an on-premises AI tool that reviews 50 monthly financial reports for a Dubai-based conglomerate.",
   },
@@ -129,25 +129,83 @@ export function exampleFor(id: string, packet: Packet) {
   return entry;
 }
 
-// Email 1 opens with these two unless a person picks others (Rahil, 22 Dec 2026).
-const standard = ["gm", "ctrm"];
-export function caseSuggestions(packet: Packet) {
-  return standard.flatMap((id) => exampleFor(id, packet) ?? []);
+// What a company's research says about it. `research` itself fits this shape.
+export type Match = { sector?: string; service?: Line | null };
+// Words that describe how a company sells more than what it does. A named
+// industry outranks them, so "logistics software" matches logistics first.
+const generic = new Set(["software", "b2b software", "startup"]);
+const words = (s: string) =>
+  ` ${s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+function fit(entry: Example, match: Match) {
+  const sector = words(match.sector ?? "");
+  return {
+    sector: Math.max(
+      0,
+      ...entry.sectors.map((s) => (sector.includes(words(s)) ? (generic.has(s) ? 1 : 2) : 0)),
+    ),
+    line: entry.line === match.service ? 1 : 0,
+  };
+}
+// Sector first, then service line. Ties keep the order given.
+function matches<T extends Example>(entries: T[], match: Match) {
+  return entries
+    .map((entry) => ({ entry, ...fit(entry, match) }))
+    .filter((m) => m.sector || m.line)
+    .sort((a, b) => b.sector - a.sector || b.line - a.line)
+    .map((m) => m.entry);
+}
+const allowed = (ids: readonly string[], packet: Packet) => ids.flatMap((id) => exampleFor(id, packet) ?? []);
+
+// Email 1 opens with General Motors, then the closest named example. The
+// trading system (ctrm) wins ties and stands in when nothing matches. The
+// anonymous example is never picked as a match.
+export function caseSuggestions(packet: Packet, match: Match = {}) {
+  const pool = ["ctrm", ...cases.map((c) => c.id).filter((id) => !["gm", "ctrm", "nda"].includes(id))];
+  const second = matches(allowed(pool, packet), match)[0] ?? exampleFor("ctrm", packet)!;
+  return [exampleFor("gm", packet)!, second];
+}
+// The pair every draft stored before examples were matched to the company.
+export const isStandardPair = (ids: readonly string[]) => ids.join() === "gm,ctrm";
+// The examples email 1 shows. A stored standard pair was a default unless a
+// person saved the copy, which records a packet or an author.
+export function emailCases(
+  choices: { caseIds: string[]; packet: Packet | null; personalAuthor: string },
+  packet: Packet,
+  match: Match,
+) {
+  const { caseIds } = choices;
+  const byDefault =
+    !caseIds.length || (isStandardPair(caseIds) && !choices.packet && !choices.personalAuthor);
+  return byDefault ? caseSuggestions(packet, match).map((c) => c.id) : caseIds;
 }
 // A batch of three or more on one pair usually means nobody chose the examples.
-// The standard pair is a choice, so it may repeat.
+// General Motors with a named example is what the matching produces, so it may
+// repeat.
 export function repeatsExamples(batch: readonly (readonly string[])[]) {
-  const key = (ids: readonly string[]) => [...ids].sort().join("+");
-  const pairs = new Set(batch.map(key));
-  return batch.length >= 3 && pairs.size === 1 && !pairs.has(key(standard));
+  const pairs = new Set(batch.map((ids) => [...ids].sort().join("+")));
+  const byDefault = batch[0]?.length === 2 && batch[0].includes("gm") && !batch[0].includes("nda");
+  return batch.length >= 3 && pairs.size === 1 && !byDefault;
 }
-// Email 2 adds one more example. Use General Motors if email 1 lacks it, then
-// prefer a service line that email 1 did not show.
+// Email 2 adds one more example. Use General Motors if email 1 lacks it, then a
+// sector or service match, then a service line that email 1 did not show.
 const followUps = ["gm", "koops", "events", "scheduling", "reports", "spirits", "nda"];
-export function followUpExample(used: readonly string[], packet: Packet) {
+export function followUpExample(used: readonly string[], packet: Packet, match: Match = {}) {
   const lines = new Set(used.map((id) => cases.find((c) => c.id === id)?.line));
-  const open = followUps
-    .filter((id) => !used.includes(id))
-    .flatMap((id) => exampleFor(id, packet) ?? []);
-  return open.find((c) => c.id === "gm") ?? open.find((c) => !lines.has(c.line)) ?? open[0] ?? null;
+  const order = [...followUps, ...cases.map((c) => c.id).filter((id) => !followUps.includes(id))];
+  const open = allowed(
+    order.filter((id) => !used.includes(id)),
+    packet,
+  );
+  // A named client beats the anonymous one among equal matches.
+  const named = [...open].sort((a, b) => Number(a.id === "nda") - Number(b.id === "nda"));
+  return (
+    open.find((c) => c.id === "gm") ??
+    matches(named, match)[0] ??
+    open.find((c) => !lines.has(c.line)) ??
+    open[0] ??
+    null
+  );
 }

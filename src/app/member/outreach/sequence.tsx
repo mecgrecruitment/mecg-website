@@ -60,30 +60,30 @@ export function Messages({ mail, followUpDay }: { mail: Preview; followUpDay?: s
                 {rescheduled ? " · Rescheduled" : ""}
               </span>
             </div>
-          {i > 0 && <p className="ow-subject">{m.thread ? "Reply in the same thread" : m.subject}</p>}
-          <p className="ow-answer">{m.body}</p>
-          <footer>
-            {i === 0 ? (
-              mail.pdf ? (
-                <>
-                  <small>Attachment · {mail.pdf.pages} pages</small>
-                  <a
-                    target="_blank"
-                    rel="noreferrer"
-                    className="ow-link"
-                    href={service.file(mail.pdf.id, "packet")}
-                  >
-                    {mail.pdf.name} ↗
-                  </a>
-                </>
+            {i > 0 && <p className="ow-subject">{m.thread ? "Reply in the same thread" : m.subject}</p>}
+            <p className="ow-answer">{m.body}</p>
+            <footer>
+              {i === 0 ? (
+                mail.pdf ? (
+                  <>
+                    <small>Attachment · {mail.pdf.pages} pages</small>
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ow-link"
+                      href={service.file(mail.pdf.id, "packet")}
+                    >
+                      {mail.pdf.name} ↗
+                    </a>
+                  </>
+                ) : (
+                  <p className="ow-warning">The personalized PDF is missing.</p>
+                )
               ) : (
-                <p className="ow-warning">The personalized PDF is missing.</p>
-              )
-            ) : (
-              <small>No attachments</small>
-            )}
-          </footer>
-        </article>
+                <small>No attachments</small>
+              )}
+            </footer>
+          </article>
         );
       })}
     </div>
@@ -96,7 +96,7 @@ function CopyForm() {
   const [packet, setPacket] = useState(preview.packet);
   const [ids, setIds] = useState(preview.cases);
   const s = row.research.service;
-  const recommended = caseSuggestions(packet);
+  const recommended = caseSuggestions(packet, row.research);
   const [error, message] = useState("");
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -142,8 +142,8 @@ function CopyForm() {
           source={choice.lineProof.url ? choice.lineProof : row.research.evidence}
         />
         <Field
-          label="Project idea for the call"
-          hint="Preparation only. This does not appear in any email."
+          label="Project idea"
+          hint="Email 1 asks about this. Write a lowercase phrase under 25 words. A longer one is cut to its first clause."
         >
           <textarea name="project" rows={4} maxLength={500} defaultValue={row.research.projectIdea} />
         </Field>
@@ -158,7 +158,7 @@ function CopyForm() {
             onChange={(e) => {
               const next = e.target.value as Packet;
               setPacket(next);
-              setIds(caseSuggestions(next).map((item) => item.id));
+              setIds(caseSuggestions(next, row.research).map((item) => item.id));
             }}
           >
             {packets.map((p) => (
@@ -168,7 +168,7 @@ function CopyForm() {
         </Field>
         <fieldset className="ow-cases">
           <legend>Case examples for email 1 · {ids.length} of 2</legend>
-          <small>Email 2 adds General Motors, or another project when email 1 already has it.</small>
+          <small>Email 2 adds General Motors, or a related project when email 1 already has it.</small>
           {cases
             .map((item) => exampleFor(item.id, packet))
             .filter((item) => !!item)

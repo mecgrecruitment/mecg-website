@@ -2,10 +2,10 @@
 // rules do the rest, with the same code the approval screen uses.
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { caseSuggestions } from "../../../../src/lib/outreach/cases.ts";
+import { isStandardPair } from "../../../../src/lib/outreach/cases.ts";
 import { preview, screenText, type Preview } from "../../../../src/lib/outreach/mail.ts";
-import { initialPolicy, packets } from "../../../../src/lib/outreach/policy.ts";
-import { restartDay, waveDay } from "../../../../src/lib/outreach/schedule.ts";
+import { initialPolicy } from "../../../../src/lib/outreach/policy.ts";
+import { nextWeekday, returnDay, waveDay } from "../../../../src/lib/outreach/schedule.ts";
 import { must, type Draft, type Store } from "./store.ts";
 
 export const plain = (s: string) =>
@@ -17,9 +17,14 @@ export const plain = (s: string) =>
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
+// casesPicked marks examples a person asked for, so they are never re-matched.
+export type SavedDraft = Draft & { casesPicked?: boolean };
+// Drafts saved before matching stored the standard pair by default.
+export const pickedCases = (d: SavedDraft | null | undefined) =>
+  !!d?.caseIds.length && (!!d.casesPicked || !isStandardPair(d.caseIds));
 // Problems an agent can fix. Everything else waits for a person.
 const copy =
-  /^(Remove|Replace (?:praise)|Do not speak|A number|Choose (?:one or two|the technical)|Include an example|Save the source|Write a personal|Resolve all)/;
+  /^(Remove|Replace (?:praise)|Do not speak|A number|Choose (?:one or two|the technical)|Include an example|Save the source|Write a (?:personal|project)|Shorten the project|Resolve all)/;
 
 export function sources(store: Store, id: string) {
   const r = store.company(id).research;
@@ -48,13 +53,23 @@ function cite(store: Store, id: string, url: string, quote: string) {
 export function render(store: Store, id: string, withContact = false): Preview {
   const lead = store.company(id);
   if (!withContact) lead.contact = null;
+  const saved = store.fact<SavedDraft>(id, "draft");
+  if (saved?.casesPicked && lead.research.service)
+    lead.choices.packet ??= initialPolicy.services[lead.research.service].packet;
   const today = store.today();
+  // Only Tier A goes out before Christmas.
+  const start =
+    lead.result.tier === "A" && today <= waveDay
+      ? waveDay
+      : today <= returnDay
+        ? returnDay
+        : nextWeekday(today);
   const mail = preview(lead, lead.result, {
     policy: initialPolicy,
     sender: null,
     approverId: "",
     asOf: today,
-    start: today <= waveDay ? waveDay : restartDay,
+    start,
     packet: null,
     test: false,
     duplicate: false,
@@ -105,23 +120,19 @@ export function saveDraft(store: Store, d: Input) {
     .prepare("select company,body from facts where kind='draft' and company<>?")
     .all(d.id)) {
     const other = JSON.parse(String(row.body)) as Draft;
-    must(
-      plain(other.personalLine) !== plain(line),
-      "Another company already has this exact opening.",
-    );
+    must(plain(other.personalLine) !== plain(line), "Another company already has this exact opening.");
   }
-  const service = initialPolicy.services[lead.research.service];
-  const packet = lead.choices.packet ?? service?.packet ?? packets[0];
-  const caseIds = d.case_ids?.length
-    ? d.case_ids
-    : caseSuggestions(packet).map((c) => c.id);
-  const previous = store.fact<Draft>(d.id, "draft");
-  const draft: Draft = {
+  const previous = store.fact<SavedDraft>(d.id, "draft");
+  // Left empty, the examples are matched to the company whenever it is read.
+  const picked = d.case_ids?.length ? d.case_ids : pickedCases(previous) ? previous!.caseIds : null;
+  const caseIds = picked ?? [];
+  const draft: SavedDraft = {
     personalLine: line,
     lineProof: cite(store, d.id, d.personal_line_url, d.personal_line_quote),
     projectIdea: idea,
     ideaProof: cite(store, d.id, d.project_idea_url, d.project_idea_quote),
     caseIds,
+    casesPicked: !!picked,
     earlierCaseIds: [
       ...(previous?.earlierCaseIds ?? []),
       ...(previous && previous.caseIds.join() !== caseIds.join() ? [previous.caseIds] : []),

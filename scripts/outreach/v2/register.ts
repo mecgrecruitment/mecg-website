@@ -9,7 +9,7 @@ import {
   registerMatch,
   type Context,
 } from "../../../src/lib/outreach/database.ts";
-import { canonical, family, recent } from "../../../src/lib/outreach/policy.ts";
+import { canonical, checkDays, family, recent } from "../../../src/lib/outreach/policy.ts";
 import { check } from "../../../src/lib/outreach/contract.ts";
 
 // A complete, board-owned domain snapshot. No names, addresses, notes or
@@ -29,7 +29,7 @@ export async function applyRegister(ctx: Context, input: unknown, apply = false)
   const data = registerSchema.parse(input);
   const cfg = await getSettings(db);
   check(
-    recent(data.date, today, 7) && (!cfg.register || data.date >= cfg.register.date),
+    recent(data.date, today, checkDays) && (!cfg.register || data.date >= cfg.register.date),
     "Use a current domain register at least as recent as the previous one.",
   );
   const rules = new Map<string, Set<string>>();

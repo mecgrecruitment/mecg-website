@@ -468,14 +468,21 @@ function Evidence() {
             </p>
           )}
           {row.aliases.length > 0 && <p className="ow-meta">Related domains · {row.aliases.join(", ")}</p>}
-          {(directory || staffSignal || hint("staffLabel") || r.staffSource.url || r.staffSource.quote || r.funding.url || r.funding.quote) && (
+          {(directory ||
+            staffSignal ||
+            hint("staffLabel") ||
+            r.staffSource.url ||
+            r.staffSource.quote ||
+            r.funding.url ||
+            r.funding.quote) && (
             <details className="ow-subdetails">
               <summary>Headcount &amp; funding sources</summary>
               <div className="ow-stack">
                 {directory && (
                   <p>
-                    {directory.count} employees listed by <SourceLink url={directory.url}>YC</SourceLink> · checked{" "}
-                    {formatDate(directory.checked, true)}. Verify headcount in Apollo before picking a role.
+                    {directory.count} employees listed by <SourceLink url={directory.url}>YC</SourceLink> ·
+                    checked {formatDate(directory.checked, true)}. Verify headcount in Apollo before picking a
+                    role.
                   </p>
                 )}
                 {staffSignal && (
@@ -510,8 +517,8 @@ function Evidence() {
                 )}
                 {hint("staffLabel") && !directory && !staffSignal && (
                   <p>
-                    Prior staffing estimate · {hint("staffLabel")} ({hint("staffScope")}). Confirm with a current
-                    source.
+                    Prior staffing estimate · {hint("staffLabel")} ({hint("staffScope")}). Confirm with a
+                    current source.
                   </p>
                 )}
                 <Citation title="Staff evidence" source={r.staffSource} />
@@ -617,6 +624,16 @@ function Evidence() {
                   <li key={issue}>{issue}</li>
                 ))}
             </ul>
+          )}
+          {!!result.gate.warnings.length && (
+            <>
+              <p className="ow-meta">Worth checking. These do not block the company.</p>
+              <ul className="ow-list">
+                {result.gate.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </>
           )}
           {r.reason && r.reason !== result.reason && <p>{r.reason}</p>}
           {r.warmReference && <p className="ow-meta">Warm link · {r.warmReference}</p>}
@@ -972,7 +989,11 @@ export function Company() {
       <div className="ow-record-head">
         <div className="ow-heading">
           <Action kind="quiet" onClick={() => navigate(page)}>
-            ← Back<span className="ow-long-label"> to {page === "Pipeline" ? "companies" : page.toLowerCase()}</span>
+            ← Back
+            <span className="ow-long-label">
+              {" "}
+              to {page === "Pipeline" ? "companies" : page.toLowerCase()}
+            </span>
           </Action>
           <div className="ow-actions">
             {(prev || next) && (
@@ -988,7 +1009,9 @@ export function Company() {
                 </Action>
               </div>
             )}
-            {leaders && !row.suppressed && <Action onClick={() => show("recordActions")}>More actions</Action>}
+            {leaders && !row.suppressed && (
+              <Action onClick={() => show("recordActions")}>More actions</Action>
+            )}
           </div>
         </div>
         <div className="ow-heading">
