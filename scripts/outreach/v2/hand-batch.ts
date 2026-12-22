@@ -1,7 +1,7 @@
 // Load the sender split and the hand-picked first batch into hand_sends.
 // Previews by default. Never approves or sends. Later runs add new companies,
 // fill in recipients that are still missing and add holds. They change nothing a person set.
-// Usage: node scripts/outreach/v2/hand-batch.ts --data /abs/private/data [--apply]
+// Usage: node scripts/outreach/v2/hand-batch.ts --data /abs/private/data --audit /abs/audit.json [--apply]
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { check } from "../../../src/lib/outreach/contract.ts";
@@ -32,6 +32,9 @@ export type Entry = {
   hold: boolean;
   person?: { firstName: string; fullName: string; title: string; address: string; note: string };
   // Found, but the company's mail server accepts any address. Used last, and labelled.
+  // Why earlier research said not to email this company, "" when it didn't.
+  mark?: string;
+  cleared?: boolean;
   // A second person, offered on the page only after the first is done.
   backup?: { firstName: string; fullName: string; title: string; address: string; status: string };
   unconfirmed?: { firstName: string; fullName: string; title: string; address: string; note: string };
@@ -51,7 +54,24 @@ export function csv(line: string) {
     (m[1] ?? m[2]).replaceAll('""', '"'),
   );
 }
-export function readEntries(data: string): Entry[] {
+// Earlier research marks that stop a company until a person clears them. A "Board
+// hold" is left out: it questions evidence for an opening line emails no longer have.
+type Marks = Partial<
+  Record<"excluded" | "priorHold" | "conflict", string> &
+    Record<"client" | "openConversation" | "otherCampaign", boolean>
+>;
+export function holdReason(m: Marks) {
+  if (m.client) return "Already a client.";
+  if (m.openConversation) return "Someone is already talking to this company.";
+  if (m.excluded) return m.excluded;
+  if (m.conflict) return "Another campaign covers this company: " + m.conflict;
+  if (m.otherCampaign) return "Another campaign covers this company.";
+  return /^(identity|category|campaign|contact) hold|^excluded/i.test(m.priorHold ?? "") ? m.priorHold! : "";
+}
+export const holdAction = "Hand send: hold";
+type Audited = { id: string; domain: string; parent: string; research: Marks };
+
+export function readEntries(data: string, audit = ""): Entry[] {
   const read = (f: string) => readFileSync(join(data, f), "utf8");
   const json = (f: string) => JSON.parse(read(f)) as Record<string, string>[];
   const people = new Map(json("w27-first40/people-check.json").map((p) => [p.company, p]));
@@ -123,6 +143,23 @@ export function readEntries(data: string): Entry[] {
     const { firstName, fullName, title, note } = u;
     entry.unconfirmed = { firstName, fullName, title, note, address: u.address.trim().toLowerCase() };
   }
+  if (audit) {
+    const { results } = JSON.parse(readFileSync(audit, "utf8")) as { results: Audited[] };
+    const byId = new Map(results.map((r) => [r.id, r]));
+    const byDomain = new Map(results.flatMap((r) => [[r.parent, r] as const, [r.domain, r] as const]));
+    for (const e of entries) {
+      const found = byId.get(e.id) ?? (e.lead && byDomain.get(e.lead.domain));
+      if (found) e.mark = holdReason(found.research);
+    }
+  }
+  // Marks Rahil or the board has settled: [{"id": "w27-1", "company": "...", "decision": "..."}].
+  const settled = "w27-senders/cleared-marks.json";
+  const cleared = existsSync(join(data, settled)) ? json(settled) : [];
+  for (const c of cleared) {
+    const entry = entries.find((e) => (c.id && e.id === c.id) || (!c.id && e.company === c.company));
+    check(entry && c.decision, "A cleared mark needs a listed company and a decision: " + c.company);
+    entry.cleared = true;
+  }
   const spares = "w27-senders/send-pack/backups.json";
   for (const b of existsSync(join(data, spares)) ? json(spares) : []) {
     const entry = entries.find((e) => (b.id && e.id === b.id) || (!b.id && e.company === b.company));
@@ -173,6 +210,10 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         // Companies that never had an address. The person found becomes the first contact.
         firstFromBackups: [] as string[],
         holdsAdded: [] as string[],
+        // Held because of an earlier research mark, with the reason.
+        marksHeld: [] as string[],
+        // Marked, but already approved or sent, so a person must act on the page.
+        markedButApproved: [] as string[],
         // The file says hold, but a person has already saved this recipient.
         holdsLeftToPeople: [] as string[],
         skipped: [] as string[],
@@ -360,6 +401,33 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         report.backupsAdded.push(String(r.name));
         if (commit) await audit(ctx, String(r.mecg_id), backupAction, null, b);
       }
+      // Marks come from the site's own research and the directory. Hold once: if
+      // it was held before and isn't now, a person has cleared it.
+      const heldBefore = new Set(
+        (
+          await db`select distinct mecg_id from audit_log where (action=${holdAction} and actor_id is null)
+              or (action='Hand send: recipient' and before_value->'hand'->>'hold'='true' and after_value->>'hold'='false')`
+        ).map((r) => String(r.mecg_id)),
+      );
+      const marked = await db`select h.mecg_id,h.hold,h.approved_at,c.name,c.reason,c.research
+        from hand_sends h join companies c using(mecg_id) where c.stage='Review'`;
+      for (const r of marked) {
+        const id = String(r.mecg_id),
+          e = wanted.get(id);
+        const why = e?.mark || holdReason(r.research as Marks);
+        if (!why || e?.cleared || r.hold || heldBefore.has(id)) continue;
+        if (r.approved_at) {
+          report.markedButApproved.push(String(r.name));
+          continue;
+        }
+        report.marksHeld.push(r.name + ": " + why);
+        if (!commit) continue;
+        await db`update hand_sends set hold=true,version=version+1,updated_at=${now} where mecg_id=${id}`;
+        // The page shows this as the company's note. Keep one a person wrote.
+        if (!r.reason)
+          await db`update companies set reason=${why.slice(0, 500)},version=version+1,updated_at=${now} where mecg_id=${id}`;
+        await audit(ctx, id, holdAction, { hold: false }, { hold: true, reason: why });
+      }
       const upgrades = await db`
         select c.name from hand_sends h join companies c using(mecg_id)
         join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
@@ -379,10 +447,13 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
 if (import.meta.url === "file://" + process.argv[1]) {
   const at = process.argv.indexOf("--data");
   const data = at > 0 ? (process.argv[at + 1] ?? "") : "";
+  const from = process.argv.indexOf("--audit");
+  const directory = from > 0 ? (process.argv[from + 1] ?? "") : "";
   check(isAbsolute(data), "Pass the private data folder with --data.");
+  check(isAbsolute(directory), "Pass the research directory with --audit, so earlier holds carry over.");
   const env = runtimeFor("WORKER");
   try {
-    const report = await loadHandBatch(env, readEntries(data), process.argv.includes("--apply"));
+    const report = await loadHandBatch(env, readEntries(data, directory), process.argv.includes("--apply"));
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   } finally {
     await env.sql.end();

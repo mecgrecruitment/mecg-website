@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import type postgres from "postgres";
 import { applyHand, mapHand, shownText, type HandCommand } from "../../../src/lib/outreach/hand.ts";
 import { scoped } from "../../../src/lib/outreach/database.ts";
-import { csv, loadHandBatch, type Entry } from "./hand-batch.ts";
+import { csv, holdReason, loadHandBatch, type Entry } from "./hand-batch.ts";
 import { approver, owner, vp, fixture, synthetic, testConnection } from "./synthetic.ts";
 
 const emails = [1, 2, 3].map((step) => ({ step, subject: step === 1 ? "Hello" : "", body: "Body " + step }));
@@ -20,6 +20,15 @@ test("split rows keep empty and quoted fields", () => {
     "A B",
     "VP",
   ]);
+});
+test("only marks that still matter hold a company", () => {
+  assert.equal(holdReason({}), "");
+  assert.equal(holdReason({ priorHold: "Board hold · Find a dated update." }), "");
+  assert.match(holdReason({ priorHold: "Identity hold · Confirm the parent." }), /Identity/);
+  assert.match(holdReason({ priorHold: "Category hold · Check for a conflict." }), /Category/);
+  assert.match(holdReason({ excluded: "Do not contact.", conflict: "F500" }), /Do not contact/);
+  assert.match(holdReason({ conflict: "F500 council" }), /campaign.*F500 council/);
+  assert.match(holdReason({ client: true }), /client/);
 });
 test("hand sends in PostgreSQL", async (t) => {
   const f = await fixture();
@@ -178,6 +187,47 @@ test("hand sends in PostgreSQL", async (t) => {
     await root`delete from mecg_outreach.contacts where mecg_id=${plain.id}`;
     // It never becomes a contact, so the Apollo path can't pick it up.
     assert.equal((await root`select 1 from mecg_outreach.contacts where mecg_id=${plain.id}`).length, 0);
+  });
+  await t.test("earlier marks hold a company once, and a person's decision stands", async () => {
+    const [first, site, settled, approved] = [51, 52, 53, 54].map((n) => synthetic(n));
+    for (const lead of [first, settled, approved]) await f.seed({ ...lead, contact: null });
+    await f.seed({ ...site, contact: null, research: { ...site.research, conflict: "Other list" } });
+    const e = (lead: typeof a, more: object = {}) => ({
+      ...entry(lead, owner.name, `m-${lead.id}@example.test`),
+      ...more,
+    });
+    const mark = "Excluded. Do not contact.";
+    await loadHandBatch(worker, [e(approved)], true);
+    await root`update mecg_outreach.hand_sends set approved_at=now(),approved='{}' where mecg_id=${approved.id}`;
+    const batch = [e(first, { mark }), e(site), e(settled, { mark, cleared: true }), e(approved, { mark })];
+    const preview = await loadHandBatch(worker, batch);
+    const report = await loadHandBatch(worker, batch, true);
+    assert.equal(preview.markedButApproved[0], approved.name);
+    assert.deepEqual(
+      report.marksHeld.sort(),
+      [`${first.name}: ${mark}`, `${site.name}: Another campaign covers this company: Other list`].sort(),
+    );
+    assert.deepEqual(report.markedButApproved, [approved.name]);
+    const holds = await Promise.all(
+      [first, site, settled, approved].map(async (x) => (await row(x.id)).hold),
+    );
+    assert.deepEqual(holds, [true, true, false, false]);
+    assert.equal(
+      (await root`select reason from mecg_outreach.companies where mecg_id=${first.id}`)[0].reason,
+      mark,
+    );
+    // A hold from the split file that a person cleared also stays cleared.
+    const listed = synthetic(55);
+    await f.seed({ ...listed, contact: null });
+    await loadHandBatch(worker, [e(listed, { hold: true })], true);
+    await root`update mecg_outreach.hand_sends set hold=false where mecg_id=${listed.id}`;
+    await root`insert into mecg_outreach.audit_log(mecg_id,actor_id,actor_name,action,before_value,after_value)
+      values(${listed.id},${owner.id},'Test','Hand send: recipient','{"hand":{"hold":true}}','{"hold":false}')`;
+    assert.deepEqual((await loadHandBatch(worker, [e(listed, { hold: true, mark })], true)).marksHeld, []);
+    // Someone clears it on the page. The next load leaves it alone.
+    await root`update mecg_outreach.hand_sends set hold=false where mecg_id=${first.id}`;
+    assert.deepEqual((await loadHandBatch(worker, batch, true)).marksHeld, []);
+    assert.equal((await row(first.id)).hold, false);
   });
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {
     const c = synthetic(3);
