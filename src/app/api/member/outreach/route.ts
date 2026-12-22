@@ -6,6 +6,7 @@ import {
   getOutreachCompany,
   listOutreachCompanies,
   OutreachError,
+  updateHandSend,
   updateOutreachCompany,
 } from "@/lib/outreach/fast";
 
@@ -54,10 +55,11 @@ export async function GET(request: Request) {
       return jsonNoStore({ company });
     }
     const result = await listOutreachCompanies(auth.user.id, {
-      view: (searchParams.get("view") as "review" | "pipeline") || "review",
+      view: (searchParams.get("view") as "review" | "send" | "pipeline") || "review",
       stage: searchParams.get("stage") || "all",
       service: searchParams.get("service") || "all",
       draft: (searchParams.get("draft") as "all" | "yes" | "no") || "all",
+      sender: searchParams.get("sender") || "me",
       q: searchParams.get("q") || "",
       page: Number(searchParams.get("page") || "1"),
       limit: Number(searchParams.get("limit") || "50"),
@@ -73,6 +75,9 @@ export async function PATCH(request: Request) {
     const auth = await requireBoardApi();
     if ("error" in auth) return auth.error;
     const body = await request.json();
+    if (body && typeof body === "object" && "op" in body) {
+      return jsonNoStore(await updateHandSend(auth.user.id, auth.user.name, body));
+    }
     const result = await updateOutreachCompany(auth.user.id, auth.user.name, body);
     return jsonNoStore(result);
   } catch (error) {

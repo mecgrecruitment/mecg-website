@@ -2,7 +2,7 @@
 // rules do the rest, with the same code the approval screen uses.
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isStandardPair } from "../../../../src/lib/outreach/cases.ts";
+import { hasRetired } from "../../../../src/lib/outreach/cases.ts";
 import { preview, screenText, type Preview } from "../../../../src/lib/outreach/mail.ts";
 import { initialPolicy } from "../../../../src/lib/outreach/policy.ts";
 import { nextWeekday, returnDay, waveDay } from "../../../../src/lib/outreach/schedule.ts";
@@ -19,9 +19,9 @@ export const plain = (s: string) =>
     .toLowerCase();
 // casesPicked marks examples a person asked for, so they are never re-matched.
 export type SavedDraft = Draft & { casesPicked?: boolean };
-// Drafts saved before matching stored the standard pair by default.
+// Pairs that include a retired example are matched again.
 export const pickedCases = (d: SavedDraft | null | undefined) =>
-  !!d?.caseIds.length && (!!d.casesPicked || !isStandardPair(d.caseIds));
+  !!d?.caseIds.length && !hasRetired(d.caseIds);
 // Problems an agent can fix. Everything else waits for a person.
 const copy =
   /^(Remove|Replace (?:praise)|Do not speak|A number|Choose (?:one or two|the technical)|Include an example|Save the source|Write a (?:personal|project)|Shorten the project|Resolve all)/;
@@ -100,9 +100,9 @@ export type Input = {
   personal_line: string;
   personal_line_url: string;
   personal_line_quote: string;
-  project_idea: string;
-  project_idea_url: string;
-  project_idea_quote: string;
+  project_idea?: string;
+  project_idea_url?: string;
+  project_idea_quote?: string;
   case_ids?: string[];
 };
 export function saveDraft(store: Store, d: Input) {
@@ -113,9 +113,10 @@ export function saveDraft(store: Store, d: Input) {
   );
   must(lead.research.service, "Save the fit first. It chooses the service line and packet.");
   const line = d.personal_line.trim();
-  const idea = d.project_idea.trim().replace(/[.!?]+$/, "");
+  // Emails no longer carry a project idea. One is kept only as a private note when given.
+  const idea = (d.project_idea ?? "").trim().replace(/[.!?]+$/, "");
   must(line.length >= 25 && line.length <= 320, "Keep the personal line between 25 and 320 characters.");
-  must(idea.length >= 15 && idea.length <= 240, "Keep the project idea between 15 and 240 characters.");
+  must(!idea || idea.length <= 240, "Keep the project idea under 240 characters.");
   for (const row of store.db
     .prepare("select company,body from facts where kind='draft' and company<>?")
     .all(d.id)) {
@@ -130,7 +131,10 @@ export function saveDraft(store: Store, d: Input) {
     personalLine: line,
     lineProof: cite(store, d.id, d.personal_line_url, d.personal_line_quote),
     projectIdea: idea,
-    ideaProof: cite(store, d.id, d.project_idea_url, d.project_idea_quote),
+    ideaProof:
+      idea && d.project_idea_url && d.project_idea_quote
+        ? cite(store, d.id, d.project_idea_url, d.project_idea_quote)
+        : (previous?.ideaProof ?? cite(store, d.id, d.personal_line_url, d.personal_line_quote)),
     caseIds,
     casesPicked: !!picked,
     earlierCaseIds: [

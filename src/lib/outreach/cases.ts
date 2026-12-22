@@ -20,16 +20,6 @@ export const cases: readonly Example[] = [
     text: "We built a supplier cost dashboard for a General Motors cost optimization team, replacing manual lookups with live data.",
   },
   {
-    // Rahil approved this wording and the name on 22 Dec 2026. Confirm the
-    // client's own permission before the first send.
-    id: "ctrm",
-    client: "Mount Meru",
-    line: "operations",
-    sectors: ["commodities", "commodity", "logistics"],
-    inPacket: "neither",
-    text: "We built a trade and risk management system for Mount Meru, covering contracts, shipments and inventory.",
-  },
-  {
     id: "reports",
     client: "Dubai-based conglomerate",
     line: "automation",
@@ -99,7 +89,7 @@ export const cases: readonly Example[] = [
     line: "operations",
     sectors: ["distribution", "logistics"],
     inPacket: "strategy",
-    text: "We ran a rent vs. buy vs. build analysis that steered a 30,000 SF warehouse decision away from a $1M to $2M+ build.",
+    text: "We ran a rent vs. buy vs. build analysis that steered The StoreHouse's 30,000 SF warehouse decision away from a $1M to $2M+ build.",
   },
   {
     id: "nda",
@@ -110,6 +100,10 @@ export const cases: readonly Example[] = [
     text: "We recently helped a Fortune 500 fintech rethink how it packages a new AI product for small businesses.",
   },
 ];
+// Rahil removed the Mount Meru example on 22 Dec 2026. Saved drafts may still
+// list it, so any choice that includes a retired example is matched again.
+const retired = new Set(["ctrm"]);
+export const hasRetired = (ids: readonly unknown[]) => ids.some((id) => retired.has(String(id)));
 
 export function exampleFor(id: string, packet: Packet) {
   const entry = cases.find((c) => c.id === id);
@@ -124,7 +118,10 @@ export function exampleFor(id: string, packet: Packet) {
       ? { ...entry, client: "a Michigan automation integrator" }
       : {
           ...entry,
-          text: entry.text.replace("a Michigan automation integrator", "Koops Automation Systems"),
+          text: entry.text.replace(
+            "a Michigan automation integrator",
+            "Koops Automation Systems",
+          ),
         };
   return entry;
 }
@@ -144,7 +141,9 @@ function fit(entry: Example, match: Match) {
   return {
     sector: Math.max(
       0,
-      ...entry.sectors.map((s) => (sector.includes(words(s)) ? (generic.has(s) ? 1 : 2) : 0)),
+      ...entry.sectors.map((s) =>
+        sector.includes(words(s)) ? (generic.has(s) ? 1 : 2) : 0,
+      ),
     ),
     line: entry.line === match.service ? 1 : 0,
   };
@@ -157,28 +156,38 @@ function matches<T extends Example>(entries: T[], match: Match) {
     .sort((a, b) => b.sector - a.sector || b.line - a.line)
     .map((m) => m.entry);
 }
-const allowed = (ids: readonly string[], packet: Packet) => ids.flatMap((id) => exampleFor(id, packet) ?? []);
+const allowed = (ids: readonly string[], packet: Packet) =>
+  ids.flatMap((id) => exampleFor(id, packet) ?? []);
 
-// Email 1 opens with General Motors, then the closest named example. The
-// trading system (ctrm) wins ties and stands in when nothing matches. The
-// anonymous example is never picked as a match.
+// Email 1 opens with General Motors, then the closest named example: sector,
+// then service line, preferring examples inside the attached packet. With no
+// match, Koops stands in: it is in both packets.
+const fallback = "koops";
 export function caseSuggestions(packet: Packet, match: Match = {}) {
-  const pool = ["ctrm", ...cases.map((c) => c.id).filter((id) => !["gm", "ctrm", "nda"].includes(id))];
-  const second = matches(allowed(pool, packet), match)[0] ?? exampleFor("ctrm", packet)!;
+  const pool = cases
+    .map((c) => c.id)
+    .filter((id) => !["gm", "nda"].includes(id));
+  const ranked = matches(allowed(pool, packet), match)
+    .map((entry, i) => ({ entry, i, ...fit(entry, match) }))
+    .sort(
+      (a, b) =>
+        b.sector - a.sector ||
+        b.line - a.line ||
+        Number(b.entry.inPacket !== "neither") -
+          Number(a.entry.inPacket !== "neither") ||
+        a.i - b.i,
+    );
+  const second = ranked[0]?.entry ?? exampleFor(fallback, packet)!;
   return [exampleFor("gm", packet)!, second];
 }
-// The pair every draft stored before examples were matched to the company.
-export const isStandardPair = (ids: readonly string[]) => ids.join() === "gm,ctrm";
-// The examples email 1 shows. A stored standard pair was a default unless a
-// person saved the copy, which records a packet or an author.
+// The examples email 1 shows: the ones a person chose, or the closest match.
 export function emailCases(
   choices: { caseIds: string[]; packet: Packet | null; personalAuthor: string },
   packet: Packet,
   match: Match,
 ) {
   const { caseIds } = choices;
-  const byDefault =
-    !caseIds.length || (isStandardPair(caseIds) && !choices.packet && !choices.personalAuthor);
+  const byDefault = !caseIds.length || hasRetired(caseIds);
   return byDefault ? caseSuggestions(packet, match).map((c) => c.id) : caseIds;
 }
 // A batch of three or more on one pair usually means nobody chose the examples.
@@ -186,21 +195,41 @@ export function emailCases(
 // repeat.
 export function repeatsExamples(batch: readonly (readonly string[])[]) {
   const pairs = new Set(batch.map((ids) => [...ids].sort().join("+")));
-  const byDefault = batch[0]?.length === 2 && batch[0].includes("gm") && !batch[0].includes("nda");
+  const byDefault =
+    batch[0]?.length === 2 &&
+    batch[0].includes("gm") &&
+    !batch[0].includes("nda");
   return batch.length >= 3 && pairs.size === 1 && !byDefault;
 }
 // Email 2 adds one more example. Use General Motors if email 1 lacks it, then a
 // sector or service match, then a service line that email 1 did not show.
-const followUps = ["gm", "koops", "events", "scheduling", "reports", "spirits", "nda"];
-export function followUpExample(used: readonly string[], packet: Packet, match: Match = {}) {
+const followUps = [
+  "gm",
+  "koops",
+  "events",
+  "scheduling",
+  "reports",
+  "spirits",
+  "nda",
+];
+export function followUpExample(
+  used: readonly string[],
+  packet: Packet,
+  match: Match = {},
+) {
   const lines = new Set(used.map((id) => cases.find((c) => c.id === id)?.line));
-  const order = [...followUps, ...cases.map((c) => c.id).filter((id) => !followUps.includes(id))];
+  const order = [
+    ...followUps,
+    ...cases.map((c) => c.id).filter((id) => !followUps.includes(id)),
+  ];
   const open = allowed(
     order.filter((id) => !used.includes(id)),
     packet,
   );
   // A named client beats the anonymous one among equal matches.
-  const named = [...open].sort((a, b) => Number(a.id === "nda") - Number(b.id === "nda"));
+  const named = [...open].sort(
+    (a, b) => Number(a.id === "nda") - Number(b.id === "nda"),
+  );
   return (
     open.find((c) => c.id === "gm") ??
     matches(named, match)[0] ??

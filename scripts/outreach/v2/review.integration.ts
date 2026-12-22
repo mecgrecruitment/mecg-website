@@ -115,7 +115,8 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       assert.equal(changed.receipt, null);
       assert.equal(changed.row.choices.personalAuthor, vp.id);
       assert.notEqual(changed.digest, detail.digest);
-      assert.ok(changed.preview.problems.some((p) => p.includes("Ayaan")));
+      // The opening is an internal note now, so an edit never reaches the emails.
+      assert.ok(!changed.preview.messages.some((m) => m.body.includes("A changed opening")));
       await f.root.begin(async (db) => {
         await scoped(db);
         assert.equal((await db`select * from enrollments`).length, 0);

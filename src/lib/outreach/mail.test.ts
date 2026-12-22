@@ -1,11 +1,22 @@
 // All companies here are synthetic. No network.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { caseSuggestions, emailCases, followUpExample, repeatsExamples } from "./cases.ts";
-import { emailIdea, preview, screenText, templates } from "./mail.ts";
+import {
+  caseSuggestions,
+  cases,
+  emailCases,
+  followUpExample,
+  repeatsExamples,
+} from "./cases.ts";
+import { emailIdea, preview, screenText } from "./mail.ts";
 import { initialPolicy, packets, type Line, type Packet } from "./policy.ts";
 import { rank } from "./targeting.ts";
-import { synthetic, fixtureDay as day, sender, approver } from "../../../scripts/outreach/v2/synthetic.ts";
+import {
+  synthetic,
+  fixtureDay as day,
+  sender,
+  approver,
+} from "../../../scripts/outreach/v2/synthetic.ts";
 
 const [software, strategy] = packets;
 const money = "Remove pricing or compensation language";
@@ -55,38 +66,44 @@ test("talk of our own terms is blocked", () => {
 
 const second = (packet: Packet, sector: string, service: Line | null = null) =>
   caseSuggestions(packet, { sector, service })[1].id;
-test("the second example matches sector, then service line, else Mount Meru", () => {
+test("the second example matches sector, then service line, else Koops", () => {
   for (const [packet, sector, service, id] of [
-    [software, "logistics software", "data", "ctrm"],
+    [software, "logistics software", "data", "events"],
     [software, "healthcare software", "product", "events"],
     [software, "Community banking", "data", "reports"],
-    [software, "Community theatre", "data", "ctrm"],
-    [software, "Softwood lumber", null, "ctrm"],
+    [software, "Community theatre", "data", "koops"],
+    [software, "Softwood lumber", null, "koops"],
     [software, "Fintech", "product", "reports"],
     [software, "Industrial Automation", "automation", "koops"],
     [software, "", "automation", "reports"],
     [strategy, "Contract manufacturing", "diligence", "accuproducts"],
-    [strategy, "Community banking", "product", "ctrm"],
+    [strategy, "Community banking", "product", "koops"],
+    [strategy, "Radioisotope production", "operations", "filtration"],
   ] as const)
     assert.equal(second(packet, sector, service), id, sector + " " + service);
   assert.deepEqual(
     caseSuggestions(software).map((c) => c.id),
-    ["gm", "ctrm"],
+    ["gm", "koops"],
   );
 });
 test("email 2 differs, prefers a match, then an unseen service line", () => {
   const match = { sector: "education software", service: "product" as const };
-  assert.equal(followUpExample(["gm", "scheduling"], software, match)!.id, "events");
-  assert.equal(followUpExample(["gm", "ctrm"], strategy)!.id, "koops");
+  assert.equal(
+    followUpExample(["gm", "scheduling"], software, match)!.id,
+    "events",
+  );
+  assert.equal(followUpExample(["gm", "filtration"], strategy)!.id, "koops");
   assert.equal(followUpExample(["koops", "nda"], software, match)!.id, "gm");
 });
-test("only a standard pair nobody saved is matched again", () => {
+test("a chosen pair stays, and a retired example is always matched again", () => {
   const match = { sector: "Robotics" };
-  const stored = { caseIds: ["gm", "ctrm"], packet: null, personalAuthor: "" };
-  assert.deepEqual(emailCases(stored, software, match), ["gm", "koops"]);
-  assert.deepEqual(emailCases({ ...stored, packet: software }, software, match), ["gm", "ctrm"]);
-  assert.deepEqual(emailCases({ ...stored, personalAuthor: "a" }, software, match), ["gm", "ctrm"]);
-  assert.deepEqual(emailCases({ ...stored, caseIds: ["ctrm", "gm"] }, software, match), ["ctrm", "gm"]);
+  const chosen = { caseIds: ["gm", "events"], packet: null, personalAuthor: "" };
+  assert.deepEqual(emailCases(chosen, software, match), ["gm", "events"]);
+  assert.deepEqual(emailCases({ ...chosen, caseIds: [] }, software, match), ["gm", "koops"]);
+  for (const caseIds of [["gm", "ctrm"], ["ctrm", "gm"], ["ctrm"]])
+    for (const more of [{}, { packet: software }, { personalAuthor: "a" }])
+      assert.deepEqual(emailCases({ ...chosen, caseIds, ...more }, software, match), ["gm", "koops"]);
+  assert.doesNotMatch(JSON.stringify(cases), /Mount Meru/);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "events"])), false);
   assert.equal(repeatsExamples([0, 1, 2].map(() => ["gm", "nda"])), true);
 });
@@ -94,10 +111,19 @@ test("only a standard pair nobody saved is matched again", () => {
 const long =
   "prototype a crosswalk for fasteners across two branch catalogs, checking that a box of screws and a single screw stay distinct even when their diameter and length match";
 test("the idea is shaped to sit mid-sentence", () => {
-  assert.equal(emailIdea(long), "prototype a crosswalk for fasteners across two branch catalogs");
+  assert.equal(
+    emailIdea(long),
+    "prototype a crosswalk for fasteners across two branch catalogs",
+  );
   assert.equal(emailIdea("Map packaging handoffs."), "map packaging handoffs");
-  assert.equal(emailIdea("AI triage for support tickets"), "AI triage for support tickets");
-  assert.equal(emailIdea("SKU matching across catalogs"), "SKU matching across catalogs");
+  assert.equal(
+    emailIdea("AI triage for support tickets"),
+    "AI triage for support tickets",
+  );
+  assert.equal(
+    emailIdea("SKU matching across catalogs"),
+    "SKU matching across catalogs",
+  );
   assert.equal(emailIdea("Salesforce cleanup"), "Salesforce cleanup");
   assert.equal(
     emailIdea("build a tool that matches invoices, orders, and receipts"),
@@ -119,21 +145,22 @@ function render(idea: string, start = "2027-01-04") {
     duplicate: false,
   });
 }
-test("email 1 asks about the idea, and an empty or long one blocks", () => {
+test("emails follow the spec and never suggest a project", () => {
   const mail = render(long);
-  assert.ok(
-    mail.messages[0].body.includes(
-      "One idea we could take on: prototype a crosswalk for fasteners across two branch catalogs. Would that work, or is there a better one?",
-    ),
+  const all = mail.messages.map((m) => m.subject + "\n" + m.body).join("\n");
+  assert.doesNotMatch(all, /crosswalk|One idea/);
+  assert.equal(mail.variables.project_idea, "");
+  assert.ok(!render("").problems.some((p) => /project idea/i.test(p)));
+  assert.match(mail.messages[0].subject, /and a Michigan student team$/);
+  assert.match(
+    mail.messages[0].body,
+    /A couple of things we've done recently:\n- /,
   );
-  assert.equal(mail.variables.project_idea, emailIdea(long));
-  assert.ok(render("").problems.includes("Write a project idea for email 1"));
-  const wordy = "map " + Array(30).fill("handoffs").join(" ");
-  assert.ok(render(wordy).problems.includes("Shorten the project idea to 30 words or fewer"));
-  const all = templates(mail.variables, sender, "Test")
-    .map((m) => m.body)
-    .join("\n");
-  assert.doesNotMatch(all, /We put teams together/);
+  assert.match(
+    mail.messages[1].body,
+    /^Hi Test,\n\nBumping this in case it got buried/,
+  );
+  assert.match(mail.messages[2].body, /Last note from me/);
 });
 test("any weekday of the winter window can start a sequence", () => {
   const winter = "Replace the date-specific winter copy before a later wave";
@@ -144,7 +171,9 @@ test("any weekday of the winter window can start a sequence", () => {
 
 test("a saved idea loses the closing question that email 1 already asks", () => {
   assert.equal(
-    emailIdea("building a sequencing simulation on synthetic order data, or whatever else needs a team"),
+    emailIdea(
+      "building a sequencing simulation on synthetic order data, or whatever else needs a team",
+    ),
     "building a sequencing simulation on synthetic order data",
   );
   assert.equal(

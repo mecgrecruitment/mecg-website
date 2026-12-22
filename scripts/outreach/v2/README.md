@@ -93,6 +93,7 @@ Database URLs must have a username, password, host and database without query pa
 4. Create a private 0600 JSON array in a 0700 directory. Each member has `id` (the existing website user UUID), `email`, `name`, `role` and `authority`. Bind Ayaan to `admin/approver`, Rahil to `admin/principal`, Giada to `vp/member` and confirmed PMs to `pm/member`. Do not invent anyone's identity. Run `npm run --silent outreach -- bootstrap "$MEMBERS"` once. Protected signer changes require owner intervention. Admins maintain the rest in Settings.
 5. Keep enrollment paused. Use `npm run --silent outreach -- import "$AUDIT_RESULT"` to plan a refresh and append `--apply` after reviewing counts. Upload domain and address blocks first using `suppress "$BLOCKS"` with a JSON array of `{kind,value}`. Kinds are `domain`, `parent` and `address`. Append `--apply` to commit. Existing suppressions are permanent.
 6. Use `register "$REGISTER"` to preview all company matches. The private JSON object has `date` (YYYY-MM-DD), `clients`, `conversations` and `campaigns` (arrays of normalized company domains). Supply all current and former clients, including confidential ones. No client names or email addresses belong in this file. Applying a new register with `--apply` invalidates pending approvals and preserves prior client fingerprints. Review active conflicts before applying. Positive matches block immediately. Only Ayaan's confirmation in Settings can clear unmatched domains based on that register. Coverage expires after 30 days. Individual checks still work.
+7. A database provisioned before December 22, 2026 keeps its original job title rules. Under the owner identity, run `npm run --silent outreach -- titles` to compare them with the current defaults. After reviewing the preview, append `--apply`. It requires paused enrollment and no active sequences, returns approved companies to Review and never replaces rules a person edited.
 
 ## Packet workflow
 
@@ -139,3 +140,19 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 **Replay and maintenance.** Inspect run history, approval snapshots and provider IDs before resolving uncertain requests. Never replay a contact write after a lost response. Read the authoritative sequence and credit history first. Reconcile outstanding requests in the private database with the designated operator while enrollment remains frozen. Reconfirm affected drafts. Do not edit audit history or clear a suppression. Use `retention` to see expired records and `retention --apply` after checking the result. Active and uncertain records are withheld. Complete the corresponding provider cleanup and purge expired private copies and backups under the approved retention policy.
 
 **Next semester.** Create a new private test setup and sequence, restore the permanent suppression key and ledger, refresh company sources and client lists, recheck the roster, sender, templates, case permissions, packet hashes and deadlines. Update the winter-specific constants in [schedule.ts](../../../src/lib/outreach/schedule.ts), [mail.ts](../../../src/lib/outreach/mail.ts) and [leads.ts](../../../src/lib/outreach/leads.ts) before repeating the full rehearsal and acceptance process.
+
+## Emails the VPs send themselves
+
+**Emails to send** on `/member/outreach` covers companies a VP emails from their own Gmail. The website never sends these. It records which exact text the assigned sender approved, opens a prefilled Gmail draft, and tracks sends, follow-up dates and results in `hand_sends`.
+
+- Only the assigned sender can approve or record a send. Any admin or VP can fix a recipient before approval. The database enforces both.
+- A company approved here cannot also enter the Apollo sequence.
+- Moving the company out of Review, or an opt-out anywhere, closes its emails at once. Addresses are checked against the permanent do-not-contact list.
+- Every move to Opted out, from the panel or as a stage change, adds the company and the person to that list permanently.
+- The website and the worker must share one `FINGERPRINT_KEY`. The loader stores a test fingerprint, and the page stops with a clear error if its own key doesn't match. "It bounced" clears the address and approval.
+
+Release in this order, because the page reads the new table:
+
+1. As the database owner, apply [20261222_hand_sends.sql](migrations/20261222_hand_sends.sql). It can be run again safely.
+2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data`, then repeat with `--apply`. Run it again after new drafts or contacts are synced. It adds what is missing and never changes a recipient a person set.
+3. Deploy the website.

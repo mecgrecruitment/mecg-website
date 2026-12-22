@@ -1,8 +1,19 @@
 import "server-only";
 import postgres from "postgres";
 import { z } from "zod";
-import { cases, emailCases, exampleFor, followUpExample } from "./cases.ts";
-import { emailIdea, plainName, screenText, templates, type Sender } from "./mail.ts";
+import { cases, emailCases, exampleFor, followUpExample, hasRetired } from "./cases.ts";
+import { packetName, plainName, screenText, templates, type Sender } from "./mail.ts";
+import { fingerprint, suppressionKeys } from "./database.ts";
+import {
+  applyHand,
+  HandError,
+  handSchema,
+  keyCheckAddress,
+  mapHand,
+  type HandSend,
+  type HandState,
+} from "./hand.ts";
+import { secret } from "./runtime.ts";
 import { initialPolicy, lines, packets, type Line, type Packet } from "./policy.ts";
 
 export const ALLOWED_STAGES = [
@@ -32,6 +43,10 @@ export type OutreachCounts = {
   total: number;
 };
 
+export type HandSummary = Pick<HandSend, "state" | "senderName" | "mine" | "next" | "fullName"> | null;
+export type SendCounts = Record<HandState, number>;
+export type SenderOption = { id: string; name: string };
+
 export type OutreachListItem = {
   id: string;
   name: string;
@@ -51,6 +66,7 @@ export type OutreachListItem = {
   contactName: string | null;
   contactTitle: string | null;
   contactEmail: string | null;
+  hand: HandSummary;
 };
 
 export type OutreachSource = {
@@ -92,6 +108,9 @@ export type OutreachCompany = {
     verified: boolean;
   } | null;
   emails: OutreachEmail[];
+  hand: HandSend | null;
+  // The overview PDF email 1 says is attached.
+  packetFile: string;
   warnings: string[];
 };
 
@@ -102,6 +121,10 @@ export type OutreachListResult = {
   page: number;
   limit: number;
   actorAuthorized: boolean;
+  senders: SenderOption[];
+  // The sender this list is filtered to, "all" when it is not.
+  sender: string;
+  sendCounts: SendCounts | null;
 };
 
 export class OutreachError extends Error {
@@ -192,7 +215,7 @@ function asLine(value: unknown): Line | null {
 }
 
 function asCaseIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value) || hasRetired(value)) return [];
   const valid = value.filter((v): v is string => typeof v === "string" && VALID_CASE_IDS.has(v));
   return valid.slice(0, 2);
 }
@@ -240,23 +263,27 @@ function renderEmails(
   companyName: string,
   { packet, match, caseIds: ids }: ReturnType<typeof chosenExamples>,
   personalLine: string,
-  projectIdea: string,
-  contactName: string | null,
+  firstName: string | null,
+  service: Line | null = null,
+  sender: Sender = DEFAULT_SENDER,
 ): OutreachEmail[] {
+  const line = service ? initialPolicy.services[service] : null;
   const case1 = exampleFor(ids[0] ?? "gm", packet)?.text ?? "";
   const case2 = ids[1] ? (exampleFor(ids[1], packet)?.text ?? "") : "";
   const case3 = followUpExample(ids, packet, match)?.text ?? "";
-  const first = contactName?.trim().split(/\s+/)[0] || "[name]";
+  const first = firstName || "[name]";
   const rendered = templates(
     {
       prospect_name: plainName(companyName),
       personal_line: personalLine.trim() || "[Write a 1-sentence opening line]",
-      project_idea: emailIdea(projectIdea) || "[write a project idea]",
+      project_idea: "",
+      service_line_phrase: line?.phrase || "[choose a service line]",
+      service_line_area: line?.area || "[choose a service line]",
       case_line_1: case1,
       case_line_2: case2,
       case_line_3: case3,
     },
-    DEFAULT_SENDER,
+    sender,
     first,
   );
   return rendered.map((m, idx) => ({
@@ -266,7 +293,50 @@ function renderEmails(
   }));
 }
 
-export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
+// Contacts are saved with separate first and last names.
+const fullName = (person: Record<string, unknown>) =>
+  [person.first, person.last].map((part) => asString(part).trim()).filter(Boolean).join(" ");
+
+// The columns every hand-send read needs, joined as one JSON value.
+type Fragment = postgres.TransactionSql;
+const handJoin = (db: Fragment) => db`
+  left join lateral (
+    select to_jsonb(h) || jsonb_build_object('sender_name', u.display_name) as hand
+    from hand_sends h join users u on u.id = h.sender_id
+    where h.mecg_id = c.mecg_id
+  ) hs on true
+`;
+
+// Keyed fingerprints of a company and one address, as the permanent
+// do-not-contact list stores them.
+function contactKeys(row: Record<string, unknown>, address: string) {
+  return suppressionKeys(secret("FINGERPRINT_KEY", 32), {
+    domain: String(row.domain),
+    parent: String(row.parent_domain),
+    aliases: (row.aliases ?? []) as string[],
+    contact: (address ? { address } : null) as never,
+  });
+}
+async function readBlocks(db: postgres.TransactionSql) {
+  const blocks = new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
+  // With the wrong key every lookup would quietly miss, so stop instead.
+  if (!blocks.has(fingerprint(secret("FINGERPRINT_KEY", 32), "address", keyCheckAddress))) {
+    throw new OutreachError("The do-not-contact list can't be checked, so emails are paused. Tell Rahil.", 503);
+  }
+  return blocks;
+}
+async function neverContact(db: postgres.TransactionSql, row: Record<string, unknown>, reason: string) {
+  const addresses = [handAddress(row), asString(row.contact_address)];
+  const keys = new Map(addresses.flatMap((a) => contactKeys(row, a)).map((k) => [k.digest, k.kind]));
+  for (const [digest, kind] of keys) {
+    await db`insert into suppression (digest, kind, reason) values (${digest}, ${kind}, ${reason}) on conflict do nothing`;
+  }
+}
+const isBlocked = (blocks: Set<string>, row: Record<string, unknown>, address: string) =>
+  contactKeys(row, address).some((k) => blocks.has(k.digest));
+const handAddress = (row: Record<string, unknown>) => asString(asRecord(row.hand).address);
+
+export function mapCompanyDetail(row: postgres.Row, actorId = "", blocked = false): OutreachCompany {
   const research = asRecord(row.research);
   const choices = asRecord(row.choices);
   const person = row.person ? asRecord(row.person) : null;
@@ -277,12 +347,17 @@ export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
 
   const contact = person || row.contact_address
     ? {
-        name: asString(person?.name),
+        name: fullName(person ?? {}),
         title: asString(person?.title),
-        email: asString(row.contact_address) || asString(person?.email),
-        verified: Boolean(person?.verified),
+        email: asString(row.contact_address) || asString(person?.address),
+        verified: person?.status === "verified",
       }
     : null;
+
+  const handRow = row.hand ? asRecord(row.hand) : null;
+  const hand = handRow ? mapHand(handRow as postgres.Row, actorId, { stage: String(row.stage), blocked }) : null;
+  // After approval, show the exact text the sender approved.
+  const approved = asRecord(handRow?.approved).emails as OutreachEmail[] | undefined;
 
   const warnings: string[] = [];
   if (personalLine.trim()) {
@@ -312,22 +387,101 @@ export function mapCompanyDetail(row: postgres.Row): OutreachCompany {
     caseIds: examples.caseIds,
     sources: extractSources(research, choices),
     contact,
-    emails: renderEmails(String(row.name), examples, personalLine, projectIdea, contact?.name ?? null),
+    emails:
+      approved ??
+      renderEmails(
+        String(row.name),
+        examples,
+        personalLine,
+        hand?.firstName || asString(person?.first).trim() || null,
+        service,
+        hand
+          ? { ...DEFAULT_SENDER, name: hand.senderName, title: asString(handRow?.sender_title) }
+          : DEFAULT_SENDER,
+      ),
+    hand,
+    packetFile: packetName(String(row.name), examples.packet),
     warnings,
   };
 }
 
 export const listQuerySchema = z.object({
-  view: z.enum(["review", "pipeline"]).default("review"),
+  view: z.enum(["review", "send", "pipeline"]).default("review"),
   stage: z.string().default("all"),
   service: z.string().default("all"),
   draft: z.enum(["all", "yes", "no"]).default("all"),
+  // "me" falls back to everyone for people who have no emails to send.
+  sender: z.string().max(60).default("me"),
   q: z.string().max(120).default(""),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 export type ListQuery = z.infer<typeof listQuerySchema>;
+
+// What needs the sender's attention first.
+const sendOrder: HandState[] = ["followup", "send", "approve", "address", "waiting", "hold", "done"];
+async function listSends(
+  db: postgres.TransactionSql,
+  actorId: string,
+  sender: string,
+  query: ListQuery,
+  service: string | null,
+  search: string | null,
+) {
+  const rows = await db`
+    select c.mecg_id, c.name, c.domain, c.parent_domain, c.aliases, c.stage, c.version, c.reason, c.updated_at,
+      c.research->>'service' as service, coalesce(c.research->>'sector', '') as sector, hs.hand - 'approved' as hand
+    from companies c ${handJoin(db)}
+    where hs.hand is not null
+      and c.stage <> 'Cut'
+      and (${sender} = 'all' or hs.hand->>'sender_id' = ${sender})
+      and (${service}::text is null or c.research->>'service' = ${service})
+      and (${search}::text is null or c.name ilike ${search} or c.domain ilike ${search}
+        or hs.hand->>'full_name' ilike ${search})
+  `;
+  const blocks = rows.length ? await readBlocks(db) : new Set<string>();
+  const all = rows.map((r) => ({
+    row: r,
+    hand: mapHand(r.hand as postgres.Row, actorId, {
+      stage: String(r.stage),
+      blocked: isBlocked(blocks, r, handAddress(r)),
+    }),
+  }));
+  const sendCounts = Object.fromEntries(sendOrder.map((k) => [k, 0])) as SendCounts;
+  for (const e of all) sendCounts[e.hand.state]++;
+  const shown = all
+    .filter((e) => query.stage === "all" || e.hand.state === query.stage)
+    .sort(
+      (a, b) =>
+        sendOrder.indexOf(a.hand.state) - sendOrder.indexOf(b.hand.state) ||
+        Number(b.hand.firstBatch) - Number(a.hand.firstBatch) ||
+        String(a.row.name).localeCompare(String(b.row.name)),
+    );
+  const start = (query.page - 1) * query.limit;
+  const items: OutreachListItem[] = shown.slice(start, start + query.limit).map(({ row: r, hand }) => ({
+    id: String(r.mecg_id),
+    name: String(r.name),
+    domain: String(r.domain),
+    stage: String(r.stage) as OutreachStage,
+    version: Number(r.version),
+    reason: asString(r.reason),
+    updatedAt: new Date(r.updated_at).toISOString(),
+    service: asLine(r.service),
+    sector: asString(r.sector),
+    fitReason: "",
+    michigan: false,
+    staff: null,
+    hasDraft: true,
+    personalLine: "",
+    caseIds: [],
+    contactName: hand.fullName || null,
+    contactTitle: hand.personTitle || null,
+    contactEmail: hand.address || null,
+    hand,
+  }));
+  return { items, totalMatching: shown.length, sendCounts };
+}
 
 export async function listOutreachCompanies(
   actorId: string,
@@ -365,6 +519,25 @@ export async function listOutreachCompanies(
       active: Number(countsRow?.active ?? 0),
     };
 
+    const senderRows = await db`
+      select distinct u.id, u.display_name from hand_sends h join users u on u.id = h.sender_id order by 2
+    `;
+    const senders = senderRows.map((r) => ({ id: String(r.id), name: String(r.display_name) }));
+    const wanted = query.sender === "me" ? actorId : query.sender;
+    const sender = senders.some((x) => x.id === wanted) ? wanted : "all";
+
+    if (query.view === "send") {
+      return {
+        ...(await listSends(db, actorId, sender, query, serviceFilter, search)),
+        counts,
+        page: query.page,
+        limit: query.limit,
+        actorAuthorized: Boolean(actorRow),
+        senders,
+        sender,
+      };
+    }
+
     const stageMode =
       query.view === "review"
         ? "Review"
@@ -392,9 +565,10 @@ export async function listOutreachCompanies(
         case when jsonb_typeof(c.research->'staff') = 'number' then (c.research->>'staff')::int else null end as staff,
         coalesce(c.choices->>'personalLine', '') as personal_line,
         c.choices->'caseIds' as case_ids,
-        ct.person->>'name' as contact_name,
+        ct.person as contact_person,
         ct.person->>'title' as contact_title,
-        coalesce(ct.address, ct.person->>'email') as contact_email,
+        hs.hand - 'approved' as hand,
+        ct.address as contact_email,
         count(*) over()::int as total_matching
       from companies c
       left join lateral (
@@ -402,7 +576,7 @@ export async function listOutreachCompanies(
         from contacts
         where mecg_id = c.mecg_id and closed_at is null
         limit 1
-      ) ct on true
+      ) ct on true ${handJoin(db)}
       where
         (${stageMode}::text is null
           or (${stageMode} = '__ACTIVE__' and c.stage not in ('Review', 'Approved', 'Cut'))
@@ -444,9 +618,12 @@ export async function listOutreachCompanies(
         hasDraft: personalLine.trim().length > 0,
         personalLine,
         caseIds: asCaseIds(r.case_ids),
-        contactName: r.contact_name ? String(r.contact_name) : null,
+        contactName: fullName(asRecord(r.contact_person)) || null,
         contactTitle: r.contact_title ? String(r.contact_title) : null,
         contactEmail: r.contact_email ? String(r.contact_email) : null,
+        hand: r.hand
+          ? mapHand(r.hand as postgres.Row, actorId, { stage: String(r.stage), blocked: false })
+          : null,
       };
     });
 
@@ -457,6 +634,9 @@ export async function listOutreachCompanies(
       page: query.page,
       limit: query.limit,
       actorAuthorized: Boolean(actorRow),
+      senders,
+      sender,
+      sendCounts: null,
     };
   });
 }
@@ -467,18 +647,20 @@ export async function getOutreachCompany(
 ): Promise<OutreachCompany | null> {
   return withFastDb(actorId, false, async (db) => {
     const [row] = await db`
-      select c.*, ct.person, ct.address as contact_address
+      select c.*, ct.person, ct.address as contact_address, hs.hand
       from companies c
       left join lateral (
         select address, person
         from contacts
         where mecg_id = c.mecg_id and closed_at is null
         limit 1
-      ) ct on true
+      ) ct on true ${handJoin(db)}
       where c.mecg_id = ${id}
       limit 1
     `;
-    return row ? mapCompanyDetail(row) : null;
+    if (!row) return null;
+    const blocked = Boolean(row.hand) && isBlocked(await readBlocks(db), row, handAddress(row));
+    return mapCompanyDetail(row, actorId, blocked);
   });
 }
 
@@ -519,20 +701,27 @@ export async function updateOutreachCompany(
 
   return withFastDb(actorId, true, async (db) => {
     const [existing] = await db`
-      select c.*, ct.person, ct.address as contact_address
+      select c.*, ct.person, ct.address as contact_address, hs.hand
       from companies c
       left join lateral (
         select address, person
         from contacts
         where mecg_id = c.mecg_id and closed_at is null
         limit 1
-      ) ct on true
+      ) ct on true ${handJoin(db)}
       where c.mecg_id = ${input.id}
       for update of c
     `;
     if (!existing) throw new OutreachError("Company not found.", 404);
     if (input.version !== undefined && Number(existing.version) !== input.version) {
       throw new OutreachError("This company was updated elsewhere. Reload and try again.", 409);
+    }
+
+    if (input.stage === "Approved" && existing.stage !== "Approved") {
+      throw new OutreachError("Approve the email in the Send panel instead.", 400);
+    }
+    if (input.stage === "Cut" && asRecord(existing.hand).approved_at) {
+      throw new OutreachError("Withdraw the approved email before cutting this company.", 409);
     }
 
     const nextResearch = { ...asRecord(existing.research) };
@@ -577,6 +766,11 @@ export async function updateOutreachCompany(
       returning *
     `;
 
+    // An opt-out is permanent however it is recorded.
+    if (nextStage === "Opted out" && existing.stage !== "Opted out") {
+      await neverContact(db, existing, "Marked as opted out");
+    }
+
     const [countsRow] = await db`
       select
         count(*)::int as total,
@@ -604,7 +798,10 @@ export async function updateOutreachCompany(
     `.catch(() => {});
 
     return {
-      company: mapCompanyDetail({ ...updated, person: existing.person, contact_address: existing.contact_address }),
+      company: mapCompanyDetail(
+        { ...updated, person: existing.person, contact_address: existing.contact_address, hand: existing.hand },
+        actorId,
+      ),
       counts: {
         total: Number(countsRow?.total ?? 0),
         review: Number(countsRow?.review ?? 0),
@@ -613,6 +810,67 @@ export async function updateOutreachCompany(
         cut: Number(countsRow?.cut ?? 0),
         active: Number(countsRow?.active ?? 0),
       },
+    };
+  });
+}
+
+export async function updateHandSend(
+  actorId: string,
+  actorName: string,
+  rawInput: unknown,
+): Promise<{ company: OutreachCompany }> {
+  const cmd = handSchema.parse(rawInput);
+  return withFastDb(actorId, true, async (db) => {
+    const read = async (lock: boolean) => {
+      if (lock) await db`select 1 from companies where mecg_id = ${cmd.id} for update`;
+      const [row] = await db`
+        select c.*, ct.person, ct.address as contact_address, hs.hand
+        from companies c
+        left join lateral (
+          select address, person from contacts where mecg_id = c.mecg_id and closed_at is null limit 1
+        ) ct on true ${handJoin(db)}
+        where c.mecg_id = ${cmd.id}
+      `;
+      return row;
+    };
+    const row = await read(true);
+    if (!row?.hand) throw new OutreachError("This company has no assigned sender.", 404);
+    const blocks = await readBlocks(db);
+    const blocked = isBlocked(blocks, row, handAddress(row));
+    const before = mapCompanyDetail(row, actorId, blocked);
+    let result;
+    try {
+      result = await applyHand(
+        db,
+        actorId,
+        {
+          stage: before.stage,
+          blocked,
+          hand: row.hand as postgres.Row,
+          emails: before.emails,
+          blocks: async (address) => isBlocked(blocks, row, address),
+        },
+        cmd,
+      );
+    } catch (error) {
+      if (error instanceof HandError) throw new OutreachError(error.message, error.status);
+      throw error;
+    }
+    if (result.suppress) await neverContact(db, row, "Said no to a hand-sent email");
+    if (result.stage) {
+      await db`
+        update companies set stage = ${result.stage}, version = version + 1, updated_at = now()
+        where mecg_id = ${cmd.id}
+      `;
+    }
+    await db`
+      insert into audit_log (mecg_id, actor_id, actor_name, action, before_value, after_value, created_at)
+      values (${cmd.id}, ${actorId}, ${actorName}, ${result.action},
+        ${db.json({ hand: before.hand } as never)}, ${db.json(result.next as never)}, now())
+    `;
+    const saved = await read(false);
+    return {
+      company: mapCompanyDetail(saved, actorId, isBlocked(await readBlocks(db), saved, handAddress(saved))),
     };
   });
 }

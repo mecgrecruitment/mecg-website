@@ -23,6 +23,7 @@ import {
   saveFile,
 } from "./provision.ts";
 import { applyRegister } from "./register.ts";
+import { applyTitleRules } from "./title-rules.ts";
 import { runWorker } from "./runner.ts";
 
 const help = `MECG W27 private operations · use Node 24 and absolute paths
@@ -35,6 +36,7 @@ const help = `MECG W27 private operations · use Node 24 and absolute paths
   inspect                         show release blockers and counts
   import AUDIT [--apply]          plan or apply a private research refresh while paused
   register INPUT [--apply]        screen parent domains against private client and campaign lists
+  titles [--apply]                preview or apply the current job title rules while paused
   suppress INPUT [--apply]        import permanent block fingerprints
   bind BINDING PROOF_DIR          pin account, schedule, mailbox and artifacts while paused
   evidence BINDING BUNDLE DIR     attach T1–T25 results and require new sign-off
@@ -94,6 +96,8 @@ function starter() {
         "case_line_2",
         "case_line_3",
         "project_idea",
+        "service_line_phrase",
+        "service_line_area",
       ]),
       zones: [],
       approvalDate: "",
@@ -173,7 +177,7 @@ export async function main(args: string[]) {
   }
   if (op === "hash") return { sha256: hashFile(path) };
   if (op === "verify") return verifyAudit(jsonFile(path)).summary;
-  const owner = ["bootstrap", "bind", "evidence", "register"].includes(op);
+  const owner = ["bootstrap", "bind", "evidence", "register", "titles"].includes(op);
   const run = ["preflight", "once", "control", "due", "watch"] as const;
   const worker = run.find((k) => k === op);
   check(
@@ -190,6 +194,8 @@ export async function main(args: string[]) {
       return await ownerTransaction(env.sql, env, (ctx) =>
         applyRegister(ctx, jsonFile(path), other === "--apply"),
       );
+    if (op === "titles")
+      return await ownerTransaction(env.sql, env, (ctx) => applyTitleRules(ctx, path === "--apply"));
     if (op === "bootstrap")
       return await ownerTransaction(env.sql, env, (ctx) => bootstrap(ctx, jsonFile(path)));
     if (op === "inspect")

@@ -13,6 +13,8 @@ const tokens = [
   "case_line_2",
   "case_line_3",
   "project_idea",
+  "service_line_phrase",
+  "service_line_area",
 ] as const;
 // Use the variable tags resolved by the actual Apollo workspace. Labels and
 // field IDs alone do not establish that a placeholder renders correctly.
