@@ -65,7 +65,7 @@ async function lookupAllowed(ctx: Context, job: Job) {
   const row = rowAt(b, job.company!, Number(job.payload.version));
   const result = b.results.get(row.id);
   check(
-    b.approver?.id === job.payload.by &&
+    b.approverIds.includes(String(job.payload.by)) &&
       b.guard.sampleComplete &&
       result?.gate.status === "pass" &&
       !result.verified &&

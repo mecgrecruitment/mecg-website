@@ -22,8 +22,9 @@ export function privateDatabase(which: "WEB" | "WORKER" | "OWNER") {
     "Use a dedicated TLS database connection.",
     503,
   );
+  const ca = process.env.MECG_OUTREACH_DB_CA?.trim();
   return postgres(url.href, {
-    ssl: "verify-full",
+    ssl: ca ? { ca, rejectUnauthorized: true } : "require",
     max: which === "WORKER" ? 6 : which === "WEB" ? 4 : 2,
     idle_timeout: 20,
     connect_timeout: 8,
