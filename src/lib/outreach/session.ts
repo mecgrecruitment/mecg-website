@@ -47,6 +47,13 @@ export function unseal(value?: string): Record<string, string> | null {
     return null;
   }
 }
+function googleAuthConfigured() {
+  try {
+    return Boolean(secret("GOOGLE_CLIENT_ID"));
+  } catch {
+    return false;
+  }
+}
 export async function teamSession(requireGoogle = true) {
   // Request handlers need an actual authentication error instead of a
   // page redirect. selectWorkspaceMembership enforces workspace access.
@@ -67,7 +74,8 @@ export async function teamSession(requireGoogle = true) {
       clerk.sessionId &&
       clerk.userId === profile?.id &&
       primary?.verification?.status === "verified" &&
-      primary.emailAddress.toLowerCase() === user.email.toLowerCase(),
+      primary.emailAddress.toLowerCase() === user.email.toLowerCase() &&
+      user.email.toLowerCase().endsWith("@umich.edu"),
     "A verified university account is required.",
     403,
   );
@@ -77,7 +85,8 @@ export async function teamSession(requireGoogle = true) {
     [user.id, user.email, clerk.sessionId].join("|"),
   );
   const ticket = unseal(jar.get(authCookie)?.value);
-  const verified = ticket?.kind === "google" && ticket.binding === binding;
+  const needsGoogle = googleAuthConfigured();
+  const verified = !needsGoogle || (ticket?.kind === "google" && ticket.binding === binding);
   check(!requireGoogle || verified, "Verify this session with Google.", 403);
   return { user, membership, actor, binding, verified, env: webRuntime() };
 }
