@@ -91,6 +91,19 @@ export function nextFollowUp(sent: (string | null)[]) {
     ? { step: 3, day: businessDay(eastern(new Date(sent[1])), 7) }
     : { step: 2, day: businessDay(eastern(new Date(sent[0])), 5) };
 }
+// How many hand emails to leave room for on `day`: those already sent that day,
+// follow-ups due by then, and first emails approved but not sent yet.
+export function handLoad(rows: readonly postgres.Row[], day: string) {
+  let count = 0;
+  for (const r of rows) {
+    const sent = [iso(r.sent_1_at), iso(r.sent_2_at), iso(r.sent_3_at)];
+    count += sent.filter((at) => at && eastern(new Date(at)) === day).length;
+    if (r.outcome || r.hold || r.stage !== "Review") continue;
+    const next = nextFollowUp(sent);
+    if (sent[0] ? next && next.day <= day : r.approved_at) count++;
+  }
+  return count;
+}
 // Expects hand_sends columns plus sender_name. `company.blocked` means the
 // address or company is on the permanent do-not-contact list.
 export type Standing = { stage: string; blocked: boolean; backupBlocked?: boolean };

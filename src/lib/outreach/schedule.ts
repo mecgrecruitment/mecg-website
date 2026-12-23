@@ -89,7 +89,8 @@ export function due(now: Date, lastFull: string | null, lastEvents: string | nul
 
 // One planned or sent email, keyed by approval, so an email that already went
 // out is not counted twice.
-export type Commitment = { id: string; day: string };
+// `queued` is planned but not yet handed to Apollo.
+export type Commitment = { id: string; day: string; queued?: boolean };
 function booked(day: string, committed: Commitment[]) {
   return new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
 }

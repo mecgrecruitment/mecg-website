@@ -56,8 +56,10 @@ These behaviors come from Apollo's documentation or are assumed. None has been o
 2. The packet link arrives unchanged. A rewritten domain means click tracking is on. Turn it off.
 3. The sequence finishes after its one email. Nothing else arrives, including after a reply, bounce or opt-out.
 4. The delivered subject, body, footer address and sender match the approved copy. An added signature must appear as a mismatch.
-5. Withdrawing the approval makes the packet link return Not found.
-6. **Stop all emails** deactivates the sequence, and every controlled inbox stays empty afterward.
+5. The From name recipients see is the neutral club name, for companies signed by each VP. The body and the PDF name the right VP. Check on a phone and a computer.
+6. A reply to a hand-sent email in the same mailbox changes nothing in the automatic sequence or its contacts.
+7. Withdrawing the approval makes the packet link return Not found.
+8. **Stop all emails** deactivates the sequence, and every controlled inbox stays empty afterward.
 
 ## Read the test account without sending
 

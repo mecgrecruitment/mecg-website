@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gmailLink, sendingAccount, threadLink, mapHand, nextFollowUp } from "./hand.ts";
+import { handLoad, gmailLink, sendingAccount, threadLink, mapHand, nextFollowUp } from "./hand.ts";
 
 test("Gmail links ask for the shared mailbox before opening a draft or thread", () => {
   assert.equal(sendingAccount, "mecgrecruitment@gmail.com");
@@ -35,4 +35,19 @@ test("hand emails skip Martin Luther King Jr. Day", () => {
   const last = { note: "", address: "a@example.test", hold: false, others: [], backup: { address: "c@example.test" }, sent_1_at: "2027-01-04T15:00:00Z", sent_2_at: "2027-01-08T15:00:00Z", sent_3_at: "2027-01-15T15:00:00Z" };
   const ready = (day: string) => mapHand(last as never, "", { stage: "Review", blocked: false }, new Date(day + "T15:00:00Z")).backup?.ready;
   assert.deepEqual([ready("2027-01-26"), ready("2027-01-27")], [false, true]);
+});
+
+test("hand emails sent, due or waiting on a day all take room from the shared mailbox", () => {
+  const day = "2027-01-12"; // a Tuesday
+  const base = { approved_at: "2027-01-04T12:00:00Z", sent_1_at: null, sent_2_at: null, sent_3_at: null, outcome: null, hold: false, stage: "Review" };
+  const count = (...rows: object[]) => handLoad(rows.map((r) => ({ ...base, ...r })) as never, day);
+  assert.equal(count({}), 1, "approved, not sent yet");
+  assert.equal(count({ sent_1_at: "2027-01-12T15:00:00Z" }), 1, "sent today");
+  assert.equal(count({ sent_1_at: "2027-01-13T03:00:00Z" }), 1, "10 pm Eastern still counts as today");
+  assert.equal(count({ sent_1_at: "2027-01-05T15:00:00Z" }), 1, "follow-up due today");
+  assert.equal(count({ sent_1_at: "2027-01-04T15:00:00Z" }), 1, "follow-up overdue");
+  assert.equal(count({ sent_1_at: "2027-01-11T15:00:00Z" }), 0, "nothing due yet");
+  assert.equal(count({ sent_1_at: "2027-01-04T15:00:00Z", outcome: "replied" }), 0, "closed by a reply");
+  assert.equal(count({ sent_1_at: "2027-01-04T15:00:00Z", sent_2_at: "2027-01-12T15:00:00Z" }), 1, "one email, counted once");
+  assert.equal(count({ hold: true }, { stage: "Opted out" }), 0);
 });

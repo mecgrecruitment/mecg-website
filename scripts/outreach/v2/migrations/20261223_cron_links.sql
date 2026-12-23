@@ -74,6 +74,7 @@ end $$;
 alter table hand_sends add column if not exists moved_at timestamptz;
 alter table companies add column if not exists automatic_at timestamptz;
 alter table companies add column if not exists automatic_address text check(automatic_address=lower(trim(automatic_address)));
+alter table companies add column if not exists automatic_signer uuid references users;
 create or replace function guard_hand_send() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
 begin
   -- The worker may fill in a missing recipient or add a hold, nothing else.
@@ -111,7 +112,7 @@ end $$;
 create or replace function block_double_send() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
 begin
   perform 1 from companies where mecg_id=new.mecg_id for update;
-  if exists(select 1 from companies where mecg_id=new.mecg_id and automatic_at is null) then
+  if exists(select 1 from companies where mecg_id=new.mecg_id and (automatic_at is null or automatic_signer is null)) then
     raise exception 'This company is not on the automatic list';
   end if;
   if not exists(select 1 from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null

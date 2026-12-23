@@ -349,15 +349,16 @@ async function authorized(
       enrollWindow(ctx.now, row.contact.zone, day, b.config.holidays) === "open",
       "Outside this company’s planned local enrollment window.",
     );
-  // The plan already counted this company. Refuse if anything since then
-  // pushed its day past the mailbox cap.
-  const other = b.config.delivery?.other ?? 0;
+  // Count again now: hand emails may have gone out since the plan. Only what is
+  // already with Apollo counts against this one, so an overfull plan drops its
+  // last companies, not all of them.
+  const taken = b.commitments.filter((c) => !c.queued && c.id !== row.approval!.id);
   const limit = Math.min(b.config.delivery?.limit ?? 0, api.settings.contactLimit);
   check(
     b.config.delivery &&
       b.config.delivery.other === contract.scheduledTraffic &&
       b.config.delivery.limit === api.settings.contactLimit &&
-      dayCapacity(day, b.commitments, other, limit).remaining >= 0,
+      dayCapacity(day, taken, b.reserved, limit).remaining >= 1,
     "The remaining mailbox capacity is too small.",
   );
   return { row, mail };

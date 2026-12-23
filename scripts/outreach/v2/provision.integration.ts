@@ -39,6 +39,7 @@ const tokens = {
   project_idea: "{{idea}}",
   service_line_phrase: "{{phrase}}",
   packet_link: "{{packet_link}}",
+  signer_name: "{{signer_name}}",
 };
 const contract: SequenceContract = {
   tokens,

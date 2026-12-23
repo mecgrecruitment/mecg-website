@@ -302,6 +302,7 @@ test("T10 / T11 · one automatic step, business mornings only, never a fixed dat
         "project_idea",
         "service_line_phrase",
         "packet_link",
+        "signer_name",
       ].map((key) => [key, "{{" + key + "}}"]),
     ),
   );
@@ -330,6 +331,9 @@ test("T10 / T11 · one automatic step, business mornings only, never a fixed dat
   );
   assert.ok(draft.emailer_steps.every((e) => e.emailer_touches[0].attachment_ids.length === 0));
   assert.match(draft.emailer_steps[0].emailer_touches[0].emailer_template.body_html, /\{\{packet_link\}\}/);
+  // One sequence serves both VPs: the name is filled in per company.
+  assert.match(draft.emailer_steps[0].emailer_touches[0].emailer_template.body_html, /I'm \{\{signer_name\}\}/);
+  assert.ok(!JSON.stringify(draft).includes(sender.name));
   checkContract(s, spec, sender, "America/Detroit");
   assert.throws(() => checkContract(s, spec, sender, "America/Los_Angeles"));
 });

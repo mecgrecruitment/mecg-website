@@ -61,7 +61,9 @@ create table companies(
   -- Set by the owner (ops.ts move). Without it a company is never emailed automatically.
   automatic_at timestamptz,
   -- The one address the owner approved for this list. Another contact blocks it.
-  automatic_address text check(automatic_address=lower(trim(automatic_address)))
+  automatic_address text check(automatic_address=lower(trim(automatic_address))),
+  -- The VP whose name is in this company's email and PDF.
+  automatic_signer uuid references users
 );
 create index assignment on companies((choices->>'pm'));
 create index by_stage on companies(stage,updated_at);
@@ -441,7 +443,7 @@ revoke all on function guard_hand_send() from public;
 create or replace function block_double_send() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
 begin
   perform 1 from companies where mecg_id=new.mecg_id for update;
-  if exists(select 1 from companies where mecg_id=new.mecg_id and automatic_at is null) then
+  if exists(select 1 from companies where mecg_id=new.mecg_id and (automatic_at is null or automatic_signer is null)) then
     raise exception 'This company is not on the automatic list';
   end if;
   if not exists(select 1 from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null

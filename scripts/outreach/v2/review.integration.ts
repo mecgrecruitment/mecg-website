@@ -7,7 +7,8 @@ import { automaticCompany, automaticList, runAutomatic } from "../../../src/lib/
 import { stopAutomatic } from "../../../src/lib/outreach/stop.ts";
 import { ownerTransaction } from "./provision.ts";
 import { moveToAutomatic } from "./move.ts";
-import { asJson, scoped } from "../../../src/lib/outreach/database.ts";
+import { agent } from "../../../src/lib/outreach/pull.ts";
+import { asJson, book, scoped } from "../../../src/lib/outreach/database.ts";
 import { approver, owner, vp, fixture, linkSettings, synthetic, pm } from "./synthetic.ts";
 
 import { loadPdf } from "./synthetic.ts";
@@ -176,7 +177,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
               { id: a.id, company: a.name, owner },
               { id: "not-listed", company: "Other", owner: "auto" },
             ],
-            contacts: contacts ?? [{ id: a.id, address: a.contact!.address.toUpperCase(), status: "verified" }],
+            contacts: contacts ?? [{ id: a.id, address: a.contact!.address.toUpperCase(), status: "verified", signer: vp.name }],
             renames,
           },
           apply,
@@ -186,6 +187,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     assert.deepEqual(await move(true), {
       committed: true,
       moved: 0,
+      bySigner: { [vp.name]: 0 },
       already: 0,
       kept: {
         approvedOrSent: 0,
@@ -210,7 +212,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     assert.equal((await move(true)).kept.bounced, 1);
     await own((db) => db`update hand_sends set note=''`);
     // Only the listed, verified address may be used.
-    const listed = (address: string, status = "verified") => [{ id: a.id, address, status }];
+    const listed = (address: string, status = "verified") => [{ id: a.id, address, status, signer: vp.name }];
     const wrong = await move(true, "auto", listed("someone.else@example.test"));
     assert.deepEqual([wrong.moved, wrong.differentContact], [0, [a.id]]);
     assert.deepEqual((await move(true, "auto", [])).differentContact, [a.id]);
@@ -261,6 +263,56 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     assert.deepEqual((await run()).renamed, [a.id]);
     assert.equal((await readCompany(env, vp, a.id)).row.name, "Juniper");
     assert.deepEqual((await run()).renamed, []);
+  });
+  await t.test("Each company is signed by its own VP, and a PDF naming someone else is refused", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    const own = (sql: string) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        await db.unsafe(sql);
+      });
+    const mine = await automaticCompany(env, approver, a.id);
+    assert.equal(mine.signer, vp.name);
+    assert.match(mine.messages[0].body, new RegExp("I'm " + vp.name + ","));
+    await runAutomatic(env, approver, { op: "approve", id: a.id, version: mine.version, digest: mine.digest });
+    // Reassigning after approval changes the text, so the approval no longer matches.
+    await own(`update companies set automatic_signer='${owner.id}'`);
+    const other = await readCompany(env, approver, a.id);
+    assert.notEqual(other.digest, mine.digest);
+    assert.equal(other.preview.variables.signer_name, owner.name);
+    assert.ok(other.preview.problems.some((p) => /packet for this company and sender/.test(p)));
+    await own("update companies set automatic_signer=null");
+    assert.equal((await readCompany(env, approver, a.id)).row.byHand, true);
+  });
+  await t.test("The shared mailbox leaves room for hand emails first", async () => {
+    await f.reset();
+    await f.seed(a);
+    const c = synthetic(1);
+    await f.seed(c);
+    const reserved = async (email: string) => {
+      await f.root.begin(async (db) => {
+        await scoped(db);
+        await db`update settings set sender=sender || ${asJson(db, { email })}`;
+      });
+      return (await agent(f.agentEnv, (ctx) => book(ctx))).reserved;
+    };
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`insert into hand_sends(mecg_id,sender_id,sender_title,first_name,address,approved_at,approved)
+        values(${c.id},${vp.id},'VP','T','t@example.test',${"2026-12-22T12:00:00Z"},'{}')`;
+    });
+    assert.equal(await reserved("mecgrecruitment@gmail.com"), 1);
+    assert.equal(await reserved("another@example.test"), 0, "A separate mailbox has its own limit.");
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`revoke select on hand_sends from mecg_outreach_worker`;
+    });
+    await assert.rejects(reserved("mecgrecruitment@gmail.com"), /permission/, "No count, no plan.");
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`grant select on hand_sends to mecg_outreach_worker`;
+    });
   });
   await t.test("Packets share images, and a missing or changed part is refused", async () => {
     await f.reset();

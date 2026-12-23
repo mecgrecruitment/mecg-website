@@ -14,6 +14,7 @@ const tokens = [
   "project_idea",
   "service_line_phrase",
   "packet_link",
+  "signer_name",
 ] as const;
 // Use the variable tags resolved by the actual Apollo workspace. Labels and
 // field IDs alone do not establish that a placeholder renders correctly.
@@ -40,7 +41,8 @@ export function sequenceDraft(
   check(new Set(Object.values(fields)).size === tokens.length, "Each variable needs a distinct Apollo tag.");
   const mail = templates(
     { ...fields, case_line_2: s.casesPerTemplate === 1 ? "" : fields.case_line_2 },
-    sender,
+    // Each company has its own signer, so the name is a merge field too.
+    { ...sender, name: fields.signer_name },
     fields.first_name,
     "link",
     postal,

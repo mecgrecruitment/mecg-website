@@ -144,6 +144,7 @@ export const variableNames = [
   "case_line_3",
   "project_idea",
   "prospect_name",
+  "signer_name",
 ] as const;
 
 // Legal suffixes read badly in a greeting. The stored company name stays as it is.
@@ -347,6 +348,7 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     case_line_3: next?.text ?? "",
     project_idea: "",
     prospect_name: plainName(c.name),
+    signer_name: sender.name,
   };
   // Only immutable case-library outcomes may refer to financial figures.
   const phrase = variables.service_line_phrase;

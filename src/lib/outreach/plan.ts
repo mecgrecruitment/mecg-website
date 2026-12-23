@@ -93,7 +93,7 @@ export async function plan(env: Runtime) {
           candidates,
           queued,
           committed: b.commitments,
-          other: b.config.delivery!.other,
+          other: b.reserved,
           limit: b.config.delivery!.limit,
         });
         for (const c of chosen) {

@@ -322,7 +322,8 @@ def batch(jobs, settings, synthetic=False):
     for row in rows:
         ensure(
             isinstance(row, dict)
-            and set(row) == {"id", "version", "company", "packet"}
+            and set(row) - {"signer"} == {"id", "version", "company", "packet"}
+            and (row.get("signer") is None or re.fullmatch(r"[^\s\[\]{}<>][^\[\]{}<>\r\n]{1,79}", row["signer"]))
             and row["packet"] in PACKETS,
             "Check the selected packet.",
         )
@@ -352,7 +353,11 @@ def batch(jobs, settings, synthetic=False):
                 deck,
                 target,
                 row["company"],
-                settings["sender"],
+                # The VP assigned to this company, on the shared mailbox.
+                {
+                    **settings["sender"],
+                    "name": row.get("signer") or settings["sender"]["name"],
+                },
                 row["packet"],
                 synthetic,
             )

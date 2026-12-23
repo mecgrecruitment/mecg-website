@@ -215,6 +215,8 @@ export default function AutomaticQueue({ initial }: { initial: AutomaticList }) 
                 <dd className="break-words">{open.to || "No address"}</dd>
                 <dt className="text-slate-600">From</dt>
                 <dd className="break-words">{open.from}</dd>
+                <dt className="text-slate-600">Signed by</dt>
+                <dd className="break-words">{open.signer}</dd>
                 <dt className="text-slate-600">Replies go to</dt>
                 <dd className="break-words">{open.replyTo}</dd>
                 <dt className="text-slate-600">Sends</dt>

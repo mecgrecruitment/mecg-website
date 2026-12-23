@@ -31,6 +31,7 @@ export type AutomaticCompany = {
   approved: boolean;
   to: string;
   from: string;
+  signer: string;
   replyTo: string;
   zone: string;
   packetId: string | null;
@@ -84,6 +85,7 @@ export async function automaticCompany(env: Runtime, user: Identity, id: string)
     approved: !!v.row.approval,
     to: mail.to,
     from: mail.from,
+    signer: mail.variables.signer_name,
     replyTo: mail.replyTo,
     zone: mail.zone,
     packetId: v.row.packet?.id ?? null,

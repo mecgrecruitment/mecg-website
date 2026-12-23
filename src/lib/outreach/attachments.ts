@@ -4,6 +4,7 @@ import { validateResumePdf } from "../pdf-validation.ts";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { check, canEdit } from "./contract.ts";
 import {
+  senderFor,
   asJson,
   audit,
   book,
@@ -128,11 +129,12 @@ export async function attach(
       leadership(ctx);
       available(row);
       const service = row.research.service;
+      const signer = senderFor(b.config.sender, row);
       check(
         packet.name === name &&
           row.name === packet.company &&
-          b.config.sender &&
-          sameSender(b.config.sender, packet.sender) &&
+          signer &&
+          sameSender(signer, packet.sender) &&
           packet.packet ===
             (row.choices.packet ?? (service ? b.config.policy.services[service].packet : null)),
         "The file does not match the current company, sender or packet choice.",

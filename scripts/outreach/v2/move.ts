@@ -17,6 +17,7 @@ const contactFile = z
       id: z.string().min(1).max(120),
       address: z.string().trim().toLowerCase().pipe(z.email()),
       status: z.string().min(1).max(40),
+      signer: identity,
     }),
   )
   .max(5000);
@@ -34,10 +35,17 @@ export async function moveToAutomatic(ctx: Context, files: MoveFiles, apply: boo
   const listed = contactFile.parse(files.contacts);
   const renames = renameFile.parse(files.renames ?? []);
   const allowed = new Map(listed.map((c) => [c.id, c]));
+  const { db, now } = ctx;
+  const people = await db`select id,display_name from users where active and role in ('admin','vp')`;
+  const signers = new Map<string, string>();
+  for (const name of new Set(listed.map((c) => c.signer))) {
+    const match = people.filter((u) => u.display_name === name);
+    check(match.length === 1, name + " is not exactly one active admin or VP.");
+    signers.set(name, String(match[0].id));
+  }
   check(allowed.size === listed.length, "The contacts file lists a company twice.");
   const byHand = new Set(entries.filter((e) => e.owner === "hand").map((e) => e.id));
   const ids = [...new Set(entries.filter((e) => e.owner === "auto").map((e) => e.id))].filter((id) => !byHand.has(id));
-  const { db, now } = ctx;
   const companies = await db`select c.mecg_id,c.name,c.stage,c.automatic_at,
       (select lower(t.address) from contacts t where t.mecg_id=c.mecg_id and t.closed_at is null) as address
     from companies c where c.mecg_id=any(${ids}) for update`;
@@ -55,22 +63,22 @@ export async function moveToAutomatic(ctx: Context, files: MoveFiles, apply: boo
   };
   // Company IDs only. These need a person to look at them.
   const differentContact: string[] = [];
-  const move: { id: string; address: string }[] = [];
+  const move: { id: string; address: string; signer: string }[] = [];
   let already = 0;
   for (const c of companies) {
     const id = String(c.mecg_id);
-    const people = hands.filter((h) => h.mecg_id === c.mecg_id);
+    const rows = hands.filter((h) => h.mecg_id === c.mecg_id);
     const person = allowed.get(id);
     if (c.automatic_at) already++;
-    else if (people.some((h) => h.approved_at || h.sent_1_at || h.outcome)) kept.approvedOrSent++;
-    else if (people.some((h) => h.hold)) kept.onHold++;
-    else if (people.some((h) => h.bounced)) kept.bounced++;
+    else if (rows.some((h) => h.approved_at || h.sent_1_at || h.outcome)) kept.approvedOrSent++;
+    else if (rows.some((h) => h.hold)) kept.onHold++;
+    else if (rows.some((h) => h.bounced)) kept.bounced++;
     else if (c.stage !== "Review") kept.pastReview++;
     else if (c.address && c.address !== person?.address) differentContact.push(id);
     else if (!person) kept.notInContactsFile++;
     else if (person.status !== "verified") kept.notVerified++;
     else if (!c.address) kept.noContactOnSite++;
-    else move.push({ id, address: person.address });
+    else move.push({ id, address: person.address, signer: signers.get(person.signer)! });
   }
   const renamed: string[] = [];
   for (const r of renames) {
@@ -83,7 +91,7 @@ export async function moveToAutomatic(ctx: Context, files: MoveFiles, apply: boo
   }
   if (apply && move.length) {
     for (const m of move) {
-      await db`update companies set automatic_at=${now},automatic_address=${m.address},version=version+1,updated_at=${now} where mecg_id=${m.id}`;
+      await db`update companies set automatic_at=${now},automatic_address=${m.address},automatic_signer=${m.signer},version=version+1,updated_at=${now} where mecg_id=${m.id}`;
       await db`update hand_sends set moved_at=${now},version=version+1,updated_at=${now} where mecg_id=${m.id}`;
     }
     await audit(ctx, null, "Moved to the automatic list", null, { companies: move.map((m) => m.id) });
@@ -91,6 +99,7 @@ export async function moveToAutomatic(ctx: Context, files: MoveFiles, apply: boo
   return {
     committed: apply,
     moved: move.length,
+    bySigner: Object.fromEntries([...signers].map(([name, id]) => [name, move.filter((m) => m.signer === id).length])),
     already,
     kept,
     differentContact,

@@ -38,7 +38,7 @@ function testUser(seq: number, role: "admin" | "vp" | "pm", name: string) {
 }
 export const approver = testUser(1, "admin", "Test approver");
 export const owner = testUser(2, "admin", "Test admin");
-export const vp = testUser(3, "vp", "Test VP");
+export const vp = testUser(3, "vp", sender.name);
 export const pm = testUser(4, "pm", "Project lead 1");
 export const other = testUser(5, "pm", "Project lead 2");
 export const team = [approver, owner, vp, pm, other];
@@ -245,8 +245,8 @@ export async function fixture() {
   async function seed(c: Lead, stage: Stage = "Review", pdf?: Uint8Array) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at,automatic_address)
-        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now},${c.contact?.address.toLowerCase() ?? null})`;
+      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at,automatic_address,automatic_signer)
+        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now},${c.contact?.address.toLowerCase() ?? null},(select id from users where id=${vp.id}))`;
       if (c.contact)
         await db`insert into contacts(mecg_id,address,person) values(${c.id},${c.contact.address},${asJson(db, c.contact)})`;
       if (pdf) {

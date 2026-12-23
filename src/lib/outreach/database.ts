@@ -20,6 +20,7 @@ import { cases } from "./cases.ts";
 import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
 import { responseWindow } from "./response.ts";
 import { deliveryPlan, planningDay, type Commitment } from "./schedule.ts";
+import { handLoad, sendingAccount } from "./hand.ts";
 import { packetLink, postalAddress } from "./links.ts";
 
 export type Tx = postgres.TransactionSql;
@@ -200,10 +201,11 @@ export async function getRows(ctx: Context): Promise<Row[]> {
     db`select c.*,c.retain_until::text expiry,ct.id as cid,ct.person,ct.apollo_contact_id,ct.apollo_status,pr.details,
         m.manifest,m.id as packet_id,e.id as eid,e.status as estate,e.next_at,e.step,e.out_of_office,e.sequence_id,
         e.planned_day::text as planned_day,
-        (c.automatic_at is null or lower(ct.address) is distinct from c.automatic_address or exists(select 1 from hand_sends h where h.mecg_id=c.mecg_id and (h.moved_at is null or h.approved_at is not null or h.hold))) as by_hand,
+        (c.automatic_at is null or c.automatic_signer is null or lower(ct.address) is distinct from c.automatic_address or exists(select 1 from hand_sends h where h.mecg_id=c.mecg_id and (h.moved_at is null or h.approved_at is not null or h.hold))) as by_hand,
         a.id as aid,a.actor_name,a.digest as signed_digest,a.created_at as approved_at,
         case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver
-      from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
+      ,su.display_name as signer
+      from companies c left join users su on su.id=c.automatic_signer left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
       left join projects pr on pr.mecg_id=c.mecg_id
       left join lateral (select id,manifest from packets_sent p where p.mecg_id=c.mecg_id order by p.created_at desc,p.id desc limit 1) m on true
       left join lateral (select * from enrollments en where en.mecg_id=c.mecg_id and (ct.id is null or en.contact_id=ct.id) order by en.created_at desc limit 1) e on true
@@ -231,6 +233,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
       aliases: c.aliases,
       origin: c.origin,
       byHand: c.by_hand,
+      signer: c.signer ?? null,
       retainUntil: c.expiry,
       organization: c.apollo_org ?? null,
       research: c.research,
@@ -316,30 +319,42 @@ export function manifestHash(env: Runtime, config: Config) {
 }
 export async function book(ctx: Context) {
   const { db, env, now } = ctx;
-  const [config, rows, users, evidence, planned, sent] = await Promise.all([
+  const [config, rows, users, evidence, planned, sent, hand] = await Promise.all([
     getSettings(db),
     getRows(ctx),
     db`select * from users order by display_name`,
     db`select * from provider_evidence where expires_at>${now} and checked_at<=${now}`,
     // Planned emails, plus every send Apollo
     // reported. Pending plan jobs hold their day before enrollment exists.
-    db`select e.approval_id::text as id,e.planned_day::text as day
+    db`select e.approval_id::text as id,e.planned_day::text as day,false as queued
        from enrollments e where e.planned_day is not null
        union all
-       select j.payload->>'approval',j.payload->>'day' from jobs j
+       select j.payload->>'approval',j.payload->>'day',true from jobs j
        where j.kind='enroll' and j.state in ('pending','leased','failed','uncertain') and j.payload ? 'day'
          and not exists(select 1 from enrollments e where e.approval_id::text=j.payload->>'approval')`,
     db`select coalesce(en.approval_id::text,e.id) as id,
          coalesce(e.data->>'localDay',to_char(e.occurred_at at time zone 'America/New_York','YYYY-MM-DD')) as day
        from activities e left join enrollments en on en.contact_id=e.contact_id
        where e.kind='sent'`,
+    // If this fails, so does everything that plans or enrolls: nothing sends.
+    db`select h.sent_1_at,h.sent_2_at,h.sent_3_at,h.approved_at,h.outcome,h.hold,c.stage
+       from hand_sends h join companies c using(mecg_id) where h.approved_at is not null`,
   ]);
-  const commitmentList: Commitment[] = [...planned, ...sent].map((c) => ({ id: c.id, day: c.day }));
+  const commitmentList: Commitment[] = [...planned, ...sent].map((c) => ({
+    id: c.id,
+    day: c.day,
+    queued: c.queued === true,
+  }));
   const today = planningDay(now, config.holidays);
+  // Hand-sent emails share the cap when they leave from the same mailbox, and
+  // they come first. `other` is the least to keep free for ones not approved yet.
+  const byHandToday =
+    config.sender?.email.toLowerCase() === sendingAccount ? handLoad(hand, today) : 0;
+  const reserved = Math.max(config.delivery?.other ?? 0, byHandToday);
   const plan = deliveryPlan(
     today,
     commitmentList,
-    config.delivery?.other,
+    reserved,
     config.delivery?.limit,
   );
   const people = users.map(userActor);
@@ -401,6 +416,7 @@ export async function book(ctx: Context) {
     approver,
     approverIds,
     senderConflict,
+    reserved,
     commitments: commitmentList,
     today,
     guard: {
@@ -423,11 +439,16 @@ export function rowAt(b: Book, id: string, version?: number) {
     check(r.version === version, "Someone changed this company. Reload it before saving your edits.", 409);
   return r;
 }
+// The mailbox is shared. The name in the email, and on the PDF, is the VP this
+// company is assigned to.
+export function senderFor(sender: Config["sender"], row: Pick<Row, "signer">) {
+  return sender && row.signer ? { ...sender, name: row.signer } : null;
+}
 export function getPreview(ctx: Context, b: Book, row: Row) {
   const result = b.results.get(row.id)!;
   const mail = preview(row, result, {
     policy: b.config.policy,
-    sender: b.config.sender,
+    sender: senderFor(b.config.sender, row),
     approverId: b.approver?.id ?? "",
     approverIds: b.approverIds,
     asOf: ctx.today,

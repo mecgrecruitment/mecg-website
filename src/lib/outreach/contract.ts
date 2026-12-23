@@ -212,6 +212,8 @@ export type Row = Lead & {
   // Not marked for the automatic list, on a VP's own list, on hold, or its
   // contact isn't the approved one, so the automatic list must leave it alone.
   byHand: boolean;
+  // The VP who signs this company's automatic email.
+  signer: string | null;
 };
 export type Enrollment = {
   id: string;
