@@ -322,7 +322,11 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   h = await hand(held.id);
   assert.deepEqual([h.state, h.backup!.ready], ["hold", false]);
   // A company that never had an address: the person found goes first, with the label.
-  const only = await add(40, { person: undefined, hold: true, backup: spare("only40@example.test", "may bounce") });
+  const only = await add(40, {
+    person: undefined,
+    hold: true,
+    backup: spare("only40@example.test", "may bounce"),
+  });
   assert.deepEqual([only.report.firstFromBackups, only.report.backupsAdded], [[only.name], []]);
   h = await hand(only.id);
   assert.deepEqual([h.address, h.mayBounce, h.hold, h.backup], ["only40@example.test", true, true, null]);

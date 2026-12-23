@@ -156,5 +156,5 @@ The executable service is `npm run --silent outreach -- watch "$BINDING"`. Run i
 Release in this order, because the page reads the new table:
 
 1. As the database owner, apply [20261222_hand_sends.sql](migrations/20261222_hand_sends.sql). It can be run again safely.
-2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data`, then repeat with `--apply`. Run it again after new drafts or contacts are synced. It adds what is missing and never changes a recipient a person set. Addresses in `unconfirmed.json` are used only when there is no confirmed one, and the page labels them "may bounce".
+2. As the worker, preview `node scripts/outreach/v2/hand-batch.ts --data /abs/private/data --audit /abs/audit.json`, then repeat with `--apply`. Run it again after new drafts or contacts are synced. It holds companies that earlier research excluded or left with an open question, once each, unless `cleared-marks.json` records a decision. It adds what is missing and never changes a recipient a person set. Addresses in `unconfirmed.json` are used only when there is no confirmed one, and the page labels them "may bounce".
 3. Deploy the website.
