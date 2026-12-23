@@ -7,8 +7,9 @@ import { z } from "zod";
 import { check } from "../../../src/lib/outreach/contract.ts";
 import { asJson, audit, suppressionKeys, type Runtime } from "../../../src/lib/outreach/database.ts";
 import { unconfirmedAction } from "../../../src/lib/outreach/hand.ts";
+import { exampleFor } from "../../../src/lib/outreach/cases.ts";
 import { packetName } from "../../../src/lib/outreach/mail.ts";
-import { choicesSchema, initialPolicy, lines, researchSchema } from "../../../src/lib/outreach/policy.ts";
+import { choicesSchema, lines, packets, researchSchema } from "../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../src/lib/outreach/runtime.ts";
 import { holdReason, senderTitle, type Audited, type Marks } from "./hand-batch.ts";
@@ -22,6 +23,7 @@ const personSchema = z.object({
   bounce: z.boolean(),
   // Someone should check this person's role first.
   confirm: z.boolean(),
+  holdReason: z.string().trim().max(500).nullish(),
   service: z.enum(lines),
   cases: z.array(z.string()).min(1).max(2),
   packet: z.string(),
@@ -63,11 +65,12 @@ export async function loadPeople(
           String(u.id),
         ]),
       );
+      const companies =
+        await db`select mecg_id,name,domain,parent_domain,aliases,stage,research from companies`;
       const byDomain = new Map(
-        (await db`select mecg_id,name,domain,parent_domain,aliases,stage,research from companies`).flatMap(
-          (c) => [c.parent_domain, c.domain].map((d) => [String(d), c] as const),
-        ),
+        companies.flatMap((c) => [c.parent_domain, c.domain].map((d) => [String(d), c] as const)),
       );
+      const byName = new Map(companies.map((c) => [String(c.name).toLowerCase(), c] as const));
       const marks = new Map(directory.flatMap((r) => [[r.parent, r] as const, [r.domain, r] as const]));
       const blocks = new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
       const rows =
@@ -92,6 +95,12 @@ export async function loadPeople(
         const sender = users.get(c.sender);
         check(sender, c.sender + " is not an active outreach user.");
         const found = byDomain.get(c.domain);
+        // The same company under another domain would be added twice.
+        const twin = found ? undefined : byName.get(c.name.toLowerCase());
+        if (twin) {
+          skip(`already on the page with the domain ${twin.domain}`);
+          continue;
+        }
         const company = found ?? { domain: c.domain, parent_domain: c.domain, aliases: [] };
         const keys = (address: string) =>
           suppressionKeys(env.key, {
@@ -120,6 +129,11 @@ export async function loadPeople(
           const first = here.find((r) => r.slot === 1);
           if (first && first.sender_id !== sender) {
             skip("already assigned to someone else");
+            continue;
+          }
+          // The page names the PDF after its own company name.
+          if (found && found.name !== c.name) {
+            skip(`the page calls it ${found.name}, so the PDF names would differ`);
             continue;
           }
           // Stop if the page changed since the list was made.
@@ -159,11 +173,16 @@ export async function loadPeople(
             report.firstOnHold.push(`${first.full_name || "Nobody"}, ${c.name}`);
           const taken = new Set(here.map((r) => Number(r.slot)));
           for (const p of c.people) {
-            const { packet } = initialPolicy.services[p.service];
-            check(
-              p.packet === packetName(c.name, packet),
-              `The packet and service disagree for ${p.name} at ${c.name}.`,
-            );
+            // The list may reuse the company's PDF for a colleague with another service,
+            // as long as the examples in their email are in that PDF.
+            const packet = packets.find((x) => p.packet === packetName(c.name, x));
+            if (
+              !packet ||
+              p.cases.some((id) => (exampleFor(id, packet)?.inPacket ?? "neither") === "neither")
+            ) {
+              skip(`${p.name}'s PDF or client examples don't match`);
+              continue;
+            }
             const pitch = { service: p.service, caseIds: p.cases, packet };
             const saved = here.find((r) => r.address === p.address);
             if (saved) {
@@ -199,10 +218,10 @@ export async function loadPeople(
                 hold=${p.confirm},pitch=${asJson(db, pitch)},version=version+1,updated_at=${now} where mecg_id=${id} and slot=1`;
             else if (commit)
               await db`insert into hand_sends(mecg_id,slot,sender_id,sender_title,first_batch,first_name,full_name,person_title,address,note,hold,pitch)
-                values(${id},${slot},${sender},${senderTitle},false,${p.first},${p.name},${p.title},${p.address},${p.confirm ? checkRole : ""},${p.confirm},${asJson(db, pitch)})`;
+                values(${id},${slot},${sender},${senderTitle},false,${p.first},${p.name},${p.title},${p.address},${p.confirm ? (p.holdReason ?? checkRole) : ""},${p.confirm},${asJson(db, pitch)})`;
             // The loader can't write a note on an existing row, so use the company's.
             if (commit && open && p.confirm)
-              await db`update companies set reason=${p.name + ": " + checkRole},version=version+1,updated_at=${now}
+              await db`update companies set reason=${p.name + ": " + (p.holdReason ?? checkRole)},version=version+1,updated_at=${now}
                 where mecg_id=${id} and reason=''`;
             open = false;
             if (commit && p.bounce) await audit(ctx, id, unconfirmedAction, null, { address: p.address });

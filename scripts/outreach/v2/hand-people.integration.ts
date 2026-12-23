@@ -392,6 +392,44 @@ test("several people at one company", async (t) => {
     assert.deepEqual([again.backupsAdded, again.firstFromBackups, again.recipientsFilled], [[], [], []]);
   });
 
+  await t.test("a colleague can share the company's PDF, if their examples are in it", async () => {
+    const c = synthetic(68);
+    await f.seed({ ...c, contact: null });
+    const software = `MECG x ${c.name} - Software & Engineering.pdf`;
+    const p = (n: string, cases: string[], packet = software) =>
+      person(n, { address: `${n}@${c.domain}`.toLowerCase(), service: "operations", cases, packet });
+    const at = (name: string, people: Large[0]["people"]): Large => [
+      { name, domain: c.domain, sector: "x", sender: approver.name, people },
+    ];
+    const list = [
+      p("Quin", ["gm", "koops"]),
+      p("Ray", ["gm", "filtration"]),
+      p("Sam", ["gm", "nda"]),
+      p("Tia", ["gm"], "Other.pdf"),
+    ];
+    const report = await loadPeople(worker, at(c.name, list), [], true);
+    assert.deepEqual([report.peopleAdded, report.skipped.length], [{ [approver.name]: 1 }, 3]);
+    const quin = (await getOutreachCompany(approver.id, c.id, 1))!;
+    assert.equal(quin.packetFile, software);
+    assert.match(quin.emails[0].body, /General Motors[\s\S]*automation integrator/);
+    assert.match((await loadPeople(worker, at("Other Name", list))).skipped.join(), /the page calls it/);
+    // The same company under another domain is refused, not added a second time.
+    const twin = await loadPeople(worker, [{ ...at(c.name, list)[0], domain: "other.example.test" }]);
+    assert.deepEqual(
+      [twin.companiesAdded, twin.skipped],
+      [[], [`${c.name}: already on the page with the domain ${c.domain}`]],
+    );
+    // A held person carries the list's own reason.
+    const held = p("Uma", ["gm", "koops"]);
+    await loadPeople(
+      worker,
+      at(c.name, [{ ...held, confirm: true, holdReason: "May have left in 2025." }]),
+      [],
+      true,
+    );
+    const uma = (await getOutreachCompany(approver.id, c.id, 2))!.hand!;
+    assert.deepEqual([uma.hold, uma.note], [true, "May have left in 2025."]);
+  });
   await t.test("a person's old note goes, and the company's hold reason stays", async () => {
     const c = synthetic(67);
     await f.seed({ ...c, contact: null });
