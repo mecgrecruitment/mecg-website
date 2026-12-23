@@ -265,3 +265,39 @@ Sample Sender`,
     },
   ]);
 });
+
+// Rahil approved this wording on December 22, 2026. Changing it needs a new yes.
+test("the automatic email keeps the exact approved wording", () => {
+  const v = {
+    prospect_name: "Juniper Robotics",
+    service_line_phrase: "[phrase]",
+    case_line_1: "Example one.",
+    case_line_2: "Example two.",
+    packet_link: "[link]",
+  };
+  const who = { ...sender, name: "Sample Sender", title: "VP of Consulting" };
+  assert.deepEqual(templates(v, who, "Test", "link", "[address]"), [
+    {
+      subject: "Juniper Robotics and a Michigan student team",
+      body: `Hi Test,
+
+I'm Sample Sender, VP of Consulting at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.
+
+I think we could help Juniper Robotics with [phrase]. A couple of things we've done:
+- Example one.
+- Example two.
+
+Here's a short overview with more of our work and how a project usually runs: [link]
+
+Would you have 20 minutes in the next couple of weeks to talk it through?
+
+Thanks,
+Sample Sender
+VP of Consulting, Michigan Engineering Consulting Group
+mecgmichigan.com
+
+Michigan Engineering Consulting Group, [address]
+Reply "stop" and we won't email you again.`,
+    },
+  ]);
+});
