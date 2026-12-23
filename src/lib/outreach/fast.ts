@@ -47,7 +47,7 @@ export type OutreachCounts = {
   total: number;
 };
 
-export type HandSummary = Pick<HandSend, "state" | "senderName" | "mine" | "next" | "fullName" | "mayBounce"> | null;
+export type HandSummary = Pick<HandSend, "slot" | "state" | "senderName" | "mine" | "next" | "fullName" | "mayBounce"> | null;
 export type SendCounts = Record<HandState, number>;
 export type SenderOption = { id: string; name: string };
 
@@ -303,7 +303,8 @@ const fullName = (person: Record<string, unknown>) =>
 
 // The columns every hand-send read needs, joined as one JSON value.
 type Fragment = postgres.TransactionSql;
-const handJoin = (db: Fragment) => db`
+// One person at the company, or everyone when `slot` is null.
+const handJoin = (db: Fragment, slot: number | null = 1) => db`
   left join lateral (
     select to_jsonb(h) || jsonb_build_object(
       'sender_name', u.display_name,
@@ -313,6 +314,13 @@ const handJoin = (db: Fragment) => db`
           select 1 from audit_log a
           where a.mecg_id = h.mecg_id and a.action = ${unconfirmedAction} and a.after_value->>'address' = h.address
         )
+      ),
+      'others', (
+        select coalesce(jsonb_agg(jsonb_build_object(
+          'slot', o.slot, 'first_name', o.first_name, 'full_name', o.full_name,
+          'person_title', o.person_title, 'sent_1_at', o.sent_1_at
+        ) order by o.slot), '[]'::jsonb)
+        from hand_sends o where o.mecg_id = h.mecg_id and o.slot <> h.slot
       ),
       'backup', spare.person,
       'backup_taken', exists(
@@ -326,6 +334,8 @@ const handJoin = (db: Fragment) => db`
         where a.mecg_id = h.mecg_id and a.action in (${switchAction}, ${bouncedAction})
           -- A switch after a bounce is the same person, already listed.
           and a.before_value->'hand'->>'address' <> ''
+          -- Entries from before there were several people belong to person 1.
+          and coalesce(a.before_value->'hand'->>'slot', '1') = h.slot::text
       )
     ) as hand
     from hand_sends h
@@ -335,7 +345,7 @@ const handJoin = (db: Fragment) => db`
       where a.mecg_id = h.mecg_id and a.action = ${backupAction} and a.actor_id is null
       order by a.id desc limit 1
     ) spare on true
-    where h.mecg_id = c.mecg_id
+    where h.mecg_id = c.mecg_id and (${slot}::int is null or h.slot = ${slot}::int)
   ) hs on true
 `;
 
@@ -358,7 +368,9 @@ async function readBlocks(db: postgres.TransactionSql) {
   return blocks;
 }
 async function neverContact(db: postgres.TransactionSql, row: Record<string, unknown>, reason: string) {
-  const addresses = [handAddress(row), asString(row.contact_address)];
+  // One no covers everyone we know at the company.
+  const people = await db`select address from hand_sends where mecg_id = ${String(row.mecg_id)}`;
+  const addresses = [...people.map((p) => String(p.address)), asString(row.contact_address)];
   const keys = new Map(addresses.flatMap((a) => contactKeys(row, a)).map((k) => [k.digest, k.kind]));
   for (const [digest, kind] of keys) {
     await db`insert into suppression (digest, kind, reason) values (${digest}, ${kind}, ${reason}) on conflict do nothing`;
@@ -380,7 +392,12 @@ export function mapCompanyDetail(row: postgres.Row, actorId = "", blocks?: Set<s
   const service = asLine(research.service);
   const personalLine = asString(choices.personalLine);
   const projectIdea = asString(research.projectIdea);
-  const examples = chosenExamples(research, choices);
+  // A colleague's email can offer a different service, examples and packet.
+  const pitch = asRecord(asRecord(row.hand).pitch);
+  const offer = asLine(pitch.service) ?? service;
+  const examples = asLine(pitch.service)
+    ? chosenExamples({ ...research, service: pitch.service }, { caseIds: pitch.caseIds, packet: pitch.packet })
+    : chosenExamples(research, choices);
 
   const contact = person || row.contact_address
     ? {
@@ -434,8 +451,9 @@ export function mapCompanyDetail(row: postgres.Row, actorId = "", blocks?: Set<s
         String(row.name),
         examples,
         personalLine,
-        hand?.firstName || asString(person?.first).trim() || null,
-        service,
+        // The saved contact is person 1, so never greet a colleague by that name.
+        hand?.firstName || ((hand?.slot ?? 1) === 1 && asString(person?.first).trim()) || null,
+        offer,
         hand
           ? { ...DEFAULT_SENDER, name: hand.senderName, title: asString(handRow?.sender_title) }
           : DEFAULT_SENDER,
@@ -461,7 +479,7 @@ export const listQuerySchema = z.object({
 export type ListQuery = z.infer<typeof listQuerySchema>;
 
 // What needs the sender's attention first.
-const sendOrder: HandState[] = ["followup", "send", "backup", "approve", "address", "waiting", "hold", "done"];
+const sendOrder: HandState[] = ["followup", "send", "backup", "approve", "address", "spaced", "waiting", "hold", "done"];
 async function listSends(
   db: postgres.TransactionSql,
   actorId: string,
@@ -473,7 +491,7 @@ async function listSends(
   const rows = await db`
     select c.mecg_id, c.name, c.domain, c.parent_domain, c.aliases, c.stage, c.version, c.reason, c.updated_at,
       c.research->>'service' as service, coalesce(c.research->>'sector', '') as sector, hs.hand - 'approved' as hand
-    from companies c ${handJoin(db)}
+    from companies c ${handJoin(db, null)}
     where hs.hand is not null
       and c.stage <> 'Cut'
       and (${sender} = 'all' or hs.hand->>'sender_id' = ${sender})
@@ -498,7 +516,8 @@ async function listSends(
       (a, b) =>
         sendOrder.indexOf(a.hand.state) - sendOrder.indexOf(b.hand.state) ||
         Number(b.hand.firstBatch) - Number(a.hand.firstBatch) ||
-        String(a.row.name).localeCompare(String(b.row.name)),
+        String(a.row.name).localeCompare(String(b.row.name)) ||
+        a.hand.slot - b.hand.slot,
     );
   const start = (query.page - 1) * query.limit;
   const items: OutreachListItem[] = shown.slice(start, start + query.limit).map(({ row: r, hand }) => ({
@@ -686,6 +705,7 @@ export async function listOutreachCompanies(
 export async function getOutreachCompany(
   actorId: string,
   id: string,
+  slot = 1,
 ): Promise<OutreachCompany | null> {
   return withFastDb(actorId, false, async (db) => {
     const [row] = await db`
@@ -696,7 +716,7 @@ export async function getOutreachCompany(
         from contacts
         where mecg_id = c.mecg_id and closed_at is null
         limit 1
-      ) ct on true ${handJoin(db)}
+      ) ct on true ${handJoin(db, slot)}
       where c.mecg_id = ${id}
       limit 1
     `;
@@ -714,9 +734,11 @@ export const updateCompanySchema = z.object({
   projectIdea: z.string().max(400).optional(),
   reason: z.string().max(500).optional(),
   caseIds: z.array(z.string()).max(2).optional(),
+  // Which person the page is showing.
+  slot: z.number().int().min(1).max(3).default(1),
 });
 
-export type UpdateCompanyInput = z.infer<typeof updateCompanySchema>;
+export type UpdateCompanyInput = z.input<typeof updateCompanySchema>;
 
 export async function updateOutreachCompany(
   actorId: string,
@@ -749,7 +771,7 @@ export async function updateOutreachCompany(
         from contacts
         where mecg_id = c.mecg_id and closed_at is null
         limit 1
-      ) ct on true ${handJoin(db)}
+      ) ct on true ${handJoin(db, input.slot)}
       where c.mecg_id = ${input.id}
       for update of c
     `;
@@ -761,7 +783,10 @@ export async function updateOutreachCompany(
     if (input.stage === "Approved" && existing.stage !== "Approved") {
       throw new OutreachError("Approve the email in the Send panel instead.", 400);
     }
-    if (input.stage === "Cut" && asRecord(existing.hand).approved_at) {
+    const [approvedHere] = await db`
+      select 1 from hand_sends where mecg_id = ${input.id} and approved_at is not null limit 1
+    `;
+    if (input.stage === "Cut" && approvedHere) {
       throw new OutreachError("Withdraw the approved email before cutting this company.", 409);
     }
 
@@ -869,7 +894,7 @@ export async function updateHandSend(
         from companies c
         left join lateral (
           select address, person from contacts where mecg_id = c.mecg_id and closed_at is null limit 1
-        ) ct on true ${handJoin(db)}
+        ) ct on true ${handJoin(db, cmd.slot)}
         where c.mecg_id = ${cmd.id}
       `;
       return row;

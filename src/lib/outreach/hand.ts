@@ -5,7 +5,8 @@ import { z } from "zod";
 import { businessDay, localClock } from "./schedule.ts";
 
 export type HandEmail = { step: number; subject: string; body: string };
-export type HandState = "backup" | "hold" | "address" | "approve" | "send" | "followup" | "waiting" | "done";
+export type HandState =
+  "backup" | "hold" | "address" | "approve" | "send" | "spaced" | "followup" | "waiting" | "done";
 // A second person at the company, for use only after the first one is done.
 export type Backup = {
   ready: boolean;
@@ -23,7 +24,13 @@ export type Past = {
   result: "bounced" | "no reply";
   emails: HandEmail[];
 };
+// Someone else being emailed at the same company.
+export type Colleague = { slot: number; fullName: string; personTitle: string; sentAt: string | null };
 export type HandSend = {
+  slot: number;
+  others: Colleague[];
+  // The first day this person may be emailed, when a colleague was emailed recently.
+  waitUntil: string | null;
   state: HandState;
   senderId: string;
   senderName: string;
@@ -69,6 +76,8 @@ export const bouncedAction = "Hand send: bounced";
 // Business days to wait after email 3. It matches the longest gap in the
 // sequence, so the last email gets at least as long as the ones before it.
 export const replyWindow = 7;
+// Business days between first emails to two people at one company.
+export const personGap = 3;
 // The loader stores this address's fingerprint in the do-not-contact list. The
 // website must produce the same one, which proves both use the same key.
 export const keyCheckAddress = "key-check@mecg.invalid";
@@ -95,10 +104,24 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
       ? `Company is marked ${company.stage}`
       : "";
   const next = outcome || closed ? null : nextFollowUp(sent);
+  const others: Colleague[] = (row.others ?? []).map((o: postgres.Row) => ({
+    slot: Number(o.slot),
+    fullName: String(o.full_name || o.first_name),
+    personTitle: String(o.person_title),
+    sentAt: iso(o.sent_1_at),
+  }));
+  const latest = others
+    .flatMap((o) => o.sentAt ?? [])
+    .sort()
+    .at(-1);
+  const gapEnds = latest && !sent[0] ? businessDay(eastern(new Date(latest)), personGap) : null;
+  const waitUntil = gapEnds && gapEnds > eastern(now) ? gapEnds : null;
   const note = String(row.note);
   const spare = row.backup ?? null;
   let backup: Backup | null = null;
   if (
+    // Companies with several people don't use backups.
+    !others.length &&
     spare?.address &&
     spare.address !== row.address &&
     !closed &&
@@ -136,13 +159,18 @@ export function mapHand(row: postgres.Row, actorId: string, company: Standing, n
           ? "followup"
           : "waiting"
         : row.approved_at
-          ? "send"
+          ? waitUntil
+            ? "spaced"
+            : "send"
           : row.hold
             ? "hold"
             : row.address && row.first_name
               ? "approve"
               : "address";
   return {
+    slot: Number(row.slot ?? 1),
+    others,
+    waitUntil,
     state,
     senderId: String(row.sender_id),
     senderName: String(row.sender_name),
@@ -192,7 +220,11 @@ const text = (max: number) =>
     .trim()
     .max(max)
     .refine((s) => !/[\r\n\u0000-\u001f\u200b-\u200f\u202a-\u202e]/.test(s), "Remove hidden characters.");
-const base = { id: z.string().min(1).max(60), version: z.number().int().min(1) };
+const base = {
+  id: z.string().min(1).max(60),
+  slot: z.number().int().min(1).max(3).default(1),
+  version: z.number().int().min(1),
+};
 export const handSchema = z.discriminatedUnion("op", [
   z.strictObject({
     op: z.literal("recipient"),
@@ -254,8 +286,8 @@ export async function applyHand(
       if (cmd.address) {
         need(!(await company.blocks(cmd.address)), "This person or company asked not to be contacted.", 409);
         const [taken] =
-          await db`select 1 from hand_sends where address=${cmd.address} and mecg_id<>${cmd.id}`;
-        need(!taken, "Another company already uses this address.", 409);
+          await db`select 1 from hand_sends where address=${cmd.address} and (mecg_id<>${cmd.id} or slot<>${hand.slot})`;
+        need(!taken, "This address is already used for someone else.", 409);
       }
       break;
     }
@@ -304,6 +336,10 @@ export async function applyHand(
       need(hand.approvedAt, "Approve this email first.");
       need(!hand.outcome, "This conversation is closed.");
       need(hand.sent.filter(Boolean).length === cmd.step - 1, "Record the emails in order.");
+      need(
+        cmd.step > 1 || !hand.waitUntil,
+        `Someone else at this company was emailed recently. Wait until ${hand.waitUntil}.`,
+      );
       next[`sent_${cmd.step}_at`] = now;
       break;
     }
@@ -334,7 +370,7 @@ export async function applyHand(
   }
   const row = { ...next, version: hand.version + 1, updated_at: now } as Record<string, unknown>;
   if (row.approved) row.approved = db.json(row.approved as never);
-  await db`update hand_sends set ${db(row as never)} where mecg_id=${cmd.id}`;
+  await db`update hand_sends set ${db(row as never)} where mecg_id=${cmd.id} and slot=${hand.slot}`;
   return {
     stage,
     suppress: stage === "Opted out",

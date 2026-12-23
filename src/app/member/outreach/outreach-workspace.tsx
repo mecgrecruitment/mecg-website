@@ -59,6 +59,9 @@ function stageBadgeClass(stage: OutreachStage) {
   }
 }
 
+// A company can appear once per person in the send list.
+const itemKey = (x: { id: string; hand: { slot: number } | null }) => `${x.id}:${x.hand?.slot ?? 1}`;
+
 export default function OutreachWorkspace({
   initialList,
   initialCompany,
@@ -82,7 +85,7 @@ export default function OutreachWorkspace({
   const [totalMatching, setTotalMatching] = useState<number>(initialList.totalMatching);
   const [loadingList, setLoadingList] = useState<boolean>(false);
 
-  const [selectedId, setSelectedId] = useState<string>(initialCompany?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>(initialCompany ? itemKey(initialCompany) : "");
   const [company, setCompany] = useState<OutreachCompany | null>(initialCompany);
   const [loadingCompany, setLoadingCompany] = useState<boolean>(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(false);
@@ -179,14 +182,14 @@ export default function OutreachWorkspace({
   }, [fetchList]);
 
   const openCompany = useCallback(
-    async (id: string, openOnMobile = true) => {
-      setSelectedId(id);
+    async (item: { id: string; hand: { slot: number } | null }, openOnMobile = true) => {
+      setSelectedId(itemKey(item));
       if (openOnMobile) setMobileDetailOpen(true);
       setLoadingCompany(true);
       setError("");
       setNotice("");
       try {
-        const res = await fetch(`/api/member/outreach?id=${encodeURIComponent(id)}`, {
+        const res = await fetch(`/api/member/outreach?id=${encodeURIComponent(item.id)}&slot=${item.hand?.slot ?? 1}`, {
           cache: "no-store",
         });
         const data = await res.json();
@@ -223,6 +226,7 @@ export default function OutreachWorkspace({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             id: company.id,
+            slot: company.hand?.slot ?? 1,
             version: company.version,
             ...patch,
           }),
@@ -233,7 +237,7 @@ export default function OutreachWorkspace({
         setCounts(data.counts);
 
         // Update or remove item from current list cleanly
-        const currentIndex = items.findIndex((i) => i.id === updated.id);
+        const currentIndex = items.findIndex((i) => itemKey(i) === itemKey(updated));
         const staysInView =
           view === "review"
             ? updated.stage === "Review"
@@ -270,7 +274,7 @@ export default function OutreachWorkspace({
           const nextCandidate = nextItems[currentIndex] ?? nextItems[currentIndex - 1] ?? null;
           if (nextCandidate) {
             setNotice(successMessage);
-            void openCompany(nextCandidate.id, false);
+            void openCompany(nextCandidate, false);
             return;
           }
           hydrateEditor(null);
@@ -301,7 +305,12 @@ export default function OutreachWorkspace({
         const res = await fetch("/api/member/outreach", {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id: company.id, version: company.hand.version, ...op }),
+          body: JSON.stringify({
+            id: company.id,
+            slot: company.hand.slot,
+            version: company.hand.version,
+            ...op,
+          }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Could not save changes.");
@@ -319,10 +328,10 @@ export default function OutreachWorkspace({
 
   const openNextInList = useCallback(() => {
     if (!items.length) return;
-    const idx = items.findIndex((i) => i.id === selectedId);
+    const idx = items.findIndex((i) => itemKey(i) === selectedId);
     const next = items[idx + 1] ?? items[0];
-    if (next && next.id !== selectedId) {
-      void openCompany(next.id, false);
+    if (next && itemKey(next) !== selectedId) {
+      void openCompany(next, false);
     }
   }, [items, selectedId, openCompany]);
 
@@ -548,12 +557,12 @@ export default function OutreachWorkspace({
               </div>
             ) : (
               items.map((item) => {
-                const active = item.id === selectedId;
+                const active = itemKey(item) === selectedId;
                 return (
                   <button
-                    key={item.id}
+                    key={itemKey(item)}
                     type="button"
-                    onClick={() => void openCompany(item.id, true)}
+                    onClick={() => void openCompany(item, true)}
                     className={`flex w-full flex-col gap-1 px-4 py-3 text-left transition ${
                       active ? "bg-blue-50/80" : "hover:bg-slate-50"
                     }`}
@@ -797,7 +806,7 @@ export default function OutreachWorkspace({
 
               {company.hand && (
                 <SendPanel
-                  key={`${company.id}-${company.hand.version}`}
+                  key={`${itemKey(company)}-${company.hand.version}`}
                   company={company}
                   saving={saving}
                   unsaved={isDirty}

@@ -9,7 +9,7 @@ import { csv, holdReason, loadHandBatch, type Entry } from "./hand-batch.ts";
 import { approver, owner, vp, fixture, synthetic, testConnection } from "./synthetic.ts";
 
 const emails = [1, 2, 3].map((step) => ({ step, subject: step === 1 ? "Hello" : "", body: "Body " + step }));
-type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "version"> : never) : never;
+type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "slot" | "version"> : never) : never;
 
 test("split rows keep empty and quoted fields", () => {
   assert.deepEqual(csv(",New Co,first40-ready,A B,VP"), ["", "New Co", "first40-ready", "A B", "VP"]);
@@ -228,6 +228,26 @@ test("hand sends in PostgreSQL", async (t) => {
     await root`update mecg_outreach.hand_sends set hold=false where mecg_id=${first.id}`;
     assert.deepEqual((await loadHandBatch(worker, batch, true)).marksHeld, []);
     assert.equal((await row(first.id)).hold, false);
+  });
+  await t.test("companies on the automatic list never become ready here", async () => {
+    const [known, fresh, unlisted] = [71, 72, 73].map((n) => synthetic(n));
+    for (const lead of [known, fresh, unlisted]) {
+      await f.seed({ ...lead, contact: null });
+      const c = { ...lead.contact!, address: `v-${lead.id}@example.test`, status: "verified" as const };
+      await root`insert into mecg_outreach.contacts(mecg_id,address,person) values(${lead.id},${c.address},${root.json(c as never)})`;
+    }
+    for (const lead of [known, unlisted])
+      await root`insert into mecg_outreach.hand_sends(mecg_id,sender_id,sender_title) values(${lead.id},${owner.id},'VP')`;
+    const auto = (lead: typeof a) => ({ ...entry(lead, owner.name), person: undefined, owner: "auto" as const });
+    const report = await loadHandBatch(worker, [auto(known), auto(fresh)], true);
+    assert.deepEqual([report.recipientsFilled, report.assigned, report.leftToAuto], [[], {}, 3]);
+    assert.equal((await row(known.id)).address, "");
+    assert.equal((await row(unlisted.id)).address, "");
+    assert.equal(await row(fresh.id), undefined);
+    // The same company fills in as soon as it is on the hand list.
+    const mine = await loadHandBatch(worker, [{ ...auto(known), owner: "hand" }], true);
+    assert.deepEqual(mine.recipientsFilled, [known.name]);
+    await root`delete from mecg_outreach.hand_sends where mecg_id=${unlisted.id}`;
   });
   await t.test("the hand-picked details replace the bulk version of the same company", async () => {
     const c = synthetic(3);

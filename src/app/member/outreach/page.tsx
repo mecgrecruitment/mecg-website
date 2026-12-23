@@ -34,7 +34,11 @@ export default async function OutreachPage() {
       initialList = await listOutreachCompanies(user.id, { view: "review", page: 1, limit: 50 });
     }
     if (initialList.items.length > 0) {
-      initialCompany = await getOutreachCompany(user.id, initialList.items[0].id);
+      initialCompany = await getOutreachCompany(
+        user.id,
+        initialList.items[0].id,
+        initialList.items[0].hand?.slot,
+      );
     }
   } catch (error) {
     console.error("outreach.page_load_error", error);
