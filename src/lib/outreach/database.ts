@@ -20,7 +20,7 @@ import { cases } from "./cases.ts";
 import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
 import { responseWindow } from "./response.ts";
 import { deliveryPlan, planningDay, type Commitment } from "./schedule.ts";
-import { handLoad, sendingAccount } from "./hand.ts";
+import { clearedSends, handLoad, sendingAccount } from "./hand.ts";
 import { packetLink, postalAddress } from "./links.ts";
 
 export type Tx = postgres.TransactionSql;
@@ -349,7 +349,9 @@ export async function book(ctx: Context) {
   // Hand-sent emails share the cap when they leave from the same mailbox, and
   // they come first. `other` is the least to keep free for ones not approved yet.
   const byHandToday =
-    config.sender?.email.toLowerCase() === sendingAccount ? handLoad(hand, today) : 0;
+    config.sender?.email.toLowerCase() === sendingAccount
+      ? handLoad(hand, today) + (await clearedSends(db, today))
+      : 0;
   const reserved = Math.max(config.delivery?.other ?? 0, byHandToday);
   const plan = deliveryPlan(
     today,

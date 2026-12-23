@@ -6,6 +6,7 @@ import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/wo
 import { automaticCompany, automaticList, runAutomatic } from "../../../src/lib/outreach/automatic.ts";
 import { stopAutomatic } from "../../../src/lib/outreach/stop.ts";
 import { ownerTransaction } from "./provision.ts";
+import { bouncedAction, mailboxToday, switchAction } from "../../../src/lib/outreach/hand.ts";
 import { loadPackets } from "./load-packets.ts";
 import { moveToAutomatic } from "./move.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
@@ -353,6 +354,65 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     await runAutomatic(env, approver, { op: "approve", id: a.id, version: seen.version, digest: seen.digest });
     assert.match((await load(true)).refused.join(), /approved, scheduled or closed/);
     assert.equal((await automaticCompany(env, approver, a.id)).approved, true);
+  });
+  await t.test("Today's mailbox count uses Eastern days, counts each email once and never breaks the page", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    const hand = synthetic(1);
+    await f.seed(hand);
+    const own = (sql: string) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        await db.unsafe(sql);
+      });
+    // As a VP on the website, with another query after it in the same transaction.
+    const count = (at: string) =>
+      env.sql.begin(async (db) => {
+        await scoped(db, vp.id);
+        const today = await mailboxToday(db, new Date(at));
+        const [still] = await db`select 1 as ok`;
+        assert.equal(still.ok, 1);
+        return today;
+      });
+    const noon = "2027-01-12T17:00:00Z";
+    assert.deepEqual(await count(noon), { sent: 0, scheduled: 0, limit: 50 });
+    await own(`insert into hand_sends(mecg_id,sender_id,sender_title,first_name,address,approved_at,approved,sent_1_at,sent_2_at)
+      values('${hand.id}','${vp.id}','VP','T','t@example.test','2027-01-04T15:00:00Z','{}','2027-01-12T04:59:00Z','2027-01-13T04:59:00Z')`);
+    // 11:59 pm on the 11th and 11:59 pm on the 12th, Eastern.
+    assert.equal((await count(noon))!.sent, 1);
+    assert.equal((await count("2027-01-12T04:30:00Z"))!.sent, 1, "Still the 11th in Eastern time.");
+    assert.equal((await count("2027-01-13T17:00:00Z"))!.sent, 0);
+    const seen = await automaticCompany(env, approver, a.id);
+    await runAutomatic(env, approver, { op: "approve", id: a.id, version: seen.version, digest: seen.digest });
+    await own(`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status,planned_day)
+      select p.mecg_id,t.id,'seq',p.id,'active','2027-01-12' from approvals p join contacts t using(mecg_id)`);
+    await own(`update settings set sender=sender || '{"email":"mecgrecruitment@gmail.com"}'`);
+    assert.deepEqual(await count(noon), { sent: 1, scheduled: 1, limit: 50 });
+    await own(`insert into activities(id,mecg_id,contact_id,kind,occurred_at,seen_at,data)
+      select 'sent-x',mecg_id,contact_id,'sent','2027-01-12T14:00:00Z','2027-01-12T14:05:00Z','{"step":1}' from enrollments`);
+    assert.deepEqual(await count(noon), { sent: 2, scheduled: 0, limit: 50 }, "Scheduled and then sent is one email.");
+    await own("update enrollments set status='stopped'");
+    assert.equal((await count(noon))!.sent, 2, "It left before the stop.");
+    await own("delete from activities");
+    assert.deepEqual(await count(noon), { sent: 1, scheduled: 0, limit: 50 }, "Stopped before sending.");
+    await own("update enrollments set status='active'");
+    await own(`update settings set sender=sender || '{"email":"another@example.test"}'`);
+    assert.deepEqual(await count(noon), { sent: 1, scheduled: 0, limit: 50 }, "A separate mailbox has its own limit.");
+    // A second person at the same company, and a bounce that cleared its dates.
+    await own(`insert into hand_sends(mecg_id,slot,sender_id,sender_title,first_name,address,approved_at,approved,sent_1_at)
+      values('${hand.id}',2,'${vp.id}','VP','U','u@example.test','2027-01-04T15:00:00Z','{}','2027-01-12T15:00:00Z')`);
+    assert.equal((await count(noon))!.sent, 2);
+    for (const action of [bouncedAction, switchAction, "Hand send: recipient"])
+      await own(`insert into audit_log(mecg_id,actor_name,action,before_value)
+        values('${hand.id}','Test','${action}','{"hand":{"sent":["2027-01-12T15:30:00.000Z",null,null]}}')`);
+    assert.equal((await count(noon))!.sent, 4, "Only a bounce or a switch clears dates.");
+    assert.equal((await count("2027-01-13T17:00:00Z"))!.sent, 0);
+    await own("alter table activities rename to activities_gone");
+    try {
+      assert.equal(await count(noon), null);
+    } finally {
+      await own("alter table activities_gone rename to activities");
+    }
   });
   await t.test("Packets share images, and a missing or changed part is refused", async () => {
     await f.reset();

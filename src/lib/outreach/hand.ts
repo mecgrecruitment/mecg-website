@@ -104,6 +104,57 @@ export function handLoad(rows: readonly postgres.Row[], day: string) {
   }
   return count;
 }
+// A bounce or a switch to a backup clears a row's send dates and keeps them in
+// the audit log. Those emails still used up the day's limit.
+export async function clearedSends(db: postgres.TransactionSql, day: string): Promise<number> {
+  const [r] = await db`
+    select count(*)::int as n from audit_log a,
+      lateral jsonb_array_elements_text(case when jsonb_typeof(a.before_value #> '{hand,sent}') = 'array'
+        then a.before_value #> '{hand,sent}' else '[]'::jsonb end) v(at)
+    where a.action in (${bouncedAction}, ${switchAction}) and v.at is not null
+      and (v.at::timestamptz at time zone 'America/Detroit')::date = ${day}::date`;
+  return Number(r.n);
+}
+// Emails sent from sendingAccount today in Eastern time, by hand or
+// automatically, and automatic ones still scheduled for today. Null when it
+// can't be counted, so the page shows nothing and nobody is stopped from
+// sending. The savepoint keeps a failed count from breaking the caller's
+// transaction, which Postgres would otherwise abort.
+export const mailboxLimit = 50;
+export type MailboxToday = { sent: number; scheduled: number; limit: number };
+export async function mailboxToday(db: postgres.TransactionSql, now = new Date()): Promise<MailboxToday | null> {
+  const day = eastern(now);
+  try {
+    return await db.savepoint(async (sp) => {
+      const [r] = await sp`
+        with gone as (
+          select distinct coalesce(e.approval_id::text, a.id) as id from activities a
+            left join enrollments e on e.contact_id = a.contact_id
+            where a.kind = 'sent' and (a.occurred_at at time zone 'America/Detroit')::date = ${day}::date
+        )
+        select
+          (select count(*)::int from hand_sends h,
+            lateral (values (h.sent_1_at), (h.sent_2_at), (h.sent_3_at)) v(at)
+            where (v.at at time zone 'America/Detroit')::date = ${day}::date) as hand,
+          (select count(*)::int from gone) as automatic,
+          (select count(*)::int from enrollments e
+            where e.planned_day = ${day}::date and e.status in ('reserved', 'uncertain', 'active')
+              and not exists (select 1 from activities a where a.kind = 'sent' and a.contact_id = e.contact_id)) as waiting,
+          lower(sender->>'email') as mailbox
+        from settings where id`;
+      if (!r) return null;
+      // A separate mailbox for the automatic list has its own limit.
+      const shared = r.mailbox === sendingAccount;
+      return {
+        sent: r.hand + (await clearedSends(sp, day)) + (shared ? r.automatic : 0),
+        scheduled: shared ? r.waiting : 0,
+        limit: mailboxLimit,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
 // Expects hand_sends columns plus sender_name. `company.blocked` means the
 // address or company is on the permanent do-not-contact list.
 export type Standing = { stage: string; blocked: boolean; backupBlocked?: boolean };
