@@ -237,7 +237,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     await f.reset();
     await f.seed(row);
     await assert.rejects(
-      verifyPacket(packet.bytes, { ...signed, sender: { ...sender, name: "Altered" } }, false),
+      verifyPacket(packet.bytes, { ...signed, signer: { ...signed.signer, name: "Altered" } }, false),
       /Regenerate/,
     );
     await assert.rejects(verifyPacket(packet.bytes, { ...signed, sourceHash: digest("other") }, false));

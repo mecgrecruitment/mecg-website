@@ -62,6 +62,7 @@ export function render(store: Store, id: string, withContact = false): Preview {
     approverId: "",
     asOf: today,
     packet: null,
+    approvedPdfs: new Set(),
     packetLink: "",
     postalAddress: "mailing address added before approval",
     test: false,

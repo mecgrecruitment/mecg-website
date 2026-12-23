@@ -4,20 +4,17 @@ import argparse
 import os
 from pathlib import Path
 
-from packet import PACKETS, batch, check_text, render, validate_pdf
+from packet import PACKETS, check_text, finish, render, validate_pdf
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.util import Inches, Pt
 
-TEST_DOMAIN = "example.test"
-TEST_ADDRESS = f"sender@{TEST_DOMAIN}"
-SENDER = {
+# The registered address of the synthetic VP in synthetic.ts.
+SIGNER = {
     "name": "Sample Sender",
     "title": "VP of Consulting",
-    "email": TEST_ADDRESS,
-    "replyTo": TEST_ADDRESS,
-    "monitored": True,
+    "email": "test-only-10000000-0000-4000-8000-000000000003@umich.edu",
 }
 
 
@@ -74,7 +71,7 @@ def make_deck(path, packet):
         if not i:
             text(0.75, 2.04, 11.8, 0.54, packet, 26, orange, True)
             text(
-                0.75, 2.82, 11.8, 1.92, ["[CLIENT ", "COM", "PANY]"], 48, "FFFFFF", True
+                0.75, 2.82, 11.8, 1.92, "Engineers who build what your team needs", 40, "FFFFFF", True
             )
             text(
                 0.75,
@@ -92,7 +89,7 @@ def make_deck(path, packet):
                 3.04,
                 11.5,
                 1.6,
-                "This test file checks whether the sender and company name survive the PDF export. It contains no client work or prospect information.",
+                "This test file checks whether the signer survives the PDF export. It contains no client work or prospect information.",
                 25,
                 ink,
             )
@@ -108,12 +105,12 @@ def make_deck(path, packet):
             True,
         )
         text(
-            8.23,
-            6.17,
-            4.9,
+            0.75,
+            6.7,
+            11.8,
             0.52,
             ["[email]", "@umich.edu"],
-            18,
+            16,
             "FFFFFF" if not i else navy,
         )
     deck.save(str(path))
@@ -126,59 +123,44 @@ def main():
     args = parser.parse_args()
     root = args.directory.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    for i, company in enumerate(["Juniper Robotics", "Lakeview Components"]):
+    for i, packet in enumerate(PACKETS):
         source = root / ("template-" + str(i) + ".pptx")
-        make_deck(source, PACKETS[i])
-        file = render(source, root, company, SENDER, PACKETS[i], True)
-        assert validate_pdf(file, company, SENDER, PACKETS[i]) == 2
-        for wrong in [company + "s", company[:-1], company.lower()]:
+        make_deck(source, packet)
+        file = render(source, root, SIGNER, packet, True)
+        assert validate_pdf(file, SIGNER, packet) == 2
+        for key in SIGNER:
             try:
-                validate_pdf(file, wrong, SENDER, PACKETS[i])
-                raise AssertionError("Accepted misspelled company")
+                validate_pdf(file, {**SIGNER, key: "x" + SIGNER[key]}, packet)
+                raise AssertionError("Accepted the wrong signer " + key)
             except ValueError:
                 pass
-    settings = {
-        "out": str(root / "batch"),
-        "templates": {
-            p: str(root / ("template-" + str(i) + ".pptx"))
-            for i, p in enumerate(PACKETS)
-        },
-        "sender": SENDER,
-    }
-    entries = [
-        {
-            "id": "sample-00" + str(i + 1),
-            "version": 1,
-            "company": name,
-            "packet": PACKETS[i],
-        }
-        for i, name in enumerate(["Juniper Robotics", "Lakeview Components"])
-    ]
-    jobs = {"format": "mecg-w27-packets-v1", "companies": entries}
-    for malformed in [
-        [entries[0], entries[0]],
-        [entries[0], {**entries[1], "company": "[MISSING]"}],
-        [{**entries[0], "address": "rejected"}],
-    ]:
         try:
-            batch({**jobs, "companies": malformed}, settings, synthetic=True)
-            raise AssertionError("Accepted invalid order")
+            validate_pdf(file, SIGNER, PACKETS[1 - i])
+            raise AssertionError("Accepted the other packet")
         except ValueError:
-            assert not (root / "batch").exists()
-    assert batch(jobs, settings, synthetic=True) == 2
-    assert len(list((root / "batch").glob("*.pdf"))) == 2
-    assert len(list((root / "batch").glob("*.pdf.json"))) == 2
-    assert (root / "batch" / "packet-order.json").is_file()
-    print("Batch verified. Invalid orders leave no partial packet set.")
-    sender = " ".join([SENDER[k] for k in ("name", "title", "email")])
-    for text in ["[CLIENT COMPANY]", "[NAME]", "[TITLE]", "[NOT REPLACED]", "[]"]:
+            pass
+        # A finished PDF goes through the same checks and gets the same manifest.
+        again = finish(file, source, root / ("finished-" + str(i)), SIGNER, packet, True)
+        assert again.read_bytes() == file.read_bytes()
+    signer = " ".join(SIGNER.values())
+    good = ["Overview " + signer, "Work", "Contact " + signer]
+    check_text(good, SIGNER)
+    bad = [
+        [good[0] + " " + token, *good[1:]]
+        for token in ("[CLIENT COMPANY]", "[NAME]", "[TITLE]", "[NOT REPLACED]", "[]")
+    ]
+    # The last page of an unfinished copy, and a cover that lost its company.
+    bad.append([*good[:2], "Contact [NAME], [TITLE]"])
+    bad.append([*good[:2], good[2] + " [NAME], [TITLE]"])
+    bad.append(["Prepared for " + good[0], *good[1:]])
+    for pages in bad:
         try:
-            check_text(["Test Company " + sender, text, sender], "Test Company", SENDER)
-            raise AssertionError("An unresolved token passed the packet check.")
+            check_text(pages, SIGNER)
+            raise AssertionError("An unfinished packet passed: " + str(pages))
         except ValueError:
             pass
     print(
-        "T19 synthetic checks passed. Two editable decks, two PDFs, two independent text readers, three spelling mismatches per packet and five unresolved token variants."
+        "T19 synthetic checks passed. Two decks, two PDFs, two independent text readers, wrong signers, the wrong packet, a finished PDF and eight unfinished covers or last pages."
     )
 
 

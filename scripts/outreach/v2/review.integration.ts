@@ -10,7 +10,7 @@ import { bouncedAction, mailboxToday, switchAction } from "../../../src/lib/outr
 import { loadPackets } from "./load-packets.ts";
 import { moveToAutomatic } from "./move.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
-import { asJson, book, scoped } from "../../../src/lib/outreach/database.ts";
+import { asJson, book, fingerprint, scoped } from "../../../src/lib/outreach/database.ts";
 import { approver, owner, vp, fixture, linkSettings, synthetic, pm } from "./synthetic.ts";
 
 import { loadPdf } from "./synthetic.ts";
@@ -28,20 +28,25 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await f.reset();
       await f.seed(a);
       const { name, bytes, manifest } = packet;
-      for (const p of [packet, loadPdf("Lakeview")])
+      for (const p of [packet, loadPdf("Strategy")])
         assert.equal((await verifyPacket(p.bytes, p.manifest, true)).pages, 2);
+      const other = { ...manifest.signer, name: "Someone Else" };
       await assert.rejects(
-        verifyPacket(
-          bytes,
-          { ...manifest, company: a.name + "s", name: name.replace(a.name, a.name + "s") },
-          true,
-        ),
-        /cover/,
+        verifyPacket(bytes, { ...manifest, signer: other, name: name.replace(manifest.signer.name, other.name) }, true),
+        /signer/,
       );
       await assert.rejects(
-        verifyPacket(bytes, { ...manifest, sender: { ...manifest.sender, title: "Other Role" } }, true),
-        /sender/,
+        verifyPacket(bytes, { ...manifest, signer: { ...manifest.signer, title: "Other Role" } }, true),
+        /signer/,
       );
+      await assert.rejects(
+        verifyPacket(bytes, { ...manifest, signer: { ...manifest.signer, email: "other@umich.edu" } }, true),
+        /signer/,
+      );
+      const hashes = process.env.MECG_OUTREACH_PACKET_HASHES;
+      delete process.env.MECG_OUTREACH_PACKET_HASHES;
+      await assert.rejects(verifyPacket(bytes, manifest, true), /approved list/);
+      process.env.MECG_OUTREACH_PACKET_HASHES = hashes;
       await assert.rejects(verifyPacket(bytes, manifest, false));
       await assert.rejects(verifyPacket(bytes, { ...manifest, digest: "f".repeat(64) }, true));
       await assert.rejects(attach(env, pm, a.id, 1, name, bytes, manifest));
@@ -283,7 +288,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     const other = await readCompany(env, approver, a.id);
     assert.notEqual(other.digest, mine.digest);
     assert.equal(other.preview.variables.signer_name, owner.name);
-    assert.ok(other.preview.problems.some((p) => /packet for this company and sender/.test(p)));
+    assert.ok(other.preview.problems.some((p) => /packet and signer/.test(p)));
     await own("update companies set automatic_signer=null");
     assert.equal((await readCompany(env, approver, a.id)).row.byHand, true);
   });
@@ -316,44 +321,62 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await db`grant select on hand_sends to mecg_outreach_worker`;
     });
   });
-  await t.test("Loading PDFs previews first, and refuses the wrong company, signer or an approved one", async () => {
+  await t.test("Loading the general PDFs previews first and refuses the wrong signer, an unapproved file or an approved company", async () => {
     await f.reset();
     await f.seed(a);
+    const c = synthetic(5); // the same service, so the same PDF
+    await f.seed(c);
+    const byHand = synthetic(10);
+    await f.seed(byHand);
     const file = { name: packet.name, bytes: packet.bytes, manifest: packet.manifest };
-    const order = { companies: [{ id: a.id, company: a.name, packet: packet.manifest.packet }] };
-    const load = (apply: boolean, files = [file], o: { companies: object[] } = order) =>
-      loadPackets(f.root, env, { order: o, files }, apply);
+    const load = (apply: boolean, files = [file]) => loadPackets(f.root, env, files, apply);
     const own = (sql: string) =>
       f.root.begin(async (db) => {
         await scoped(db);
         await db.unsafe(sql);
       });
-    const stored = async () => (await readCompany(env, vp, a.id)).row.packet?.digest ?? null;
-    assert.deepEqual(await load(false), { committed: false, loaded: 1, unchanged: 0, refused: [], missing: [] });
+    await own(`update companies set automatic_at=null where mecg_id='${byHand.id}'`);
+    const stored = async (id = a.id) => (await readCompany(env, vp, id)).row.packet?.digest ?? null;
+    const preview = await load(false);
+    assert.deepEqual(preview, { committed: false, loaded: { [packet.name]: 2 }, unchanged: 0, locked: 0, refused: [], missing: [] });
     assert.equal(await stored(), null, "A preview stores nothing.");
-    const refusal = async (expected: RegExp, ...args: Parameters<typeof load>) => {
-      const r = await load(...args);
-      assert.equal(r.loaded, 0);
-      assert.match(r.refused.join(), expected);
-      assert.equal(await stored(), null);
-    };
-    await refusal(/order exactly once/, true, [file], { companies: [{ ...order.companies[0], company: "Other" }] });
-    await refusal(/differs from its manifest/, true, [{ ...file, bytes: Buffer.concat([file.bytes, Buffer.from("x")]) }]);
-    await own(`update companies set automatic_signer='${owner.id}'`);
-    await refusal(/different signer/, true);
-    await own(`update companies set automatic_signer='${vp.id}',automatic_at=null`);
-    await refusal(/automatic list/, true);
-    await own("update companies set automatic_at=now(),name='Renamed'");
-    await refusal(/different company name/, true);
-    await own(`update companies set name='${a.name}'`);
-    assert.equal((await load(true)).loaded, 1);
+    assert.match((await load(true, [{ ...file, bytes: Buffer.concat([file.bytes, Buffer.from("x")]) }])).refused.join(), /differs from its manifest/);
+    assert.match((await load(true, [{ ...file, name: "renamed.pdf" }])).refused.join(), /filename/);
+    const hashes = process.env.MECG_OUTREACH_PACKET_HASHES;
+    delete process.env.MECG_OUTREACH_PACKET_HASHES;
+    assert.match((await load(true)).refused.join(), /approved list/);
+    process.env.MECG_OUTREACH_PACKET_HASHES = hashes;
+    // The other VP's companies need the other VP's PDF.
+    await own(`update companies set automatic_signer='${owner.id}' where mecg_id='${c.id}'`);
+    assert.deepEqual((await load(false)).missing, [c.id]);
+    // Same name, but the PDF shows an address that isn't theirs on the site.
+    await own(`update users set email_digest=repeat('0',64) where id='${vp.id}'`);
+    const stranger = await load(true);
+    assert.deepEqual([stranger.loaded[packet.name], stranger.missing.length], [0, 2]);
+    assert.match(stranger.refused.join(), /registered/);
+    await own(`update users set email_digest='${fingerprint(env.key, "user", vp.email)}' where id='${vp.id}'`);
+    assert.equal(await stored(), null);
+    await own(`update companies set automatic_signer='${vp.id}'`);
+    assert.equal((await load(true)).loaded[packet.name], 2);
     assert.equal(await stored(), packet.manifest.digest);
-    assert.equal((await load(true)).unchanged, 1);
+    assert.equal(await stored(byHand.id), null);
+    assert.equal((await load(true)).unchanged, 2);
+    // Two companies, one copy of the file, and each opens it intact.
+    const [size] = await f.root`select (select count(*)::int from mecg_outreach.packet_parts) parts,
+      (select sum(octet_length(pdf))::int from mecg_outreach.packets_sent) heads`;
+    assert.deepEqual({ ...size }, { parts: 1, heads: 200 });
+    for (const id of [a.id, c.id]) {
+      const { packet: saved } = (await readCompany(env, vp, id)).row;
+      assert.deepEqual(Buffer.from((await download(env, vp, saved!.id, "packet")).bytes), packet.bytes);
+    }
     const seen = await automaticCompany(env, approver, a.id);
     assert.deepEqual(seen.problems, []);
     await runAutomatic(env, approver, { op: "approve", id: a.id, version: seen.version, digest: seen.digest });
-    assert.match((await load(true)).refused.join(), /approved, scheduled or closed/);
-    assert.equal((await automaticCompany(env, approver, a.id)).approved, true);
+    assert.deepEqual([(await load(true)).locked, (await automaticCompany(env, approver, a.id)).approved], [1, true]);
+    // Taking a file off the approved list blocks it everywhere at once.
+    delete process.env.MECG_OUTREACH_PACKET_HASHES;
+    assert.ok((await readCompany(env, vp, c.id)).preview.problems.some((p) => /approved list/.test(p)));
+    process.env.MECG_OUTREACH_PACKET_HASHES = hashes;
   });
   await t.test("Today's mailbox count uses Eastern days, counts each email once and never breaks the page", async () => {
     await f.reset();

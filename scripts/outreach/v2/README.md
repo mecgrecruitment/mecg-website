@@ -81,7 +81,7 @@ Use only verified MECG-owned accounts and environments. Never reuse the public o
 | --- | --- |
 | Web, cron, owner | `MODE` set to `test` or `live`, stable `FINGERPRINT_KEY` of at least 32 characters, `CONNECTED` initially false, `MANIFEST_DIGEST` only after pinning, `LINK_KEY` of at least 32 characters, `LINK_ORIGIN` as the bare HTTPS origin that serves `/p/`, `POSTAL_ADDRESS` for the email footer |
 | Web only | `WEB_DATABASE_URL`, `ENABLED`, `ORIGIN` as the bare HTTPS origin, independent `SESSION_KEY` of at least 32 characters, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` |
-| Web and trusted packet builder | Independent `PACKET_KEY` of at least 32 characters, `SOFTWARE_DECK_SHA256` and `STRATEGY_DECK_SHA256` for exact approved PPTX bytes |
+| Web, cron, owner and trusted packet builder | `PACKET_HASHES` of the approved PDFs, empty by default, independent `PACKET_KEY` of at least 32 characters, `SOFTWARE_DECK_SHA256` and `STRATEGY_DECK_SHA256` for exact approved PPTX bytes |
 | Temporary owner process | `OWNER_DATABASE_URL` |
 | Cron only | `WORKER_DATABASE_URL`, `BINDING` (the pinned binding file as JSON or base64), `APOLLO_KEY`, `ALERT_URL`, `ALERT_ORIGIN`, `ALERT_TOKEN` of at least 24 characters, independent `CRON`, `LOOKUPS` and `DISPATCH` switches initially false. The site-wide `CRON_SECRET`, which has no prefix, authorizes every run |
 | Read-only test observer | `MODE=test`, `CONNECTED=true`, `DISPATCH=false`, `TEST_PLAN_DIGEST` and a restricted `APOLLO_KEY` |
@@ -96,15 +96,24 @@ Database URLs must have a username, password, host and database without query pa
 
 ## Packet workflow
 
-Use an approved editable PowerPoint source for each packet. Verify both files against the [Software & Engineering reference](https://drive.google.com/file/d/1yUXdvv42sryRTEtT3QZYfzBKQqd_KgdM/view) and [Strategy & Supply Chain reference](https://drive.google.com/file/d/1tOMHueFNGbNis_BObqAw_ZW_eUtlKGJc/view) using the MECG account. The cover needs `[CLIENT COMPANY]`. Both the cover and back page need `[NAME]`, `[TITLE]` and `[email]@umich.edu`. The template must contain accessible text. Use `outreach -- hash` through npm to record each approved source digest. Inspect client names, disclaimers, links and every approved case before pinning.
+The automatic list uses **four general PDFs**: one per packet type (Software & Engineering, Strategy & Supply Chain) for each VP. They name no company. Work from the approved [Software & Engineering](https://drive.google.com/file/d/1yUXdvv42sryRTEtT3QZYfzBKQqd_KgdM/view) and [Strategy & Supply Chain](https://drive.google.com/file/d/1tOMHueFNGbNis_BObqAw_ZW_eUtlKGJc/view) decks, with the “Prepared for” line and the company name both removed from the cover. The cover and the last page need the VP’s name, title and own `@umich.edu` address. It must be the address they are registered under on the site.
 
-Select up to 75 companies and choose **Prepare packets**. Save the downloaded order in a private folder and restrict its mode to 0600. The builder settings JSON contains `templates` with the two exact packet names as keys and absolute PPTX paths, `sender` with `name`, `title`, `email`, `replyTo` and `monitored: true`, and `out` for a new private directory. Use the sender the board confirmed.
+[packet.py](packet.py) makes and signs each one. Every input and the JSON file must be private (0600), and the output folder new.
 
 ```sh
-python3 -B scripts/outreach/v2/packet.py --batch "$ORDER" --settings "$PACKET_SETTINGS"
+# From an editable deck with [NAME], [TITLE] and [email]@umich.edu on the cover and last page
+python3 -B scripts/outreach/v2/packet.py --job "$JOB"            # template, out, signer, packet
+# From a finished PDF made with another tool. `source` is the approved file it came from
+python3 -B scripts/outreach/v2/packet.py --finished "$FINISHED"  # pdf, source, out, signer, packet
 ```
 
-The single-company alternative is `--job "$JOB"` with `template`, `out`, `company`, `sender` and `packet`. The builder preserves text runs, checks the approved source digest, exports via LibreOffice, reads the PDF with two tools and signs its manifest. Inspect for clipping, incorrect formatting and wrong hyperlinks. In the dashboard select the generated `packet-order.json`, PDFs and matching `.pdf.json` files. The server checks each revision, company, sender, packet, issuer signature and extracted text again. Successful uploads are individually logged. After a partial failure reload and select only the remaining companies. To load them, the owner runs `npm run --silent outreach -- load-packets "$PACKETS"` on the generated folder, checks the counts, then runs it again with `--apply`. It refuses a PDF whose signature, cover, company, packet type or signer doesn’t match the company, and never touches an approved or scheduled one. Email 1 links the checked PDF. A company without one cannot be approved.
+`signer` has `name`, `title` and `email`. Both ways read every page with two tools, and refuse a leftover `[blank]` anywhere, a “Prepared for” on the cover, the wrong packet or the wrong signer. The source’s SHA-256 must match `SOFTWARE_DECK_SHA256` or `STRATEGY_DECK_SHA256`. Look at every page yourself for clipping and wrong links.
+
+**Approving the files.** The command prints each PDF’s SHA-256. After Rahil approves the exact files, put the four hashes in `MECG_OUTREACH_PACKET_HASHES`, separated by commas. The list is empty by default, and nothing can be loaded, approved or enrolled with a PDF that isn’t on it. Changing one byte means approving the file again. Removing a hash blocks every company still waiting to send with it.
+
+**Loading them.** After the companies are moved, the owner runs `npm run --silent outreach -- load-packets "$PACKETS"` on the folder, checks the counts, then runs it again with `--apply`. Each company gets the PDF for its packet type and VP, and its own private link. The file itself is stored once. Companies that are approved, scheduled or sent aren’t touched.
+
+**Replies to a VP’s own address.** The PDFs show Ayaan’s and Giada’s umich addresses, and the website can’t see those inboxes. If someone asks to stop, or says no, in a VP’s umich inbox, that VP must find the company on the site and mark it **Opted out** the same day. A reply there also needs marking as **Replied**.
 
 
 ## Configure and verify Apollo

@@ -20,7 +20,7 @@ import {
   sponsorPlan,
 } from "./targeting.ts";
 import { exampleFor, followUpExample, repeatsExamples, cases } from "./cases.ts";
-import { packetName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
+import { generalPacketName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
 import { transport, ApolloFailure } from "./apollo.ts";
@@ -37,11 +37,10 @@ function render(c: Lead) {
   const packet = c.choices.packet ?? p.services[c.research.service!].packet;
   const file: PacketSummary = {
     id: "synthetic",
-    name: packetName(c.name, packet),
+    name: generalPacketName(packet, sender.name),
     digest: digest(c.name),
     packet,
-    company: c.name,
-    sender,
+    signer: { name: sender.name, title: sender.title, email: "vp@umich.edu" },
     pages: 2,
     sourceHash: digest("synthetic"),
     checked: true,
@@ -53,6 +52,7 @@ function render(c: Lead) {
     approverId: approver.id,
     asOf: day,
     packet: file,
+    approvedPdfs: new Set([file.digest]),
     packetLink: link,
     postalAddress: "100 Example Street, Testville, MI 00000",
     test: true,

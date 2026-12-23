@@ -1,4 +1,9 @@
-"""Fill an editable, trusted W27 PPTX and check every page of the exported PDF."""
+"""Make, check and sign the general overview PDFs.
+
+There is one per packet type and signer, with no company on it. Either fill an
+editable deck (--job) or take a finished PDF (--finished). Both get the same
+checks on every page before the manifest is signed.
+"""
 
 import argparse
 import hashlib
@@ -18,7 +23,8 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pypdf import PdfReader
 
 PACKETS = ("Software & Engineering", "Strategy & Supply Chain")
-TOKENS = ("[CLIENT COMPANY]", "[NAME]", "[TITLE]", "[email]@umich.edu")
+# A general deck has no [CLIENT COMPANY]. One left in is an unfilled placeholder.
+TOKENS = ("[NAME]", "[TITLE]", "[email]@umich.edu")
 
 
 def ensure(ok, message):
@@ -93,12 +99,12 @@ def fill_paragraph(p, mapping):
     return hits
 
 
-def personalize(template, dest, company, sender):
+def personalize(template, dest, signer):
     validate_source(template)
     deck = Presentation(str(template))
     ensure(2 <= len(deck.slides) <= 20, "Check the cover and back page.")
     mapping = dict(
-        zip(TOKENS, (company, sender["name"], sender["title"], sender["email"]))
+        zip(TOKENS, (signer["name"], signer["title"], signer["email"]))
     )
     for i, slide in enumerate(deck.slides):
         page = {s: 0 for s in mapping}
@@ -107,7 +113,7 @@ def personalize(template, dest, company, sender):
                 page[key] += count
         if i in (0, len(deck.slides) - 1):
             ensure(
-                all(page[t] for t in (TOKENS if i == 0 else TOKENS[1:])),
+                all(page[t] for t in TOKENS),
                 "Missing required editable tokens on the cover or back.",
             )
     deck.save(str(dest))
@@ -116,13 +122,13 @@ def personalize(template, dest, company, sender):
             if part.endswith(".xml") and part.startswith("ppt/"):
                 text = "".join(fromstring(z.read(part)).itertext())
                 ensure(
-                    not any(token in text for token in TOKENS),
+                    not any(token in text for token in (*TOKENS, "[CLIENT COMPANY]")),
                     "Unresolved placeholders remain in the deck.",
                 )
     return len(deck.slides)
 
 
-def check_text(pages, company, sender):
+def check_text(pages, signer):
     ensure(
         len(pages) >= 2 and all(page.strip() for page in pages),
         "A page is empty or lacks accessible text.",
@@ -132,20 +138,20 @@ def check_text(pages, company, sender):
         "The packet still contains placeholders.",
     )
     ensure(
-        re.search(r"(?<!\w)" + re.escape(company) + r"(?!\w)", squash(pages[0])),
-        "The exact company name is missing from the cover.",
+        not re.search(r"prepared\s+for", squash(pages[0]), re.I),
+        "Remove \"Prepared for\" from the cover. A general packet names no company.",
     )
     for page in (pages[0], pages[-1]):
         for key in ("name", "title", "email"):
             ensure(
                 re.search(
-                    r"(?<![\w@])" + re.escape(sender[key]) + r"(?![\w@])", squash(page)
+                    r"(?<![\w@])" + re.escape(signer[key]) + r"(?![\w@])", squash(page)
                 ),
-                "Check the exact sender details on the cover and back.",
+                "Check the exact signer details on the cover and back.",
             )
 
 
-def validate_pdf(path, company, sender, packet):
+def validate_pdf(path, signer, packet):
     ensure(
         100 < path.stat().st_size <= 10 * 1024 * 1024, "Use a PDF of 10 MiB or less."
     )
@@ -167,53 +173,86 @@ def validate_pdf(path, company, sender, packet):
         ensure(
             len(pages) == len(pdf.pages), "The text readers disagree about page count."
         )
-        check_text(pages, company, sender)
+        check_text(pages, signer)
         ensure(packet in squash(pages[0]), "Check the packet title on the cover.")
     return len(pdf.pages)
 
 
-def render(template, out, company, sender, packet, synthetic=False):
+def packet_name(signer, packet):
+    return "MECG overview - " + packet + " - " + signer["name"] + ".pdf"
+
+
+def check_inputs(signer, packet, source, synthetic):
+    """The approved source and signing key, or a refusal."""
     ensure(packet in PACKETS, "Unknown packet.")
-    values = [
-        company,
-        sender.get("name"),
-        sender.get("title"),
-        sender.get("email"),
-        sender.get("replyTo"),
-    ]
+    ensure(set(signer) == {"name", "title", "email"}, "Name one signer.")
     ensure(
         all(
             isinstance(s, str)
             and s.strip() == s
             and 1 <= len(s) <= 120
             and not re.search(r"[<>{}\[\]\r\n\x00/\\]", s)
-            for s in values
-        ),
-        "Check names, addresses and formatting.",
-    )
-    ensure(
-        sender.get("monitored")
-        and all(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", s) for s in values[-2:]),
-        "Confirm a monitored inbox.",
-    )
-    source = hashlib.sha256(template.read_bytes()).hexdigest()
-    if not synthetic:
-        suffix = "SOFTWARE" if packet == PACKETS[0] else "STRATEGY"
-        ensure(
-            source == os.environ.get("MECG_OUTREACH_" + suffix + "_DECK_SHA256"),
-            "The source differs from the approved packet.",
+            for s in signer.values()
         )
-        key = os.environ.get("MECG_OUTREACH_PACKET_KEY", "")
-        ensure(len(key) >= 32, "A private signing key is required.")
-    name = "MECG x " + company + " - " + packet + ".pdf"
-    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+        and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", signer["email"]),
+        "Check the signer's name, title and address.",
+    )
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    if synthetic:
+        return digest, None
+    suffix = "SOFTWARE" if packet == PACKETS[0] else "STRATEGY"
+    ensure(
+        digest == os.environ.get("MECG_OUTREACH_" + suffix + "_DECK_SHA256"),
+        "The source differs from the approved packet.",
+    )
+    key = os.environ.get("MECG_OUTREACH_PACKET_KEY", "")
+    ensure(len(key) >= 32, "A private signing key is required.")
+    return digest, key
+
+
+def seal(pdf, out, signer, packet, source_hash, key, synthetic=False, pages=None):
+    """Check a finished PDF, then save it with its signed manifest."""
+    count = validate_pdf(pdf, signer, packet)
+    ensure(pages in (None, count), "One or more slides failed to render.")
+    name = packet_name(signer, packet)
     ensure(
         not (out / name).exists() and not (out / (name + ".json")).exists(),
         "Choose a new output folder.",
     )
+    manifest = {
+        "name": name,
+        "signer": signer,
+        "packet": packet,
+        "pages": count,
+        "synthetic": synthetic,
+        "sourceHash": source_hash,
+        "digest": hashlib.sha256(pdf.read_bytes()).hexdigest(),
+    }
+    if not synthetic:
+        data = json.dumps(
+            manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode()
+        manifest["signature"] = hmac.new(key.encode(), data, hashlib.sha256).hexdigest()
+    with (out / name).open("xb") as f, pdf.open("rb") as source:
+        shutil.copyfileobj(source, f)
+    with (out / (name + ".json")).open("x") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    return out / name
+
+
+def finish(pdf, source, out, signer, packet, synthetic=False):
+    """Sign a PDF that was made with another tool from the approved source."""
+    digest, key = check_inputs(signer, packet, source, synthetic)
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return seal(pdf, out, signer, packet, digest, key, synthetic)
+
+
+def render(template, out, signer, packet, synthetic=False):
+    digest, key = check_inputs(signer, packet, template, synthetic)
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".render-", dir=out) as temp:
         root = Path(temp)
-        count = personalize(template, root / "packet.pptx", company, sender)
+        count = personalize(template, root / "packet.pptx", signer)
         subprocess.run(
             [
                 "soffice",
@@ -222,7 +261,7 @@ def render(template, out, company, sender, packet, synthetic=False):
                 "--nologo",
                 "--norestore",
                 "--convert-to",
-                # 150 dpi images. The full-size export is about 5 MB a company.
+                # 150 dpi images, so the link opens quickly on a phone.
                 "pdf:impress_pdf_Export:"
                 + json.dumps(
                     {
@@ -239,34 +278,7 @@ def render(template, out, company, sender, packet, synthetic=False):
             capture_output=True,
             timeout=90,
         )
-        pdf = root / "packet.pdf"
-        ensure(
-            validate_pdf(pdf, company, sender, packet) == count,
-            "One or more slides failed to render.",
-        )
-        sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
-        manifest = {
-            "name": name,
-            "company": company,
-            "sender": sender,
-            "packet": packet,
-            "pages": count,
-            "synthetic": synthetic,
-            "sourceHash": source,
-            "digest": sha,
-        }
-        if not synthetic:
-            data = json.dumps(
-                manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-            ).encode()
-            manifest["signature"] = hmac.new(
-                key.encode(), data, hashlib.sha256
-            ).hexdigest()
-        with (out / name).open("xb") as f:
-            shutil.copyfileobj(pdf.open("rb"), f)
-        with (out / (name + ".json")).open("x") as f:
-            json.dump(manifest, f, ensure_ascii=False, indent=2)
-    return out / name
+        return seal(root / "packet.pdf", out, signer, packet, digest, key, synthetic, count)
 
 
 def check_private(path):
@@ -298,76 +310,6 @@ def check_output(path):
     )
 
 
-def batch(jobs, settings, synthetic=False):
-    """Build into a private staging directory. Publish only complete sets."""
-    ensure(
-        set(jobs) == {"format", "companies"}
-        and jobs["format"] == "mecg-w27-packets-v1",
-        "Use a dashboard packet order.",
-    )
-    rows = jobs["companies"]
-    ensure(
-        isinstance(rows, list) and 1 <= len(rows) <= 75, "Choose one to 75 companies."
-    )
-    ensure(
-        set(settings) == {"templates", "sender", "out"}
-        and set(settings["templates"]) == set(PACKETS),
-        "Supply the two reviewed source paths, sender and output folder.",
-    )
-    out = Path(settings["out"])
-    check_output(out)
-    ensure(not out.exists(), "Choose a new packet output folder.")
-    names = set()
-    identities = set()
-    for row in rows:
-        ensure(
-            isinstance(row, dict)
-            and set(row) - {"signer"} == {"id", "version", "company", "packet"}
-            and (row.get("signer") is None or re.fullmatch(r"[^\s\[\]{}<>][^\[\]{}<>\r\n]{1,79}", row["signer"]))
-            and row["packet"] in PACKETS,
-            "Check the selected packet.",
-        )
-        ensure(
-            re.fullmatch(r"[A-Za-z0-9_-]{1,120}", row["id"])
-            and type(row["version"]) is int
-            and row["version"] >= 1,
-            "Check the company identity and revision.",
-        )
-        name = (row["company"].casefold(), row["packet"])
-        ensure(
-            row["id"] not in identities and name not in names,
-            "Resolve duplicate companies before generating packets.",
-        )
-        identities.add(row["id"])
-        names.add(name)
-        if not synthetic:
-            check_private(Path(settings["templates"][row["packet"]]))
-    with tempfile.TemporaryDirectory(
-        prefix=".mecg-packet-batch-", dir=out.parent
-    ) as temp:
-        target = Path(temp) / "completed"
-        target.mkdir(mode=0o700)
-        for row in rows:
-            deck = Path(settings["templates"][row["packet"]])
-            render(
-                deck,
-                target,
-                row["company"],
-                # The VP assigned to this company, on the shared mailbox.
-                {
-                    **settings["sender"],
-                    "name": row.get("signer") or settings["sender"]["name"],
-                },
-                row["packet"],
-                synthetic,
-            )
-        with (target / "packet-order.json").open("x") as order:
-            json.dump(jobs, order, ensure_ascii=False, indent=2)
-        ensure(not out.exists(), "Output folder already exists.")
-        target.rename(out)
-    return len(rows)
-
-
 if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -375,39 +317,32 @@ if __name__ == "__main__":
     inputs.add_argument(
         "--job",
         type=Path,
-        help="Private JSON with template, out, company, sender and packet.",
+        help="Private JSON with template, out, signer and packet.",
     )
     inputs.add_argument(
-        "--batch",
+        "--finished",
         type=Path,
-        help="Private packet order downloaded from the review queue.",
-    )
-    parser.add_argument(
-        "--settings", type=Path, help="Private JSON with templates, out and sender."
+        help="Private JSON with pdf, source, out, signer and packet.",
     )
     args = parser.parse_args()
     try:
-        if args.batch:
-            ensure(args.settings, "Provide the private batch settings.")
-            check_private(args.batch)
-            check_private(args.settings)
-            count = batch(
-                json.loads(args.batch.read_text()),
-                json.loads(args.settings.read_text()),
-            )
-        else:
-            check_private(args.job)
-            obj = json.loads(args.job.read_text())
+        check_private(args.job or args.finished)
+        obj = json.loads((args.job or args.finished).read_text())
+        out = Path(obj["out"])
+        check_output(out)
+        if args.job:
             check_private(Path(obj["template"]))
-            check_output(Path(obj["out"]))
-            render(
-                Path(obj["template"]),
-                Path(obj["out"]),
-                obj["company"],
-                obj["sender"],
+            made = render(Path(obj["template"]), out, obj["signer"], obj["packet"])
+        else:
+            check_private(Path(obj["pdf"]))
+            check_private(Path(obj["source"]))
+            made = finish(
+                Path(obj["pdf"]),
+                Path(obj["source"]),
+                out,
+                obj["signer"],
                 obj["packet"],
             )
-            count = 1
     except (
         ValueError,
         KeyError,
@@ -426,6 +361,8 @@ if __name__ == "__main__":
             )
         ) from None
     print(
-        count,
-        "packet(s) checked by both readers. Inspect every slide before approving any delivery.",
+        made.name,
+        "checked by both readers. Inspect every page before anyone approves it.",
+        "SHA-256:",
+        hashlib.sha256(made.read_bytes()).hexdigest(),
     )

@@ -14,7 +14,7 @@ import {
   type Line,
   type Stage,
 } from "../../../src/lib/outreach/policy.ts";
-import { packetName, type Sender } from "../../../src/lib/outreach/mail.ts";
+import { generalPacketName, type Sender } from "../../../src/lib/outreach/mail.ts";
 
 export const fixtureDay = "2026-12-22";
 export const clockStart = fixtureDay + "T16:00:00.000Z";
@@ -215,8 +215,14 @@ export const linkSettings = {
   MECG_OUTREACH_LINK_ORIGIN: "https://mecg.example.test",
   MECG_OUTREACH_POSTAL_ADDRESS: "100 Example Street, Testville, MI 00000",
 };
+// Stand-in for Rahil approving an exact file.
+export function approvePdf(digest: string) {
+  const listed = process.env.MECG_OUTREACH_PACKET_HASHES;
+  process.env.MECG_OUTREACH_PACKET_HASHES = listed ? listed + "," + digest : digest;
+}
 export async function fixture() {
   Object.assign(process.env, linkSettings);
+  for (const kind of ["Software", "Strategy"]) approvePdf(loadPdf(kind).manifest.digest);
   const root = testConnection("postgres"),
     web = testConnection("mecg_outreach_web"),
     worker = testConnection("mecg_outreach_worker");
@@ -233,7 +239,7 @@ export async function fixture() {
   async function reset(approverName = approver.name) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`truncate table users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log,cron_leases,apollo_requests restart identity cascade`;
+      await db`truncate table packet_parts,users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log,cron_leases,apollo_requests restart identity cascade`;
       await initialize(db);
       await db`update settings set sender=${asJson(db, sender)}`;
       for (const u of team)
@@ -253,11 +259,11 @@ export async function fixture() {
         const packet = initialPolicy.services[c.research.service!].packet;
         const { createHash } = await import("node:crypto");
         const digest = createHash("sha256").update(pdf).digest("hex");
+        approvePdf(digest);
         const manifest = {
-          name: packetName(c.name, packet),
+          name: generalPacketName(packet, vp.name),
           packet,
-          company: c.name,
-          sender,
+          signer: { name: vp.name, title: sender.title, email: vp.email },
           digest,
           sourceHash: digest,
           pages: 2,
@@ -286,7 +292,7 @@ export async function fixture() {
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-export function loadPdf(condition = "Juniper") {
+export function loadPdf(condition = "Software") {
   const path = process.env.MECG_FIXTURES!;
   const name = readdirSync(path).find((s) => s.includes(condition) && s.endsWith(".pdf"))!;
   return {

@@ -32,6 +32,13 @@ export function linkOrigin() {
     return null;
   }
 }
+// SHA-256 of each general PDF Rahil approved, separated by commas. Empty by
+// default, so nothing can be sent until exact files are listed. Changing one
+// byte of a PDF means approving it again.
+export function approvedPdfs(): ReadonlySet<string> {
+  const listed = (process.env.MECG_OUTREACH_PACKET_HASHES ?? "").split(",").map((s) => s.trim());
+  return new Set(listed.filter((s) => /^[0-9a-f]{64}$/.test(s)));
+}
 // The mailing address US law requires in bulk outreach. "" when unset, which
 // the preview reports as a problem, so nothing can be approved without it.
 export const postalAddress = () => (setting("POSTAL_ADDRESS", 10) ?? "").replace(/\s+/g, " ");

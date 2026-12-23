@@ -69,7 +69,7 @@ export async function demoData() {
       row.choices.personalLine = "";
       row.choices.personalAuthor = "";
     }
-    await f.seed(row, stage, i < 2 || outbox[i] ? loadPdf(row.name).bytes : undefined);
+    await f.seed(row, stage, i < 2 || outbox[i] ? loadPdf(row.research.service === "operations" || row.research.service === "diligence" ? "Strategy" : "Software").bytes : undefined);
     if (stage === "Review" || stage === "Cut") continue;
     const replied = ["Replied", "Scoped", "Won", "Lost", "Call booked"].includes(stage);
     // Show both completed and still-open observation windows in the rehearsal.

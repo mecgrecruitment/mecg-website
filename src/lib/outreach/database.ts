@@ -21,7 +21,7 @@ import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
 import { responseWindow } from "./response.ts";
 import { deliveryPlan, planningDay, type Commitment } from "./schedule.ts";
 import { clearedSends, handLoad, sendingAccount } from "./hand.ts";
-import { packetLink, postalAddress } from "./links.ts";
+import { approvedPdfs, packetLink, postalAddress } from "./links.ts";
 
 export type Tx = postgres.TransactionSql;
 export type Runtime = {
@@ -455,6 +455,7 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     approverIds: b.approverIds,
     asOf: ctx.today,
     packet: row.packet,
+    approvedPdfs: approvedPdfs(),
     packetLink: packetLink(row.id, row.packet),
     postalAddress: postalAddress(),
     test: ctx.env.test,

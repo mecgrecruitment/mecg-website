@@ -134,7 +134,7 @@ test("the idea is shaped to sit mid-sentence", () => {
 });
 
 const link = "https://mecg.test/p/" + "B".repeat(43);
-function render(idea: string, packetLink = link) {
+function render(idea: string, packetLink = link, approved = ["0".repeat(64)]) {
   const c = synthetic();
   c.research.projectIdea = idea;
   const packet = initialPolicy.services[c.research.service!].packet;
@@ -145,16 +145,16 @@ function render(idea: string, packetLink = link) {
     asOf: day,
     packet: {
       id: "synthetic",
-      name: "MECG x " + c.name + " - " + packet + ".pdf",
+      name: "MECG overview - " + packet + " - " + sender.name + ".pdf",
       digest: "0".repeat(64),
       packet,
-      company: c.name,
-      sender,
+      signer: { name: sender.name, title: sender.title, email: "vp@umich.edu" },
       pages: 4,
       sourceHash: "1".repeat(64),
       checked: true,
       synthetic: true,
     },
+    approvedPdfs: new Set(approved),
     packetLink,
     postalAddress: "100 Example Street, Testville, MI 00000",
     test: true,
@@ -185,6 +185,9 @@ test("one email: the packet is a link, nothing is attached", () => {
   // One email, so it never talks about following up.
   assert.doesNotMatch(mail.messages[0].body, /follow up/i);
   assert.doesNotMatch(mail.messages[0].body, /attached/i);
+  // No PDF can go out until its exact file is approved.
+  assert.ok(render(long, link, []).problems.some((p) => /approved list/.test(p)));
+  assert.deepEqual(render(long).problems, []);
   // Without the link key or origin the email cannot be approved.
   assert.ok(render(long, "").problems.some((p) => /packet link/.test(p)));
 });

@@ -17,13 +17,15 @@ export const senderSchema = z.strictObject({
   monitored: z.boolean(),
 });
 export type Sender = z.infer<typeof senderSchema>;
+export const packetSigner = z.strictObject({ name: identity, title: identity, email: z.email() });
+export type PacketSigner = z.infer<typeof packetSigner>;
 export type PacketSummary = {
   id: string;
   name: string;
   digest: string;
   packet: Packet;
-  company: string;
-  sender: Sender;
+  // As printed on the PDF. The address is the signer's own, not the mailbox.
+  signer: PacketSigner;
   pages: number;
   sourceHash: string;
   checked: boolean;
@@ -121,14 +123,12 @@ export function screenText(value: string) {
 export function packetName(company: string, packet: Packet) {
   return "MECG x " + company + " - " + packet + ".pdf";
 }
-export function sameSender(a: Sender, b: Sender) {
-  return (
-    a.name === b.name &&
-    a.title === b.title &&
-    a.email === b.email &&
-    a.replyTo === b.replyTo &&
-    a.monitored === b.monitored
-  );
+// The automatic list shares one general PDF per packet type and signer.
+export function generalPacketName(packet: Packet, signer: string) {
+  return "MECG overview - " + packet + " - " + signer + ".pdf";
+}
+export function signedBy(sender: Pick<Sender, "name" | "title"> | null, signer: PacketSigner) {
+  return !!sender && sender.name === signer.name && sender.title === signer.title;
 }
 export const variableNames = [
   "mecg_id",
@@ -269,6 +269,8 @@ export type MailContext = {
   approverIds?: string[];
   asOf: string;
   packet: PacketSummary | null;
+  // SHA-256 of the exact PDFs approved for sending.
+  approvedPdfs: ReadonlySet<string>;
   // The public link to this company's packet, or "" when it cannot be made.
   packetLink: string;
   // The mailing address in the footer, or "" when it is not configured.
@@ -299,14 +301,13 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
   // The emails no longer carry a company-specific opening, so no opening checks.
   if (
     !file?.checked ||
-    !ctx.sender ||
-    file.company !== c.name ||
-    !sameSender(ctx.sender, file.sender) ||
+    !signedBy(ctx.sender, file.signer) ||
     file.packet !== packet ||
-    file.name !== packetName(c.name, packet) ||
+    file.name !== generalPacketName(packet, file.signer.name) ||
     (!ctx.test && file.synthetic)
   )
-    problems.push("Upload a checked packet for this company and sender");
+    problems.push("Load the checked PDF for this packet and signer");
+  else if (!ctx.approvedPdfs.has(file.digest)) problems.push("This PDF isn't on the approved list");
   if (file && !/^https:\/\/[^\s{}<>]+\/p\/[A-Za-z0-9_-]{43}$/.test(ctx.packetLink))
     problems.push("Set the packet link key and origin so email 1 can link the packet");
   if (!ctx.postalAddress) problems.push("Set the mailing address for the email footer");

@@ -2,7 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { z } from "zod";
 import { validateResumePdf } from "../pdf-validation.ts";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { check, canEdit } from "./contract.ts";
+import { check, canEdit, type Row } from "./contract.ts";
 import {
   senderFor,
   asJson,
@@ -12,22 +12,24 @@ import {
   equal,
   rowAt,
   withActor,
+  fingerprint,
+  type Book,
+  type Context,
   type Runtime,
   type Tx,
   type Identity,
 } from "./database.ts";
 import { available, leadership, revoke, touch } from "./leads.ts";
 import { packets } from "./policy.ts";
-import { packetName, sameSender, senderSchema } from "./mail.ts";
+import { generalPacketName, packetSigner, signedBy, type PacketSigner } from "./mail.ts";
 import { secret } from "./runtime.ts";
-import { splitPdf } from "./hand-pdf.ts";
+import { approvedPdfs } from "./links.ts";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const packetManifest = z.strictObject({
   name: z.string().max(260),
-  company: z.string().max(160),
   packet: z.enum(packets),
-  sender: senderSchema,
+  signer: packetSigner,
   pages: z.number().int().min(2).max(20),
   synthetic: z.boolean(),
   digest: hash,
@@ -55,7 +57,7 @@ export async function verifyPacket(bytes: Uint8Array, input: unknown, test: bool
       "Regenerate this packet from the current approved source.",
     );
   }
-  check(m.name === packetName(m.company, m.packet), "Use the required packet filename.");
+  check(m.name === generalPacketName(m.packet, m.signer.name), "Use the required packet filename.");
   const validation = await validateResumePdf(Uint8Array.from(bytes));
   check(
     validation.ok && validation.sha256 === m.digest && validation.pageCount === m.pages,
@@ -86,22 +88,33 @@ export async function verifyPacket(bytes: Uint8Array, input: unknown, test: bool
       check(text && !/[\[\]]/.test(text), "Resolve every placeholder and check text on page " + i + ".");
       if (i === 1)
         check(
-          matches(text, m.company) && text.includes(m.packet),
-          "The cover must name the exact company and packet.",
+          text.includes(m.packet) && !/prepared for/i.test(text),
+          "The cover must name the packet and no company.",
         );
       if (i === 1 || i === doc.numPages)
-        for (const value of [m.sender.name, m.sender.title, m.sender.email])
-          check(matches(text, value), "The sender is missing or incorrect on the cover or back page.");
+        for (const value of [m.signer.name, m.signer.title, m.signer.email])
+          check(matches(text, value), "The signer is missing or incorrect on the cover or back page.");
       page.cleanup();
     }
+    check(approvedPdfs().has(m.digest), "This exact PDF isn't on the approved list.");
     return { ...m, checked: true };
   } finally {
     clearTimeout(abort);
     await task.destroy();
   }
 }
-// Images shared by every company's copy are stored once. Returns the new ID, or
+// The PDF must name this company's VP, with the address they are registered
+// under on the site. Returns the reason it doesn't, or "".
+export async function signerProblem(ctx: Context, b: Book, row: Row, signer: PacketSigner) {
+  const [registered] = await ctx.db`select 1 from users u join companies c on c.automatic_signer=u.id
+    where c.mecg_id=${row.id} and u.active and u.email_digest=${fingerprint(ctx.env.key, "user", signer.email)}`;
+  if (!signedBy(senderFor(b.config.sender, row), signer)) return "it names a different signer";
+  return registered ? "" : "it shows an address the signer isn't registered under";
+}
+// Many companies share one file, so its bytes are stored once: a short head
+// stays with the company and the rest is a shared part. Returns the new ID, or
 // null when this exact file is already stored for the company.
+const headBytes = 100;
 export async function storePacket(
   db: Tx,
   company: string,
@@ -110,13 +123,11 @@ export async function storePacket(
   by: string | null,
   now: Date,
 ) {
-  const split = splitPdf(bytes);
-  for (const [digest, contents] of split.shared)
-    await db`insert into packet_parts(digest,contents) values(${digest},${contents}) on conflict do nothing`;
-  // Only the company's own bytes, unless they are too few to store alone.
-  const whole = !split.shared.size || split.own.length < 100;
+  const rest = bytes.subarray(headBytes);
+  const part = createHash("sha256").update(rest).digest("hex");
+  await db`insert into packet_parts(digest,contents) values(${part},${rest}) on conflict do nothing`;
   const [added] = await db`insert into packets_sent(mecg_id,manifest,pdf,layout,digest,uploaded_by,created_at)
-    values(${company},${asJson(db, packet)},${whole ? bytes : split.own},${whole ? null : asJson(db, split.layout)},${packet.digest},${by},${now})
+    values(${company},${asJson(db, packet)},${bytes.subarray(0, headBytes)},${asJson(db, [headBytes, part])},${packet.digest},${by},${now})
     on conflict do nothing returning id`;
   return added ? String(added.id) : null;
 }
@@ -150,15 +161,12 @@ export async function attach(
       leadership(ctx);
       available(row);
       const service = row.research.service;
-      const signer = senderFor(b.config.sender, row);
       check(
         packet.name === name &&
-          row.name === packet.company &&
-          signer &&
-          sameSender(signer, packet.sender) &&
+          !(await signerProblem(ctx, b, row, packet.signer)) &&
           packet.packet ===
             (row.choices.packet ?? (service ? b.config.policy.services[service].packet : null)),
-        "The file does not match the current company, sender or packet choice.",
+        "The file does not match this company's signer or packet choice.",
       );
       await revoke(ctx, row, "Packet changed");
       const added = await storePacket(db, id, Buffer.from(bytes), packet, actor.id, ctx.now);
