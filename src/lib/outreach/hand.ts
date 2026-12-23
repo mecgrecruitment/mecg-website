@@ -283,6 +283,10 @@ export async function applyHand(
         address: cmd.address,
         hold: cmd.hold,
       });
+      // The person's note goes when someone replaces them or clears their hold. A
+      // bounce stays on record, and the company's own hold reason is never touched.
+      const settled = cmd.fullName !== hand.fullName || (hand.hold && !cmd.hold);
+      if (settled && !hand.note.includes(" bounced on ")) next.note = "";
       if (cmd.address) {
         need(!(await company.blocks(cmd.address)), "This person or company asked not to be contacted.", 409);
         const [taken] =
