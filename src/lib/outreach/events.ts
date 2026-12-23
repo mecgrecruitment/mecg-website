@@ -2,7 +2,7 @@ import { type ApiObject, type ApolloSettings, object, str, list, num, threadLink
 import type { Row } from "./contract.ts";
 import { check } from "./contract.ts";
 import { asJson, audit, digest, job, persistSuppression, type Context } from "./database.ts";
-import { allowedTime, localClock, returnDay } from "./schedule.ts";
+import { allowedTime, localClock } from "./schedule.ts";
 import { humanStages } from "./policy.ts";
 import { revoke } from "./leads.ts";
 
@@ -86,13 +86,16 @@ export function eventFor(
     data,
   };
 }
-// Compare each provider step to the date signed for that step. Checking that a
-// date occurs somewhere in the sequence cannot catch two steps on one day.
+// Compare each provider step to the plan for this enrollment: email 1 on or
+// after its planned day, the follow-up on or after its follow-up day (the
+// daily cap can push either later, never earlier), always 8 to 11 am local
+// on a business day, from the approved mailbox, with no attachment.
 export function dispatchMismatch(
   messages: ApiObject[],
   s: Pick<ApolloSettings, "sequence" | "mailbox">,
-  signed: { to: string; from: string; zone: string; messages: { day: string; subject: string }[] },
-  followUpDay?: string | null,
+  signed: { to: string; from: string; zone: string; messages: { subject: string }[] },
+  plannedDay: string | null,
+  holidays: readonly string[] = [],
 ) {
   const sent = new Map<number, string>();
   const active = new Map<number, string>();
@@ -110,16 +113,10 @@ export function dispatchMismatch(
     if (!at && !pending) continue;
     const step = Number(m.campaign_position);
     const on = at ?? moment(m.due_at);
-    if (!Number.isInteger(step) || !signed.messages[step - 1] || !on)
+    if (!Number.isInteger(step) || !signed.messages[step - 1] || !on || !plannedDay)
       return "Apollo did not identify the approved step and date.";
     const expected = signed.messages[step - 1];
-    const expectedDay = step === 2 && followUpDay ? followUpDay : expected.day;
-    // The approved day ends the holiday break for this step, never before the return day.
-    const resumeDay = expectedDay > returnDay ? expectedDay : returnDay;
-    if (
-      localClock(new Date(on), signed.zone).day !== expectedDay ||
-      !allowedTime(new Date(on), signed.zone, resumeDay)
-    )
+    if (localClock(new Date(on), signed.zone).day < plannedDay || !allowedTime(new Date(on), signed.zone, holidays))
       return "Apollo scheduled or sent a step outside its approved date or hours.";
     if (
       (m.to_email && str(m.to_email).trim().toLowerCase() !== signed.to.toLowerCase()) ||
@@ -129,8 +126,8 @@ export function dispatchMismatch(
       return "The sender or recipient differs from the approval.";
     if (step === 1 && m.subject && str(m.subject) !== expected.subject)
       return "The first subject differs from the approval.";
-    if (at && Array.isArray(m.attachment_ids) && m.attachment_ids.length !== (step === 1 ? 1 : 0))
-      return "The sent attachment count differs from the preview.";
+    if (Array.isArray(m.attachment_ids) && m.attachment_ids.length)
+      return "An Apollo email carries an attachment. The packet goes as a link.";
     if (active.has(step) && active.get(step) !== m.id)
       return "Multiple Apollo messages share one approved step.";
     active.set(step, str(m.id));
@@ -209,7 +206,7 @@ export function decodeEvents(
             attachments: Array.isArray(m.attachment_ids) ? m.attachment_ids.length : null,
           }),
         );
-        if (c.contact && !allowedTime(new Date(at), c.contact.zone, returnDay))
+        if (c.contact && !allowedTime(new Date(at), c.contact.zone))
           emit(
             eventFor(c, "hold", id + "-window", at, {
               reason: "A provider send falls outside the approved local window.",
@@ -218,7 +215,7 @@ export function decodeEvents(
       }
       if (due && !at && ["scheduled", "queued", "pending"].includes(str(m.status))) {
         emit(eventFor(c, "scheduled", id, due, { ...data, due }));
-        if (c.contact && !allowedTime(new Date(due), c.contact.zone, returnDay))
+        if (c.contact && !allowedTime(new Date(due), c.contact.zone))
           emit(
             eventFor(c, "hold", id + "-schedule", null, {
               reason: "A pending email falls outside the approved local window.",
@@ -336,17 +333,8 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
   if (kind === "sent") {
     provider.sentAt = when;
     if (data.step === 1 && row.approval) {
+      // Records when the linked packet first went out.
       await db`update packets_sent p set sent_at=${when} from approvals a where a.id=${row.approval.id} and p.id=(a.snapshot->'pdf'->>'id')::uuid and p.mecg_id=${row.id} and p.sent_at is null`;
-      await db`update dispatches set state='sent',sent_at=${when},problem=null,updated_at=${now} where approval_id=${row.approval.id} and state<>'sent'`;
-      await db`insert into follow_ups(approval_id,mecg_id,state,send_day,return_offset,source,thread_id,updated_at)
-        select a.id,${row.id},'ready',(a.snapshot#>>'{messages,1,day}')::date,s.return_offset,'wave',${typeof data.thread === "string" ? data.thread : null},${now}
-        from approvals a, settings s where a.id=${row.approval.id} and s.id=true
-        on conflict(approval_id) do update set
-          state=case when follow_ups.state='scheduled' then 'ready' else follow_ups.state end,
-          thread_id=coalesce(follow_ups.thread_id,excluded.thread_id),
-          updated_at=${now}`;
-    } else if (data.step === 2 && row.approval) {
-      await db`update follow_ups set state='sent',sent_at=${when},problem=null,updated_at=${now} where approval_id=${row.approval.id} and state<>'sent'`;
     }
   }
   if (kind === "opt_out") {
@@ -389,20 +377,8 @@ export async function applyEvent(ctx: Context, row: Row, event: ProviderEvent) {
   }
   // An automatic reply remains on the timeline. It must not keep a later
   // human reply out of the queue, or leave a closed contact in Today.
-  if (stop && ["reply", "company_reply", "opt_out", "bounce"].includes(kind)) {
+  if (stop && ["reply", "company_reply", "opt_out", "bounce"].includes(kind))
     await db`update enrollments set out_of_office=false where contact_id=${row.contactId} and out_of_office`;
-    if (row.approval) {
-      const skipReason = kind === "opt_out" ? "Opted out" : kind === "bounce" ? "Bounced" : "Replied";
-      await db`update follow_ups set state='skipped',requested_by=null,requested_at=null,problem=${skipReason},updated_at=${now}
-        where approval_id=${row.approval.id} and state not in ('sent','skipped')`;
-    }
-  }
-  if (kind === "out_of_office" && row.approval) {
-    await db`update follow_ups set state=case when state='requested' then 'ready' else state end,
-      requested_by=null,requested_at=null,
-      problem='Out of office reply received. Set their return-to-work date.',updated_at=${now}
-      where approval_id=${row.approval.id} and state not in ('sending','sent','skipped')`;
-  }
   if (stop && row.apolloId) {
     const key = kind === "opt_out" ? "suppress" : "stop";
     await job(db, key, row.id, key + ":" + id, {

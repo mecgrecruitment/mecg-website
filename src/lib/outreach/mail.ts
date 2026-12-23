@@ -3,22 +3,11 @@ import { emailCases, exampleFor, followUpExample } from "./cases.ts";
 import {
   identity,
   packets,
-  proof,
   type Lead,
   type Policy,
   type Packet,
 } from "./policy.ts";
 import type { Result } from "./targeting.ts";
-import {
-  earliestWaveDay,
-  inBreak,
-  isPreChristmasWave,
-  isWeekday,
-  isWinterStart,
-  plannedDates,
-  returnDay,
-  waveDay,
-} from "./schedule.ts";
 
 export const senderSchema = z.strictObject({
   name: identity,
@@ -50,10 +39,12 @@ export type Preview = {
   packet: Packet;
   pdf: PacketSummary | null;
   cases: string[];
+  // Days Apollo waits before each step. No step is tied to a calendar date:
+  // the daily plan decides when email 1 goes out.
   messages: {
     subject: string;
     body: string;
-    day: string;
+    wait: number;
     thread: boolean;
     attachments: string[];
   }[];
@@ -126,12 +117,6 @@ export function screenText(value: string) {
   if (/https?:\/\/|\bwww\.|@[\w.]+/i.test(text))
     issues.push("Remove unapproved links or addresses from editable text");
   return issues;
-}
-function supportedNumbers(text: string, quotes: string) {
-  const numbers = (s: string) =>
-    normalize(s).match(/\d[\d,]*(?:\.\d+)?(?:\s?%|[KMB]\b)?/gi) ?? [];
-  const confirmed = new Set(numbers(quotes));
-  return numbers(text).every((value) => confirmed.has(value));
 }
 export function packetName(company: string, packet: Packet) {
   return "MECG x " + company + " - " + packet + ".pdf";
@@ -211,7 +196,11 @@ export function emailIdea(saved: string) {
 // two bullet variants explicitly. Do not let missing values become empty bullets.
 // All sentences live in this function so the copy can be swapped in one place.
 // Greetings and signatures are added by templates().
-function wording(v: Record<string, string>, sender: Sender) {
+// "link" is the automatic list: one email, the packet as a link. "attached"
+// is the hand-sent Gmail flow, where the sender attaches the PDF and may send
+// a third, closing note.
+export type PacketDelivery = "link" | "attached";
+function wording(v: Record<string, string>, sender: Sender, delivery: PacketDelivery) {
   const company = v.prospect_name;
   const bullets = [v.case_line_1, v.case_line_2]
     .filter(Boolean)
@@ -222,15 +211,19 @@ function wording(v: Record<string, string>, sender: Sender) {
     first: [
       `I'm ${sender.name}, ${sender.title} at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.`,
       `I think we could help ${company} with ${v.service_line_phrase}. A couple of things we've done:\n${bullets.join("\n")}`,
-      "I've attached a short overview with more of our work and how a project usually runs.",
-      "Would you have 20 minutes in the next couple of weeks to talk it through? If it's not relevant, just tell me and I won't follow up.",
+      delivery === "link"
+        ? `Here's a short overview with more of our work and how a project usually runs: ${v.packet_link}`
+        : "I've attached a short overview with more of our work and how a project usually runs.",
+      // The automatic list gets one email, so it doesn't mention following up.
+      "Would you have 20 minutes in the next couple of weeks to talk it through?" +
+        (delivery === "link" ? "" : " If it's not relevant, just tell me and I won't follow up."),
     ],
     second: [
-      "Bumping this in case it got buried. We're putting project teams together for the winter semester now, so this is a good time to talk.",
+      "Bumping this in case it got buried. We're putting project teams together now, so this is a good time to talk.",
       "Happy to find a time if a quick call makes sense.",
     ],
     third: [
-      `Last note from me, I don't want to clutter your inbox. If this isn't a fit this winter, is there someone on your team who handles ${v.service_line_area} I should talk to instead?`,
+      `Last note from me, I don't want to clutter your inbox. If this isn't a fit right now, is there someone on your team who handles ${v.service_line_area} I should talk to instead?`,
     ],
   };
 }
@@ -240,10 +233,17 @@ export function templates(
   v: Record<string, string>,
   sender: Sender,
   first: string,
+  delivery: PacketDelivery = "link",
+  postal = "",
 ) {
-  const copy = wording(v, sender);
+  const copy = wording(v, sender, delivery);
+  // Bulk email needs a mailing address and a way to opt out.
+  const footer =
+    delivery === "link"
+      ? [`Michigan Engineering Consulting Group, ${postal}\nReply "stop" and we won't email you again.`]
+      : [];
   const body = (paragraphs: string[], signature: string) =>
-    [`Hi ${first},`, ...paragraphs, signature].join("\n\n");
+    [`Hi ${first},`, ...paragraphs, signature, ...footer].join("\n\n");
   return [
     {
       subject: copy.subject,
@@ -252,11 +252,12 @@ export function templates(
         `Thanks,\n${sender.name}\n${sender.title}, Michigan Engineering Consulting Group\nmecgmichigan.com`,
       ),
     },
-    { subject: "", body: body(copy.second, sender.name) },
-    {
-      subject: "",
-      body: body(copy.third, `Thanks either way,\n${sender.name}`),
-    },
+    ...(delivery === "attached"
+      ? [
+          { subject: "", body: body(copy.second, sender.name) },
+          { subject: "", body: body(copy.third, `Thanks either way,\n${sender.name}`) },
+        ]
+      : []),
   ];
 }
 
@@ -266,9 +267,11 @@ export type MailContext = {
   approverId: string;
   approverIds?: string[];
   asOf: string;
-  start: string;
-  followUpDay?: string;
   packet: PacketSummary | null;
+  // The public link to this company's packet, or "" when it cannot be made.
+  packetLink: string;
+  // The mailing address in the footer, or "" when it is not configured.
+  postalAddress: string;
   test: boolean;
   duplicate: boolean;
 };
@@ -292,28 +295,6 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     problems.push("Confirm the real sender and monitored reply inbox");
   if (!ctx.test && c.origin === "synthetic")
     problems.push("Synthetic leads cannot be released");
-  if (
-    inBreak(ctx.start, returnDay) ||
-    ctx.start < earliestWaveDay ||
-    ctx.start < ctx.asOf ||
-    !isWeekday(ctx.start)
-  )
-    problems.push("Choose a future weekday outside the holiday break");
-  if (!isPreChristmasWave(ctx.start) && !isWinterStart(ctx.start))
-    problems.push("Replace the date-specific winter copy before a later wave");
-  if (
-    ctx.followUpDay &&
-    (ctx.followUpDay < returnDay || !isWeekday(ctx.followUpDay))
-  )
-    problems.push(
-      "Choose a weekday on or after January 4 for the return-to-work follow-up",
-    );
-  if (r.tier !== "A" && isPreChristmasWave(ctx.start))
-    problems.push(
-      ctx.start === waveDay
-        ? "December 23 is for Tier A only"
-        : "Pre-Christmas sends are for Tier A only",
-    );
   // The emails no longer carry a company-specific opening, so no opening checks.
   if (
     !file?.checked ||
@@ -324,7 +305,10 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     file.name !== packetName(c.name, packet) ||
     (!ctx.test && file.synthetic)
   )
-    problems.push("Attach a checked packet for this company and sender");
+    problems.push("Upload a checked packet for this company and sender");
+  if (file && !/^https:\/\/[^\s{}<>]+\/p\/[A-Za-z0-9_-]{43}$/.test(ctx.packetLink))
+    problems.push("Set the packet link key and origin so email 1 can link the packet");
+  if (!ctx.postalAddress) problems.push("Set the mailing address for the email footer");
   const ids =
     choices.caseIds.length || service
       ? emailCases(choices, packet, research)
@@ -340,7 +324,7 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
       "Choose one or two distinct examples from the matching case library",
     );
   if (!selected.some((item) => item && item.inPacket !== "neither"))
-    problems.push("Include an example from the attached packet");
+    problems.push("Include an example from the linked packet");
   const next = followUpExample(ids, packet, research);
   const sender = ctx.sender ?? {
     name: "[sender]",
@@ -354,7 +338,7 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     tier: r.tier,
     service_line: service?.name ?? "",
     packet_type: packet,
-    packet_link: "",
+    packet_link: file ? ctx.packetLink : "",
     personal_line: choices.personalLine,
     service_line_phrase: service?.phrase ?? "",
     service_line_area: choices.serviceArea || service?.area || "",
@@ -376,13 +360,13 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
     phrase,
   ])
     problems.push(...screenText(field));
-  const dates = plannedDates(ctx.start, ctx.followUpDay);
-  const messages = templates(variables, sender, contact?.first ?? "[name]").map(
+  // The packet travels as a link. No email carries an attachment.
+  const messages = templates(variables, sender, contact?.first ?? "[name]", "link", ctx.postalAddress).map(
     (mail, i) => ({
       ...mail,
-      day: dates[i],
+      wait: 0,
       thread: i > 0,
-      attachments: i === 0 && file ? [file.name] : [],
+      attachments: [] as string[],
     }),
   );
   if (messages.some((m) => placeholder.test(m.subject + m.body)))

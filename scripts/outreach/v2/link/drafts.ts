@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { hasRetired } from "../../../../src/lib/outreach/cases.ts";
 import { preview, screenText, type Preview } from "../../../../src/lib/outreach/mail.ts";
 import { initialPolicy } from "../../../../src/lib/outreach/policy.ts";
-import { nextWeekday, returnDay, waveDay } from "../../../../src/lib/outreach/schedule.ts";
 import { must, type Draft, type Store } from "./store.ts";
 
 export const plain = (s: string) =>
@@ -57,20 +56,14 @@ export function render(store: Store, id: string, withContact = false): Preview {
   if (saved?.casesPicked && lead.research.service)
     lead.choices.packet ??= initialPolicy.services[lead.research.service].packet;
   const today = store.today();
-  // Only Tier A goes out before Christmas.
-  const start =
-    lead.result.tier === "A" && today <= waveDay
-      ? waveDay
-      : today <= returnDay
-        ? returnDay
-        : nextWeekday(today);
   const mail = preview(lead, lead.result, {
     policy: initialPolicy,
     sender: null,
     approverId: "",
     asOf: today,
-    start,
     packet: null,
+    packetLink: "",
+    postalAddress: "mailing address added before approval",
     test: false,
     duplicate: false,
   });
@@ -90,7 +83,7 @@ export function view(store: Store, id: string) {
     contactFound: !!lead.contact,
     packet: mail.packet,
     cases: mail.cases,
-    emails: mail.messages.map((m, i) => ({ step: i + 1, date: m.day, subject: m.subject, body: m.body })),
+    emails: mail.messages.map((m, i) => ({ step: i + 1, waitDays: m.wait, subject: m.subject, body: m.body })),
     fixNow: mail.problems.filter((p) => copy.test(p) && p !== "Resolve all missing fields before approval"),
     waitingOnPeople: mail.problems.filter((p) => !copy.test(p)),
   };
@@ -168,7 +161,7 @@ export function reviewPage(store: Store) {
     const waiting = mail.problems.filter((p) => !copy.test(p));
     return `<article id="${escape(id)}"><h2>${escape(lead.name)}</h2>
 <p class="m">${escape(mail.variables.service_line)} · ${escape(mail.packet)} packet · To ${escape(mail.to || "no contact yet")}</p>
-${mail.messages.map((m, i) => `<section><h3>Email ${i + 1} · ${escape(m.day)}</h3>${m.subject ? `<p><b>Subject:</b> ${escape(m.subject)}</p>` : "<p>Same thread</p>"}<pre>${escape(m.body)}</pre></section>`).join("")}
+${mail.messages.map((m, i) => `<section><h3>Email ${i + 1}${m.wait ? " · " + m.wait + " days later" : ""}</h3>${m.subject ? `<p><b>Subject:</b> ${escape(m.subject)}</p>` : "<p>Same thread</p>"}<pre>${escape(m.body)}</pre></section>`).join("")}
 <details open><summary>Sources</summary><h4>Opening</h4>${link(lead.choices.lineProof)}<h4>Project idea</h4>${link(lead.choices.ideaProof)}</details>
 <details><summary>Before this can go to Ayaan's approval (${waiting.length})</summary><ul>${waiting.map((w) => `<li>${escape(w)}</li>`).join("")}</ul></details></article>`;
   });

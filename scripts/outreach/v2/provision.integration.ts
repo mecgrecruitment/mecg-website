@@ -20,12 +20,12 @@ import {
   recordEvidence,
   saveFile,
 } from "./provision.ts";
-import { canonicalJson, digest, scoped, testIds } from "../../../src/lib/outreach/database.ts";
+import { canonicalJson, digest, scoped, testIds, type Tx } from "../../../src/lib/outreach/database.ts";
 import { attach, verifyPacket } from "../../../src/lib/outreach/attachments.ts";
 import { sequenceDraft, type SequenceContract } from "../../../src/lib/outreach/sequence.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
-import { deliver } from "../../../src/lib/outreach/send.ts";
 import { synchronize } from "../../../src/lib/outreach/sync.ts";
+import { plan } from "../../../src/lib/outreach/plan.ts";
 import { apollo, ApolloFailure } from "../../../src/lib/outreach/apollo.ts";
 import { relay } from "../../../src/lib/outreach/alerts.ts";
 
@@ -35,10 +35,9 @@ const tokens = {
   personal_line: "{{opening}}",
   case_line_1: "{{case1}}",
   case_line_2: "{{case2}}",
-  case_line_3: "{{case3}}",
   project_idea: "{{idea}}",
   service_line_phrase: "{{phrase}}",
-  service_line_area: "{{area}}",
+  packet_link: "{{packet_link}}",
 };
 const contract: SequenceContract = {
   tokens,
@@ -47,7 +46,7 @@ const contract: SequenceContract = {
   scheduledTraffic: 0,
   verifiedSequenceUpdatedAt: "2026-12-21T12:34:00Z",
 };
-const checked = { facts: true, copy: true, attachment: true, schedule: true };
+const checked = { facts: true, copy: true, schedule: true };
 function isolatedProvider() {
   const mock = simulator();
   const m = mock.s;
@@ -81,9 +80,13 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
   // signed-packet path with a disposable key and synthetic cover pages.
   process.env.MECG_OUTREACH_PACKET_KEY = key;
   process.env.MECG_OUTREACH_SOFTWARE_DECK_SHA256 = packet.manifest.sourceHash;
+  process.env.MECG_OUTREACH_LINK_KEY = randomBytes(32).toString("hex");
+  process.env.MECG_OUTREACH_LINK_ORIGIN = "https://mecg.example.test";
   t.after(() => {
     delete process.env.MECG_OUTREACH_PACKET_KEY;
     delete process.env.MECG_OUTREACH_SOFTWARE_DECK_SHA256;
+    delete process.env.MECG_OUTREACH_LINK_KEY;
+    delete process.env.MECG_OUTREACH_LINK_ORIGIN;
   });
   const source = { ...packet.manifest, synthetic: false };
   const signed = {
@@ -324,239 +327,155 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     await releaseFixture();
     assert.equal(mock.calls.length, 0);
   });
+  const asOwner = <T>(fn: (db: Tx) => Promise<T>) =>
+    f.root.begin(async (db) => {
+      await scoped(db);
+      return fn(db);
+    }) as Promise<T>;
+  const planned = async () => {
+    const result = await plan(worker);
+    assert.ok("planned" in result, JSON.stringify(result));
+    return result.planned;
+  };
+  // Board approval is the permission to send. No accept, attach or Send
+  // step exists: the daily plan queues the company, the enroll lane enrolls
+  // it in the local morning, and Apollo sends the email on its own.
   async function readyToDispatch(mock: ReturnType<typeof simulator>) {
     await releaseFixture(mock.s);
     // Emulate the manual intake boundary only inside the disposable database.
-    await f.root.begin(async (db) => {
-      await scoped(db);
-      await db`update companies set origin='manual' where mecg_id=${id}`;
-    });
+    await asOwner((db) => db`update companies set origin='manual' where mecg_id=${id}`);
     const before = await readCompany(env, approver, id);
     assert.deepEqual(before.preview.problems, []);
+    assert.match(before.preview.variables.packet_link, /^https:\/\/mecg\.example\.test\/p\/[A-Za-z0-9_-]{43}$/);
+    assert.ok(before.preview.messages[0].body.includes(before.preview.variables.packet_link));
+    assert.ok(before.preview.messages.every((m) => m.attachments.length === 0));
     const version = before.row.version;
     await mutate(env, approver, { op: "review", id, version, confirm: checked, digest: before.digest });
     const reviewed = await readCompany(env, approver, id);
     await mutate(env, approver, { op: "approve", items: [{ id, version, receipt: reviewed.receipt }] });
     const approved = await readCompany(env, owner, id);
-    const confirm = {
-      op: "confirm",
-      id,
-      version: approved.row.version,
-      digest: approved.digest,
-      approval: approved.row.approval!.id,
-    };
-    if (mock.s.senderApproverId) {
-      assert.equal(approved.row.approval?.senderApproverId, approver.id);
-      assert.equal(approved.row.approval?.confirmations, 0);
-      await assert.rejects(mutate(env, owner, { ...confirm, step: 1 }));
-      await f.root.begin(async (db) => {
-        await scoped(db);
-        assert.equal((await db`select * from jobs where kind='enroll'`).length, 1);
-        assert.equal((await db`select * from confirmations`).length, 0);
-      });
-    } else {
-      await f.root.begin(async (db) => {
-        await scoped(db);
-        assert.equal((await db`select * from jobs where kind='enroll'`).length, 0);
-      });
-      await mutate(env, owner, { ...confirm, step: 1 });
-      await assert.rejects(mutate(env, owner, { ...confirm, step: 2 }));
-      f.setNow("2026-12-22T16:01:00Z");
-    }
+    if (mock.s.senderApproverId) assert.equal(approved.row.approval?.senderApproverId, approver.id);
+    await asOwner(async (db) => {
+      // Approval records the link; only the plan creates enroll jobs.
+      assert.equal((await db`select * from packet_links where revoked_at is null`).length, 1);
+      assert.equal((await db`select * from jobs where kind='enroll'`).length, 0);
+    });
     const controls = async () => (await readWorkspace(env, owner)).config;
     const resume = async () =>
       mutate(env, owner, { op: "resume", version: (await controls()).version, acknowledge: true });
     await resume();
+    // Nothing goes out the day it was approved, however early the plan runs.
+    assert.equal(await planned(), 0);
+    // 05:00 Eastern on the next business day.
+    f.setNow("2026-12-23T10:00:00Z");
+    assert.equal((await planned()), 1);
+    assert.equal((await planned()), 0, "A second run the same day plans nothing new.");
     const freeze = { op: "freeze", version: (await controls()).version };
     await assert.rejects(mutate(env, vp, freeze));
     await mutate(env, owner, freeze);
     f.setNow("2026-12-23T13:05:00Z");
-    await f.root.begin(async (db) => {
-      await scoped(db);
-      await db`update jobs set available_at=${env.now()}`;
-    });
-    const sync = () => synchronize(worker, mock.api, { mode: "full", contract });
+    const sync = () => synchronize(worker, mock.api, { mode: "enroll", contract });
     assert.equal((await sync()).status, "ok");
-    assert.equal(mock.contacts.length, 0);
+    assert.equal(mock.contacts.length, 0, "A paused mailbox enrolls nobody.");
     await resume();
     f.setNow("2026-12-23T13:15:00Z");
     return sync;
-  }
-  const state = async () => (await readCompany(env, owner, id)).row.dispatch;
-  const step = (mock: ReturnType<typeof simulator>) => deliver(worker, mock.api);
-  const press = async (who = owner, op = "send") => {
-    const { row } = await readCompany(env, owner, id);
-    const ref = { op, id, version: row.version };
-    return mutate(
-      env,
-      who,
-      op === "send" ? { ...ref, approval: row.approval!.id, digest: row.approval!.digest } : ref,
-    );
-  };
-  const later = (seconds: number) => f.setNow(new Date(+env.now() + seconds * 1000).toISOString());
-  const sends = (mock: ReturnType<typeof simulator>) =>
-    mock.calls.filter((c) => c.path.endsWith("/send_now")).length;
-  async function toReady(mock: ReturnType<typeof simulator>) {
-    await step(mock);
-    assert.equal((await state())?.state, "attach");
-    mock.drafts[0].attachment_ids = ["packet"];
-    later(61);
-    await step(mock);
-    assert.equal((await state())?.state, "ready");
-  }
-  async function pressSend(mock: ReturnType<typeof simulator>) {
-    await toReady(mock);
-    await press();
-    later(21);
-    mock.data.now = env.now().toISOString();
-    assert.deepEqual(await step(mock), { status: "ok", sent: 1 });
   }
   async function enrolled(change?: (m: ReturnType<typeof simulator>) => void) {
     const m = isolatedProvider();
     change?.(m);
     const sync = await readyToDispatch(m);
-    assert.equal((await sync()).status, "ok");
+    const outcome = await sync();
+    assert.equal(outcome.status, "ok", JSON.stringify(outcome));
     return { m, sync };
   }
-  await t.test("Send · nothing leaves without the click, and one click sends one exact email", async () => {
-    const { m, sync } = await enrolled();
-    await toReady(m);
-    const draft = m.calls.find((c) => c.path === "/emailer_messages")!.body;
-    assert.equal(draft.enable_tracking, false);
-    assert.equal(m.drafts.length, 1);
-    for (let i = 0; i < 3; i++) {
-      later(60);
-      await step(m);
-    }
-    assert.equal(sends(m), 0);
-    for (const who of [approver, vp]) await assert.rejects(press(who), /account owner|sender/);
-    await press();
-    assert.equal((await state())?.state, "requested");
-    await assert.rejects(press(), /not ready/);
-    await step(m);
-    assert.equal(sends(m), 0, "The undo window holds the email.");
-    await press(owner, "unsend");
-    later(30);
-    await step(m);
-    assert.equal(sends(m), 0);
-    assert.equal((await state())?.state, "ready");
-    await press();
-    later(21);
-    m.data.now = env.now().toISOString();
-    await Promise.all([step(m), step(m)]);
-    await step(m);
-    assert.equal(sends(m), 1);
-    const done = await readCompany(env, owner, id);
-    assert.equal(done.row.dispatch?.state, "sent");
-    assert.equal(done.activities.filter((e) => e.kind === "sent").length, 1);
-    await assert.rejects(press(owner, "unsend"), /already/);
-    await assert.rejects(press(), /not ready/);
-    later(60);
-    assert.equal((await sync()).status, "ok");
-    const synced = await readCompany(env, owner, id);
-    assert.equal(synced.row.stage, "Enrolled");
-    assert.equal(synced.activities.filter((e) => e.kind === "sent").length, 1);
-  });
-  await t.test("Send · a changed draft, a missing file or an extra file stops before Apollo", async () => {
+  await t.test("Approval sends · one automatic email the next business day, the packet linked, nothing attached", async () => {
     const { m } = await enrolled();
-    await toReady(m);
-    const draft = m.drafts[0];
-    const attempts: [Record<string, unknown>, RegExp][] = [
-      [{ subject: "Changed" }, /differs/],
-      [{ body_html: "Hi" }, /differs/],
-      [{ to_email: "someone@example.test" }, /recipient/],
-      [{ cc_emails: ["someone@example.test"] }, /recipient/],
-      [{ email_account_id: "other" }, /mailbox/],
-      [{ enable_tracking: true }, /Tracking/],
-      [{ attachment_ids: [] }, /one PDF/],
-      [{ attachment_ids: ["a", "b"] }, /one PDF/],
-    ];
-    for (const [edit, message] of attempts) {
-      const original = { ...draft };
-      await press();
-      Object.assign(draft, edit);
-      later(21);
-      await step(m);
-      const d = await state();
-      assert.equal(d?.state, "ready");
-      assert.match(d!.problem!, message);
-      Object.assign(draft, original);
-    }
-    assert.equal(sends(m), 0);
-  });
-  await t.test("T16 · an emergency stop empties the send queue for good", async () => {
-    const { m } = await enrolled();
-    await toReady(m);
-    await press();
-    await mutate(env, owner, { op: "kill" });
-    const d = await state();
-    assert.equal(d?.state, "ready");
-    assert.match(d!.problem!, /paused/);
-    later(30);
-    await step(m);
-    assert.equal(sends(m), 0);
-    await assert.rejects(press());
-  });
-  await t.test("Send · a queued email waits for 8 am and expires at 11", async () => {
-    const { m } = await enrolled();
-    await toReady(m);
-    await press();
-    f.setNow("2026-12-23T16:01:00Z");
-    await step(m);
-    assert.equal(sends(m), 0);
-    assert.match((await state())!.problem!, /window/);
-    await assert.rejects(press(), /window/);
-  });
-  await t.test("Send · a lost response never sends twice", async () => {
-    const { m } = await enrolled();
-    await toReady(m);
-    for (const arrived of [false, true]) {
-      await press();
-      later(21);
-      m.data.now = env.now().toISOString();
-      const lossy = apollo(m.s, async (method, path, options) => {
-        if (path.endsWith("/send_now")) {
-          if (arrived) await m.handler(method, path, options);
-          throw new ApolloFailure(0, true);
-        }
-        return m.handler(method, path, options);
-      });
-      await deliver(worker, lossy);
-      if (!arrived) {
-        assert.equal((await state())?.state, "sending");
-        await assert.rejects(press(), /not ready/);
-        later(130);
-        await step(m);
-        assert.equal((await state())?.state, "ready");
-        assert.match((await state())!.problem!, /did not receive/);
-      }
-    }
-    assert.equal((await state())?.state, "sent");
-    assert.equal(sends(m), 1);
+    assert.equal(m.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
+    const company = await readCompany(env, owner, id);
+    assert.equal(company.row.stage, "Enrolled");
+    assert.equal(company.row.enrollment?.plannedDay, "2026-12-23");
+    const fields = Object.values(m.contacts[0].typed_custom_fields as Record<string, string>);
+    assert.ok(fields.includes(company.preview.variables.packet_link));
+    m.deliver("2026-12-23T14:00:00Z");
+    m.deliver("2026-12-24T14:00:00Z");
     assert.equal(m.messages.length, 1);
+    m.deliver("2026-12-30T14:00:00Z");
+    assert.equal(m.messages.length, 1);
+    assert.ok(m.messages.every((msg) => (msg.attachment_ids as unknown[]).length === 0));
+    f.setNow("2026-12-30T15:00:00Z");
+    for (const email of m.messages) Object.assign(email, { email_account_id: m.s.mailbox });
+    const synced = await synchronize(worker, m.api, { mode: "full", contract });
+    assert.equal(synced.status, "ok", JSON.stringify(synced));
+    const after = await readCompany(env, owner, id);
+    assert.equal(after.activities.filter((e) => e.kind === "sent").length, 1);
+    assert.equal(after.row.stage, "Enrolled");
   });
-  await t.test("Send · the website role cannot forge a state or a sender", async () => {
-    const { m } = await enrolled();
-    await step(m);
-    const attempt = (user: string, set: string) =>
+  await t.test("Enroll · a planned day that passes without enrollment goes back to the plan", async () => {
+    const m = isolatedProvider();
+    const sync = await readyToDispatch(m);
+    f.setNow("2026-12-23T15:45:00Z"); // 10:45 Eastern, after the cutoff
+    assert.equal((await sync()).status, "ok");
+    assert.equal(m.contacts.length, 0);
+    await asOwner(async (db) => {
+      assert.equal((await db`select state from jobs where kind='enroll'`)[0].state, "cancelled");
+    });
+    f.setNow("2026-12-24T10:00:00Z");
+    assert.equal((await planned()), 1);
+    f.setNow("2026-12-24T13:15:00Z");
+    assert.equal((await sync()).status, "ok");
+    assert.equal(m.contacts.length, 1);
+    assert.equal((await readCompany(env, owner, id)).row.enrollment?.plannedDay, "2026-12-24");
+  });
+  await t.test("T16 · an emergency stop before the window enrolls nobody", async () => {
+    const m = isolatedProvider();
+    const sync = await readyToDispatch(m);
+    await mutate(env, owner, { op: "kill" });
+    assert.equal((await synchronize(worker, m.api, { mode: "control" })).status, "ok");
+    assert.equal((await readWorkspace(env, owner)).config.killConfirmed !== null, true);
+    await sync();
+    assert.equal(m.contacts.length, 0);
+    assert.equal(m.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 0);
+  });
+  await t.test("Revoking the approval kills the packet link and the queued enrollment", async () => {
+    const m = isolatedProvider();
+    const sync = await readyToDispatch(m);
+    const link = (await readCompany(env, owner, id)).preview.variables.packet_link;
+    const { tokenHash } = await import("../../../src/lib/outreach/links.ts");
+    const hashed = tokenHash(link.slice(link.lastIndexOf("/") + 1));
+    const served = () => env.sql`select * from mecg_outreach.packet_for_link(${hashed})`;
+    const [live] = await served();
+    assert.equal(live.link_digest, live.stored_digest);
+    assert.equal(live.approved_digest, live.stored_digest);
+    const { row } = await readCompany(env, owner, id);
+    await mutate(env, owner, { op: "revoke", id, version: row.version, reason: "Testing link revocation" });
+    assert.equal((await served()).length, 0);
+    await sync();
+    assert.equal(m.contacts.length, 0);
+  });
+  await t.test("Roles · the website cannot forge links or leases, and the worker cannot approve", async () => {
+    await enrolled();
+    const asUser = (user: string, sql: string) =>
       env.sql.begin(async (db) => {
         await scoped(db, user);
-        const rows = await db.unsafe("update dispatches set " + set + " returning approval_id");
+        const rows = await db.unsafe(sql);
         if (!rows.length) throw Error("No visible row");
       });
-    await assert.rejects(attempt(owner.id, "state='ready'"));
-    await assert.rejects(attempt(owner.id, "state='sent'"));
-    m.drafts[0].attachment_ids = ["packet"];
-    later(61);
-    await step(m);
-    const queue = (by: string) => `state='requested',requested_at=now(),requested_by='${by}'`;
-    await assert.rejects(attempt(owner.id, queue(vp.id)));
-    await assert.rejects(attempt(approver.id, queue(approver.id)));
-    await assert.rejects(attempt(vp.id, queue(vp.id)));
-    await assert.rejects(attempt(owner.id, "message_id='other'"), /permission/);
+    await assert.rejects(
+      asUser(vp.id, "insert into packet_links(token_hash,approval_id,packet_id,digest) select repeat('a',64),approval_id,packet_id,digest from packet_links returning token_hash"),
+    );
+    await assert.rejects(asUser(owner.id, "update packet_links set digest=repeat('0',64) returning token_hash"), /permission/);
+    await assert.rejects(asUser(owner.id, "insert into cron_leases values('sync',gen_random_uuid(),now()) returning name"));
+    await assert.rejects(asUser(owner.id, "update apollo_requests set count=0 returning hour"));
+    await assert.rejects(
+      worker.sql.begin(async (db) => {
+        await scoped(db);
+        await db`insert into packet_links(token_hash,approval_id,packet_id,digest) select repeat('b',64),approval_id,packet_id,digest from packet_links`;
+      }),
+    );
   });
   await t.test(
-    "Exact approvals → separate owner actions → freeze → release → one enrollment → one synced thread",
+    "Exact approval → plan → freeze → release → one enrollment → one synced thread",
     async () => {
       const sync = await readyToDispatch(mock);
       const outcome = await sync();
@@ -566,15 +485,14 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.equal(enrolled.row.apolloId, mock.contacts[0].id);
       assert.equal(mock.contacts.length, 1);
       assert.equal(mock.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
-      f.setNow("2026-12-23T13:16:00Z");
-      await pressSend(mock);
-      f.setNow("2026-12-23T13:20:00Z");
-      const again = await sync();
+      mock.deliver("2026-12-23T14:00:00Z");
+      for (const email of mock.messages) Object.assign(email, { email_account_id: mock.s.mailbox });
+      f.setNow("2026-12-23T14:20:00Z");
+      const again = await synchronize(worker, mock.api, { mode: "full", contract });
       assert.equal(again.status, "ok", JSON.stringify(again));
       assert.equal((await sync()).status, "ok");
       assert.equal(mock.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
-      await f.root.begin(async (db) => {
-        await scoped(db);
+      await asOwner(async (db) => {
         assert.equal((await db`select * from enrollments`).length, 1);
         assert.equal((await db`select * from activities where kind='sent'`).length, 1);
       });
@@ -590,7 +508,7 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
         if (path.endsWith("add_contact_ids")) throw new ApolloFailure(0, true);
         return response;
       });
-      const failure = await synchronize(worker, api, { mode: "full", contract });
+      const failure = await synchronize(worker, api, { mode: "enroll", contract });
       assert.equal(failure.status, "failed");
       const { config } = await readWorkspace(env, owner);
       assert.equal(config.frozen, true);
@@ -598,10 +516,9 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       assert.equal(config.release, null);
       assert.equal(lost.sequence.active, false);
       f.setNow("2026-12-23T13:35:00Z");
-      await synchronize(worker, api, { mode: "full", contract });
+      await synchronize(worker, api, { mode: "enroll", contract });
       assert.equal(lost.calls.filter((c) => c.path.endsWith("add_contact_ids")).length, 1);
-      await f.root.begin(async (db) => {
-        await scoped(db);
+      await asOwner(async (db) => {
         assert.equal((await db`select state from jobs where kind='enroll'`)[0].state, "uncertain");
       });
       lost.deliver("2026-12-23T14:00:00Z");
@@ -623,13 +540,6 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
       const enrolled = await readCompany(env, owner, id);
       assert.equal(enrolled.row.stage, "Enrolled");
       assert.equal(enrolled.row.approval?.senderApproverId, approver.id);
-      assert.equal(enrolled.row.approval?.confirmations, 0);
-      await toReady(direct);
-      await assert.rejects(press(vp), /sender/);
-      await press(approver);
-      later(21);
-      direct.data.now = env.now().toISOString();
-      assert.deepEqual(await step(direct), { status: "ok", sent: 1 });
     },
   );
   assert.equal(noNetwork.mock.callCount(), 0);

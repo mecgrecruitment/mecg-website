@@ -84,7 +84,11 @@ test("hand sends in PostgreSQL", async (t) => {
   await f.seed({ ...b, contact: null });
 
   await t.test("the migration can run again on an existing database", async () => {
-    await root.unsafe(readFileSync(new URL("./migrations/20261222_hand_sends.sql", import.meta.url), "utf8"));
+    // The first file holds older versions of two guards, so the last one always runs after it.
+    for (const file of ["20261222_hand_sends", "20261223_hand_people", "20261223_cron_links"])
+      await root.unsafe(readFileSync(new URL(`./migrations/${file}.sql`, import.meta.url), "utf8"));
+    const [guard] = await root`select prosrc from pg_proc where proname='block_double_send'`;
+    assert.match(guard.prosrc, /automatic_at/);
   });
   await t.test("the batch previews, loads once and adds missing companies", async () => {
     const extra: Entry = {

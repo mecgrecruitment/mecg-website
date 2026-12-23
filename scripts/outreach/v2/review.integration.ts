@@ -1,12 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { attach, verifyPacket, download } from "../../../src/lib/outreach/attachments.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
-import { scoped } from "../../../src/lib/outreach/database.ts";
-import { approver, owner, vp, fixture, synthetic, pm } from "./synthetic.ts";
+import { automaticCompany, automaticList, runAutomatic } from "../../../src/lib/outreach/automatic.ts";
+import { stopAutomatic } from "../../../src/lib/outreach/stop.ts";
+import { ownerTransaction } from "./provision.ts";
+import { moveToAutomatic } from "./move.ts";
+import { asJson, scoped } from "../../../src/lib/outreach/database.ts";
+import { approver, owner, vp, fixture, linkSettings, synthetic, pm } from "./synthetic.ts";
 
 import { loadPdf } from "./synthetic.ts";
-const checked = { facts: true, copy: true, attachment: true, schedule: true };
+const checked = { facts: true, copy: true, schedule: true };
 
 test("W27 approval gate in PostgreSQL", async (t) => {
   const f = await fixture();
@@ -40,16 +45,25 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await attach(env, vp, a.id, 1, name, bytes, manifest);
       const v = await readCompany(env, approver, a.id);
       assert.deepEqual(v.preview.problems, []);
-      assert.equal(v.preview.messages.length, 3);
-      assert.deepEqual(v.preview.messages[0].attachments, [name]);
-      assert.deepEqual(v.preview.messages[1].attachments, []);
+      assert.equal(v.preview.messages.length, 1);
+      const link = v.preview.variables.packet_link;
+      assert.match(link, /^https:\/\/mecg\.example\.test\/p\/[\w-]{43}$/);
+      assert.ok(v.preview.messages[0].body.includes(link));
+      for (const m of v.preview.messages) {
+        assert.deepEqual(m.attachments, []);
+        assert.ok(m.body.includes(linkSettings.MECG_OUTREACH_POSTAL_ADDRESS) && /Reply "stop"/.test(m.body));
+      }
+      delete process.env.MECG_OUTREACH_POSTAL_ADDRESS;
+      const unset = await readCompany(env, approver, a.id);
+      Object.assign(process.env, linkSettings);
+      assert.deepEqual(unset.preview.problems, ["Set the mailing address for the email footer"]);
       assert.equal(v.preview.pdf?.digest, manifest.digest);
       const fetched = await download(env, approver, v.row.packet!.id, "packet");
       assert.deepEqual(Buffer.from(fetched.bytes), bytes);
     },
   );
   await t.test(
-    "T9 · only Ayaan can sign a reviewed snapshot, account owner actions are separate, edits invalidate",
+    "T9 · only a board member can sign a reviewed snapshot, account owner actions are separate, edits invalidate",
     async () => {
       await f.reset();
       await f.seed(a, "Review", packet.bytes);
@@ -57,7 +71,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       const detail = await readCompany(env, approver, id);
       assert.equal(detail.preview.problems.length, 0);
       const commit = { op: "review", id, version: 1, confirm: checked, digest: detail.digest };
-      await assert.rejects(mutate(env, vp, commit), /designated/);
+      await assert.rejects(mutate(env, pm, commit), /board member/);
       await assert.rejects(mutate(env, approver, { ...commit, confirm: { ...checked, copy: false } }));
       await assert.rejects(
         mutate(env, approver, { op: "approve", items: [{ id, version: 1, receipt: vp.id }] }),
@@ -76,22 +90,9 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       const review = await readCompany(env, owner, id);
       assert.equal(review.row.stage, "Approved");
       assert.deepEqual(review.approvedPreview, detail.preview);
-      const confirm = {
-        op: "confirm",
-        version: 2,
-        id,
-        digest: review.digest,
-        approval: review.row.approval!.id,
-        step: 1,
-      };
-      await assert.rejects(mutate(env, owner, { ...confirm, step: 2 }));
-      await assert.rejects(mutate(env, approver, confirm));
-      await mutate(env, owner, confirm);
-      await assert.rejects(mutate(env, owner, confirm), /already accepted/);
-      f.setNow("2026-12-22T16:00:05Z");
-      const press = { ...confirm, op: "send", step: undefined };
-      delete press.step;
-      await assert.rejects(mutate(env, owner, press), /not ready/);
+      // The retired accept and Send clicks are gone. Approval is the permission.
+      for (const op of ["confirm", "send"])
+        await assert.rejects(mutate(env, owner, { op, version: 2, id, digest: review.digest }));
       const ws = await readWorkspace(env, owner);
       assert.equal(ws.config.frozen, true);
       assert.equal(ws.guard.missing.length, 25);
@@ -123,6 +124,150 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       });
     },
   );
+  await t.test("Automatic emails page · one press approves exactly what was shown, and only for the board", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    await f.seed(synthetic(1)); // no PDF, so it is not offered
+    const list = await automaticList(env, approver);
+    assert.deepEqual(list.rows.map((r) => [r.id, r.state]), [[a.id, "review"]]);
+    assert.deepEqual([list.canApprove, list.paused, list.stop], [true, true, "none"]);
+    assert.equal((await automaticList(env, vp)).canApprove, true);
+    assert.equal((await automaticList(env, pm)).canApprove, false);
+    const seen = await automaticCompany(env, approver, a.id);
+    const press = { op: "approve", id: a.id, version: seen.version, digest: seen.digest };
+    await assert.rejects(runAutomatic(env, pm, press), /board member/);
+    await assert.rejects(runAutomatic(env, approver, { ...press, digest: "0".repeat(64) }), /changed/);
+    await assert.rejects(runAutomatic(env, approver, { op: "kill" }));
+    assert.equal((await automaticList(env, approver)).counts.review, 1);
+    // A VP who is not the designated approver can approve.
+    await runAutomatic(env, vp, press);
+    const after = await automaticCompany(env, approver, a.id);
+    assert.equal(after.approved, true);
+    assert.deepEqual(after.messages, seen.messages);
+    assert.equal((await automaticList(env, approver)).counts.queued, 1);
+    await runAutomatic(env, owner, { op: "revoke", id: a.id, version: after.version });
+    assert.equal((await automaticList(env, approver)).counts.review, 1);
+    // Resuming still needs a signed release.
+    const { version } = await automaticList(env, owner);
+    await assert.rejects(runAutomatic(env, owner, { op: "resume", version }), /release check/);
+  });
+  await t.test("One list owns each company · a VP's company stays off the automatic list until it is moved", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    const seen = await automaticCompany(env, approver, a.id);
+    const press = { op: "approve", id: a.id, version: seen.version, digest: seen.digest };
+    const own = <T>(fn: (db: Parameters<typeof scoped>[0]) => Promise<T>) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        return fn(db);
+      }) as Promise<T>;
+    // On neither list is not enough. The owner has to mark it.
+    await own((db) => db`update companies set automatic_at=null`);
+    assert.deepEqual((await automaticList(env, approver)).rows, []);
+    await assert.rejects(runAutomatic(env, approver, press), /automatic list/);
+    await own((db) => db`insert into hand_sends(mecg_id,sender_id,sender_title) values(${a.id},${vp.id},'VP')`);
+    assert.deepEqual((await automaticList(env, approver)).rows, []);
+    await assert.rejects(runAutomatic(env, approver, press), /automatic list/);
+    const move = (apply: boolean, owner = "auto") =>
+      ownerTransaction(f.root, env, (ctx) => moveToAutomatic(
+          ctx,
+          [
+            { id: a.id, company: a.name, owner },
+            { id: "not-listed", company: "Other", owner: "auto" },
+          ],
+          apply,
+        ),
+      );
+    await own((db) => db`update hand_sends set hold=true`);
+    assert.deepEqual(await move(true), {
+      committed: true,
+      moved: 0,
+      already: 0,
+      kept: { approvedOrSent: 0, onHold: 1, bounced: 0, pastReview: 0 },
+      notOnTheSite: 1,
+    });
+    await own((db) => db`update hand_sends set hold=false`);
+    // One held person keeps the whole company back.
+    await own((db) => db`insert into hand_sends(mecg_id,slot,sender_id,sender_title,hold) values(${a.id},2,${vp.id},'VP',true)`);
+    assert.equal((await move(true)).kept.onHold, 1);
+    await own((db) => db`delete from hand_sends where slot=2`);
+    assert.equal((await move(true, "hand")).moved, 0, "A hand company never moves.");
+    await own((db) => db`update hand_sends set note='x@example.test bounced on Dec 1. '`);
+    assert.equal((await move(true)).kept.bounced, 1);
+    await own((db) => db`update hand_sends set note=''`);
+    assert.equal((await move(false)).moved, 1);
+    assert.equal((await automaticList(env, approver)).rows.length, 0, "A preview moves nothing.");
+    assert.equal((await move(true)).moved, 1);
+    assert.equal((await move(true)).already, 1);
+    const again = await automaticCompany(env, approver, a.id);
+    // A hold placed after the move still blocks it.
+    await own((db) => db`update hand_sends set hold=true`);
+    assert.deepEqual((await automaticList(env, approver)).rows, []);
+    await assert.rejects(runAutomatic(env, approver, { ...press, version: again.version, digest: again.digest }), /on hold/);
+    await own((db) => db`update hand_sends set hold=false`);
+    await assert.rejects(runAutomatic(env, approver, press), /./, "The move changed the version.");
+    await runAutomatic(env, approver, { ...press, version: again.version, digest: again.digest });
+    // The database refuses too, whatever the website code does.
+    for (const undo of ["companies set automatic_at=null", "hand_sends set moved_at=null", "hand_sends set hold=true"])
+      await assert.rejects(
+        own(async (db) => {
+          await db`update approvals set revoked_at=now()`;
+          await db.unsafe("update " + undo);
+          await db`insert into approvals(mecg_id,actor_id,actor_name,receipt,digest,revision,snapshot)
+            select mecg_id,actor_id,actor_name,gen_random_uuid(),digest,revision,snapshot from approvals limit 1`;
+        }),
+        /automatic list|by hand/,
+        undo,
+      );
+  });
+  await t.test("Packets share images, and a missing or changed part is refused", async () => {
+    await f.reset();
+    await f.seed(a);
+    await attach(env, vp, a.id, 1, packet.name, packet.bytes, packet.manifest);
+    const { packet: stored } = (await readCompany(env, vp, a.id)).row;
+    // Rebuild the stored file around one shared piece, as large images are kept.
+    const cut = 5000;
+    const part = packet.bytes.subarray(cut, cut + 7000);
+    const digest = createHash("sha256").update(part).digest("hex");
+    const owner = (fn: (db: Parameters<typeof scoped>[0]) => Promise<unknown>) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        await fn(db);
+      });
+    await owner(async (db) => {
+      await db`insert into packet_parts(digest,contents) values(${digest},${part}) on conflict do nothing`;
+      const own = Buffer.concat([packet.bytes.subarray(0, cut), packet.bytes.subarray(cut + 7000)]);
+      await db`update packets_sent set pdf=${own},layout=${asJson(db, [cut, digest, packet.bytes.length - cut - 7000])}`;
+    });
+    assert.deepEqual(Buffer.from((await download(env, vp, stored!.id, "packet")).bytes), packet.bytes);
+    await owner((db) => db`delete from packet_parts where digest=${digest}`);
+    await assert.rejects(download(env, vp, stored!.id, "packet"), /integrity/);
+  });
+  await t.test("Leaving the list on the main page withdraws the approval and queues an Apollo stop", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    const seen = await automaticCompany(env, approver, a.id);
+    await runAutomatic(env, approver, { op: "approve", id: a.id, version: seen.version, digest: seen.digest });
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`update contacts set apollo_contact_id='remote-1'`;
+      await db`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status,planned_day)
+        select a.mecg_id,t.id,'seq',a.id,'active','2026-12-23' from approvals a join contacts t using(mecg_id)`;
+    });
+    // As the website role of a VP, the way the page runs it.
+    const queued = await f.env.sql.begin(async (db) => {
+      await scoped(db, vp.id);
+      return stopAutomatic(db, a.id, "Opted out");
+    });
+    assert.equal(queued, true);
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      const [job] = await db`select kind,state,payload from jobs`;
+      assert.deepEqual([job.kind, job.state, job.payload.contact], ["suppress", "pending", "remote-1"]);
+      assert.equal((await db`select 1 from approvals where revoked_at is null`).length, 0);
+      assert.equal((await db`select 1 from packet_links where revoked_at is null`).length, 0);
+    });
+  });
   await t.test("Random 20+20 review prevents premature model tiering", async () => {
     await f.reset();
     for (let i = 0; i < 44; i++) {

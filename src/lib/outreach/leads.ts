@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { revokeLinks } from "./links.ts";
 import { check, canEdit, uniqueRefs, type Command, type Entry, type Row } from "./contract.ts";
 import {
   asJson,
@@ -30,6 +31,11 @@ export function leadership(ctx: Context) {
 }
 export function admin(ctx: Context) {
   check(ctx.actor.role === "admin", "Admin access is required.", 403);
+}
+// Any board member on the outreach team can approve an automatic email. The
+// release and setup sign-offs stay with the designated approver.
+export function board(ctx: Context) {
+  check(ctx.actor.role !== "pm", "Only a board member can approve emails.", 403);
 }
 export function approver(ctx: Context) {
   check(ctx.actor.approver, "Only the designated VP can approve sequences.", 403);
@@ -140,6 +146,9 @@ export function available(row: Row) {
 export async function revoke(ctx: Context, row: Row, reason: string) {
   if (!row.approval) return;
   const { db } = ctx;
+  // The packet link dies with the approval. Queued enroll jobs fail their
+  // live-approval check and are cancelled.
+  await revokeLinks(db, row.id, ctx.now);
   await db`update approvals set revoked_at=${ctx.now},revocation_reason=${reason} where mecg_id=${row.id} and revoked_at is null`;
   await audit(ctx, row.id, "Approval revoked", { approval: row.approval.id }, { reason }, row.version + 1);
 }

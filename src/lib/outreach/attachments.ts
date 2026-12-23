@@ -18,6 +18,7 @@ import { available, leadership, revoke, touch } from "./leads.ts";
 import { packets } from "./policy.ts";
 import { packetName, sameSender, senderSchema } from "./mail.ts";
 import { secret } from "./runtime.ts";
+import { splitPdf } from "./hand-pdf.ts";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const packetManifest = z.strictObject({
@@ -137,8 +138,13 @@ export async function attach(
         "The file does not match the current company, sender or packet choice.",
       );
       await revoke(ctx, row, "Packet changed");
-      const [added] = await db`insert into packets_sent(mecg_id,manifest,pdf,digest,uploaded_by,created_at)
-        values(${id},${asJson(db, packet)},${Buffer.from(bytes)},${packet.digest},${actor.id},${ctx.now}) on conflict do nothing returning id`;
+      const split = splitPdf(Buffer.from(bytes));
+      for (const [digest, contents] of split.shared)
+        await db`insert into packet_parts(digest,contents) values(${digest},${contents}) on conflict do nothing`;
+      // Only the company's own bytes, unless they are too few to store alone.
+      const whole = !split.shared.size || split.own.length < 100;
+      const [added] = await db`insert into packets_sent(mecg_id,manifest,pdf,layout,digest,uploaded_by,created_at)
+        values(${id},${asJson(db, packet)},${whole ? Buffer.from(bytes) : split.own},${whole ? null : asJson(db, split.layout)},${packet.digest},${actor.id},${ctx.now}) on conflict do nothing returning id`;
       check(added, "This exact packet has already been uploaded.", 409);
       if (row.stage === "Approved") await db`update companies set stage='Review' where mecg_id=${id}`;
       await audit(
@@ -163,7 +169,7 @@ export async function download(env: Runtime, user: Identity, fileId: string, kin
     const [file] =
       kind === "file"
         ? await db`select name,contents,media,null as digest from files where id=${fileId} and not removed`
-        : await db`select manifest->>'name' as name,pdf as contents,'application/pdf' as media,digest from packets_sent where id=${fileId}`;
+        : await db`select manifest->>'name' as name,mecg_outreach.packet_bytes(id) as contents,'application/pdf' as media,digest from packets_sent where id=${fileId}`;
     check(file, "File not found.", 404);
     if (file.digest)
       check(

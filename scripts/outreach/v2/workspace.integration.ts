@@ -40,8 +40,8 @@ test("Private Postgres workspace and RLS", async (t) => {
     assert.equal((await readWorkspace(env, vp)).alerts[0].kind, "Mention");
     await assert.rejects(mutate(env, other, { op: "kill" }), /Admin/);
     await assert.rejects(
-      mutate(env, vp, { op: "approve", items: [{ id: a.id, version: 2, receipt: pm.id }] }),
-      /designated/,
+      mutate(env, pm, { op: "approve", items: [{ id: a.id, version: 2, receipt: pm.id }] }),
+      /board member/,
     );
     await assert.rejects(
       withActor(env, pm, true, async ({ db }) => {

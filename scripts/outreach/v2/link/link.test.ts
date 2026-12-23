@@ -171,14 +171,14 @@ test("a draft follows the template and keeps its sources", async () => {
   const saved = await run(s, "save_email", email);
   assert.equal(saved.error, false, saved.text);
   const draft = JSON.parse(saved.text);
-  assert.equal(draft.emails.length, 3);
+  assert.equal(draft.emails.length, 1);
   assert.ok(!draft.emails[0].body.includes(email.personal_line));
   assert.ok(draft.waitingOnPeople.includes("Confirm the real sender and monitored reply inbox"));
   const review = JSON.parse((await run(s, "review_page", {})).text);
   assert.equal(statSync(review.path).mode & 0o777, 0o600);
   assert.ok(readFileSync(join(folder, "drafts.html"), "utf8").includes("assembly line"));
 });
-test("examples follow the company, a picked pair stays, and only Tier A previews before Christmas", async () => {
+test("examples follow the company, a picked pair stays, and no draft names a date", async () => {
   const { store } = await ready();
   const s = setup(store);
   await run(s, "save_fit", { ...fit, sector: "Industrial robotics" });
@@ -186,8 +186,8 @@ test("examples follow the company, a picked pair stays, and only Tier A previews
   const first = await save({});
   assert.deepEqual(first.cases, ["gm", "koops"]);
   assert.ok(!first.emails[0].body.includes(email.project_idea));
-  const tierA = store.company("T1").result.tier === "A";
-  assert.equal(first.emails[0].date, tierA ? "2026-12-23" : "2027-01-04");
+  // The daily plan picks the date.
+  assert.equal(first.emails[0].date, undefined);
   assert.deepEqual(store.fact<{ caseIds: string[] }>("T1", "draft")!.caseIds, []);
   // A draft that still lists a retired example is matched again.
   store.saveFact("T1", "draft", {

@@ -24,16 +24,7 @@ import { packetName, plainName, preview, screenText, type PacketSummary } from "
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
 import { transport, ApolloFailure } from "./apollo.ts";
-import {
-  due,
-  allowedTime,
-  plannedDates,
-  deliveryPlan,
-  dayCapacity,
-  followUpDateForReturn,
-  sendWindow,
-} from "./schedule.ts";
-import { followUpDraftMismatch } from "./send.ts";
+import { due, allowedTime, deliveryPlan } from "./schedule.ts";
 import { sendState } from "../../app/member/outreach/send-queue.ts";
 import { dispatchMismatch, replyKind } from "./events.ts";
 import { checkContract, sequenceDraft, tokenSchema } from "./sequence.ts";
@@ -41,6 +32,7 @@ import { synthetic, fixtureDay as day, sender, approver } from "../../../scripts
 import { observationPlan, observe } from "../../../scripts/outreach/v2/observe.ts";
 import { simulator } from "../../../scripts/outreach/v2/simulator.ts";
 
+const link = "https://mecg.test/p/" + "A".repeat(43);
 function render(c: Lead) {
   const packet = c.choices.packet ?? p.services[c.research.service!].packet;
   const file: PacketSummary = {
@@ -60,8 +52,9 @@ function render(c: Lead) {
     sender,
     approverId: approver.id,
     asOf: day,
-    start: "2026-12-23",
     packet: file,
+    packetLink: link,
+    postalAddress: "100 Example Street, Testville, MI 00000",
     test: true,
     duplicate: false,
   });
@@ -288,19 +281,16 @@ test("T8 · no email carries a company description opening", () => {
   c.choices.personalLine = "  ";
   assert.deepEqual(render(c).problems, []);
 });
-test("T10 / T11 · contract checks exact local dates, no holiday, weekend or after-hours sends", () => {
-  assert.deepEqual(plannedDates("2026-12-23"), ["2026-12-23", "2027-01-05", "2027-01-14"]);
+test("T10 / T11 · one automatic step, business mornings only, never a fixed date", () => {
   for (const dt of [
-    "2026-12-24T14:00Z",
-    "2027-01-04T14:00Z",
-    "2027-01-09T14:00Z",
-    "2027-01-05T12:59Z",
-    "2027-01-05T16:00Z",
+    "2027-01-09T14:00Z", // Saturday
+    "2027-01-05T12:59Z", // 7:59 am
+    "2027-01-05T16:00Z", // 11:00 am
   ])
-    assert.equal(allowedTime(new Date(dt), "America/Detroit"), false);
+    assert.equal(allowedTime(new Date(dt), "America/Detroit"), false, dt);
   assert.ok(allowedTime(new Date("2027-01-05T13:00Z"), "America/Detroit"));
+  assert.equal(allowedTime(new Date("2027-01-18T14:00Z"), "America/Detroit", ["2027-01-18"]), false);
   const s = simulator().s;
-  s.dateMode = "verified-exact";
   const tokens = tokenSchema.parse(
     Object.fromEntries(
       [
@@ -309,30 +299,39 @@ test("T10 / T11 · contract checks exact local dates, no holiday, weekend or aft
         "personal_line",
         "case_line_1",
         "case_line_2",
-        "case_line_3",
         "project_idea",
         "service_line_phrase",
-        "service_line_area",
+        "packet_link",
       ].map((key) => [key, "{{" + key + "}}"]),
     ),
   );
   const spec = {
     tokens,
-    times: plannedDates("2026-12-23").map((day) => day + "T14:00:00Z"),
-    zones: ["America/Detroit", "America/Los_Angeles"],
+    zones: ["America/Detroit"],
     approvalDate: day,
     scheduledTraffic: 0,
   };
-  const draft = sequenceDraft(s, sender, tokens, spec.times);
+  delete process.env.MECG_OUTREACH_POSTAL_ADDRESS;
+  assert.throws(() => sequenceDraft(s, sender, tokens), /mailing address/);
+  process.env.MECG_OUTREACH_POSTAL_ADDRESS = "100 Example Street, Testville, MI 00000";
+  const draft = sequenceDraft(s, sender, tokens);
+  for (const step of draft.emailer_steps)
+    assert.match(step.emailer_touches[0].emailer_template.body_html, /100 Example Street.*Reply &quot;stop&quot;/);
   s.templateHash = digest(draft);
   s.contractHash = digest(spec);
   assert.equal(draft.active, false);
+  assert.equal(draft.sequence_by_exact_daytime, false);
+  assert.equal(draft.max_emails_per_day, 50);
   assert.deepEqual(
-    draft.emailer_steps.map((e) => e.emailer_touches[0].type),
-    ["new_thread", "reply_to_thread", "reply_to_thread"],
+    draft.emailer_steps.map((e) => [e.type, e.wait_time, e.emailer_touches[0].type]),
+    [
+      ["auto_email", 0, "new_thread"],
+    ],
   );
-  checkContract(s, spec, sender, "America/Detroit", "2026-12-23");
-  assert.throws(() => checkContract(s, spec, sender, "America/Los_Angeles", "2026-12-23"));
+  assert.ok(draft.emailer_steps.every((e) => e.emailer_touches[0].attachment_ids.length === 0));
+  assert.match(draft.emailer_steps[0].emailer_touches[0].emailer_template.body_html, /\{\{packet_link\}\}/);
+  checkContract(s, spec, sender, "America/Detroit");
+  assert.throws(() => checkContract(s, spec, sender, "America/Los_Angeles"));
 });
 test("T18 · packet follows each technical service independently", () => {
   const a = synthetic(2, "product"),
@@ -342,7 +341,6 @@ test("T18 · packet follows each technical service independently", () => {
     packets,
   );
   assert.ok(render(a).messages[0].body.includes("a student-run group"));
-  assert.ok(render(a).messages[0].body.includes("I won't follow up"));
   // No email suggests the researched project.
   for (const c of [a, b])
     for (const [i, m] of render(c).messages.entries()) {
@@ -406,11 +404,9 @@ test("A missing headcount warns and still reaches the Apollo lookup", () => {
 test("T20 · General Motors then a matched example, exact approved copy, both Koops names and NDA protection", () => {
   const c = synthetic(4, "diligence");
   const mail = render(c);
-  const [first, second] = mail.messages.map((m) => m.body);
+  const [first] = mail.messages.map((m) => m.body);
   const at = (id: string) => first.indexOf(exampleFor(id, packets[1])!.text);
   assert.ok(at("gm") > 0 && at("amstron") > at("gm"));
-  // Follow-ups carry no further example in the v2 spec copy.
-  assert.ok(!second.includes(exampleFor("accuproducts", packets[1])!.text));
   assert.deepEqual(mail.problems, []);
   // The synthetic sector for each line decides the second example.
   for (const [line, second] of [
@@ -514,16 +510,14 @@ test("Transport respects 429, rejects redirects, and never blindly retries a mut
   assert.equal(calls, 1);
 });
 
-test("Mailbox limits include earlier follow-ups, external reservations and duplicate event receipts", () => {
+test("Mailbox limits include external reservations and ignore duplicate event receipts", () => {
   const day = "2027-01-05";
   const reserved = Array.from({ length: 47 }, (_, n) => ({ id: "approval-" + n, day }));
   const plan = deliveryPlan(day, [...reserved, reserved[0]], 2);
   assert.equal(plan.available, 1);
-  assert.equal(plan.days[0].booked, 47);
-  assert.equal(plan.days[1].remaining, 48);
+  assert.equal(plan.booked, 47);
   assert.equal(deliveryPlan(day, [...reserved, { id: "last", day }], 2).available, 0);
   assert.equal(deliveryPlan(day, [], 0, 99).limit, 50);
-  assert.equal(deliveryPlan(day, [{ id: "followup", day: "2027-01-12" }], 1, 20).available, 18);
 });
 test("Service preferences choose among eligible people only, after an evidenced alumni tie", () => {
   const lead = synthetic(0);
@@ -596,26 +590,27 @@ test("A cited staffing floor does not invent a point estimate or choose a contac
   assert.equal(gate(c, day).warnings.length, 1);
 });
 
-test("Approved steps bind each date, recipient, attachment, mailbox and thread", () => {
+test("The approved email binds the planned day, recipient, mailbox, subject and no attachment", () => {
   const prospect = synthetic();
   const signed = render(prospect);
   const mock = simulator();
   mock.record(prospect);
-  for (const day of plannedDates("2026-12-23")) mock.deliver(day + "T14:00:00Z");
-  const [a, b, c] = mock.messages;
-  const problem = (...messages: typeof mock.messages) => dispatchMismatch(messages, mock.s, signed);
-  assert.equal(problem(c, a, b), null);
+  const planned = "2027-01-05";
+  for (const d of [planned, "2027-01-06", "2027-01-12"]) mock.deliver(d + "T14:00:00Z");
+  const [a] = mock.messages;
+  assert.equal(mock.messages.length, 1);
+  const problem = (...messages: typeof mock.messages) => dispatchMismatch(messages, mock.s, signed, planned);
+  assert.equal(problem(a), null);
   assert.match(problem({ ...a, to_email: sender.email })!, /recipient/);
   assert.match(problem({ ...a, email_account_id: "wrong" })!, /sender/);
-  assert.match(problem({ ...a, attachment_ids: [] })!, /attachment/);
-  assert.match(problem(a, { ...b, provider_thread_id: "different" })!, /threads/);
+  assert.match(problem({ ...a, attachment_ids: ["pdf"] })!, /attachment/);
   assert.match(problem(a, { ...a, id: "duplicate" })!, /Multiple/);
-  assert.match(problem(a, c)!, /earlier/);
-  assert.match(problem({ ...b, completed_at: null, status: "queued", due_at: c.completed_at })!, /date/);
-  assert.match(problem({ ...a, campaign_position: 0 })!, /step/);
+  assert.match(dispatchMismatch([a], mock.s, signed, "2027-01-06")!, /date/);
+  // A second email was never approved.
+  assert.match(problem(a, { ...a, id: "second", campaign_position: 2 })!, /step/);
   assert.match(problem({ ...a, subject: "Unapproved" })!, /subject/);
+  assert.match(dispatchMismatch([a], mock.s, signed, null)!, /date/);
 });
-
 test("A manual lead cannot bypass the public client list with another domain or name", () => {
   for (const name of [
     "Koops Automation Systems, Inc.",
@@ -645,6 +640,7 @@ test("Controlled test observation exposes no recipient data, requests only reads
     recipient,
     zone: signed.zone,
     subject: signed.messages[0].subject,
+    plannedDay: "2027-01-05",
     scenario: "calendar",
   };
   const { team, user, mailbox, sequence, sequenceName, label, hourlyRequests } = m.s;
@@ -661,11 +657,11 @@ test("Controlled test observation exposes no recipient data, requests only reads
     controlledInboxes: true,
     targets: [target],
   });
-  for (const day of plannedDates("2026-12-23")) m.deliver(day + "T14:00:00Z");
+  m.deliver("2027-01-05T14:00:00Z");
   for (const email of m.messages) Object.assign(email, { email_account_id: mailbox, to_email: recipient });
   const report = await observe(plan, m.handler, () => new Date("2027-01-15T16:00:00Z"));
-  assert.equal(report.rows[0].sameThread, true);
-  assert.equal(report.rows[0].attachmentConfirmed, true);
+  assert.equal(report.rows[0].sameThread, null); // one email, so there is no thread to compare
+  assert.equal(report.rows[0].noAttachments, true);
   assert.equal(report.automaticallyCertified, false);
   assert.equal(report.conflicts, 0);
   assert.equal(JSON.stringify(report).includes(recipient), false);
@@ -674,180 +670,36 @@ test("Controlled test observation exposes no recipient data, requests only reads
     m.calls.every((c) => c.method === "GET" || (c.method === "POST" && c.path.endsWith("/search"))),
     true,
   );
-  Object.assign(m.messages[1], { provider_thread_id: "different" });
+  m.messages[0].campaign_position = 2;
   assert.equal((await observe(plan, m.handler)).conflicts, 1);
-  Object.assign(m.messages[1], { to_email: sender.email });
+  Object.assign(m.messages[0], { to_email: sender.email });
   await assert.rejects(observe(plan, m.handler), /unexpected/);
   await assert.rejects(observe({ ...plan, team: "wrong" }, m.handler), /identity/);
   await assert.rejects(observe({ ...plan, sequenceName: "MECG W27 Outreach" }, m.handler));
 });
 
-test("Return-to-work follow-up supports Jan 4 / Jan 5 wave presets, Dec 21-23 sends, OOO offsets and draft checks", () => {
-  // OOO / return-to-work offset math
-  assert.equal(followUpDateForReturn("2027-01-04", "same_day"), "2027-01-04");
-  assert.equal(followUpDateForReturn("2027-01-04", "next_business_day"), "2027-01-05");
-  assert.equal(followUpDateForReturn("2027-01-08", "next_business_day"), "2027-01-11");
-  assert.equal(followUpDateForReturn("2027-01-09", "same_day"), "2027-01-11");
-  assert.equal(followUpDateForReturn("2027-01-09", "next_business_day"), "2027-01-12");
-
-  // Pre-Christmas waves (Dec 21, 22, 23) anchor Email 2 to either return day (Jan 4) or day after (Jan 5)
-  assert.deepEqual(plannedDates("2026-12-21"), ["2026-12-21", "2027-01-05", "2027-01-14"]);
-  assert.deepEqual(plannedDates("2026-12-22", "2027-01-04"), ["2026-12-22", "2027-01-04", "2027-01-13"]);
-  assert.deepEqual(plannedDates("2026-12-23", "2027-01-04"), ["2026-12-23", "2027-01-04", "2027-01-13"]);
-
-  // Allowed window respects configured return day (Jan 4 when explicitly chosen, Jan 5 by default)
-  assert.equal(allowedTime(new Date("2027-01-04T14:00Z"), "America/Detroit"), false);
-  assert.equal(allowedTime(new Date("2027-01-04T14:00Z"), "America/Detroit", "2027-01-04"), true);
-  assert.equal(sendWindow(new Date("2027-01-04T12:30Z"), "America/Detroit", "2027-01-04"), "wait");
-  assert.equal(sendWindow(new Date("2027-01-04T14:00Z"), "America/Detroit", "2027-01-04"), "open");
-  assert.equal(sendWindow(new Date("2027-01-04T17:00Z"), "America/Detroit", "2027-01-04"), "closed");
-
-  // Preview accepts Dec 21 start with Jan 4 return-to-work follow-up
-  const a = synthetic();
-  const packet = a.choices.packet ?? p.services[a.research.service!].packet;
-  const mail = preview(a, rank([a], "2026-12-21", p)[0], {
-    policy: p,
-    sender,
-    approverId: approver.id,
-    asOf: "2026-12-21",
-    start: "2026-12-21",
-    followUpDay: "2027-01-04",
-    packet: {
-      id: "synthetic",
-      name: packetName(a.name, packet),
-      digest: digest(a.name),
-      packet,
-      company: a.name,
-      sender,
-      pages: 4,
-      sourceHash: digest(packet),
-      checked: true,
-      synthetic: false,
-    },
-    test: true,
-    duplicate: false,
-  });
-  assert.deepEqual(mail.problems, []);
-  assert.equal(mail.messages[0].day, "2026-12-21");
-  assert.equal(mail.messages[1].day, "2027-01-04");
-  assert.equal(mail.messages[2].day, "2027-01-13");
-
-  // Mailbox capacity check for a rescheduled OOO day
-  const cap = dayCapacity(
-    "2027-01-07",
-    Array.from({ length: 48 }, (_, i) => ({ id: "a-" + i, day: "2027-01-07" })),
-    2,
-    50,
-  );
-  assert.equal(cap.remaining, 0);
-
-  // Follow-up draft mismatch validation
-  const m = simulator();
-  const okDraft = {
-    contact_id: "c-1",
-    email_account_id: m.s.mailbox,
-    from_email: mail.from,
-    to_email: mail.to,
-    recipients: [{ email: mail.to, recipient_type_cd: "to" }],
-    cc_emails: [],
-    bcc_emails: [],
-    subject: "Re: " + mail.messages[0].subject,
-    body_html: mail.messages[1].body.replaceAll("\n", "<br>"),
-    enable_tracking: false,
-    attachment_ids: [],
+test("The send view shows delivery states, never accept, attach or send steps", () => {
+  const approval = { id: "a1", actor: "Ayaan", at: "2027-01-04T10:00:00Z", digest: "x" };
+  const enrollment = {
+    id: "e1",
+    status: "active",
+    step: 1,
+    nextAt: null,
+    outOfOffice: false,
+    sequenceId: "s1",
+    plannedDay: "2027-01-05",
   };
-  assert.equal(followUpDraftMismatch(okDraft, mail, m.s.mailbox, "c-1"), null);
-  assert.ok(followUpDraftMismatch({ ...okDraft, attachment_ids: ["pdf-1"] }, mail, m.s.mailbox, "c-1"));
-  assert.ok(followUpDraftMismatch({ ...okDraft, enable_tracking: true }, mail, m.s.mailbox, "c-1"));
-  assert.ok(followUpDraftMismatch({ ...okDraft, body_html: "changed" }, mail, m.s.mailbox, "c-1"));
-
-  // Send queue state transitions for Email 2 follow-up (including OOO paused contacts)
-  const base = {
-    stage: "Enrolled" as const,
-    reason: "",
-    respondedAt: null,
-    enrollment: { id: "e1", status: "active", step: 1, nextAt: null, outOfOffice: false, sequenceId: "s1" },
-    approval: { id: "a1", actor: "Ayaan", at: "2026-12-21T10:00:00Z", digest: "x", confirmations: 2 },
-    dispatch: {
-      state: "sent" as const,
-      requestedAt: null,
-      requestedBy: null,
-      sentAt: "2026-12-23T14:00:00Z",
-      problem: null,
-    },
-  };
+  const base = { stage: "Approved" as const, respondedAt: null, approval, enrollment: null };
+  assert.equal(sendState(base), "queued");
+  assert.equal(sendState({ ...base, stage: "Enrolled", enrollment }), "enrolled");
+  assert.equal(sendState({ ...base, stage: "Enrolled", enrollment, sent: true }), "sent");
   assert.equal(
-    sendState({
-      ...base,
-      followUp: {
-        state: "ready",
-        sendDay: "2027-01-05",
-        returnDay: null,
-        returnOffset: "next_business_day",
-        source: "wave",
-        threadId: "t1",
-        requestedAt: null,
-        requestedBy: null,
-        sentAt: null,
-        problem: null,
-      },
-    }),
-    "followup",
+    sendState({ ...base, stage: "Paused", enrollment: { ...enrollment, status: "paused", outOfOffice: true } }),
+    "stopped",
   );
   assert.equal(
-    sendState({
-      ...base,
-      stage: "Paused",
-      enrollment: { ...base.enrollment, status: "paused", outOfOffice: true },
-      followUp: {
-        state: "ready",
-        sendDay: "2027-01-07",
-        returnDay: "2027-01-06",
-        returnOffset: "next_business_day",
-        source: "ooo",
-        threadId: "t1",
-        requestedAt: null,
-        requestedBy: null,
-        sentAt: null,
-        problem: null,
-      },
-    }),
-    "followup",
+    sendState({ ...base, stage: "Replied", respondedAt: "2027-01-06T15:00:00Z", enrollment }),
+    "stopped",
   );
-  assert.equal(
-    sendState({
-      ...base,
-      followUp: {
-        state: "requested",
-        sendDay: "2027-01-05",
-        returnDay: null,
-        returnOffset: "next_business_day",
-        source: "wave",
-        threadId: "t1",
-        requestedAt: "2026-12-23T15:00:00Z",
-        requestedBy: "Ayaan",
-        sentAt: null,
-        problem: null,
-      },
-    }),
-    "followup_queued",
-  );
-  assert.equal(
-    sendState({
-      ...base,
-      followUp: {
-        state: "sent",
-        sendDay: "2027-01-05",
-        returnDay: null,
-        returnOffset: "next_business_day",
-        source: "wave",
-        threadId: "t1",
-        requestedAt: null,
-        requestedBy: null,
-        sentAt: "2027-01-05T14:00:00Z",
-        problem: null,
-      },
-    }),
-    "sent",
-  );
+  assert.equal(sendState({ ...base, approval: null }), null);
 });

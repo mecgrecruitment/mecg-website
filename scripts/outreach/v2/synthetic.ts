@@ -209,7 +209,14 @@ export function testConnection(username: string) {
     onnotice: () => {},
   });
 }
+// Every fixture gets the link and footer settings a configured instance has.
+export const linkSettings = {
+  MECG_OUTREACH_LINK_KEY: "l".repeat(48),
+  MECG_OUTREACH_LINK_ORIGIN: "https://mecg.example.test",
+  MECG_OUTREACH_POSTAL_ADDRESS: "100 Example Street, Testville, MI 00000",
+};
 export async function fixture() {
+  Object.assign(process.env, linkSettings);
   const root = testConnection("postgres"),
     web = testConnection("mecg_outreach_web"),
     worker = testConnection("mecg_outreach_worker");
@@ -226,7 +233,7 @@ export async function fixture() {
   async function reset(approverName = approver.name) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`truncate table users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log restart identity cascade`;
+      await db`truncate table users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log,cron_leases,apollo_requests restart identity cascade`;
       await initialize(db);
       await db`update settings set sender=${asJson(db, sender)}`;
       for (const u of team)
@@ -238,8 +245,8 @@ export async function fixture() {
   async function seed(c: Lead, stage: Stage = "Review", pdf?: Uint8Array) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at)
-        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now})`;
+      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at)
+        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now})`;
       if (c.contact)
         await db`insert into contacts(mecg_id,address,person) values(${c.id},${c.contact.address},${asJson(db, c.contact)})`;
       if (pdf) {

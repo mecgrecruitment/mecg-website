@@ -21,14 +21,7 @@ import { admin, approver, leadCommands, revoke } from "./leads.ts";
 import { collaborate } from "./collaboration.ts";
 import { reviewCommands } from "./approvals.ts";
 import { checkDays, recent } from "./policy.ts";
-import {
-  isBusinessDay,
-  isPreChristmasWave,
-  isWinterStart,
-  restartDay,
-  returnDay,
-  waveDay,
-} from "./schedule.ts";
+import { isWeekday } from "./schedule.ts";
 
 export async function controls(ctx: Context, b: Book, cmd: Command) {
   const { actor, db } = ctx;
@@ -65,63 +58,36 @@ export async function controls(ctx: Context, b: Book, cmd: Command) {
       return;
     }
     case "configure": {
-      const followUpDay = cmd.followUpDay ?? cfg.followUpDay ?? restartDay;
-      const returnOffset = cmd.returnOffset ?? cfg.returnOffset ?? "next_business_day";
-      check(
-        isPreChristmasWave(cmd.wave) || isWinterStart(cmd.wave),
-        "Choose a first send date on December 21 to 23, or a weekday from January 4 to 22, 2027, except January 18.",
-      );
-      // The return date belongs to the pre-Christmas cohort. It may equal or
-      // precede a January wave, whose email 2 is five business days after email 1.
-      check(
-        followUpDay >= returnDay && isBusinessDay(followUpDay),
-        "Choose a weekday on or after January 4, other than January 18, for the return-to-work follow-up.",
-      );
-      // Move only after the current wave's send day, so no accepted first email is
-      // left waiting. Approved and sent contacts keep the dates in their snapshots.
-      const waveOver = isPreChristmasWave(cfg.wave)
-        ? ctx.today > waveDay
-        : isWinterStart(cfg.wave) && ctx.today > cfg.wave;
-      const nextWave =
-        waveOver &&
-        isWinterStart(cmd.wave) &&
-        cmd.wave > cfg.wave &&
-        !cfg.delivery?.exact &&
-        digest(cfg.policy) === digest(cmd.policy) &&
-        digest(cfg.sender) === digest(cmd.sender) &&
-        !b.rows.some((r) => r.enrollment && ["reserved", "uncertain"].includes(r.enrollment.status));
-      check(
-        nextWave ||
+      const holidays = [...new Set(cmd.holidays)].sort();
+      check(holidays.every(isWeekday), "List only weekdays as holidays. Weekends never send.");
+      // Holidays only move future plans, so they can change at any time. A
+      // policy or sender change rewrites the emails and needs a quiet mailbox.
+      const contentChanged =
+        digest(cfg.policy) !== digest(cmd.policy) || digest(cfg.sender) !== digest(cmd.sender);
+      if (contentChanged) {
+        check(
           !b.rows.some(
             (r) =>
               r.enrollment && ["active", "reserved", "uncertain", "paused"].includes(r.enrollment.status),
           ),
-        "Finish or stop existing enrollments before changing the sequence policy. Only a date-only move to a later January wave, after the current wave's send day, is compatible with active contacts on a relative schedule.",
-      );
-      for (const row of b.rows.filter((r) => r.stage === "Approved")) {
-        await revoke(ctx, row, "Configuration changed");
-        await db`update companies set stage='Review',version=version+1,updated_at=${ctx.now} where mecg_id=${row.id}`;
+          "Finish or stop existing enrollments before changing the policy or sender.",
+        );
+        for (const row of b.rows.filter((r) => r.stage === "Approved")) {
+          await revoke(ctx, row, "Configuration changed");
+          await db`update companies set stage='Review',version=version+1,updated_at=${ctx.now} where mecg_id=${row.id}`;
+        }
       }
-      await db`update settings set revision=revision+1,policy=${asJson(db, cmd.policy)},sender=${cmd.sender ? asJson(db, cmd.sender) : null},wave=${cmd.wave},follow_up_day=${followUpDay},return_offset=${returnOffset},
-        frozen=true,release=null,spot_check=case when ${nextWave} then spot_check else null end,updated_at=${ctx.now} where id`;
+      await db`update settings set revision=revision+1,policy=${asJson(db, cmd.policy)},sender=${cmd.sender ? asJson(db, cmd.sender) : null},
+        holidays=${holidays}::date[],updated_at=${ctx.now},
+        frozen=case when ${contentChanged} then true else frozen end,
+        release=case when ${contentChanged} then null else release end,
+        spot_check=case when ${contentChanged} then null else spot_check end where id`;
       await audit(
         ctx,
         null,
         "Settings",
-        {
-          policy: cfg.policy,
-          sender: cfg.sender,
-          wave: cfg.wave,
-          followUpDay: cfg.followUpDay,
-          returnOffset: cfg.returnOffset,
-        },
-        {
-          policy: cmd.policy,
-          sender: cmd.sender,
-          wave: cmd.wave,
-          followUpDay,
-          returnOffset,
-        },
+        { policy: cfg.policy, sender: cfg.sender, holidays: cfg.holidays },
+        { policy: cmd.policy, sender: cmd.sender, holidays },
       );
       return;
     }
@@ -197,8 +163,9 @@ export async function requestControl(ctx: Context, op: "sync" | "kill") {
     if (cfg.syncRequested) return { queued: true };
     await db`update settings set sync_requested_at=${now} where id`;
   }
+  // The control cron (and, for a stop, the request itself through after())
+  // drains this job. Nothing listens for notifications any more.
   await job(db, op, null, op + ":" + randomUUID());
-  await db`select pg_notify('mecg_outreach_control',${op})`;
   await audit(ctx, null, op === "kill" ? "Emergency stop requested" : "Manual sync", null, {
     at: now.toISOString(),
   });
@@ -225,13 +192,6 @@ export async function execute(ctx: Context, cmd: Command) {
       return collaborate(ctx, b, cmd);
     case "review":
     case "approve":
-    case "confirm":
-    case "send":
-    case "unsend":
-    case "scheduleFollowUp":
-    case "sendFollowUp":
-    case "unsendFollowUp":
-    case "skipFollowUp":
     case "revoke":
     case "sample":
     case "spot":

@@ -19,7 +19,8 @@ import { preview, type Preview } from "./mail.ts";
 import { cases } from "./cases.ts";
 import { family, isoDay, initialPolicy, type Actor } from "./policy.ts";
 import { responseWindow } from "./response.ts";
-import { deliveryPlan, restartDay } from "./schedule.ts";
+import { deliveryPlan, planningDay, type Commitment } from "./schedule.ts";
+import { packetLink, postalAddress } from "./links.ts";
 
 export type Tx = postgres.TransactionSql;
 export type Runtime = {
@@ -136,7 +137,8 @@ export async function requestEmergency(ctx: Context, key: string) {
   await db`select pg_notify('mecg_outreach_control','kill')`;
 }
 export async function getSettings(db: Tx): Promise<Config> {
-  const [s] = await db`select *,wave::text as wave_date,follow_up_day::text as follow_up_date from settings where id=true`;
+  const [s] =
+    await db`select *,array(select to_char(d,'YYYY-MM-DD') from unnest(holidays) d order by d) as holiday_list from settings where id=true`;
   check(s, "Outreach needs its private setup before use.", 503);
   return {
     register: s.register_summary,
@@ -144,9 +146,7 @@ export async function getSettings(db: Tx): Promise<Config> {
     version: s.revision,
     policy: s.policy,
     sender: s.sender,
-    wave: s.wave_date,
-    followUpDay: s.follow_up_date ?? restartDay,
-    returnOffset: s.return_offset ?? "next_business_day",
+    holidays: s.holiday_list ?? [],
     frozen: s.frozen,
     killRequested: stamp(s.kill_requested_at),
     killConfirmed: stamp(s.kill_confirmed_at),
@@ -199,22 +199,15 @@ export async function getRows(ctx: Context): Promise<Row[]> {
   const [records, blocks, entries, settings] = await Promise.all([
     db`select c.*,c.retain_until::text expiry,ct.id as cid,ct.person,ct.apollo_contact_id,ct.apollo_status,pr.details,
         m.manifest,m.id as packet_id,e.id as eid,e.status as estate,e.next_at,e.step,e.out_of_office,e.sequence_id,
+        e.planned_day::text as planned_day,
+        (c.automatic_at is null or exists(select 1 from hand_sends h where h.mecg_id=c.mecg_id and (h.moved_at is null or h.approved_at is not null or h.hold))) as by_hand,
         a.id as aid,a.actor_name,a.digest as signed_digest,a.created_at as approved_at,
-        case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver,
-        (select count(*)::int from confirmations cf where cf.approval_id=a.id) as confirmations,
-        d.state as dstate,d.requested_at,d.sent_at as dispatched_at,d.problem as dproblem,
-        (select display_name from users u where u.id=d.requested_by) as requested_name,
-        f.state as fstate,f.send_day::text as fsend_day,f.return_day::text as freturn_day,
-        f.return_offset as freturn_offset,f.source as fsource,f.thread_id as fthread_id,
-        f.requested_at as frequested_at,f.sent_at as fsent_at,f.problem as fproblem,
-        (select display_name from users u where u.id=f.requested_by) as frequested_name
+        case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver
       from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
       left join projects pr on pr.mecg_id=c.mecg_id
       left join lateral (select id,manifest from packets_sent p where p.mecg_id=c.mecg_id order by p.created_at desc,p.id desc limit 1) m on true
       left join lateral (select * from enrollments en where en.mecg_id=c.mecg_id and (ct.id is null or en.contact_id=ct.id) order by en.created_at desc limit 1) e on true
       left join approvals a on a.mecg_id=c.mecg_id and a.revoked_at is null
-      left join dispatches d on d.approval_id=a.id
-      left join follow_ups f on f.approval_id=a.id
       order by c.created_at desc,c.mecg_id`,
     db`select digest from suppression`,
     db`select digest,kind from company_register`,
@@ -237,6 +230,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
       parent: c.parent_domain,
       aliases: c.aliases,
       origin: c.origin,
+      byHand: c.by_hand,
       retainUntil: c.expiry,
       organization: c.apollo_org ?? null,
       research: c.research,
@@ -265,6 +259,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
             nextAt: stamp(c.next_at),
             outOfOffice: c.out_of_office,
             sequenceId: c.sequence_id,
+            plannedDay: c.planned_day ?? null,
           }
         : null,
       approval: c.aid
@@ -273,31 +268,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
             actor: c.actor_name,
             digest: c.signed_digest,
             at: stamp(c.approved_at)!,
-            confirmations: c.confirmations,
             ...(c.sender_approver ? { senderApproverId: c.sender_approver } : {}),
-          }
-        : null,
-      dispatch: c.dstate
-        ? {
-            state: c.dstate,
-            requestedAt: stamp(c.requested_at),
-            requestedBy: c.requested_name ?? null,
-            sentAt: stamp(c.dispatched_at),
-            problem: c.dproblem,
-          }
-        : null,
-      followUp: c.fstate
-        ? {
-            state: c.fstate,
-            sendDay: c.fsend_day,
-            returnDay: c.freturn_day ?? null,
-            returnOffset: c.freturn_offset ?? "next_business_day",
-            source: c.fsource ?? "wave",
-            threadId: c.fthread_id ?? null,
-            requestedAt: stamp(c.frequested_at),
-            requestedBy: c.frequested_name ?? null,
-            sentAt: stamp(c.fsent_at),
-            problem: c.fproblem ?? null,
           }
         : null,
     };
@@ -333,44 +304,43 @@ export function sampleDigest(rows: Row[], policy: Config["policy"]) {
 }
 export function manifestHash(env: Runtime, config: Config) {
   return digest({
-    version: "w27-outreach-2.0",
+    // 4.0: one automatic email, a linked packet and the rolling daily plan.
+    version: "w27-outreach-4.0",
     test: env.test,
     binding: env.binding,
     provider: config.providerManifest,
     policy: config.policy,
     sender: config.sender,
-    wave: config.wave,
-    followUpDay: config.followUpDay,
-    returnOffset: config.returnOffset,
     cases,
   });
 }
 export async function book(ctx: Context) {
   const { db, env, now } = ctx;
-  const [config, rows, users, evidence, commitments] = await Promise.all([
+  const [config, rows, users, evidence, planned, sent] = await Promise.all([
     getSettings(db),
     getRows(ctx),
     db`select * from users order by display_name`,
     db`select * from provider_evidence where expires_at>${now} and checked_at<=${now}`,
-    db`select a.id::text id,
-         case when m.ord=2 and f.send_day is not null then f.send_day::text else m.msg->>'day' end as day
-       from approvals a join companies c using(mecg_id)
-       left join follow_ups f on f.approval_id=a.id
-       cross join lateral jsonb_array_elements(a.snapshot->'messages') with ordinality as m(msg,ord)
-       where a.revoked_at is null and c.stage in ('Approved','Enrolled','Paused')
-         and not (m.ord=2 and f.state='skipped')
-       union
-       select coalesce(en.approval_id::text,e.id),coalesce(e.data->>'localDay',to_char(e.occurred_at at time zone 'America/Detroit','YYYY-MM-DD'))
+    // Planned emails, plus every send Apollo
+    // reported. Pending plan jobs hold their day before enrollment exists.
+    db`select e.approval_id::text as id,e.planned_day::text as day
+       from enrollments e where e.planned_day is not null
+       union all
+       select j.payload->>'approval',j.payload->>'day' from jobs j
+       where j.kind='enroll' and j.state in ('pending','leased','failed','uncertain') and j.payload ? 'day'
+         and not exists(select 1 from enrollments e where e.approval_id::text=j.payload->>'approval')`,
+    db`select coalesce(en.approval_id::text,e.id) as id,
+         coalesce(e.data->>'localDay',to_char(e.occurred_at at time zone 'America/New_York','YYYY-MM-DD')) as day
        from activities e left join enrollments en on en.contact_id=e.contact_id
        where e.kind='sent'`,
   ]);
-  const commitmentList = commitments.map((c) => ({ id: c.id, day: c.day }));
+  const commitmentList: Commitment[] = [...planned, ...sent].map((c) => ({ id: c.id, day: c.day }));
+  const today = planningDay(now, config.holidays);
   const plan = deliveryPlan(
-    config.wave,
+    today,
     commitmentList,
     config.delivery?.other,
     config.delivery?.limit,
-    config.followUpDay,
   );
   const people = users.map(userActor);
   const approverIds = people.filter((u) => u.approver && u.active).map((u) => u.id);
@@ -431,6 +401,7 @@ export async function book(ctx: Context) {
     approverIds,
     senderConflict,
     commitments: commitmentList,
+    today,
     guard: {
       plan,
       sampleNeeded,
@@ -459,9 +430,9 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     approverId: b.approver?.id ?? "",
     approverIds: b.approverIds,
     asOf: ctx.today,
-    start: b.config.wave,
-    followUpDay: b.config.followUpDay,
     packet: row.packet,
+    packetLink: packetLink(row.id, row.packet),
+    postalAddress: postalAddress(),
     test: ctx.env.test,
     duplicate:
       !!row.enrollment && ["reserved", "uncertain", "active", "paused"].includes(row.enrollment.status),
@@ -488,8 +459,6 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     if (row.contact && !delivery.zones.includes(row.contact.zone))
       mail.problems.push("Verify the contact time zone against the approved Apollo schedule.");
   }
-  if (row.stage === "Review" && b.guard.plan.available < 1)
-    mail.problems.push("No mailbox capacity remains across all three dates");
   if (!["Review", "Approved"].includes(row.stage))
     mail.problems.push("This company is outside the review queue");
   // Recompute immutable content on every approval, confirmation and dispatch.
@@ -512,6 +481,8 @@ export function getPreview(ctx: Context, b: Book, row: Row) {
     messages: mail.messages,
     variables: mail.variables,
     pdf: row.packet,
+    pdfDigest: row.packet?.digest ?? null,
+    packetLink: mail.variables.packet_link,
     zone: mail.zone,
     to: mail.to,
     cc: mail.cc,
@@ -619,8 +590,6 @@ export function summary(
     project,
     enrollment,
     approval,
-    dispatch,
-    followUp,
   } = r;
   const service = r.research.service;
   return {
@@ -636,8 +605,7 @@ export function summary(
     project,
     enrollment,
     approval,
-    dispatch,
-    followUp,
+    byHand: r.byHand,
     tier: score.tier,
     score: score.factors.length ? score.score : null,
     service,
@@ -737,12 +705,6 @@ export async function workspace(ctx: Context, b: Book): Promise<Workspace> {
 }
 export function conflict(): never {
   throw new Refused("This record changed. Reload before saving.", 409);
-}
-export function checkCapacity(b: Book, count: number) {
-  check(
-    b.guard.plan.available >= count,
-    "A send or follow-up date would exceed the mailbox limit. Review the calendar in Settings.",
-  );
 }
 export async function initialize(db: Tx) {
   await scoped(db);

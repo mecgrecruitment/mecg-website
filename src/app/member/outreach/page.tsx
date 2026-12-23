@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireBoard } from "@/lib/auth";
 import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import {
@@ -54,6 +55,12 @@ export default async function OutreachPage() {
         description="Approve your emails, send them from the MECG Gmail, and keep track of replies."
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/member/outreach" />
+
+      <p>
+        <Link href="/member/outreach/automatic" className="text-sm font-semibold text-mecg-navy underline">
+          Approve automatic emails
+        </Link>
+      </p>
 
       {loadError ? (
         <section className="rounded-xl border border-danger/30 bg-danger-wash p-6 text-sm text-danger">

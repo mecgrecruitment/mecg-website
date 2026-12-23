@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { currentUser } from "@/lib/auth";
 import { canAccessOutreach } from "@/lib/outreach/access";
@@ -12,6 +12,7 @@ import {
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 300;
 
 function jsonNoStore(body: unknown, status = 200) {
   return NextResponse.json(body, {
@@ -78,7 +79,11 @@ export async function PATCH(request: Request) {
     if (body && typeof body === "object" && "op" in body) {
       return jsonNoStore(await updateHandSend(auth.user.id, auth.user.name, body));
     }
-    const result = await updateOutreachCompany(auth.user.id, auth.user.name, body);
+    const { stopQueued, ...result } = await updateOutreachCompany(auth.user.id, auth.user.name, body);
+    if (stopQueued) {
+      const { drainStops } = await import("@/lib/outreach/cron");
+      after(() => drainStops(Date.now() + 200_000));
+    }
     return jsonNoStore(result);
   } catch (error) {
     return handleError(error);

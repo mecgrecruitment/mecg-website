@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { ApolloFailure, str, type Apollo, type Credits } from "./apollo.ts";
-import { agent, pull, protectHolidays } from "./pull.ts";
-import { creditDiff, demandConnection, enrich, enroll, type Job } from "./push.ts";
+import { agent, pull } from "./pull.ts";
+import { creditDiff, demandConnection, enrich, enroll, NotStarted, type Job } from "./push.ts";
 import { campaignStatus, statusCode } from "./events.ts";
 import { asJson, audit, getRows, getSettings, requestEmergency, type Runtime } from "./database.ts";
 import { check, Refused } from "./contract.ts";
 import { humanStages } from "./policy.ts";
-import { localClock, sendWindow, due } from "./schedule.ts";
+import { dailyLimit, enrollWindow, due } from "./schedule.ts";
 import type { SequenceContract } from "./sequence.ts";
 
 export type AlertNotice = {
@@ -17,7 +17,56 @@ export type AlertNotice = {
   created: string;
 };
 export type AlertChannel = (notice: AlertNotice) => Promise<void>;
-export type RunMode = "full" | "events" | "control";
+export type RunMode = "full" | "events" | "control" | "enroll";
+// A leased job or run older than this is treated as interrupted. It is longer
+// than any function's maxDuration and well under the 30-minute reconcile SLA.
+export const leaseMinutes = 10;
+
+// Row leases replace session advisory locks, which need one long-lived
+// connection and do not survive a transaction pooler. A lease is a single
+// conditional upsert: it wins only if the name is free or expired.
+export async function takeLease(env: Runtime, name: string, seconds = leaseMinutes * 60) {
+  const holder = randomUUID();
+  const won = await agent(env, async ({ db, now }) => {
+    const until = new Date(now.getTime() + seconds * 1000);
+    return db`insert into cron_leases(name,holder,until) values(${name},${holder},${until})
+      on conflict(name) do update set holder=excluded.holder,until=excluded.until
+      where cron_leases.until<=${now} returning holder`;
+  });
+  return won.length ? holder : null;
+}
+export async function releaseLease(env: Runtime, name: string, holder: string) {
+  await agent(env, async ({ db, now }) => {
+    await db`update cron_leases set until=${now} where name=${name} and holder=${holder}`;
+  });
+}
+export async function withLease<T>(env: Runtime, name: string, run: () => Promise<T>) {
+  const holder = await takeLease(env, name);
+  if (!holder) return { status: "busy" as const };
+  try {
+    return await run();
+  } finally {
+    await releaseLease(env, name, holder);
+  }
+}
+// The pure loop behind drain, so the deadline can be tested without a database.
+export async function pump<T>(
+  claimNext: () => Promise<T | null>,
+  handle: (item: T) => Promise<boolean>,
+  limit: number,
+  now: () => number,
+  deadline?: number,
+) {
+  let handled = 0;
+  for (let i = 0; i < limit; i++) {
+    // Stop claiming before the platform can kill the function mid-write.
+    if (deadline !== undefined && now() >= deadline) break;
+    const item = await claimNext();
+    if (item === null) break;
+    if (await handle(item)) handled++;
+  }
+  return handled;
+}
 export function publicFailure(e: unknown) {
   if (e instanceof ApolloFailure || e instanceof Refused) return e.message.slice(0, 230);
   return "The private sync could not complete. Check the integration and reconcile pending writes.";
@@ -169,8 +218,6 @@ async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceC
           const { db } = ctx;
           await db`update enrollments set status=${bounced ? "failed" : statusCode(confirmation?.status)},next_at=null where contact_id in
           (select id from contacts where apollo_contact_id=${id}) and sequence_id=${s.sequence}`;
-          if (task.kind === "holiday")
-            await db`update companies set stage='Paused',reason='Holiday stop requires verified restart',updated_at=${ctx.now},version=version+1 where mecg_id=${task.company} and stage='Enrolled'`;
           await audit(ctx, task.company, "Apollo contact stop confirmed", null, {
             reason: task.payload.reason ?? "suppression",
             status: confirmation?.status,
@@ -208,12 +255,10 @@ async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceC
       );
       if (!candidate?.person || candidate.stage !== "Approved" || candidate.digest !== task.payload.digest)
         return "cancelled";
-      const clock = localClock(env.now(), candidate.person.zone);
-      if (clock.day < cfg.wave) return "pending";
-      check(
-        sendWindow(env.now(), candidate.person.zone, cfg.wave) !== "closed",
-        "The approved send window has expired.",
-      );
+      // Wait for this contact's morning; a passed window goes back to the plan.
+      const window = enrollWindow(env.now(), candidate.person.zone, str(task.payload.day), cfg.holidays);
+      if (window === "wait") return "pending";
+      if (window === "closed") return "cancelled";
       check(contract, "Load the verified sequence contract.");
       await enroll(env, api, task, contract);
       return "done";
@@ -222,26 +267,41 @@ async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceC
       throw new Refused("Unrecognized outbox request.");
   }
 }
-async function drain(env: Runtime, api: Apollo, kinds: string[], limit: number, contract?: SequenceContract) {
-  let pushed = 0;
-  for (let i = 0; i < limit; i++) {
-    const task = await claim(env, kinds);
-    if (!task) break;
-    try {
-      const state = await runJob(env, api, task, contract);
-      await finish(env, task, state);
-      if (state === "done" && task.kind !== "sync") pushed++;
-    } catch (error) {
-      const uncertain = ["enroll", "enrich"].includes(task.kind);
-      await finish(env, task, uncertain ? "uncertain" : "failed", publicFailure(error));
-      if (["stop", "suppress", "holiday"].includes(task.kind) || task.kind === "enroll") {
-        if (task.kind !== "enroll") await agent(env, (ctx) => requestEmergency(ctx, task.id), true);
-        await emergency(env, api);
+async function drain(
+  env: Runtime,
+  api: Apollo,
+  kinds: string[],
+  limit: number,
+  contract?: SequenceContract,
+  deadline?: number,
+) {
+  return pump(
+    () => claim(env, kinds),
+    async (task) => {
+      try {
+        const state = await runJob(env, api, task, contract);
+        await finish(env, task, state);
+        return state === "done" && task.kind !== "sync";
+      } catch (error) {
+        if (error instanceof NotStarted) {
+          // Nothing reached Apollo. Retry later; a spent request budget ends the lane.
+          await finish(env, task, "failed", publicFailure(error));
+          if (error.message === new ApolloFailure(429).message) throw error;
+          return false;
+        }
+        const uncertain = ["enroll", "enrich"].includes(task.kind);
+        await finish(env, task, uncertain ? "uncertain" : "failed", publicFailure(error));
+        if (["stop", "suppress", "holiday"].includes(task.kind) || task.kind === "enroll") {
+          if (task.kind !== "enroll") await agent(env, (ctx) => requestEmergency(ctx, task.id), true);
+          await emergency(env, api);
+        }
+        throw error;
       }
-      throw error;
-    }
-  }
-  return pushed;
+    },
+    limit,
+    () => env.now().getTime(),
+    deadline,
+  );
 }
 export type SyncOptions = {
   outboundProblem?: string;
@@ -249,15 +309,17 @@ export type SyncOptions = {
   channel?: AlertChannel;
   contract?: SequenceContract;
   allowLookup?: boolean;
+  // Epoch milliseconds. No job is claimed at or after it.
+  deadline?: number;
 };
 export async function synchronize(env: Runtime, api: Apollo, opts: SyncOptions = {}) {
-  const lane = opts.mode === "control" ? 28 : 27;
-  const connection = await env.sql.reserve();
-  let locked = false;
-  try {
-    const [lock] = await connection`select pg_try_advisory_lock(137426179,${lane}) acquired`;
-    locked = lock.acquired;
-    if (!locked) return { status: "busy" as const };
+  const lane = opts.mode === "control" ? "control" : opts.mode === "enroll" ? "enroll" : "sync";
+  return withLease(env, lane, () => run(env, api, opts));
+}
+async function run(env: Runtime, api: Apollo, opts: SyncOptions) {
+  const deadline = opts.deadline;
+  const late = () => deadline !== undefined && env.now().getTime() >= deadline;
+  {
     const now = env.now();
     const config = await agent(env, ({ db }) => getSettings(db));
     const [last] = await agent(
@@ -279,8 +341,8 @@ export async function synchronize(env: Runtime, api: Apollo, opts: SyncOptions =
         if (mode === "full")
           await db`update settings set sync_requested_at=null where id and sync_requested_at<=${now}`;
         await db`update jobs set state=case when kind in ('enroll','enrich') then 'uncertain' else 'pending' end,
-        problem='Lease expired. Reconcile before retry.' where state='leased' and leased_at<${new Date(now.getTime() - 30 * 60000)}`;
-        await db`update sync_runs set status='failed',failed=1,finished_at=${now},problem='Interrupted run' where finished_at is null and started_at<${new Date(now.getTime() - 30 * 60000)}`;
+        problem='Lease expired. Reconcile before retry.' where state='leased' and leased_at<${new Date(now.getTime() - leaseMinutes * 60000)}`;
+        await db`update sync_runs set status='failed',failed=1,finished_at=${now},problem='Interrupted run' where finished_at is null and started_at<${new Date(now.getTime() - leaseMinutes * 60000)}`;
       },
       true,
     );
@@ -291,31 +353,34 @@ export async function synchronize(env: Runtime, api: Apollo, opts: SyncOptions =
     try {
       demandConnection(env, api);
       await api.identity();
-      pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
-      if (mode !== "control") {
+      const safety = ["kill", "suppress", "stop", "holiday"];
+      pushed += await drain(env, api, safety, 110, undefined, deadline);
+      if (mode === "enroll") {
+        check(!opts.outboundProblem, opts.outboundProblem ?? "Check the outbound configuration.");
+        check(!env.test && opts.contract, "Load the verified sequence contract.");
+        // Jobs still waiting for their local morning use up claims too, so allow
+        // more claims than the daily cap. The plan and deadline are the real limits.
+        pushed += await drain(env, api, ["enroll"], dailyLimit * 2, opts.contract, deadline);
+      } else if (mode !== "control" && !late()) {
         const result = await pull(env, api);
         pulled = result.pulled;
         // Relay latency and failures cannot block safety actions. Use the
         // durable queue and retry after stops have been confirmed.
         const notified = sendAlerts(env, opts.channel).catch(() => -1);
-        pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
-        const holds = await protectHolidays(env, api);
-        if (holds) pushed += await drain(env, api, ["holiday"], 100);
+        pushed += await drain(env, api, safety, 110, undefined, deadline);
         await notified;
-        check(
-          !holds && !result.unexpected,
-          "Delivery is paused. Resolve Apollo schedule or contact mismatches.",
-        );
-        pulled += await result.details(mode === "full");
-        pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
+        check(!result.unexpected, "Delivery is paused. Resolve Apollo schedule or contact mismatches.");
+        if (!late()) pulled += await result.details(mode === "full");
+        pushed += await drain(env, api, safety, 110, undefined, deadline);
         await sendAlerts(env, opts.channel);
         check(!opts.outboundProblem, opts.outboundProblem ?? "Check the outbound configuration.");
-        if (mode === "full") {
+        if (mode === "full" && !late()) {
           before = await api.credits();
-          await drain(env, api, ["sync"], 30);
-          pushed += await drain(env, api, ["stage"], 20);
-          if (opts.allowLookup) pushed += await drain(env, api, ["enrich"], 3);
-          if (!env.test && opts.contract) pushed += await drain(env, api, ["enroll"], 5, opts.contract);
+          await drain(env, api, ["sync"], 30, undefined, deadline);
+          pushed += await drain(env, api, ["stage"], 20, undefined, deadline);
+          if (opts.allowLookup) pushed += await drain(env, api, ["enrich"], 3, undefined, deadline);
+          if (!env.test && opts.contract)
+            pushed += await drain(env, api, ["enroll"], 5, opts.contract, deadline);
           after = await api.credits();
         }
       }
@@ -366,8 +431,5 @@ export async function synchronize(env: Runtime, api: Apollo, opts: SyncOptions =
       credits,
       problem: failure,
     };
-  } finally {
-    if (locked) await connection`select pg_advisory_unlock(137426179,${lane})`;
-    connection.release();
   }
 }

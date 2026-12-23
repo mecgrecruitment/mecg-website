@@ -222,7 +222,15 @@ def render(template, out, company, sender, packet, synthetic=False):
                 "--nologo",
                 "--norestore",
                 "--convert-to",
-                "pdf:impress_pdf_Export",
+                # 150 dpi images. The full-size export is about 5 MB a company.
+                "pdf:impress_pdf_Export:"
+                + json.dumps(
+                    {
+                        "ReduceImageResolution": {"type": "boolean", "value": "true"},
+                        "MaxImageResolution": {"type": "long", "value": "150"},
+                        "Quality": {"type": "long", "value": "85"},
+                    }
+                ),
                 "--outdir",
                 str(root),
                 str(root / "packet.pptx"),

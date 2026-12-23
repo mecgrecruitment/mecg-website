@@ -133,16 +133,30 @@ test("the idea is shaped to sit mid-sentence", () => {
   );
 });
 
-function render(idea: string, start = "2027-01-04") {
+const link = "https://mecg.test/p/" + "B".repeat(43);
+function render(idea: string, packetLink = link) {
   const c = synthetic();
   c.research.projectIdea = idea;
+  const packet = initialPolicy.services[c.research.service!].packet;
   return preview(c, rank([c], day, initialPolicy)[0], {
     policy: initialPolicy,
     sender,
     approverId: approver.id,
     asOf: day,
-    start,
-    packet: null,
+    packet: {
+      id: "synthetic",
+      name: "MECG x " + c.name + " - " + packet + ".pdf",
+      digest: "0".repeat(64),
+      packet,
+      company: c.name,
+      sender,
+      pages: 4,
+      sourceHash: "1".repeat(64),
+      checked: true,
+      synthetic: true,
+    },
+    packetLink,
+    postalAddress: "100 Example Street, Testville, MI 00000",
     test: true,
     duplicate: false,
   });
@@ -158,17 +172,30 @@ test("emails follow the spec and never suggest a project", () => {
     mail.messages[0].body,
     /A couple of things we've done:\n- /,
   );
-  assert.match(
-    mail.messages[1].body,
-    /^Hi Test,\n\nBumping this in case it got buried/,
-  );
-  assert.match(mail.messages[2].body, /Last note from me/);
 });
-test("any weekday of the winter window can start a sequence", () => {
-  const winter = "Replace the date-specific winter copy before a later wave";
-  for (const start of ["2027-01-04", "2027-01-12", "2027-01-22"])
-    assert.ok(!render(long, start).problems.includes(winter), start);
-  assert.ok(render(long, "2027-01-25").problems.includes(winter));
+test("one email: the packet is a link, nothing is attached", () => {
+  const mail = render(long);
+  assert.equal(mail.messages.length, 1);
+  assert.deepEqual(
+    mail.messages.map((m) => [m.wait, m.thread, m.attachments.length]),
+    [[0, false, 0]],
+  );
+  assert.equal(mail.variables.packet_link, link);
+  assert.ok(mail.messages[0].body.includes(link));
+  // One email, so it never talks about following up.
+  assert.doesNotMatch(mail.messages[0].body, /follow up/i);
+  assert.doesNotMatch(mail.messages[0].body, /attached/i);
+  // Without the link key or origin the email cannot be approved.
+  assert.ok(render(long, "").problems.some((p) => /packet link/.test(p)));
+});
+test("no copy names a date, a semester or a season", () => {
+  const all = render(long)
+    .messages.map((m) => m.subject + "\n" + m.body)
+    .join("\n");
+  assert.doesNotMatch(
+    all,
+    /winter|spring|summer|fall semester|january|february|december|christmas|holiday|\b20\d\d\b/i,
+  );
 });
 
 test("a saved idea loses the closing question that email 1 already asks", () => {

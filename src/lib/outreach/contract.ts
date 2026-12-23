@@ -96,7 +96,6 @@ const researchFields = patch(
 const attestation = z.strictObject({
   facts: z.literal(true),
   copy: z.literal(true),
-  attachment: z.literal(true),
   schedule: z.literal(true),
 });
 const versioned = z.strictObject(ref);
@@ -142,46 +141,14 @@ export const commands = z.discriminatedUnion("op", [
       .min(1)
       .max(20),
   }),
-  z.strictObject({
-    op: z.literal("confirm"),
-    ...ref,
-    approval: member,
-    digest: z.string().length(64),
-    step: z.literal(1),
-  }),
-  // The Send button. It queues one exact, already prepared Apollo draft.
-  z.strictObject({
-    op: z.literal("send"),
-    ...ref,
-    approval: member,
-    digest: z.string().length(64),
-  }),
-  z.strictObject({ op: z.literal("unsend"), ...ref }),
-  // Return-to-work follow-up (Email 2): schedule/reschedule (e.g. OOO), queue, undo, or skip.
-  z.strictObject({
-    op: z.literal("scheduleFollowUp"),
-    ...ref,
-    returnDay: z.iso.date(),
-    offset: z.enum(["same_day", "next_business_day"]),
-    source: z.enum(["ooo", "manual"]).optional(),
-  }),
-  z.strictObject({
-    op: z.literal("sendFollowUp"),
-    ...ref,
-    approval: member,
-    digest: z.string().length(64),
-  }),
-  z.strictObject({ op: z.literal("unsendFollowUp"), ...ref }),
-  z.strictObject({ op: z.literal("skipFollowUp"), ...ref, reason: note }),
   z.strictObject({ op: z.literal("revoke"), ...ref, reason: note }),
   z.strictObject({
     op: z.literal("configure"),
     version: revision,
     policy: policySchema,
     sender: senderSchema.nullable(),
-    wave: z.iso.date(),
-    followUpDay: z.iso.date().optional(),
-    returnOffset: z.enum(["same_day", "next_business_day"]).optional(),
+    // Weekdays with no first emails or follow-ups. Match Apollo's schedule.
+    holidays: z.array(z.iso.date()).max(40),
   }),
   z.strictObject({
     op: z.literal("member"),
@@ -239,11 +206,11 @@ export type Row = Lead & {
   provider: ProviderFields;
   enrollment: Enrollment | null;
   approval: Approval | null;
-  dispatch: Dispatch | null;
-  followUp: FollowUp | null;
   packet: PacketSummary | null;
   project: Project | null;
   provenance: Record<string, unknown> | null;
+  // Not marked for the automatic list, on a VP's own list, or on hold, so the automatic list must leave it alone.
+  byHand: boolean;
 };
 export type Enrollment = {
   id: string;
@@ -252,45 +219,20 @@ export type Enrollment = {
   nextAt: string | null;
   outOfOffice: boolean;
   sequenceId: string;
+  // The day the plan chose for email 1. Null only for legacy enrollments.
+  plannedDay: string | null;
 };
 export type Approval = {
   id: string;
   actor: string;
   at: string;
   digest: string;
-  confirmations: number;
   senderApproverId?: string;
 };
-// The first email of one approved sequence, from Apollo draft to delivery.
-export type Dispatch = {
-  state: "drafting" | "attach" | "ready" | "requested" | "sending" | "sent" | "failed" | "blocked";
-  requestedAt: string | null;
-  requestedBy: string | null;
-  sentAt: string | null;
-  problem: string | null;
-};
-// The return-to-work follow-up (Email 2) managed by the dashboard and worker.
-export type FollowUp = {
-  state: "scheduled" | "ready" | "requested" | "sending" | "sent" | "failed" | "blocked" | "skipped";
-  sendDay: string;
-  returnDay: string | null;
-  returnOffset: "same_day" | "next_business_day";
-  source: "wave" | "ooo" | "manual";
-  threadId: string | null;
-  requestedAt: string | null;
-  requestedBy: string | null;
-  sentAt: string | null;
-  problem: string | null;
-};
-// Enough to enroll the contact and build the draft. Apollo's first step is
-// manual, so this permission alone cannot deliver anything.
-export function preparationConfirmed(approval: Approval, senderApproverId?: string) {
-  if (senderApproverId) return approval.senderApproverId === senderApproverId;
-  return !approval.senderApproverId && approval.confirmations >= 1;
-}
-export function deliveryConfirmed(approval: Approval, senderApproverId?: string) {
-  if (senderApproverId) return approval.senderApproverId === senderApproverId;
-  return !approval.senderApproverId && approval.confirmations === 2;
+// Board approval is the permission to send. With a pinned sender, only that
+// approver's own approval counts.
+export function approvalLive(approval: Approval, senderApproverId?: string) {
+  return senderApproverId ? approval.senderApproverId === senderApproverId : !approval.senderApproverId;
 }
 export type ProviderFields = {
   stage?: string;
@@ -320,9 +262,7 @@ export type Config = {
   version: number;
   policy: Policy;
   sender: Sender | null;
-  wave: string;
-  followUpDay: string;
-  returnOffset: "same_day" | "next_business_day";
+  holidays: string[];
   frozen: boolean;
   killRequested: string | null;
   killConfirmed: string | null;
@@ -344,7 +284,6 @@ export type Config = {
     limit: number;
     other: number;
     zones: string[];
-    exact: boolean;
     senderApproverId?: string;
     senderDigest?: string;
   } | null;
@@ -406,8 +345,7 @@ export type SummaryRow = Pick<
   | "project"
   | "enrollment"
   | "approval"
-  | "dispatch"
-  | "followUp"
+  | "byHand"
 > & {
   tier: Result["tier"];
   score: number | null;

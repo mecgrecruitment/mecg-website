@@ -27,6 +27,11 @@ $$;
 create function is_approver() returns boolean language sql stable security definer set search_path=pg_catalog as $$
   select exists(select 1 from mecg_outreach.users where id=mecg_outreach.actor() and approver and active)
 $$;
+-- Any board member on the outreach team (admin or VP) may approve an automatic
+-- email. Releases and registers still need the designated approver.
+create function can_approve() returns boolean language sql stable security definer set search_path=pg_catalog as $$
+  select coalesce(mecg_outreach.actor_role() in ('admin','vp'),false)
+$$;
 create function is_principal() returns boolean language sql stable security definer set search_path=pg_catalog as $$
   select exists(select 1 from mecg_outreach.users where id=mecg_outreach.actor() and principal and active)
 $$;
@@ -35,9 +40,9 @@ grant execute on all functions in schema mecg_outreach to mecg_outreach_web,mecg
 
 create table settings (
   id boolean primary key default true check(id), revision integer not null default 1,
-  policy jsonb not null,sender jsonb, wave date not null default '2026-12-23',
-  follow_up_day date not null default '2027-01-05',
-  return_offset text not null default 'next_business_day' check(return_offset in ('same_day','next_business_day')),
+  policy jsonb not null,sender jsonb,
+  -- Weekdays with no sends. Keep in step with the Apollo schedule's holidays.
+  holidays date[] not null default '{}',
   frozen boolean not null default true, kill_requested_at timestamptz,
   kill_confirmed_at timestamptz, sync_requested_at timestamptz,
   spot_check jsonb, release jsonb, provider_manifest jsonb,
@@ -52,7 +57,9 @@ create table companies(
   version integer not null default 1, reason text not null default '', apollo_account_id text,apollo_org jsonb,
   created_by uuid references users, created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(), responded_at timestamptz, handled_at timestamptz,
-  check(jsonb_typeof(research)='object' and jsonb_typeof(choices)='object')
+  check(jsonb_typeof(research)='object' and jsonb_typeof(choices)='object'),
+  -- Set by the owner (ops.ts move). Without it a company is never emailed automatically.
+  automatic_at timestamptz
 );
 create index assignment on companies((choices->>'pm'));
 create index by_stage on companies(stage,updated_at);
@@ -87,10 +94,14 @@ create table notes(
 create table case_library(
   id text primary key, definition jsonb not null,source_revision text not null
 );
+-- Images shared by every packet, stored once.
+create table packet_parts(digest text primary key check(digest ~ '^[0-9a-f]{64}$'), contents bytea not null);
 create table packets_sent(
   id uuid primary key default gen_random_uuid(),mecg_id text not null references companies on delete cascade,
   manifest jsonb not null, pdf bytea not null check(octet_length(pdf) between 100 and 10485760),
   digest text not null, uploaded_by uuid references users,sent_at timestamptz,created_at timestamptz not null default now(),
+  -- Null when pdf holds the whole file. See packet_bytes().
+  layout jsonb,
   unique(mecg_id,digest),unique(id,mecg_id)
 );
 create table files(
@@ -110,55 +121,28 @@ create table approvals(
   created_at timestamptz not null default now(),revoked_at timestamptz,revocation_reason text
 );
 create unique index one_approval on approvals(mecg_id) where revoked_at is null;
-create table confirmations(
-  id uuid primary key default gen_random_uuid(),approval_id uuid not null references approvals on delete cascade,
-  actor_id uuid not null references users, step integer not null check(step in (1,2)), created_at timestamptz not null default now(),
-  unique(approval_id,step)
-);
 create table enrollments(
   id uuid primary key default gen_random_uuid(),mecg_id text not null references companies on delete cascade,
   contact_id uuid not null,sequence_id text not null, approval_id uuid not null references approvals on delete cascade,
   status text not null check(status in ('reserved','uncertain','active','paused','finished','failed','stopped')),
   step integer not null default 0, next_at timestamptz, out_of_office boolean not null default false, provider_id text,
+  -- The day the daily plan chose for email 1; the follow-up is a week later.
+  planned_day date,
   snapshot jsonb not null default '{}',created_at timestamptz not null default now(),
   foreign key(contact_id,mecg_id) references contacts(id,mecg_id) on delete cascade,
   unique(contact_id,sequence_id)
 );
 create unique index one_live_enrollment on enrollments(mecg_id) where status in ('reserved','uncertain','active','paused');
--- One row per approved sequence: the first email from draft to delivery.
-create table dispatches(
-  approval_id uuid primary key references approvals on delete cascade,
-  mecg_id text not null references companies on delete cascade,
-  state text not null check(state in ('drafting','attach','ready','requested','sending','sent','failed','blocked')),
-  message_id text unique,task_id text unique,requested_by uuid references users,requested_at timestamptz,
-  attempted_at timestamptz,checked_at timestamptz,sent_at timestamptz,problem text,
-  updated_at timestamptz not null default now(),
-  check(state not in ('attach','ready','requested','sending') or message_id is not null),
-  check(state<>'requested' or (requested_by is not null and requested_at is not null))
+create index enrollments_by_day on enrollments(planned_day) where planned_day is not null;
+-- Email 1 links the approved packet. Only a hash of the link token is kept.
+-- A link serves bytes only while its approval is live and every digest matches.
+create table packet_links(
+  token_hash text primary key check(token_hash ~ '^[0-9a-f]{64}$'),
+  approval_id uuid not null unique references approvals on delete cascade,
+  packet_id uuid not null references packets_sent on delete cascade,
+  digest text not null check(digest ~ '^[0-9a-f]{64}$'),
+  revoked_at timestamptz, created_at timestamptz not null default now()
 );
-create index open_dispatches on dispatches(state) where state in ('drafting','attach','requested','sending');
--- One row per approved sequence: the return-to-work follow-up (Email 2),
--- supporting wave-level return dates and per-contact OOO return reschedules.
-create table follow_ups(
-  approval_id uuid primary key references approvals on delete cascade,
-  mecg_id text not null references companies on delete cascade,
-  state text not null check(state in ('scheduled','ready','requested','sending','sent','failed','blocked','skipped')),
-  send_day date not null,
-  return_day date,
-  return_offset text not null default 'next_business_day' check(return_offset in ('same_day','next_business_day')),
-  source text not null default 'wave' check(source in ('wave','ooo','manual')),
-  thread_id text,
-  message_id text unique,
-  requested_by uuid references users,
-  requested_at timestamptz,
-  attempted_at timestamptz,
-  checked_at timestamptz,
-  sent_at timestamptz,
-  problem text,
-  updated_at timestamptz not null default now(),
-  check(state<>'requested' or (requested_by is not null and requested_at is not null))
-);
-create index open_follow_ups on follow_ups(state,send_day) where state in ('ready','requested','sending');
 create table activities(
   id text primary key,mecg_id text not null references companies on delete cascade,contact_id uuid,
   kind text not null, occurred_at timestamptz, seen_at timestamptz not null default now(),
@@ -184,6 +168,15 @@ create table sync_runs(
   mode text not null,status text not null default 'running',pulled integer not null default 0,pushed integer not null default 0,
   failed integer not null default 0, credits jsonb, problem text
 );
+-- Cron lanes take a row lease by conditional upsert, which works through a
+-- transaction pooler, unlike a session advisory lock.
+create table cron_leases(
+  name text primary key check(name ~ '^[a-z]{1,20}$'), holder uuid not null, until timestamptz not null
+);
+-- The shared hourly Apollo request allowance across serverless invocations.
+create table apollo_requests(
+  hour timestamptz primary key check(date_trunc('hour',hour)=hour), count integer not null check(count>=0)
+);
 create table alerts(
   id uuid primary key default gen_random_uuid(),mecg_id text references companies on delete cascade,
   audience text not null, event_key text not null unique, kind text not null,
@@ -202,24 +195,23 @@ begin
   for t in select tablename from pg_tables where schemaname='mecg_outreach' loop
     execute format('alter table %I enable row level security',t);
     execute format('create policy worker_scope on %I to mecg_outreach_worker using(true) with check(true)',t);
-    if t not in ('suppression','provider_evidence','jobs') then
+    if t not in ('suppression','provider_evidence','jobs','cron_leases','apollo_requests') then
       execute format('create policy workspace_read on %I for select to mecg_outreach_web using(mecg_outreach.actor_role() is not null)',t);
     end if;
   end loop;
-  foreach t in array array['companies','contacts','projects','packets_sent','approvals'] loop
+  foreach t in array array['companies','contacts','projects','packets_sent','packet_parts','approvals'] loop
     execute format('create policy leaders_write on %I for all to mecg_outreach_web using(mecg_outreach.actor_role() in (''admin'',''vp'')) with check(mecg_outreach.actor_role() in (''admin'',''vp''))',t);
   end loop;
 end $$;
 -- An approval is insert-only for the designated approver. Leaders can
 -- invalidate it through a limited column grant but cannot change its content.
 drop policy leaders_write on approvals;
-create policy approve on approvals for insert to mecg_outreach_web with check (is_approver() and actor_id=actor());
+create policy approve on approvals for insert to mecg_outreach_web with check (can_approve() and actor_id=actor());
 create policy invalidate on approvals for update to mecg_outreach_web using (actor_role() in ('admin','vp') and revoked_at is null) with check (revoked_at is not null);
-create policy record_review on previews for insert to mecg_outreach_web with check (is_approver() and actor_id=actor());
-create policy record_confirm on confirmations for insert to mecg_outreach_web with check (is_principal() and actor_id=actor());
-create policy request_send on dispatches for update to mecg_outreach_web using (is_principal() or is_approver()) with check (is_principal() or is_approver());
-create policy add_follow_up on follow_ups for insert to mecg_outreach_web with check (actor_role() in ('admin','vp'));
-create policy manage_follow_up on follow_ups for update to mecg_outreach_web using (actor_role() in ('admin','vp') or is_principal() or is_approver()) with check (actor_role() in ('admin','vp') or is_principal() or is_approver());
+create policy record_review on previews for insert to mecg_outreach_web with check (can_approve() and actor_id=actor());
+-- The approver records a link with an approval; leaders revoke it with one.
+create policy add_link on packet_links for insert to mecg_outreach_web with check (can_approve());
+create policy reuse_link on packet_links for update to mecg_outreach_web using (actor_role() in ('admin','vp')) with check (actor_role() in ('admin','vp'));
 create policy pm_create on companies for insert to mecg_outreach_web with check(actor_role()='pm' and origin='manual' and created_by=actor() and choices->>'pm'=actor()::text and stage='Review');
 create policy pm_edit on companies for update to mecg_outreach_web using(actor_role()='pm' and choices->>'pm'=actor()::text) with check(choices->>'pm'=actor()::text);
 create function assigned(company text) returns boolean language sql stable security invoker set search_path=pg_catalog as $$
@@ -244,17 +236,17 @@ create policy add_alert on alerts for insert to mecg_outreach_web with check(act
 
 grant select on all tables in schema mecg_outreach to mecg_outreach_web,mecg_outreach_worker;
 grant usage,select on all sequences in schema mecg_outreach to mecg_outreach_web,mecg_outreach_worker;
-grant insert on users,companies,contacts,projects,packets_sent,files,notes,previews,approvals,confirmations,suppression,audit_log,jobs,alerts,follow_ups to mecg_outreach_web;
+grant insert on users,companies,contacts,projects,packets_sent,packet_parts,files,notes,previews,approvals,suppression,audit_log,jobs,alerts,packet_links to mecg_outreach_web;
 grant update(views,revision,display_name,role,active,email_digest) on users to mecg_outreach_web;
-grant update(revision,policy,sender,wave,follow_up_day,return_offset,frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,spot_check,release,register_confirmation,updated_at) on settings to mecg_outreach_web;
+grant update(revision,policy,sender,holidays,frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,spot_check,release,register_confirmation,updated_at) on settings to mecg_outreach_web;
 grant update(research,choices,locks,stage,reason,version,updated_at,handled_at,name) on companies to mecg_outreach_web;
-grant update(state,requested_by,requested_at,problem,updated_at) on dispatches to mecg_outreach_web;
-grant update(state,send_day,return_day,return_offset,source,requested_by,requested_at,problem,updated_at) on follow_ups to mecg_outreach_web;
+grant update(approval_id,revoked_at,created_at) on packet_links to mecg_outreach_web;
 grant update(details) on projects to mecg_outreach_web;
 grant update(removed) on files,notes to mecg_outreach_web;
 grant update(closed_at) on contacts to mecg_outreach_web;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_web;
-grant insert,update on companies,contacts,enrollments,dispatches,follow_ups,activities,jobs,sync_runs,alerts,packets_sent to mecg_outreach_worker;
+grant insert,update on companies,contacts,enrollments,activities,jobs,sync_runs,alerts,packets_sent,cron_leases,apollo_requests to mecg_outreach_worker;
+grant update(revoked_at) on packet_links to mecg_outreach_worker;
 grant insert on suppression,audit_log to mecg_outreach_worker;
 grant update(revoked_at,revocation_reason) on approvals to mecg_outreach_worker;
 grant update(frozen,kill_requested_at,kill_confirmed_at,sync_requested_at,updated_at) on settings to mecg_outreach_worker;
@@ -285,66 +277,6 @@ begin
 end $$;
 create trigger dispatch_guard before update on settings for each row execute function protect_dispatch();
 revoke all on function protect_dispatch() from public;
--- The website can only queue a prepared email or take it back out of the
--- queue. The worker owns every other transition.
-create function guard_send() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
-begin
-  if current_user='mecg_outreach_web' then
-    if not ((old.state in ('ready','failed') and new.state='requested' and new.requested_by=actor())
-         or (old.state='requested' and new.state='ready')) then
-      raise exception 'This email cannot move to that state';
-    end if;
-    if not (is_principal() or exists(select 1 from approvals a where a.id=old.approval_id
-         and a.revoked_at is null and is_approver() and a.snapshot->>'senderApproverId'=actor()::text)) then
-      raise exception 'Only a designated sender can send this email';
-    end if;
-  end if;
-  return new;
-end $$;
-create trigger send_guard before update on dispatches for each row execute function guard_send();
-revoke all on function guard_send() from public;
--- The website can schedule a contact's return-to-work follow-up date, skip it,
--- or queue/unqueue delivery. The worker owns sending and final settlement.
-create function guard_follow_up() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
-begin
-  if current_user='mecg_outreach_web' then
-    if old.state in ('sending','sent') then
-      raise exception 'This follow-up is already sending or sent';
-    end if;
-    if new.state in ('sending','sent','blocked') then
-      raise exception 'This follow-up cannot move to that state';
-    end if;
-    if new.state='requested' or old.state='requested' then
-      if not ((old.state in ('ready','failed') and new.state='requested' and new.requested_by=actor())
-           or (old.state='requested' and new.state='ready')) then
-        raise exception 'This follow-up cannot move to that state';
-      end if;
-      if not (is_principal() or exists(select 1 from approvals a where a.id=old.approval_id
-           and a.revoked_at is null and is_approver() and a.snapshot->>'senderApproverId'=actor()::text)) then
-        raise exception 'Only a designated sender can queue this follow-up';
-      end if;
-    elsif actor_role() not in ('admin','vp') then
-      raise exception 'Only outreach leaders can reschedule or skip a follow-up';
-    end if;
-  end if;
-  return new;
-end $$;
-create trigger follow_up_guard before update on follow_ups for each row execute function guard_follow_up();
-revoke all on function guard_follow_up() from public;
--- Any pause or emergency stop empties the send queue. Resuming enrollment
--- must never release an email that someone queued before the stop.
-create function clear_send_queue() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
-begin
-  if new.frozen then
-    update dispatches set state='ready',requested_by=null,requested_at=null,
-      problem='The queue was paused. Send it again.',updated_at=new.updated_at where state='requested';
-    update follow_ups set state='ready',requested_by=null,requested_at=null,
-      problem='The queue was paused. Queue it again.',updated_at=new.updated_at where state='requested';
-  end if;
-  return new;
-end $$;
-create trigger clear_queue after update on settings for each row execute function clear_send_queue();
-revoke all on function clear_send_queue() from public;
 -- Defend column boundaries even when a client issues SQL without the UI.
 create function validate_user_edit() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
 begin
@@ -368,8 +300,8 @@ begin
   if actor_role()='pm' and tg_op='INSERT' and (new.choices->>'personalAuthor'<>'' or
     new.choices->>'override' is not null or new.apollo_account_id is not null or
     new.research->>'judgment'<>'unreviewed') then raise exception 'New leads require review';end if;
-  if new.stage='Approved' and (tg_op='INSERT' or old.stage<>'Approved') and not is_approver() then
-    raise exception 'Only the approver can approve';
+  if new.stage='Approved' and (tg_op='INSERT' or old.stage<>'Approved') and not can_approve() then
+    raise exception 'Only a board member can approve';
   end if;
   if new.stage='Approved' and (tg_op='INSERT' or old.stage<>'Approved') and not exists
     (select 1 from approvals where mecg_id=new.mecg_id and revoked_at is null and actor_id=actor()) then
@@ -392,6 +324,32 @@ begin
 end $$;
 revoke all on function erase_expired() from public;
 grant execute on function erase_expired() to mecg_outreach_worker;
+-- A packet's exact file. Images shared by every company's copy are stored once
+-- in packet_parts; layout lists each shared digest or how many bytes to take
+-- from pdf. A missing part changes the hash, so the callers refuse the file.
+create function packet_bytes(packet uuid) returns bytea language sql stable set search_path=pg_catalog as $$
+  select case when p.layout is null then p.pdf else (
+    select string_agg(case when jsonb_typeof(s.step)='number' then substring(p.pdf from s.at+1 for (s.step #>> '{}')::int)
+        else (select contents from mecg_outreach.packet_parts where digest=s.step #>> '{}') end,''::bytea order by s.ord)
+    from (select step,ord,coalesce(sum(case when jsonb_typeof(step)='number' then (step #>> '{}')::int else 0 end)
+        over(order by ord rows between unbounded preceding and 1 preceding),0)::int as at
+      from jsonb_array_elements(p.layout) with ordinality x(step,ord)) s) end
+  from mecg_outreach.packets_sent p where p.id=packet
+$$;
+revoke all on function packet_bytes(uuid) from public;
+grant execute on function packet_bytes(uuid) to mecg_outreach_web,mecg_outreach_worker;
+-- The public packet route's only read. It returns bytes for a live link of a
+-- live approval and the digests the route compares against the bytes.
+create function packet_for_link(hashed text) returns table(pdf bytea,link_digest text,stored_digest text,approved_digest text)
+language sql stable security definer set search_path=pg_catalog as $$
+  select mecg_outreach.packet_bytes(p.id),l.digest,p.digest,a.snapshot->'pdf'->>'digest'
+  from mecg_outreach.packet_links l
+  join mecg_outreach.approvals a on a.id=l.approval_id and a.revoked_at is null
+  join mecg_outreach.packets_sent p on p.id=l.packet_id and p.mecg_id=a.mecg_id
+  where l.token_hash=hashed and l.revoked_at is null
+$$;
+revoke all on function packet_for_link(text) from public;
+grant execute on function packet_for_link(text) to mecg_outreach_web;
 -- One row per company a VP emails from their own mailbox. The website never
 -- sends: it records who approved which exact text and when each email went out.
 create table if not exists hand_sends(
@@ -413,6 +371,8 @@ create table if not exists hand_sends(
   outcome text check(outcome in ('replied','declined')),
   version integer not null default 1,
   updated_at timestamptz not null default now(),
+  -- Set by the owner to hand this company to the automatic list.
+  moved_at timestamptz,
   check((approved_at is null)=(approved is null)),
   check(approved_at is null or (address<>'' and first_name<>'' and not hold)),
   check(sent_1_at is null or approved_at is not null),
@@ -463,6 +423,8 @@ begin
   end if;
   if new.approved_at is not null and old.approved_at is null then
     if not is_approver() then raise exception 'Only an approver can approve'; end if;
+    if new.moved_at is not null then raise exception 'This company moved to the automatic list'; end if;
+    perform 1 from companies where mecg_id=new.mecg_id for update;
     if exists(select 1 from approvals where mecg_id=new.mecg_id and revoked_at is null) then
       raise exception 'This company is already approved for automated sending';
     end if;
@@ -472,10 +434,15 @@ end $$;
 drop trigger if exists hand_send_guard on hand_sends;
 create trigger hand_send_guard before update on hand_sends for each row execute function guard_hand_send();
 revoke all on function guard_hand_send() from public;
--- A company emailed by hand can never also enter the automated sequence.
+-- One list owns each company. While it is on a VP's list it can never enter the
+-- automated sequence, whoever approves first. The row lock settles a tie.
 create or replace function block_double_send() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
 begin
-  if exists(select 1 from hand_sends where mecg_id=new.mecg_id and approved_at is not null) then
+  perform 1 from companies where mecg_id=new.mecg_id for update;
+  if exists(select 1 from companies where mecg_id=new.mecg_id and automatic_at is null) then
+    raise exception 'This company is not on the automatic list';
+  end if;
+  if exists(select 1 from hand_sends where mecg_id=new.mecg_id and (moved_at is null or approved_at is not null or hold)) then
     raise exception 'This company is being emailed by hand';
   end if;
   return new;

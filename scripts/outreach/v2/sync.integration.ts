@@ -35,31 +35,20 @@ test("Apollo contract simulation · network disabled", async (t) => {
       id: a.id,
       version: 1,
       digest: company.digest,
-      confirm: { facts: true, attachment: true, schedule: true, copy: true },
+      confirm: { facts: true, schedule: true, copy: true },
     });
     const receipt = (await readCompany(env, approver, a.id)).receipt;
     await mutate(env, approver, { op: "approve", items: [{ id: a.id, version: 1, receipt }] });
+    // Board approval is the permission to send. These cases start from an
+    // enrollment the plan put on December 23.
     const signed = await readCompany(env, owner, a.id);
-    const consent = {
-      op: "confirm",
-      approval: signed.row.approval!.id,
-      id: a.id,
-      version: 2,
-      digest: signed.digest,
-    };
-    await mutate(env, owner, { ...consent, step: 1 });
     f.setNow("2026-12-22T16:02:00Z");
-    // These cases start from a delivered email, so record its Send permission.
-    await f.root.begin(async (db) => {
-      await scoped(db);
-      await db`insert into confirmations(approval_id,actor_id,step,created_at) values(${consent.approval},${owner.id},2,${env.now()})`;
-    });
     const remote = mock.record(a, signed.approvedPreview!.variables);
     await f.root.begin(async (db) => {
       await scoped(db);
       await db`update companies set stage='Enrolled',apollo_account_id=${String(remote.account_id)} where mecg_id=${a.id}`;
       await db`update contacts set apollo_contact_id=${String(remote.id)} where mecg_id=${a.id}`;
-      await db`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status) values(${a.id},${signed.row.contactId},${mock.s.sequence},${signed.row.approval!.id},'active')`;
+      await db`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status,planned_day) values(${a.id},${signed.row.contactId},${mock.s.sequence},${signed.row.approval!.id},'active','2026-12-23')`;
       await db`update jobs set state='done' where kind='enroll'`;
     });
     f.setNow(first);
@@ -241,47 +230,33 @@ test("Apollo contract simulation · network disabled", async (t) => {
       );
     },
   );
-  await t.test("T10 and T11 · modeled dates, same thread, holiday gap and no early restart", async () => {
+  await t.test("T10 and T11 · one email on the planned day and never a second", async () => {
     const m = await begin();
     m.deliver(first);
-    f.setNow("2026-12-23T17:00:00Z");
-    Object.assign(m.status(m.contacts[0]), { status: "paused", auto_unpause_at: "2027-01-05T13:00:00Z" });
     await run(m);
-    const pause = await readCompany(env, owner, a.id);
-    assert.equal(pause.row.stage, "Paused");
-    for (let n = 0; n < 12; n++) {
-      const dt = new Date("2026-12-24T14:00:00Z");
-      dt.setUTCDate(dt.getUTCDate() + n);
-      m.deliver(dt.toISOString());
-    }
-    assert.equal(m.messages.length, 1);
-    for (const day of ["2027-01-05", "2027-01-14"]) {
-      const at = day + "T14:00:00Z";
-      f.setNow(at);
-      m.deliver(at);
-      await run(m);
-    }
+    f.setNow("2027-01-06T14:00:00Z");
+    for (const d of ["2026-12-24", "2026-12-30", "2027-01-06"]) m.deliver(d + "T14:00:00Z");
+    await run(m);
     assert.deepEqual(
       m.messages.map((v) => String(v.completed_at).slice(0, 10)),
-      ["2026-12-23", "2027-01-05", "2027-01-14"],
+      ["2026-12-23"],
     );
-    assert.equal(new Set(m.messages.map((x) => x.provider_thread_id)).size, 1);
-    assert.equal((await readCompany(env, vp, a.id)).activities.filter((x) => x.kind === "sent").length, 3);
+    assert.equal((await readCompany(env, vp, a.id)).activities.filter((x) => x.kind === "sent").length, 1);
   });
-  await t.test(
-    "A missing holiday pause freezes delivery and is never described as an auto-restart",
-    async () => {
-      const m = await begin();
-      m.deliver(first);
-      f.setNow("2026-12-23T17:00:00Z");
-      const result = await synchronize(agent, m.api, { mode: "full", channel });
-      assert.equal(result.status, "failed");
-      assert.equal(m.status(m.contacts[0]).status, "paused");
-      const d = await readCompany(env, approver, a.id);
-      assert.equal(d.row.stage, "Paused");
-      assert.match(d.row.reason, /verified restart/);
-    },
-  );
+  await t.test("An email Apollo sends before its planned day stops the sequence", async () => {
+    const m = await begin();
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`update enrollments set planned_day='2026-12-24'`;
+    });
+    m.deliver(first);
+    const result = await synchronize(agent, m.api, { mode: "full", channel });
+    assert.equal(result.status, "failed");
+    assert.equal(m.sequence.active, false);
+    const d = await readCompany(env, approver, a.id);
+    assert.equal(d.row.stage, "Paused");
+    assert.match(d.row.reason, /date or hours/);
+  });
   for (const colleague of [false, true])
     await t.test(
       colleague
@@ -351,7 +326,7 @@ test("Apollo contract simulation · network disabled", async (t) => {
     "A mismatch stops the whole sequence and repeat pulls preserve stop confirmation",
     async () => {
       for (const change of [
-        { attachment_ids: [] },
+        { attachment_ids: ["packet.pdf"] },
         { enable_click_tracking: true },
         { to_email: "different@" + a.domain },
       ]) {
@@ -495,35 +470,29 @@ test("Apollo contract simulation · network disabled", async (t) => {
     );
   });
   await t.test(
-    "January capacity includes pending follow-ups without disturbing December approvals",
+    "Capacity counts today only, and a new holiday moves the plan without touching enrollments",
     async () => {
       const m = await begin();
       m.deliver(first);
       await run(m);
-      const dec = await readWorkspace(env, owner);
-      assert.deepEqual(
-        dec.guard.plan.days.map((slot) => slot.booked),
-        [1, 1, 1],
-      );
-      f.setNow("2026-12-28T14:01:00Z");
+      const before = await readWorkspace(env, owner);
+      assert.deepEqual([before.guard.plan.day, before.guard.plan.booked], ["2026-12-23", 1]);
+      assert.equal(before.guard.plan.available, 49);
       const change = {
         op: "configure",
-        wave: "2027-01-05",
-        version: dec.config.version,
-        policy: dec.config.policy,
-        sender: dec.config.sender,
+        version: before.config.version,
+        policy: before.config.policy,
+        sender: before.config.sender,
+        holidays: ["2026-12-23"],
       };
-      await assert.rejects(mutate(env, owner, { ...change, policy: { ...dec.config.policy, capacity: 75 } }));
+      await assert.rejects(mutate(env, owner, { ...change, policy: { ...before.config.policy, capacity: 75 } }));
+      await assert.rejects(mutate(env, owner, { ...change, holidays: ["2026-12-26"] }), /weekdays/);
       await mutate(env, owner, change);
-      const jan = await readWorkspace(env, owner);
-      assert.equal(jan.config.frozen, true);
-      assert.equal(jan.guard.plan.available, 49);
-      assert.equal(jan.rows[0].stage, "Enrolled");
-      assert.equal(jan.rows[0].approval?.id, dec.rows[0].approval?.id);
-      assert.equal(jan.guard.plan.days[0].day, "2027-01-05");
-      // The December return date stays put; the January cohort gets its own email 2.
-      assert.equal(jan.config.followUpDay, "2027-01-05");
-      assert.equal(jan.guard.plan.days[1].day, "2027-01-12");
+      const after = await readWorkspace(env, owner);
+      assert.deepEqual(after.config.holidays, ["2026-12-23"]);
+      assert.equal(after.rows[0].stage, "Enrolled");
+      assert.equal(after.rows[0].approval?.id, before.rows[0].approval?.id);
+      assert.equal(after.guard.plan.day, "2026-12-24");
     },
   );
   await t.test(

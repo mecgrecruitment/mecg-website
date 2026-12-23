@@ -107,6 +107,10 @@ const isSessionFreeRoute = createRouteMatcher([
   "/api/insights/collect",
   "/api/interest",
   "/api/links/visit",
+  // Neither reads a session: the packet link is public and the outreach
+  // crons authenticate with CRON_SECRET.
+  "/p/(.*)",
+  "/api/outreach/cron/(.*)",
 ]);
 
 export function proxy(request: NextRequest, event: NextFetchEvent) {
