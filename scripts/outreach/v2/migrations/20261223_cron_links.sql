@@ -112,15 +112,15 @@ end $$;
 create or replace function block_double_send() returns trigger language plpgsql security definer set search_path=pg_catalog,mecg_outreach as $$
 begin
   perform 1 from companies where mecg_id=new.mecg_id for update;
+  if exists(select 1 from hand_sends where mecg_id=new.mecg_id and (moved_at is null or approved_at is not null or hold)) then
+    raise exception 'This company is being emailed by hand';
+  end if;
   if exists(select 1 from companies where mecg_id=new.mecg_id and (automatic_at is null or automatic_signer is null)) then
     raise exception 'This company is not on the automatic list';
   end if;
   if not exists(select 1 from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null
       where c.mecg_id=new.mecg_id and lower(t.address)=c.automatic_address) then
     raise exception 'The contact is not the one approved for the automatic list';
-  end if;
-  if exists(select 1 from hand_sends where mecg_id=new.mecg_id and (moved_at is null or approved_at is not null or hold)) then
-    raise exception 'This company is being emailed by hand';
   end if;
   return new;
 end $$;

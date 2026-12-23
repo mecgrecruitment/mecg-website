@@ -369,11 +369,16 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     await own(`update companies set automatic_signer='${owner.id}' where mecg_id='${c.id}'`);
     assert.deepEqual((await load(false)).missing, [c.id]);
     // Same name, but the PDF shows an address that isn't theirs on the site.
-    await own(`update users set email_digest=repeat('0',64) where id='${vp.id}'`);
+    const register = (digest: string) =>
+      f.root.begin(async (db) => {
+        await scoped(db, owner.id);
+        await db`update users set email_digest=${digest} where id=${vp.id}`;
+      });
+    await register("0".repeat(64));
     const stranger = await load(true);
     assert.deepEqual([stranger.loaded[packet.name], stranger.missing.length], [0, 2]);
     assert.match(stranger.refused.join(), /registered/);
-    await own(`update users set email_digest='${fingerprint(env.key, "user", vp.email)}' where id='${vp.id}'`);
+    await register(fingerprint(env.key, "user", vp.email));
     assert.equal(await stored(), null);
     await own(`update companies set automatic_signer='${vp.id}'`);
     assert.equal((await load(true)).loaded[packet.name], 2);
