@@ -218,6 +218,12 @@ test("several people at one company", async (t) => {
     });
     const wrong = await loadPeople(worker, [at(kept, ["Flo"], owner.name)], [], true);
     assert.match(wrong.skipped.join(), /assigned to someone else/);
+    // The list says who should already be first, and a mismatch stops that company.
+    const first = async (keepFirst: string | null) =>
+      (await loadPeople(worker, [{ ...at(kept, ["Flo"]), keepFirst }])).skipped.join();
+    assert.match(await first("Someone Else"), /Someone Else should be first, but the page has Old Contact/);
+    assert.match(await first(null), /Flo Sample should be first, but the page has Old Contact/);
+    assert.equal(await first("Old Contact"), "");
     const report = await loadPeople(
       worker,
       [at(kept, ["Flo", "Gus"]), at(blank, ["Hal", "Ida"]), at(marked, ["Jo"])],
@@ -225,6 +231,8 @@ test("several people at one company", async (t) => {
       true,
     );
     assert.deepEqual(report.skipped, [`${marked.name}: Do not contact.`]);
+    const settled = await loadPeople(worker, [at(marked, ["Jo"])], [], false, new Set([marked.id]));
+    assert.deepEqual([settled.skipped, settled.peopleAdded], [[], { [approver.name]: 1 }]);
     const names = async (c: typeof kept) =>
       (await root`select full_name from mecg_outreach.hand_sends where mecg_id=${c.id} order by slot`).map(
         (r) => r.full_name,
@@ -238,5 +246,210 @@ test("several people at one company", async (t) => {
       worker.sql`insert into mecg_outreach.hand_sends(mecg_id,slot,sender_id,sender_title) values(${blank.id},3,${owner.id},'x')`,
       /same sender/,
     );
+  });
+
+  await t.test("a held person 1 is replaced on the page, and the loader finishes the entry", async () => {
+    const c = synthetic(65);
+    await f.seed({ ...c, contact: null });
+    const old = {
+      firstName: "Old",
+      fullName: "Old Contact",
+      title: "",
+      note: "Old role not confirmed.",
+      address: "",
+    };
+    const entry = { id: c.id, company: c.name, sender: approver.name, first: true, hold: true, person: old };
+    await loadHandBatch(worker, [entry], true);
+    const p = (n: string, more: object = {}) =>
+      person(n, {
+        address: `${n}@${c.domain}`.toLowerCase(),
+        packet: `MECG x ${c.name} - Strategy & Supply Chain.pdf`,
+        service: "operations",
+        cases: ["gm", "filtration"],
+        ...more,
+      });
+    const three = [
+      {
+        name: c.name,
+        domain: c.domain,
+        sector: "x",
+        sender: approver.name,
+        people: [p("Kim", { bounce: true }), p("Lou"), p("Max")],
+      },
+    ];
+    // Without the page, the held contact keeps the first place and the third person is left out.
+    const before = await loadPeople(worker, three);
+    assert.deepEqual(
+      [before.firstOnHold, before.peopleAdded],
+      [[`Old Contact, ${c.name}`], { [approver.name]: 2 }],
+    );
+    // A list that wants Kim first refuses the company until someone makes room.
+    const strict = await loadPeople(worker, [{ ...three[0], keepFirst: null }]);
+    assert.deepEqual(
+      [strict.skipped, strict.peopleAdded],
+      [[`${c.name}: save Kim Sample over the held first contact on the page first`], {}],
+    );
+    const get = async (slot: number) => (await getOutreachCompany(approver.id, c.id, slot))!;
+    const save = {
+      op: "recipient",
+      id: c.id,
+      version: (await get(1)).hand!.version,
+      firstName: "Kim",
+      fullName: "Kim Sample",
+      personTitle: "Director",
+      address: `kim@${c.domain}`,
+      hold: false,
+    };
+    await updateHandSend(approver.id, "Test", save);
+    const report = await loadPeople(worker, [{ ...three[0], keepFirst: null }], [], true);
+    assert.deepEqual(
+      [report.finished, report.peopleAdded, report.skipped],
+      [[`Kim Sample, ${c.name}`], { [approver.name]: 2 }, []],
+    );
+    const kim = await get(1);
+    assert.deepEqual(
+      [kim.hand!.state, kim.hand!.mayBounce, kim.packetFile],
+      ["approve", true, three[0].people[0].packet],
+    );
+    assert.equal(kim.hand!.others.length, 2);
+    assert.equal(kim.hand!.note, ""); // The old contact's note doesn't follow the new person.
+    // Nothing more to do on a second run, and the older loader doesn't hold them again.
+    assert.deepEqual((await loadPeople(worker, three, [], true)).finished, []);
+    assert.deepEqual((await loadHandBatch(worker, [entry], true)).holdsAdded, []);
+    assert.equal((await get(1)).hand!.hold, false);
+  });
+  await t.test("colleagues replace a backup, and an approved or emailed person 1 is left alone", async () => {
+    const c = synthetic(66);
+    await f.seed({ ...c, contact: null });
+    const one = { firstName: "One", fullName: "Person One", title: "", note: "", address: `one@${c.domain}` };
+    const backup = {
+      firstName: "Spare",
+      fullName: "Spare Person",
+      title: "",
+      address: `spare@${c.domain}`,
+      status: "verified",
+    };
+    const entry = {
+      id: c.id,
+      company: c.name,
+      sender: approver.name,
+      first: false,
+      hold: false,
+      person: one,
+      backup,
+    };
+    assert.equal((await loadHandBatch(worker, [entry], true)).backupsAdded.length, 1);
+    const get = async (slot: number) => (await getOutreachCompany(approver.id, c.id, slot))!;
+    const go = async (slot: number, op: object) =>
+      (
+        await updateHandSend(approver.id, "Test", {
+          id: c.id,
+          slot,
+          version: (await get(slot)).hand!.version,
+          ...op,
+        })
+      ).company;
+    assert.equal((await get(1)).hand!.backup!.fullName, "Spare Person");
+    await go(1, { op: "approve", shown: shownText((await get(1)).emails) });
+    const text = (await go(1, { op: "sent", step: 1 })).emails[0].body;
+    const at = (sender: string): Large => [
+      {
+        name: c.name,
+        domain: c.domain,
+        sector: "x",
+        sender,
+        people: ["Ned", "Oz"].map((n) =>
+          person(n, {
+            address: `${n}@${c.domain}`.toLowerCase(),
+            packet: `MECG x ${c.name} - Software & Engineering.pdf`,
+          }),
+        ),
+      },
+    ];
+    assert.match(
+      (await loadPeople(worker, at(owner.name), [], true)).skipped.join(),
+      /assigned to someone else/,
+    );
+    assert.deepEqual((await loadPeople(worker, at(approver.name), [], true)).peopleAdded, {
+      [approver.name]: 2,
+    });
+    const first = await get(1);
+    assert.deepEqual([first.hand!.backup, first.hand!.state, first.emails[0].body], [null, "waiting", text]);
+    // The three-day wait counts from person 1's earlier email.
+    await go(2, { op: "approve", shown: shownText((await get(2)).emails) });
+    assert.equal((await get(2)).hand!.state, "spaced");
+    // After a bounce there is still no switch, and a reload adds no backup.
+    assert.deepEqual(
+      [(await go(1, { op: "outcome", outcome: "bounced" })).hand!.state, (await get(1)).hand!.backup],
+      ["address", null],
+    );
+    await assert.rejects(go(1, { op: "switch" }), /can't be used yet/);
+    const again = await loadHandBatch(
+      worker,
+      [{ ...entry, backup: { ...backup, title: "New title" } }],
+      true,
+    );
+    assert.deepEqual([again.backupsAdded, again.firstFromBackups, again.recipientsFilled], [[], [], []]);
+  });
+
+  await t.test("a person's old note goes, and the company's hold reason stays", async () => {
+    const c = synthetic(67);
+    await f.seed({ ...c, contact: null });
+    const old = {
+      firstName: "Old",
+      fullName: "Old Contact",
+      title: "",
+      note: "Route is the supplier portal.",
+      address: "",
+    };
+    await loadHandBatch(
+      worker,
+      [{ id: c.id, company: c.name, sender: approver.name, first: true, hold: false, person: old }],
+      true,
+    );
+    await root`update mecg_outreach.companies set reason='Another campaign covers this company.' where mecg_id=${c.id}`;
+    const people = [
+      person("Pat", { address: `pat@${c.domain}`, packet: `MECG x ${c.name} - Software & Engineering.pdf` }),
+    ];
+    await loadPeople(
+      worker,
+      [{ name: c.name, domain: c.domain, sector: "x", sender: approver.name, people }],
+      [],
+      true,
+    );
+    const get = async () => (await getOutreachCompany(approver.id, c.id, 1))!;
+    const save = async (more: object) => {
+      const { hand } = await get();
+      const { firstName, fullName, personTitle, address, hold, version } = hand!;
+      return updateHandSend(approver.id, "Test", {
+        op: "recipient",
+        id: c.id,
+        version,
+        firstName,
+        fullName,
+        personTitle,
+        address,
+        hold,
+        ...more,
+      });
+    };
+    // The loader can put a new person here but can't clear the old one's note.
+    assert.deepEqual(
+      [(await get()).hand!.fullName, (await get()).hand!.note],
+      ["Pat Sample", "Route is the supplier portal."],
+    );
+    // Saving the same person keeps it. Holding and then clearing them settles it.
+    await save({ personTitle: "VP" });
+    assert.equal((await get()).hand!.note, "Route is the supplier portal.");
+    await save({ hold: true });
+    await save({ hold: false });
+    assert.deepEqual(
+      [(await get()).hand!.note, (await get()).reason],
+      ["", "Another campaign covers this company."],
+    );
+    // A bounce is never cleared this way.
+    await root`update mecg_outreach.hand_sends set note='x@example.test bounced on 2027-01-05.' where mecg_id=${c.id}`;
+    await save({ firstName: "New", fullName: "New Person" });
+    assert.match((await get()).hand!.note, /bounced on/);
   });
 });

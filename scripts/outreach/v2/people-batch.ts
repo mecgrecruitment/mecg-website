@@ -1,7 +1,7 @@
 // Load several people per company into hand_sends, up to three each.
 // Previews by default. Never approves, sends or changes a person already loaded.
-// Usage: node scripts/outreach/v2/people-batch.ts --data /abs/private/data --audit /abs/audit.json [--apply]
-import { readFileSync } from "node:fs";
+// Usage: node scripts/outreach/v2/people-batch.ts --data /abs/private/data --audit /abs/audit.json [--file name.json] [--apply]
+import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { z } from "zod";
 import { check } from "../../../src/lib/outreach/contract.ts";
@@ -36,13 +36,22 @@ export const largeSchema = z.array(
       .regex(/^[a-z0-9.-]+\.[a-z]+$/),
     sector: z.string(),
     sender: z.string(),
+    // Who must already be first here. Null means the first person listed takes that place.
+    keepFirst: z.string().trim().min(1).nullish(),
     people: z.array(personSchema).min(1),
   }),
 );
 export type Large = z.infer<typeof largeSchema>;
 const checkRole = "Check this person's role before emailing.";
 
-export async function loadPeople(env: Runtime, input: Large, directory: Audited[] = [], commit = false) {
+export async function loadPeople(
+  env: Runtime,
+  input: Large,
+  directory: Audited[] = [],
+  commit = false,
+  // Companies whose earlier marks Rahil or the board has settled.
+  cleared: ReadonlySet<string> = new Set(),
+) {
   return agent(
     env,
     async (ctx) => {
@@ -61,7 +70,8 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
       );
       const marks = new Map(directory.flatMap((r) => [[r.parent, r] as const, [r.domain, r] as const]));
       const blocks = new Set((await db`select digest from suppression`).map((r) => String(r.digest)));
-      const rows = await db`select mecg_id,slot,sender_id,address,hold,note,approved_at from hand_sends`;
+      const rows =
+        await db`select mecg_id,slot,sender_id,full_name,address,hold,note,approved_at,pitch from hand_sends`;
       const used = new Set(rows.flatMap((r) => (r.address ? [String(r.address)] : [])));
       const report = {
         companiesAdded: [] as string[],
@@ -70,6 +80,10 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
         // Held until someone checks the person's role.
         held: [] as string[],
         alreadyLoaded: 0,
+        // Saved by a person on the page, then given their own email details here.
+        finished: [] as string[],
+        // Person 1 is on hold. Someone must replace them on the page, or they keep the place.
+        firstOnHold: [] as string[],
         skipped: [] as string[],
         committed: commit,
       };
@@ -88,7 +102,9 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
           });
         const blocked = (address: string) => keys(address).some((k) => blocks.has(k.digest));
         const mark =
-          holdReason((found?.research ?? {}) as Marks) || holdReason(marks.get(c.domain)?.research ?? {});
+          found && cleared.has(String(found.mecg_id))
+            ? ""
+            : holdReason((found?.research ?? {}) as Marks) || holdReason(marks.get(c.domain)?.research ?? {});
         if (blocked("")) skip("do not contact");
         else if (found && found.stage !== "Review") skip("stage is " + found.stage);
         else if (mark) skip(mark);
@@ -104,6 +120,20 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
           const first = here.find((r) => r.slot === 1);
           if (first && first.sender_id !== sender) {
             skip("already assigned to someone else");
+            continue;
+          }
+          // Stop if the page changed since the list was made.
+          const live = first?.address ? String(first.full_name) : null;
+          if (c.keepFirst && live !== c.keepFirst) {
+            skip(`${c.keepFirst} should be first, but the page has ${live ?? "nobody"}`);
+            continue;
+          }
+          if (c.keepFirst === null && live && live !== c.people[0].name) {
+            skip(`${c.people[0].name} should be first, but the page has ${live}`);
+            continue;
+          }
+          if (c.keepFirst === null && first?.hold && !live) {
+            skip(`save ${c.people[0].name} over the held first contact on the page first`);
             continue;
           }
           if (!found) {
@@ -125,6 +155,8 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
           let open = Boolean(
             first && !first.address && !first.hold && !first.approved_at && !/ bounced on /.test(first.note),
           );
+          if (first?.hold && !first.address)
+            report.firstOnHold.push(`${first.full_name || "Nobody"}, ${c.name}`);
           const taken = new Set(here.map((r) => Number(r.slot)));
           for (const p of c.people) {
             const { packet } = initialPolicy.services[p.service];
@@ -132,8 +164,20 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
               p.packet === packetName(c.name, packet),
               `The packet and service disagree for ${p.name} at ${c.name}.`,
             );
-            if (here.some((r) => r.address === p.address)) {
+            const pitch = { service: p.service, caseIds: p.cases, packet };
+            const saved = here.find((r) => r.address === p.address);
+            if (saved) {
               report.alreadyLoaded++;
+              // Someone saved this person on the page, which can't set what their
+              // email offers or whether the address may bounce. Finish that here.
+              if (!saved.pitch && !saved.approved_at) {
+                report.finished.push(`${p.name}, ${c.name}`);
+                if (commit) {
+                  await db`update hand_sends set pitch=${asJson(db, pitch)},version=version+1,updated_at=${now}
+                    where mecg_id=${id} and slot=${saved.slot}`;
+                  if (p.bounce) await audit(ctx, id, unconfirmedAction, null, { address: p.address });
+                }
+              }
               continue;
             }
             if (blocked(p.address) || used.has(p.address) || notes.includes(p.address + " bounced")) {
@@ -150,13 +194,16 @@ export async function loadPeople(env: Runtime, input: Large, directory: Audited[
             report.peopleAdded[c.sender] = (report.peopleAdded[c.sender] ?? 0) + 1;
             if (p.bounce) report.mayBounce++;
             if (p.confirm) report.held.push(`${p.name}, ${c.name}`);
-            const pitch = { service: p.service, caseIds: p.cases, packet };
             if (commit && open)
               await db`update hand_sends set first_name=${p.first},full_name=${p.name},person_title=${p.title},address=${p.address},
                 hold=${p.confirm},pitch=${asJson(db, pitch)},version=version+1,updated_at=${now} where mecg_id=${id} and slot=1`;
             else if (commit)
               await db`insert into hand_sends(mecg_id,slot,sender_id,sender_title,first_batch,first_name,full_name,person_title,address,note,hold,pitch)
                 values(${id},${slot},${sender},${senderTitle},false,${p.first},${p.name},${p.title},${p.address},${p.confirm ? checkRole : ""},${p.confirm},${asJson(db, pitch)})`;
+            // The loader can't write a note on an existing row, so use the company's.
+            if (commit && open && p.confirm)
+              await db`update companies set reason=${p.name + ": " + checkRole},version=version+1,updated_at=${now}
+                where mecg_id=${id} and reason=''`;
             open = false;
             if (commit && p.bounce) await audit(ctx, id, unconfirmedAction, null, { address: p.address });
           }
@@ -176,11 +223,17 @@ if (import.meta.url === "file://" + process.argv[1]) {
     return value;
   };
   const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
-  const input = largeSchema.parse(json(join(arg("--data"), "w27-senders/send-pack/large-companies.json")));
+  // --file picks another list in the same folder, such as f500-additions.json.
+  const at = process.argv.indexOf("--file");
+  const list = at > 0 ? (process.argv[at + 1] ?? "") : "large-companies.json";
+  check(/^[a-z0-9-]+\.json$/.test(list), "Pass a file name from the send-pack folder with --file.");
+  const input = largeSchema.parse(json(join(arg("--data"), "w27-senders/send-pack", list)));
   const directory = (json(arg("--audit")) as { results: Audited[] }).results;
+  const settled = join(arg("--data"), "w27-senders/cleared-marks.json");
+  const cleared = new Set<string>(existsSync(settled) ? json(settled).map((x: { id: string }) => x.id) : []);
   const env = runtimeFor("WORKER");
   try {
-    const report = await loadPeople(env, input, directory, process.argv.includes("--apply"));
+    const report = await loadPeople(env, input, directory, process.argv.includes("--apply"), cleared);
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
   } finally {
     await env.sql.end();
