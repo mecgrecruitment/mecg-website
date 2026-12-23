@@ -4,7 +4,17 @@ import argparse
 import os
 from pathlib import Path
 
-from packet import PACKETS, check_text, finish, render, validate_pdf
+from packet import (
+    PACKETS,
+    TOKENS,
+    check_text,
+    convert,
+    fill_paragraph,
+    finish,
+    paragraphs,
+    render,
+    validate_pdf,
+)
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -116,6 +126,21 @@ def make_deck(path, packet):
     deck.save(str(path))
 
 
+def make_unfinished(template, folder):
+    """A cover filled in, and a last page that still says [NAME], [TITLE]."""
+    folder.mkdir()
+    deck = Presentation(str(template))
+    for p in paragraphs(deck.slides[0]):
+        fill_paragraph(p, dict(zip(TOKENS, SIGNER.values())))
+    deck.save(str(folder / "packet.pptx"))
+    convert(folder / "packet.pptx", folder)
+    try:
+        validate_pdf(folder / "packet.pdf", SIGNER, PACKETS[0])
+        raise AssertionError("Accepted a last page with blanks")
+    except ValueError:
+        pass
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -142,6 +167,7 @@ def main():
         # A finished PDF goes through the same checks and gets the same manifest.
         again = finish(file, source, root / ("finished-" + str(i)), SIGNER, packet, True)
         assert again.read_bytes() == file.read_bytes()
+    make_unfinished(root / "template-0.pptx", root / "unfinished")
     signer = " ".join(SIGNER.values())
     good = ["Overview " + signer, "Work", "Contact " + signer]
     check_text(good, SIGNER)

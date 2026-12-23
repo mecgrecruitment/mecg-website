@@ -247,37 +247,42 @@ def finish(pdf, source, out, signer, packet, synthetic=False):
     return seal(pdf, out, signer, packet, digest, key, synthetic)
 
 
+def convert(deck, root):
+    """Export root/packet.pdf with a throwaway LibreOffice profile."""
+    subprocess.run(
+        [
+            "soffice",
+            "-env:UserInstallation=" + (root / "office").resolve().as_uri(),
+            "--headless",
+            "--nologo",
+            "--norestore",
+            "--convert-to",
+            # 150 dpi images, so the link opens quickly on a phone.
+            "pdf:impress_pdf_Export:"
+            + json.dumps(
+                {
+                    "ReduceImageResolution": {"type": "boolean", "value": "true"},
+                    "MaxImageResolution": {"type": "long", "value": "150"},
+                    "Quality": {"type": "long", "value": "85"},
+                }
+            ),
+            "--outdir",
+            str(root),
+            str(deck),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=90,
+    )
+
+
 def render(template, out, signer, packet, synthetic=False):
     digest, key = check_inputs(signer, packet, template, synthetic)
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".render-", dir=out) as temp:
         root = Path(temp)
         count = personalize(template, root / "packet.pptx", signer)
-        subprocess.run(
-            [
-                "soffice",
-                "-env:UserInstallation=" + (root / "office").resolve().as_uri(),
-                "--headless",
-                "--nologo",
-                "--norestore",
-                "--convert-to",
-                # 150 dpi images, so the link opens quickly on a phone.
-                "pdf:impress_pdf_Export:"
-                + json.dumps(
-                    {
-                        "ReduceImageResolution": {"type": "boolean", "value": "true"},
-                        "MaxImageResolution": {"type": "long", "value": "150"},
-                        "Quality": {"type": "long", "value": "85"},
-                    }
-                ),
-                "--outdir",
-                str(root),
-                str(root / "packet.pptx"),
-            ],
-            check=True,
-            capture_output=True,
-            timeout=90,
-        )
+        convert(root / "packet.pptx", root)
         return seal(root / "packet.pdf", out, signer, packet, digest, key, synthetic, count)
 
 

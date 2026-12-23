@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { attach, verifyPacket, download } from "../../../src/lib/outreach/attachments.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
 import { automaticCompany, automaticList, runAutomatic } from "../../../src/lib/outreach/automatic.ts";
@@ -13,7 +15,7 @@ import { agent } from "../../../src/lib/outreach/pull.ts";
 import { asJson, book, fingerprint, scoped } from "../../../src/lib/outreach/database.ts";
 import { approver, owner, vp, fixture, linkSettings, synthetic, pm } from "./synthetic.ts";
 
-import { loadPdf } from "./synthetic.ts";
+import { approvePdf, loadPdf } from "./synthetic.ts";
 const checked = { facts: true, copy: true, schedule: true };
 
 test("W27 approval gate in PostgreSQL", async (t) => {
@@ -320,6 +322,18 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await scoped(db);
       await db`grant select on hand_sends to mecg_outreach_worker`;
     });
+  });
+  await t.test("A real PDF whose last page still says [NAME], [TITLE] is refused, even when its hash is approved", async () => {
+    await f.reset();
+    await f.seed(a);
+    const bytes = readFileSync(join(process.env.MECG_FIXTURES!, "unfinished/packet.pdf"));
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    approvePdf(digest);
+    const manifest = { ...packet.manifest, digest };
+    await assert.rejects(verifyPacket(bytes, manifest, true), /placeholder.*page 2/);
+    const r = await loadPackets(f.root, env, [{ name: packet.name, bytes, manifest }], true);
+    assert.deepEqual([r.loaded, r.missing], [{}, [a.id]]);
+    assert.match(r.refused.join(), /placeholder/);
   });
   await t.test("Loading the general PDFs previews first and refuses the wrong signer, an unapproved file or an approved company", async () => {
     await f.reset();
