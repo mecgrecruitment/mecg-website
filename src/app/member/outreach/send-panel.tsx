@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { OutreachCompany } from "@/lib/outreach/fast";
 import {
   gmailLink,
+  personGap,
   replyWindow,
   sendingAccount,
   shownText,
@@ -18,13 +19,14 @@ export const SEND_STATES: Array<{ value: HandState; label: string }> = [
   { value: "backup", label: "Switch to backup" },
   { value: "approve", label: "To approve" },
   { value: "address", label: "Needs an address" },
+  { value: "spaced", label: "Wait to send" },
   { value: "waiting", label: "Waiting for a reply" },
   { value: "hold", label: "On hold" },
   { value: "done", label: "Finished" },
 ];
 export const sendStateLabel = (state: HandState) => SEND_STATES.find((s) => s.value === state)!.label;
 
-type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "version"> : never) : never;
+type Op = HandCommand extends infer C ? (C extends unknown ? Omit<C, "id" | "slot" | "version"> : never) : never;
 const day = (value: string) =>
   new Date(value.length === 10 ? value + "T12:00:00Z" : value).toLocaleDateString("en-US", {
     month: "short",
@@ -61,8 +63,9 @@ export default function SendPanel({
   onCommand: (op: Op, message: string) => void;
 }) {
   const hand = company.hand!;
-  // Don't suggest someone who was already emailed here.
-  const contact = hand.past.some((p) => p.address === company.contact?.email) ? null : company.contact;
+  // The saved contact is person 1. Don't suggest them for a colleague, or once they were emailed.
+  const contact =
+    hand.slot > 1 || hand.past.some((p) => p.address === company.contact?.email) ? null : company.contact;
   const [firstName, setFirstName] = useState(hand.firstName || (contact?.name.split(" ")[0] ?? ""));
   const [fullName, setFullName] = useState(hand.fullName || (contact?.name ?? ""));
   const [personTitle, setPersonTitle] = useState(hand.personTitle || (contact?.title ?? ""));
@@ -92,6 +95,23 @@ export default function SendPanel({
           <strong>This email may bounce.</strong> The company&apos;s mail server accepts any address, so nobody could
           confirm this one. Send only a few of these at a time, and stop if several bounce.
         </p>
+      )}
+
+      {hand.others.length > 0 && (
+        <div className="space-y-1 rounded-lg border border-slate-300 bg-white p-3 text-slate-700">
+          <p className="font-semibold text-slate-900">Also emailing at {company.name}</p>
+          <ul className="space-y-1">
+            {hand.others.map((o) => (
+              <li key={o.slot}>
+                {o.fullName}
+                {o.personTitle && `, ${o.personTitle}`}. {o.sentAt ? `First email sent ${day(o.sentAt)}` : "Not emailed yet"}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Leave {personGap} business days between people. If anyone there replies or says no, stop emailing everyone.
+          </p>
+        </div>
       )}
 
       {hand.closed && !hand.outcome && (
@@ -165,9 +185,29 @@ export default function SendPanel({
         </div>
       )}
 
+      {hand.state === "spaced" && hand.waitUntil && (
+        <div className="space-y-2">
+          <p className="text-slate-800">
+            <strong>Wait until {day(hand.waitUntil)} to email this person.</strong> Someone else at {company.name} was
+            emailed recently.
+          </p>
+          <button
+            type="button"
+            disabled={saving || !hand.mine}
+            className={secondary}
+            onClick={() => onCommand({ op: "withdraw" }, "Approval withdrawn.")}
+          >
+            Withdraw approval
+          </button>
+        </div>
+      )}
+
       {hand.state === "send" && (
         <div className="space-y-3">
           <ol className="list-decimal space-y-1 pl-5 text-slate-700">
+            {hand.others.some((o) => o.sentAt) && (
+              <li>Check the MECG inbox. If anyone at {company.name} has replied, mark that on their entry and stop.</li>
+            )}
             <li>
               Open the draft in Gmail. If Google asks, sign in as <strong className="break-words">{sendingAccount}</strong>.
             </li>

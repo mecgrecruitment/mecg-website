@@ -23,7 +23,7 @@ import { choicesSchema, researchSchema } from "../../../src/lib/outreach/policy.
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../src/lib/outreach/runtime.ts";
 
-const senderTitle = "VP of Consulting";
+export const senderTitle = "VP of Consulting";
 export type Entry = {
   id: string;
   company: string;
@@ -31,12 +31,14 @@ export type Entry = {
   first: boolean;
   hold: boolean;
   person?: { firstName: string; fullName: string; title: string; address: string; note: string };
-  // Found, but the company's mail server accepts any address. Used last, and labelled.
   // Why earlier research said not to email this company, "" when it didn't.
   mark?: string;
+  // "auto" companies get one automatic email, so they never become ready here.
+  owner?: "hand" | "auto";
   cleared?: boolean;
   // A second person, offered on the page only after the first is done.
   backup?: { firstName: string; fullName: string; title: string; address: string; status: string };
+  // Found, but the company's mail server accepts any address. Used last, and labelled.
   unconfirmed?: { firstName: string; fullName: string; title: string; address: string; note: string };
   lead?: {
     domain: string;
@@ -56,7 +58,7 @@ export function csv(line: string) {
 }
 // Earlier research marks that stop a company until a person clears them. A "Board
 // hold" is left out: it questions evidence for an opening line emails no longer have.
-type Marks = Partial<
+export type Marks = Partial<
   Record<"excluded" | "priorHold" | "conflict", string> &
     Record<"client" | "openConversation" | "otherCampaign", boolean>
 >;
@@ -69,7 +71,7 @@ export function holdReason(m: Marks) {
   return /^(identity|category|campaign|contact) hold|^excluded/i.test(m.priorHold ?? "") ? m.priorHold! : "";
 }
 export const holdAction = "Hand send: hold";
-type Audited = { id: string; domain: string; parent: string; research: Marks };
+export type Audited = { id: string; domain: string; parent: string; research: Marks };
 
 export function readEntries(data: string, audit = ""): Entry[] {
   const read = (f: string) => readFileSync(join(data, f), "utf8");
@@ -152,6 +154,13 @@ export function readEntries(data: string, audit = ""): Entry[] {
       if (found) e.mark = holdReason(found.research);
     }
   }
+  // Which list emails each company. Required, so nobody is emailed from both.
+  const owners = new Map(json("w27-senders/send-pack/list-owner.json").map((o) => [o.id, o.owner]));
+  for (const e of entries) {
+    const owner = owners.get(e.id);
+    check(owner === "hand" || owner === "auto", "The owner list doesn't say who emails " + e.company);
+    e.owner = owner;
+  }
   // Marks Rahil or the board has settled: [{"id": "w27-1", "company": "...", "decision": "..."}].
   const settled = "w27-senders/cleared-marks.json";
   const cleared = existsSync(join(data, settled)) ? json(settled) : [];
@@ -216,6 +225,8 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         markedButApproved: [] as string[],
         // The file says hold, but a person has already saved this recipient.
         holdsLeftToPeople: [] as string[],
+        // Left for the automatic list, though a contact is known.
+        leftToAuto: 0,
         skipped: [] as string[],
         committed: commit,
       };
@@ -228,6 +239,10 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         if (have.has(id)) {
           report.alreadyLoaded++;
           wanted.set(id, e);
+          continue;
+        }
+        if (e.owner === "auto") {
+          report.leftToAuto++;
           continue;
         }
         if (found ? found.stage !== "Review" : !e.lead) {
@@ -291,20 +306,22 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
           ct.address contact_address,ct.person
         from hand_sends h join companies c using(mecg_id)
         left join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
-        where h.approved_at is null and c.stage='Review'`;
+        where h.slot=1 and h.approved_at is null and c.stage='Review'`;
       const used = new Set(
         (await db`select address from hand_sends where address<>''`).map((r) => String(r.address)),
       );
       const reviewed = new Set(
-        (await db`select distinct mecg_id from audit_log where action='Hand send: recipient'`).map((r) =>
-          String(r.mecg_id),
-        ),
+        (
+          await db`select distinct mecg_id from audit_log where action='Hand send: recipient'
+          and coalesce(before_value->'hand'->>'slot','1')='1'`
+        ).map((r) => String(r.mecg_id)),
       );
       // Never put back someone this company was already emailed as.
       const emailed = new Set(
         (
           await db`select mecg_id,before_value->'hand'->>'address' address from audit_log
-            where action in (${switchAction},${bouncedAction})`
+            where action in (${switchAction},${bouncedAction})
+              and coalesce(before_value->'hand'->>'slot','1')='1'`
         ).map((r) => r.mecg_id + " " + r.address),
       );
       const emailedAt = new Set([...emailed].map((k) => k.split(" ")[0]));
@@ -314,6 +331,8 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         Boolean(r.contact_address || wanted.get(String(r.mecg_id))?.person?.address);
       for (const r of [...open].sort((a, b) => Number(sure(b)) - Number(sure(a)))) {
         const e = wanted.get(String(r.mecg_id));
+        // A company on neither list has no owner, so leave it alone too.
+        const fillable = Boolean(e && e.owner !== "auto");
         const byPerson = reviewed.has(String(r.mecg_id));
         const hold = r.hold || Boolean(e?.hold && !byPerson);
         if (e?.hold && !hold) report.holdsLeftToPeople.push(String(r.name));
@@ -336,7 +355,8 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
             !String(r.note).includes(x.address + " bounced") &&
             !emailed.has(r.mecg_id + " " + x.address),
         );
-        const p = r.address ? null : usable;
+        if (usable && !r.address && !fillable) report.leftToAuto++;
+        const p = r.address || !fillable ? null : usable;
         const keys = p
           ? suppressionKeys(env.key, {
               domain: r.domain,
@@ -354,12 +374,12 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
             report.firstFromBackups.push(String(r.name));
             promoted.add(String(r.mecg_id));
           }
-        } else if (doubt && !r.address) report.unconfirmedRefused.push(String(r.name));
+        } else if (doubt && !r.address && fillable) report.unconfirmedRefused.push(String(r.name));
         if (hold && !r.hold) report.holdsAdded.push(String(r.name));
         if (commit && (fill || hold !== r.hold))
           await db`update hand_sends set first_name=${fill?.firstName ?? r.first_name},full_name=${fill?.fullName ?? r.full_name},
             person_title=${fill?.title ?? r.person_title},address=${fill?.address ?? r.address},hold=${hold},version=version+1,updated_at=${now}
-            where mecg_id=${r.mecg_id}`;
+            where mecg_id=${r.mecg_id} and slot=1`;
         if (commit && fill && (fill === doubt || (fill === standIn && standIn.status === "may bounce")))
           await audit(ctx, String(r.mecg_id), unconfirmedAction, null, { address: fill.address });
       }
@@ -371,11 +391,12 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
       );
       const rows =
         await db`select h.mecg_id,h.address,h.note,c.name,c.domain,c.parent_domain,c.aliases,c.stage
-        from hand_sends h join companies c using(mecg_id)`;
+        from hand_sends h join companies c using(mecg_id)
+        where h.slot=1 and not exists(select 1 from hand_sends o where o.mecg_id=h.mecg_id and o.slot>1)`;
       const spareUsed = new Set<string>();
       for (const r of rows) {
         const b = wanted.get(String(r.mecg_id))?.backup;
-        if (!b || r.stage !== "Review") continue;
+        if (!b || r.stage !== "Review" || wanted.get(String(r.mecg_id))?.owner === "auto") continue;
         const keys = suppressionKeys(env.key, {
           domain: r.domain,
           parent: r.parent_domain,
@@ -409,7 +430,7 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
               or (action='Hand send: recipient' and before_value->'hand'->>'hold'='true' and after_value->>'hold'='false')`
         ).map((r) => String(r.mecg_id)),
       );
-      const marked = await db`select h.mecg_id,h.hold,h.approved_at,c.name,c.reason,c.research
+      const marked = await db`select h.mecg_id,h.slot,h.hold,h.approved_at,c.name,c.reason,c.research
         from hand_sends h join companies c using(mecg_id) where c.stage='Review'`;
       for (const r of marked) {
         const id = String(r.mecg_id),
@@ -422,7 +443,7 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
         }
         report.marksHeld.push(r.name + ": " + why);
         if (!commit) continue;
-        await db`update hand_sends set hold=true,version=version+1,updated_at=${now} where mecg_id=${id}`;
+        await db`update hand_sends set hold=true,version=version+1,updated_at=${now} where mecg_id=${id} and slot=${r.slot}`;
         // The page shows this as the company's note. Keep one a person wrote.
         if (!r.reason)
           await db`update companies set reason=${why.slice(0, 500)},version=version+1,updated_at=${now} where mecg_id=${id}`;
@@ -431,7 +452,7 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
       const upgrades = await db`
         select c.name from hand_sends h join companies c using(mecg_id)
         join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
-        where h.sent_1_at is null and h.address<>'' and ct.address<>h.address and c.stage='Review'
+        where h.slot=1 and h.sent_1_at is null and h.address<>'' and ct.address<>h.address and c.stage='Review'
           and exists(select 1 from audit_log a where a.mecg_id=h.mecg_id and a.action=${unconfirmedAction}
             and a.after_value->>'address'=h.address) order by 1`;
       report.verifiedNowAvailable = upgrades.map((r) => String(r.name));

@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id")?.trim();
     if (id) {
-      const company = await getOutreachCompany(auth.user.id, id);
+      const company = await getOutreachCompany(auth.user.id, id, Number(searchParams.get("slot")) || 1);
       if (!company) return jsonNoStore({ error: "Company not found." }, 404);
       return jsonNoStore({ company });
     }
