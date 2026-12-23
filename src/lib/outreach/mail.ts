@@ -219,11 +219,11 @@ function wording(v: Record<string, string>, sender: Sender, delivery: PacketDeli
         (delivery === "link" ? "" : " If it's not relevant, just tell me and I won't follow up."),
     ],
     second: [
-      "Bumping this in case it got buried. We're putting project teams together now, so this is a good time to talk.",
+      "Bumping this in case it got buried. We're putting project teams together for the winter semester now, so this is a good time to talk.",
       "Happy to find a time if a quick call makes sense.",
     ],
     third: [
-      `Last note from me, I don't want to clutter your inbox. If this isn't a fit right now, is there someone on your team who handles ${v.service_line_area} I should talk to instead?`,
+      `Last note from me, I don't want to clutter your inbox. If this isn't a fit this winter, is there someone on your team who handles ${v.service_line_area} I should talk to instead?`,
     ],
   };
 }

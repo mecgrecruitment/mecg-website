@@ -95,7 +95,7 @@ export function dispatchMismatch(
   s: Pick<ApolloSettings, "sequence" | "mailbox">,
   signed: { to: string; from: string; zone: string; messages: { subject: string }[] },
   plannedDay: string | null,
-  holidays: readonly string[] = [],
+  holidays?: readonly string[],
 ) {
   const sent = new Map<number, string>();
   const active = new Map<number, string>();

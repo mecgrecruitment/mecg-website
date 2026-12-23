@@ -8,7 +8,7 @@ import {
   followUpExample,
   repeatsExamples,
 } from "./cases.ts";
-import { emailIdea, preview, screenText } from "./mail.ts";
+import { emailIdea, preview, screenText, templates } from "./mail.ts";
 import { initialPolicy, packets, type Line, type Packet } from "./policy.ts";
 import { rank } from "./targeting.ts";
 import {
@@ -209,4 +209,56 @@ test("a saved idea loses the closing question that email 1 already asks", () => 
     emailIdea("a report on repair times, or both plants"),
     "a report on repair times, or both plants",
   );
+});
+
+test("the three hand-sent emails keep the exact approved wording", () => {
+  const v = {
+    prospect_name: "Juniper Robotics",
+    service_line_phrase: "[phrase]",
+    service_line_area: "[area]",
+    case_line_1: "Example one.",
+    case_line_2: "Example two.",
+  };
+  const who = { ...sender, name: "Sample Sender", title: "VP of Consulting" };
+  const emails = templates(v, who, "Test", "attached");
+  assert.deepEqual(emails, [
+    {
+      subject: "Juniper Robotics and a Michigan student team",
+      body: `Hi Test,
+
+I'm Sample Sender, VP of Consulting at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.
+
+I think we could help Juniper Robotics with [phrase]. A couple of things we've done:
+- Example one.
+- Example two.
+
+I've attached a short overview with more of our work and how a project usually runs.
+
+Would you have 20 minutes in the next couple of weeks to talk it through? If it's not relevant, just tell me and I won't follow up.
+
+Thanks,
+Sample Sender
+VP of Consulting, Michigan Engineering Consulting Group
+mecgmichigan.com`,
+    },
+    {
+      subject: "",
+      body: `Hi Test,
+
+Bumping this in case it got buried. We're putting project teams together for the winter semester now, so this is a good time to talk.
+
+Happy to find a time if a quick call makes sense.
+
+Sample Sender`,
+    },
+    {
+      subject: "",
+      body: `Hi Test,
+
+Last note from me, I don't want to clutter your inbox. If this isn't a fit this winter, is there someone on your team who handles [area] I should talk to instead?
+
+Thanks either way,
+Sample Sender`,
+    },
+  ]);
 });

@@ -21,6 +21,7 @@ import {
   saveFile,
 } from "./provision.ts";
 import { canonicalJson, digest, scoped, testIds, type Tx } from "../../../src/lib/outreach/database.ts";
+import { stopAutomatic } from "../../../src/lib/outreach/stop.ts";
 import { attach, verifyPacket } from "../../../src/lib/outreach/attachments.ts";
 import { sequenceDraft, type SequenceContract } from "../../../src/lib/outreach/sequence.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
@@ -452,6 +453,50 @@ test("Setup, proof gates and the dispatch boundary · isolated PostgreSQL + synt
     assert.equal((await served()).length, 0);
     await sync();
     assert.equal(m.contacts.length, 0);
+  });
+  // Someone records an opt-out at the worst moment. `when` runs it just before
+  // or just after one Apollo call.
+  async function optOutDuring(call: "saveContact" | "contact" | "enroll", when: "before" | "after") {
+    const m = isolatedProvider();
+    const sync = await readyToDispatch(m);
+    const api = m.api as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    const real = api[call].bind(m.api);
+    let fired = false;
+    const optOut = async () => {
+      if (fired) return;
+      fired = true;
+      await env.sql.begin(async (db) => {
+        await scoped(db, vp.id);
+        await db`update companies set stage='Opted out',version=version+1 where mecg_id=${id}`;
+        await stopAutomatic(db, id, "Opted out");
+      });
+    };
+    api[call] = async (...args) => {
+      if (when === "before") await optOut();
+      const value = await real(...args);
+      if (when === "after") await optOut();
+      return value;
+    };
+    const outcome = await sync();
+    assert.equal(outcome.status, "ok", JSON.stringify(outcome));
+    assert.ok(fired);
+    assert.equal(m.sequence.active, true, "One opt-out must not stop everyone else.");
+    m.deliver("2026-12-23T14:00:00Z");
+    m.deliver("2026-12-24T14:00:00Z");
+    assert.equal(m.messages.length, 0, "Nothing is delivered after the opt-out.");
+    const { row } = await readCompany(env, owner, id);
+    assert.equal(row.stage, "Opted out");
+    assert.ok(!["reserved", "uncertain", "active"].includes(row.enrollment!.status), row.enrollment!.status);
+    return m.calls.filter((c) => c.path.endsWith("add_contact_ids")).length;
+  }
+  await t.test("An opt-out between the reservation and the enroll call enrolls nobody", async () => {
+    assert.equal(await optOutDuring("saveContact", "before"), 0);
+    assert.equal(await optOutDuring("saveContact", "after"), 0);
+    assert.equal(await optOutDuring("contact", "after"), 0);
+  });
+  await t.test("An opt-out during the enroll call is stopped in the same run", async () => {
+    assert.equal(await optOutDuring("enroll", "before"), 1);
+    assert.equal(await optOutDuring("enroll", "after"), 1);
   });
   await t.test("Roles · the website cannot forge links or leases, and the worker cannot approve", async () => {
     await enrolled();

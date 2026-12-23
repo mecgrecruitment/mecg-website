@@ -1,6 +1,7 @@
 import { approvalLive, check, Refused, type Row } from "./contract.ts";
 import { object, str, num, type ApiObject, type Apollo, type Credits } from "./apollo.ts";
 import {
+  job,
   asJson,
   audit,
   book,
@@ -368,7 +369,7 @@ export class NotStarted extends Refused {
     super(cause instanceof Error ? cause.message : "Enrollment did not start.");
   }
 }
-export async function enroll(env: Runtime, api: Apollo, task: Job, contract: SequenceContract) {
+export async function enroll(env: Runtime, api: Apollo, task: Job, contract: SequenceContract): Promise<EnrollResult> {
   // No network request (including contact search) until exact consent is
   // present. The test runtime has no path to a real enrollment.
   try {
@@ -379,7 +380,23 @@ export async function enroll(env: Runtime, api: Apollo, task: Job, contract: Seq
   }
 }
 class Reserved extends Error {}
-async function reserveAndEnroll(env: Runtime, api: Apollo, task: Job, contract: SequenceContract) {
+export type EnrollResult = "enrolled" | "withdrawn" | "stopping";
+// Someone may record a reply or opt-out while Apollo is being called. The row
+// lock makes this read final: a later change sees the enrollment and stops it.
+async function offList(ctx: Context, task: Job) {
+  await ctx.db`select 1 from companies where mecg_id=${task.company} for update`;
+  const row = rowAt(await book(ctx), task.company!);
+  return row.stage !== "Approved" || row.approval?.id !== task.payload.approval || row.suppressed || row.byHand
+    ? row
+    : null;
+}
+// Nothing has been enrolled yet, so closing the reservation is enough.
+async function withdraw(ctx: Context, api: Apollo, row: Row) {
+  await ctx.db`update enrollments set status='stopped',next_at=null
+    where contact_id=${row.contactId} and sequence_id=${api.settings.sequence} and status='reserved'`;
+  await audit(ctx, row.id, "Left the list before enrollment", null, { stage: row.stage }, row.version);
+}
+async function reserveAndEnroll(env: Runtime, api: Apollo, task: Job, contract: SequenceContract): Promise<EnrollResult> {
   demandConnection(env, api);
   const { row, mail } = await agent(env, (ctx) => authorized(ctx, task, api, contract));
   trustedRecipient(row, null);
@@ -411,7 +428,7 @@ async function reserveAndEnroll(env: Runtime, api: Apollo, task: Job, contract: 
   // From here on Apollo may have the write. Any failure leaves the job
   // uncertain and is reconciled, never replayed.
   try {
-    await afterReservation(env, api, task, contract, row, body);
+    return await afterReservation(env, api, task, contract, row, body);
   } catch (error) {
     throw Object.assign(new Reserved(), { cause: error });
   }
@@ -423,7 +440,7 @@ async function afterReservation(
   contract: SequenceContract,
   row: Row,
   body: ReturnType<typeof contactBody>,
-) {
+): Promise<EnrollResult> {
   const remote = await api.saveContact(body, row.apolloId ?? undefined);
   const contact = str(remote.id),
     account = str(remote.account_id);
@@ -431,15 +448,19 @@ async function afterReservation(
     contact && account && fieldsMatch(remote, body) && !risk(remote) && !campaignStatus(remote, api.settings),
     "Verify the Apollo contact fields or campaign conflict.",
   );
-  await agent(
+  const kept = await agent(
     env,
     async (ctx) => {
-      await authorized(ctx, task, api, contract, true);
+      const gone = await offList(ctx, task);
+      if (gone) await withdraw(ctx, api, gone);
+      else await authorized(ctx, task, api, contract, true);
       await ctx.db`update contacts set apollo_contact_id=${contact} where id=${row.contactId}`;
       await ctx.db`update companies set apollo_account_id=${account} where mecg_id=${row.id}`;
+      return !gone;
     },
     true,
   );
+  if (!kept) return "withdrawn";
   const confirmed = await api.contact(contact);
   check(
     !risk(confirmed) &&
@@ -448,7 +469,17 @@ async function afterReservation(
       confirmed.account_id === account,
     "Apollo did not confirm the approved contact.",
   );
-  await agent(env, (ctx) => authorized(ctx, task, api, contract, true));
+  const go = await agent(
+    env,
+    async (ctx) => {
+      const gone = await offList(ctx, task);
+      if (gone) await withdraw(ctx, api, gone);
+      else await authorized(ctx, task, api, contract, true);
+      return !gone;
+    },
+    true,
+  );
+  if (!go) return "withdrawn";
   await api.enroll(contact);
   const status = campaignStatus(await api.contact(contact), api.settings);
   check(
@@ -457,13 +488,24 @@ async function afterReservation(
       status.send_email_from_email_account_id === api.settings.mailbox,
     "Enrollment status is uncertain. Reconcile it without replaying the write.",
   );
-  await agent(
+  return agent(
     env,
     async (ctx) => {
       const { db } = ctx;
       const cfg = await getSettings(db);
       check(!cfg.frozen, "Enrollment paused during sync. Reconcile immediately.");
       await db`update enrollments set status=${statusCode(status.status)},provider_id=${str(status.id)},step=1 where contact_id=${row.contactId} and sequence_id=${api.settings.sequence}`;
+      // They left the list while Apollo was enrolling them. Queue a stop that
+      // survives a crash; the caller carries it out straight away.
+      const gone = await offList(ctx, task);
+      if (gone) {
+        await job(db, "stop", row.id, "stop:enroll:" + String(task.payload.approval), {
+          contact,
+          reason: "Left the list during enrollment",
+          finish: gone.stage === "Replied",
+        });
+        return "stopping" as const;
+      }
       await db`update companies set stage=${statusCode(status.status) === "paused" ? "Paused" : "Enrolled"},version=version+1,updated_at=${ctx.now} where mecg_id=${row.id} and stage='Approved'`;
       await audit(
         ctx,
@@ -473,6 +515,7 @@ async function afterReservation(
         { approval: row.approval!.id, sequence: api.settings.sequence, step: 1, day: task.payload.day },
         row.version + 1,
       );
+      return "enrolled" as const;
     },
     true,
   );

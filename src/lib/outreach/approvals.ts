@@ -62,7 +62,7 @@ export async function reviewCommands(ctx: Context, b: Book, cmd: Command) {
       const examples: string[][] = [];
       for (const item of cmd.items) {
         const row = rowAt(b, item.id, item.version);
-        check(!row.byHand, "This company isn't on the automatic list, or it's on hold.", 409);
+        check(!row.byHand, "This company isn't on the automatic list, it's on hold, or its contact changed.", 409);
         const { mail, hash } = getPreview(ctx, b, row);
         check(
           row.stage === "Review" && !row.approval && !mail.problems.length,

@@ -200,7 +200,7 @@ export async function getRows(ctx: Context): Promise<Row[]> {
     db`select c.*,c.retain_until::text expiry,ct.id as cid,ct.person,ct.apollo_contact_id,ct.apollo_status,pr.details,
         m.manifest,m.id as packet_id,e.id as eid,e.status as estate,e.next_at,e.step,e.out_of_office,e.sequence_id,
         e.planned_day::text as planned_day,
-        (c.automatic_at is null or exists(select 1 from hand_sends h where h.mecg_id=c.mecg_id and (h.moved_at is null or h.approved_at is not null or h.hold))) as by_hand,
+        (c.automatic_at is null or lower(ct.address) is distinct from c.automatic_address or exists(select 1 from hand_sends h where h.mecg_id=c.mecg_id and (h.moved_at is null or h.approved_at is not null or h.hold))) as by_hand,
         a.id as aid,a.actor_name,a.digest as signed_digest,a.created_at as approved_at,
         case when a.snapshot->>'senderApproverId'=a.actor_id::text then a.actor_id::text end as sender_approver
       from companies c left join contacts ct on ct.mecg_id=c.mecg_id and ct.closed_at is null
@@ -389,6 +389,7 @@ export async function book(ctx: Context) {
   if (missing.length) blockers.push(`${missing.length} acceptance results still need independent evidence.`);
   if (!config.release || config.release.manifest !== manifest || !approverIds.includes(config.release.by))
     blockers.push("Ayaan’s release sign-off is outstanding.");
+  if (!config.holidays.length) blockers.push("List the holidays with no sends in the settings.");
   if (config.frozen) blockers.push("Enrollment is paused.");
   return {
     config,

@@ -168,13 +168,17 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     await own((db) => db`insert into hand_sends(mecg_id,sender_id,sender_title) values(${a.id},${vp.id},'VP')`);
     assert.deepEqual((await automaticList(env, approver)).rows, []);
     await assert.rejects(runAutomatic(env, approver, press), /automatic list/);
-    const move = (apply: boolean, owner = "auto") =>
+    const move = (apply: boolean, owner = "auto", contacts?: unknown[], renames: unknown[] = []) =>
       ownerTransaction(f.root, env, (ctx) => moveToAutomatic(
           ctx,
-          [
-            { id: a.id, company: a.name, owner },
-            { id: "not-listed", company: "Other", owner: "auto" },
-          ],
+          {
+            owners: [
+              { id: a.id, company: a.name, owner },
+              { id: "not-listed", company: "Other", owner: "auto" },
+            ],
+            contacts: contacts ?? [{ id: a.id, address: a.contact!.address.toUpperCase(), status: "verified" }],
+            renames,
+          },
           apply,
         ),
       );
@@ -183,7 +187,17 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       committed: true,
       moved: 0,
       already: 0,
-      kept: { approvedOrSent: 0, onHold: 1, bounced: 0, pastReview: 0 },
+      kept: {
+        approvedOrSent: 0,
+        onHold: 1,
+        bounced: 0,
+        pastReview: 0,
+        notInContactsFile: 0,
+        notVerified: 0,
+        noContactOnSite: 0,
+      },
+      differentContact: [],
+      renamed: [],
       notOnTheSite: 1,
     });
     await own((db) => db`update hand_sends set hold=false`);
@@ -195,6 +209,13 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     await own((db) => db`update hand_sends set note='x@example.test bounced on Dec 1. '`);
     assert.equal((await move(true)).kept.bounced, 1);
     await own((db) => db`update hand_sends set note=''`);
+    // Only the listed, verified address may be used.
+    const listed = (address: string, status = "verified") => [{ id: a.id, address, status }];
+    const wrong = await move(true, "auto", listed("someone.else@example.test"));
+    assert.deepEqual([wrong.moved, wrong.differentContact], [0, [a.id]]);
+    assert.deepEqual((await move(true, "auto", [])).differentContact, [a.id]);
+    assert.equal((await move(true, "auto", listed(a.contact!.address, "may bounce"))).kept.notVerified, 1);
+    await assert.rejects(move(true, "auto", [...listed(a.contact!.address), ...listed("b@example.test")]), /twice/);
     assert.equal((await move(false)).moved, 1);
     assert.equal((await automaticList(env, approver)).rows.length, 0, "A preview moves nothing.");
     assert.equal((await move(true)).moved, 1);
@@ -208,7 +229,7 @@ test("W27 approval gate in PostgreSQL", async (t) => {
     await assert.rejects(runAutomatic(env, approver, press), /./, "The move changed the version.");
     await runAutomatic(env, approver, { ...press, version: again.version, digest: again.digest });
     // The database refuses too, whatever the website code does.
-    for (const undo of ["companies set automatic_at=null", "hand_sends set moved_at=null", "hand_sends set hold=true"])
+    for (const undo of ["companies set automatic_at=null", "companies set automatic_address='someone.else@example.test'", "hand_sends set moved_at=null", "hand_sends set hold=true"])
       await assert.rejects(
         own(async (db) => {
           await db`update approvals set revoked_at=now()`;
@@ -216,9 +237,30 @@ test("W27 approval gate in PostgreSQL", async (t) => {
           await db`insert into approvals(mecg_id,actor_id,actor_name,receipt,digest,revision,snapshot)
             select mecg_id,actor_id,actor_name,gen_random_uuid(),digest,revision,snapshot from approvals limit 1`;
         }),
-        /automatic list|by hand/,
+        /automatic list|by hand|not the one approved/,
         undo,
       );
+  });
+  await t.test("Swapping the contact after the move blocks the company, and a name fix applies once", async () => {
+    await f.reset();
+    await f.seed(a, "Review", packet.bytes);
+    assert.equal((await automaticList(env, approver)).rows.length, 1);
+    const own = (sql: string) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        await db.unsafe(sql);
+      });
+    await own("update contacts set address='someone.else@example.test'");
+    assert.deepEqual((await automaticList(env, approver)).rows, []);
+    const files = {
+      owners: [{ id: a.id, company: a.name, owner: "auto" }],
+      contacts: [],
+      renames: [{ id: a.id, from: a.name, to: "Juniper" }],
+    };
+    const run = () => ownerTransaction(f.root, env, (ctx) => moveToAutomatic(ctx, files, true));
+    assert.deepEqual((await run()).renamed, [a.id]);
+    assert.equal((await readCompany(env, vp, a.id)).row.name, "Juniper");
+    assert.deepEqual((await run()).renamed, []);
   });
   await t.test("Packets share images, and a missing or changed part is refused", async () => {
     await f.reset();

@@ -1,12 +1,12 @@
--- Upgrade an already-provisioned mecg_outreach database to the cron flow:
--- one automatic email, a linked packet, the rolling daily plan and Vercel
--- cron lanes. schema.sql already contains the result for a new database.
+-- Upgrade an already-provisioned mecg_outreach database to the cron flow: one
+-- automatic email, a linked packet, the rolling daily plan and Vercel cron
+-- lanes. It only adds things, so the website and the sync tool that are already
+-- running keep working. 20261224_drop_click_to_send.sql removes the old tables
+-- later, once nothing reads them.
 --
--- Run as the schema owner while enrollment is paused. It refuses to run while
--- an email is mid-flight in the removed send lanes, because their state would
--- be lost. Re-binding the new one-step Apollo sequence afterwards revokes
--- every pending approval (ops.ts bind), so approvals signed against the old
--- three-step copy cannot send.
+-- Run as the schema owner while enrollment is paused, before deploying.
+-- Re-binding the new one-step Apollo sequence afterwards revokes every pending
+-- approval (ops.ts bind), so approvals signed against old copy cannot send.
 begin;
 set local search_path=mecg_outreach,pg_catalog;
 
@@ -28,24 +28,7 @@ begin
   end if;
 end $$;
 
--- The click-to-send and return-to-work lanes. History stays in audit_log.
-drop trigger if exists clear_queue on settings;
-drop function if exists clear_send_queue();
-drop trigger if exists send_guard on dispatches;
-drop function if exists guard_send();
-drop trigger if exists follow_up_guard on follow_ups;
-drop function if exists guard_follow_up();
-drop table if exists follow_ups;
-drop table if exists dispatches;
-drop table if exists confirmations;
-
--- Fixed winter dates give way to a holiday list. Dropping the columns also
--- drops their column grants.
-alter table settings
-  drop column if exists wave,
-  drop column if exists follow_up_day,
-  drop column if exists return_offset,
-  add column if not exists holidays date[] not null default '{}';
+alter table settings add column if not exists holidays date[] not null default '{2027-01-18}';
 grant update(holidays) on settings to mecg_outreach_web;
 
 -- The plan's day for email 1. Legacy enrollments get the day they were made.
@@ -90,6 +73,7 @@ end $$;
 -- until the owner moves it (ops.ts move).
 alter table hand_sends add column if not exists moved_at timestamptz;
 alter table companies add column if not exists automatic_at timestamptz;
+alter table companies add column if not exists automatic_address text check(automatic_address=lower(trim(automatic_address)));
 create or replace function guard_hand_send() returns trigger language plpgsql set search_path=pg_catalog,mecg_outreach as $$
 begin
   -- The worker may fill in a missing recipient or add a hold, nothing else.
@@ -129,6 +113,10 @@ begin
   perform 1 from companies where mecg_id=new.mecg_id for update;
   if exists(select 1 from companies where mecg_id=new.mecg_id and automatic_at is null) then
     raise exception 'This company is not on the automatic list';
+  end if;
+  if not exists(select 1 from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null
+      where c.mecg_id=new.mecg_id and lower(t.address)=c.automatic_address) then
+    raise exception 'The contact is not the one approved for the automatic list';
   end if;
   if exists(select 1 from hand_sends where mecg_id=new.mecg_id and (moved_at is null or approved_at is not null or hold)) then
     raise exception 'This company is being emailed by hand';

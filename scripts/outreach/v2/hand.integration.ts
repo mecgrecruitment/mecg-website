@@ -85,7 +85,7 @@ test("hand sends in PostgreSQL", async (t) => {
 
   await t.test("the migration can run again on an existing database", async () => {
     // The first file holds older versions of two guards, so the last one always runs after it.
-    for (const file of ["20261222_hand_sends", "20261223_hand_people", "20261223_cron_links"])
+    for (const file of ["20261222_hand_sends", "20261223_hand_people", "20261223_cron_links", "20261224_drop_click_to_send"])
       await root.unsafe(readFileSync(new URL(`./migrations/${file}.sql`, import.meta.url), "utf8"));
     const [guard] = await root`select prosrc from pg_proc where proname='block_double_send'`;
     assert.match(guard.prosrc, /automatic_at/);

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { humanStages } from "../../../src/lib/outreach/vocabulary.ts";
 import { variableNames, senderSchema } from "../../../src/lib/outreach/mail.ts";
@@ -37,7 +39,7 @@ const help = `MECG W27 private operations · use Node 24 and absolute paths
   import AUDIT [--apply]          plan or apply a private research refresh while paused
   register INPUT [--apply]        screen parent domains against private client and campaign lists
   titles [--apply]                preview or apply the current job title rules while paused
-  move LIST_OWNER [--apply]       hand "auto" companies from the VP lists to the automatic list
+  move FOLDER [--apply]           hand "auto" companies from the VP lists to the automatic list
   suppress INPUT [--apply]        import permanent block fingerprints
   bind BINDING PROOF_DIR          pin account, schedule, mailbox and artifacts while paused
   evidence BINDING BUNDLE DIR     attach T1–T25 results and require new sign-off
@@ -189,7 +191,15 @@ export async function main(args: string[]) {
       return await ownerTransaction(env.sql, env, (ctx) => applyTitleRules(ctx, path === "--apply"));
     if (op === "move")
       return await ownerTransaction(env.sql, env, (ctx) =>
-        moveToAutomatic(ctx, jsonFile(path), other === "--apply"),
+        moveToAutomatic(
+          ctx,
+          {
+            owners: jsonFile(join(path, "list-owner.json")),
+            contacts: jsonFile(join(path, "auto-contacts.json")),
+            renames: existsSync(join(path, "renames.json")) ? jsonFile(join(path, "renames.json")) : [],
+          },
+          other === "--apply",
+        ),
       );
     if (op === "bootstrap")
       return await ownerTransaction(env.sql, env, (ctx) => bootstrap(ctx, jsonFile(path)));

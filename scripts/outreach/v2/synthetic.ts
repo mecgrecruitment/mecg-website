@@ -245,8 +245,8 @@ export async function fixture() {
   async function seed(c: Lead, stage: Stage = "Review", pdf?: Uint8Array) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at)
-        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now})`;
+      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at,automatic_address)
+        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now},${c.contact?.address.toLowerCase() ?? null})`;
       if (c.contact)
         await db`insert into contacts(mecg_id,address,person) values(${c.id},${c.contact.address},${asJson(db, c.contact)})`;
       if (pdf) {

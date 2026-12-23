@@ -23,9 +23,11 @@ test("an approval never sends the day it was made, in Eastern time", () => {
 test("holidays are a list, not constants, and close the whole day", () => {
   const holidays = ["2027-01-18"];
   assert.equal(allowedTime(new Date("2027-01-18T14:00Z"), zone, holidays), false);
-  assert.equal(allowedTime(new Date("2027-01-18T14:00Z"), zone), true);
+  assert.equal(allowedTime(new Date("2027-01-18T14:00Z"), zone, []), true);
+  assert.equal(allowedTime(new Date("2027-01-18T14:00Z"), zone), false, "MLK Day is closed by default.");
   assert.equal(planningDay(new Date("2027-01-18T10:00Z"), holidays), "2027-01-19");
-  assert.equal(planningDay(new Date("2027-01-16T10:00Z")), "2027-01-18");
+  assert.equal(planningDay(new Date("2027-01-16T10:00Z"), []), "2027-01-18");
+  assert.equal(planningDay(new Date("2027-01-16T10:00Z")), "2027-01-19");
 });
 test("enrollment waits for the local morning and gives up at 10:30", () => {
   const la = "America/Los_Angeles";

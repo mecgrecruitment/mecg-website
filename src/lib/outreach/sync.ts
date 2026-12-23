@@ -260,8 +260,9 @@ async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceC
       if (window === "wait") return "pending";
       if (window === "closed") return "cancelled";
       check(contract, "Load the verified sequence contract.");
-      await enroll(env, api, task, contract);
-      return "done";
+      const result = await enroll(env, api, task, contract);
+      if (result === "stopping") await drain(env, api, ["suppress", "stop"], 10);
+      return result === "withdrawn" ? "cancelled" : "done";
     }
     default:
       throw new Refused("Unrecognized outbox request.");

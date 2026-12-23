@@ -1,6 +1,8 @@
 // Rolling delivery calendar. Every company gets one email, on the business day
 // its enrollment is planned, which is always after the day it was approved.
-// Holidays are a setting, not constants, so no copy or check names a date.
+// The automatic list reads its holidays from settings. Hand-sent emails use
+// knownHolidays, which is also the settings default. Add next year's here.
+export const knownHolidays: readonly string[] = ["2027-01-18"]; // Martin Luther King Jr. Day
 export const dailyLimit = 50;
 export const planningZone = "America/New_York";
 export const windowOpens = 8;
@@ -32,7 +34,7 @@ export function isWeekday(day: string) {
   const dow = new Date(day + "T12:00:00Z").getUTCDay();
   return dow !== 0 && dow !== 6;
 }
-export function isBusinessDay(day: string, holidays: readonly string[] = []) {
+export function isBusinessDay(day: string, holidays: readonly string[] = knownHolidays) {
   return isWeekday(day) && !holidays.includes(day);
 }
 export function addDays(day: string, count: number) {
@@ -41,12 +43,12 @@ export function addDays(day: string, count: number) {
   return date.toISOString().slice(0, 10);
 }
 // The first business day on or after `day`.
-export function nextBusinessDay(day: string, holidays: readonly string[] = []) {
+export function nextBusinessDay(day: string, holidays: readonly string[] = knownHolidays) {
   let current = day;
   while (!isBusinessDay(current, holidays)) current = addDays(current, 1);
   return current;
 }
-export function businessDay(day: string, advance: number, holidays: readonly string[] = []) {
+export function businessDay(day: string, advance: number, holidays: readonly string[] = knownHolidays) {
   let current = day;
   for (let i = 0; i < advance; ) {
     current = addDays(current, 1);
@@ -55,7 +57,7 @@ export function businessDay(day: string, advance: number, holidays: readonly str
   return current;
 }
 // Business days, 8 to 11 am in the recipient's time zone.
-export function allowedTime(instant: Date, zone: string, holidays: readonly string[] = []) {
+export function allowedTime(instant: Date, zone: string, holidays: readonly string[] = knownHolidays) {
   const t = localClock(instant, zone);
   return isBusinessDay(t.day, holidays) && t.hour >= windowOpens && t.hour < windowCloses;
 }
@@ -65,7 +67,7 @@ export function enrollWindow(
   instant: Date,
   zone: string,
   day: string,
-  holidays: readonly string[] = [],
+  holidays: readonly string[] = knownHolidays,
 ): "wait" | "open" | "closed" {
   const t = localClock(instant, zone);
   if (t.day < day || (t.day === day && t.hour < windowOpens)) return "wait";
@@ -74,7 +76,7 @@ export function enrollWindow(
     : "closed";
 }
 // The day the planner fills: today in Eastern time when it is a business day.
-export function planningDay(instant: Date, holidays: readonly string[] = []) {
+export function planningDay(instant: Date, holidays: readonly string[] = knownHolidays) {
   return nextBusinessDay(localClock(instant, planningZone).day, holidays);
 }
 export function due(now: Date, lastFull: string | null, lastEvents: string | null) {

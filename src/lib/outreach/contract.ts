@@ -209,7 +209,8 @@ export type Row = Lead & {
   packet: PacketSummary | null;
   project: Project | null;
   provenance: Record<string, unknown> | null;
-  // Not marked for the automatic list, on a VP's own list, or on hold, so the automatic list must leave it alone.
+  // Not marked for the automatic list, on a VP's own list, on hold, or its
+  // contact isn't the approved one, so the automatic list must leave it alone.
   byHand: boolean;
 };
 export type Enrollment = {

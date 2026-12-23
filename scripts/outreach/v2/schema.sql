@@ -42,7 +42,7 @@ create table settings (
   id boolean primary key default true check(id), revision integer not null default 1,
   policy jsonb not null,sender jsonb,
   -- Weekdays with no sends. Keep in step with the Apollo schedule's holidays.
-  holidays date[] not null default '{}',
+  holidays date[] not null default '{2027-01-18}',
   frozen boolean not null default true, kill_requested_at timestamptz,
   kill_confirmed_at timestamptz, sync_requested_at timestamptz,
   spot_check jsonb, release jsonb, provider_manifest jsonb,
@@ -59,7 +59,9 @@ create table companies(
   updated_at timestamptz not null default now(), responded_at timestamptz, handled_at timestamptz,
   check(jsonb_typeof(research)='object' and jsonb_typeof(choices)='object'),
   -- Set by the owner (ops.ts move). Without it a company is never emailed automatically.
-  automatic_at timestamptz
+  automatic_at timestamptz,
+  -- The one address the owner approved for this list. Another contact blocks it.
+  automatic_address text check(automatic_address=lower(trim(automatic_address)))
 );
 create index assignment on companies((choices->>'pm'));
 create index by_stage on companies(stage,updated_at);
@@ -441,6 +443,10 @@ begin
   perform 1 from companies where mecg_id=new.mecg_id for update;
   if exists(select 1 from companies where mecg_id=new.mecg_id and automatic_at is null) then
     raise exception 'This company is not on the automatic list';
+  end if;
+  if not exists(select 1 from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null
+      where c.mecg_id=new.mecg_id and lower(t.address)=c.automatic_address) then
+    raise exception 'The contact is not the one approved for the automatic list';
   end if;
   if exists(select 1 from hand_sends where mecg_id=new.mecg_id and (moved_at is null or approved_at is not null or hold)) then
     raise exception 'This company is being emailed by hand';

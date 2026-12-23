@@ -27,9 +27,10 @@ mkdir "$TMPDIR" "$PGHOST"
 # The owner-only parent blocks every other host user. Share only this empty
 # leaf with the database UID and keep ownership for cleanup on a hard stop.
 chmod 0777 "$PGHOST"
+# The data is thrown away after the run, so skip waiting for the disk.
 container="$(docker run -d --rm --network none --mount "type=bind,source=$PGHOST,target=/run/outreach" \
   -e POSTGRES_DB=outreach_test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine \
-  postgres -c unix_socket_directories=/var/run/postgresql,/run/outreach -c listen_addresses= -c log_statement=none -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0)"
+  postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c unix_socket_directories=/var/run/postgresql,/run/outreach -c listen_addresses= -c log_statement=none -c log_min_error_statement=panic -c log_parameter_max_length_on_error=0)"
 # The entrypoint runs an initialization server before the final PID 1 server.
 for _ in {1..75}; do
   if docker exec "$container" sh -c 'test "$(cat /proc/1/comm)" = postgres' 2>/dev/null &&
