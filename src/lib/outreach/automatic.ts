@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { mutate, readCompany, readWorkspace } from "./workspace.ts";
 import type { Identity, Runtime } from "./database.ts";
+import { localClock, planningZone, roomMessage } from "./schedule.ts";
 import { sendGroups, sendState, type SendState } from "../../app/member/outreach/send-queue.ts";
 
 export type AutomaticRow = {
@@ -22,6 +23,8 @@ export type AutomaticList = {
   paused: boolean;
   stop: "none" | "requested" | "confirmed";
   blockers: string[];
+  // Why not everyone waiting goes out, or "".
+  room: string;
 };
 export type AutomaticCompany = {
   id: string;
@@ -70,6 +73,12 @@ export async function automaticList(env: Runtime, user: Identity): Promise<Autom
     paused: c.frozen,
     stop: !c.killRequested ? "none" : c.killConfirmed ? "confirmed" : "requested",
     blockers: w.guard.blockers,
+    room: roomMessage(
+      w.guard.plan,
+      // Companies already given a day are in the plan's own count.
+      rows.filter((r) => r.state === "queued").length - w.guard.plan.queued,
+      localClock(new Date(w.now), planningZone).day,
+    ),
   };
 }
 

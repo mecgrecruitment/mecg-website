@@ -97,7 +97,8 @@ function booked(day: string, committed: Commitment[]) {
 export function dayCapacity(day: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
   const ceiling = Math.min(dailyLimit, limit);
   const count = booked(day, committed);
-  return { day, booked: count, other, remaining: ceiling - count - other, limit: ceiling };
+  const queued = booked(day, committed.filter((c) => c.queued));
+  return { day, booked: count, queued, other, remaining: ceiling - count - other, limit: ceiling };
 }
 // Capacity for new emails on `day` after scheduled traffic and earlier plans.
 export function deliveryPlan(day: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
@@ -105,6 +106,16 @@ export function deliveryPlan(day: string, committed: Commitment[], other = 0, li
   return { ...capacity, available: Math.max(0, capacity.remaining) };
 }
 export type DeliveryPlan = ReturnType<typeof deliveryPlan>;
+// Why waiting companies aren't all going out, in words for the page and the
+// plan report. Empty when everyone fits.
+export function roomMessage(plan: DeliveryPlan, waiting: number, today: string) {
+  const room = plan.limit - plan.other;
+  const when = plan.day === today ? "today" : "on " + plan.day;
+  if (waiting <= 0 || !plan.other || plan.booked + waiting <= room) return "";
+  if (room <= 0)
+    return `No automatic emails ${when}. Hand-sent emails are using all ${plan.limit}. Waiting companies move to the next business day.`;
+  return `Room for ${room} automatic ${room === 1 ? "email" : "emails"} ${when}. ${plan.other} are kept for hand-sent ones. Waiting companies move to the next business day.`;
+}
 // Approved emails go out on a later business day, never the day of approval,
 // so a board member has the rest of that day to withdraw one.
 export function approvedBefore(approvedAt: string, day: string) {

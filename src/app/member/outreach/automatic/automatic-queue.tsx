@@ -106,6 +106,7 @@ export default function AutomaticQueue({ initial }: { initial: AutomaticList }) 
       >
         <div className="min-w-0">
           <p className="text-base font-semibold text-mecg-navy">{status}</p>
+          {list.room && !list.paused && !list.blockers.length && <p className="mt-1 text-slate-700">{list.room}</p>}
           {list.blockers.length > 0 && (
             <ul className="mt-1 list-disc pl-5 text-slate-700">
               {list.blockers.map((b) => (

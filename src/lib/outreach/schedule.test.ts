@@ -7,6 +7,7 @@ import {
   deliveryPlan,
   enrollWindow,
   planningDay,
+  roomMessage,
 } from "./schedule.ts";
 import { planFor } from "./plan.ts";
 import { dispatchMismatch } from "./events.ts";
@@ -92,4 +93,19 @@ test("a sent email passes the delivery check on or after its planned day", () =>
   assert.ok(check("2027-03-02", "2027-03-01"));
   assert.ok(check("2027-03-05", "2027-03-06"));
   assert.ok(check("2027-01-18", "2027-01-18", ["2027-01-18"]));
+});
+test("the page says why waiting companies aren't going out, and that they aren't dropped", () => {
+  const day = "2027-01-12";
+  const later = " Waiting companies move to the next business day.";
+  const none = "No automatic emails today. Hand-sent emails are using all 50." + later;
+  assert.equal(roomMessage(deliveryPlan(day, [], 50), 8, day), none);
+  assert.equal(roomMessage(deliveryPlan(day, [], 60), 8, day), none);
+  assert.equal(roomMessage(deliveryPlan(day, [], 35), 40, day), "Room for 15 automatic emails today. 35 are kept for hand-sent ones." + later);
+  assert.match(roomMessage(deliveryPlan(day, [], 35), 40, "2027-01-10"), /on 2027-01-12/);
+  // After the morning plan the day's own emails count, so the message stays true.
+  const planned = Array.from({ length: 15 }, (_, i) => ({ id: "a" + i, day, queued: true }));
+  assert.match(roomMessage(deliveryPlan(day, planned, 35), 25, day), /^Room for 15/);
+  assert.equal(roomMessage(deliveryPlan(day, planned, 35), 0, day), "");
+  assert.equal(roomMessage(deliveryPlan(day, [], 35), 15, day), "", "Everyone fits.");
+  assert.equal(roomMessage(deliveryPlan(day, [], 0), 60, day), "", "Not caused by hand emails.");
 });

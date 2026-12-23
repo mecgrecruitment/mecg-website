@@ -13,6 +13,7 @@ import {
   isBusinessDay,
   localClock,
   planningZone,
+  roomMessage,
   type Candidate,
   type Commitment,
 } from "./schedule.ts";
@@ -30,7 +31,11 @@ export function planFor(input: {
 }) {
   const capacity = deliveryPlan(input.day, input.committed, input.other, input.limit);
   const open = input.candidates.filter((c) => !input.queued.has(c.approval));
-  return { capacity: capacity.available, chosen: chooseForDay(open, capacity.available) };
+  return {
+    capacity: capacity.available,
+    chosen: chooseForDay(open, capacity.available),
+    note: roomMessage(capacity, open.length, input.day),
+  };
 }
 
 export function eligible(ctx: Context, b: Book, row: Row, today: string) {
@@ -88,7 +93,7 @@ export async function plan(env: Runtime) {
               name: row.name,
             };
           });
-        const { capacity, chosen } = planFor({
+        const { capacity, chosen, note } = planFor({
           day: today,
           candidates,
           queued,
@@ -107,10 +112,11 @@ export async function plan(env: Runtime) {
         await audit(ctx, null, "Daily plan", null, {
           day: today,
           capacity,
+          note,
           waiting: candidates.length,
           planned: chosen.map((c) => c.id),
         });
-        return { status: "ok" as const, day: today, capacity, planned: chosen.length };
+        return { status: "ok" as const, day: today, capacity, planned: chosen.length, note };
       },
       true,
     ),

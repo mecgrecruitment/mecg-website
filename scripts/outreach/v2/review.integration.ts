@@ -311,6 +311,11 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await db`insert into hand_sends(mecg_id,sender_id,sender_title,first_name,address,approved_at,approved)
         values(${c.id},${vp.id},'VP','T','t@example.test',${"2026-12-22T12:00:00Z"},'{}')`;
     });
+    assert.equal(await reserved("mecgrecruitment@gmail.com"), 0, "Approved but unsent takes no extra room.");
+    await f.root.begin(async (db) => {
+      await scoped(db);
+      await db`update hand_sends set sent_1_at=${"2026-12-22T15:00:00Z"}`;
+    });
     assert.equal(await reserved("mecgrecruitment@gmail.com"), 1);
     assert.equal(await reserved("another@example.test"), 0, "A separate mailbox has its own limit.");
     await f.root.begin(async (db) => {
