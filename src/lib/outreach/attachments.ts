@@ -13,6 +13,7 @@ import {
   rowAt,
   withActor,
   type Runtime,
+  type Tx,
   type Identity,
 } from "./database.ts";
 import { available, leadership, revoke, touch } from "./leads.ts";
@@ -99,6 +100,26 @@ export async function verifyPacket(bytes: Uint8Array, input: unknown, test: bool
     await task.destroy();
   }
 }
+// Images shared by every company's copy are stored once. Returns the new ID, or
+// null when this exact file is already stored for the company.
+export async function storePacket(
+  db: Tx,
+  company: string,
+  bytes: Buffer,
+  packet: Awaited<ReturnType<typeof verifyPacket>>,
+  by: string | null,
+  now: Date,
+) {
+  const split = splitPdf(bytes);
+  for (const [digest, contents] of split.shared)
+    await db`insert into packet_parts(digest,contents) values(${digest},${contents}) on conflict do nothing`;
+  // Only the company's own bytes, unless they are too few to store alone.
+  const whole = !split.shared.size || split.own.length < 100;
+  const [added] = await db`insert into packets_sent(mecg_id,manifest,pdf,layout,digest,uploaded_by,created_at)
+    values(${company},${asJson(db, packet)},${whole ? bytes : split.own},${whole ? null : asJson(db, split.layout)},${packet.digest},${by},${now})
+    on conflict do nothing returning id`;
+  return added ? String(added.id) : null;
+}
 export async function attach(
   env: Runtime,
   user: Identity,
@@ -140,13 +161,7 @@ export async function attach(
         "The file does not match the current company, sender or packet choice.",
       );
       await revoke(ctx, row, "Packet changed");
-      const split = splitPdf(Buffer.from(bytes));
-      for (const [digest, contents] of split.shared)
-        await db`insert into packet_parts(digest,contents) values(${digest},${contents}) on conflict do nothing`;
-      // Only the company's own bytes, unless they are too few to store alone.
-      const whole = !split.shared.size || split.own.length < 100;
-      const [added] = await db`insert into packets_sent(mecg_id,manifest,pdf,layout,digest,uploaded_by,created_at)
-        values(${id},${asJson(db, packet)},${whole ? Buffer.from(bytes) : split.own},${whole ? null : asJson(db, split.layout)},${packet.digest},${actor.id},${ctx.now}) on conflict do nothing returning id`;
+      const added = await storePacket(db, id, Buffer.from(bytes), packet, actor.id, ctx.now);
       check(added, "This exact packet has already been uploaded.", 409);
       if (row.stage === "Approved") await db`update companies set stage='Review' where mecg_id=${id}`;
       await audit(
@@ -154,7 +169,7 @@ export async function attach(
         id,
         "Packet",
         row.packet?.digest ?? null,
-        { id: added.id, name, digest: packet.digest },
+        { id: added, name, digest: packet.digest },
         version + 1,
       );
     } else {

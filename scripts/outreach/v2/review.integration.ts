@@ -6,6 +6,7 @@ import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/wo
 import { automaticCompany, automaticList, runAutomatic } from "../../../src/lib/outreach/automatic.ts";
 import { stopAutomatic } from "../../../src/lib/outreach/stop.ts";
 import { ownerTransaction } from "./provision.ts";
+import { loadPackets } from "./load-packets.ts";
 import { moveToAutomatic } from "./move.ts";
 import { agent } from "../../../src/lib/outreach/pull.ts";
 import { asJson, book, scoped } from "../../../src/lib/outreach/database.ts";
@@ -313,6 +314,45 @@ test("W27 approval gate in PostgreSQL", async (t) => {
       await scoped(db);
       await db`grant select on hand_sends to mecg_outreach_worker`;
     });
+  });
+  await t.test("Loading PDFs previews first, and refuses the wrong company, signer or an approved one", async () => {
+    await f.reset();
+    await f.seed(a);
+    const file = { name: packet.name, bytes: packet.bytes, manifest: packet.manifest };
+    const order = { companies: [{ id: a.id, company: a.name, packet: packet.manifest.packet }] };
+    const load = (apply: boolean, files = [file], o: { companies: object[] } = order) =>
+      loadPackets(f.root, env, { order: o, files }, apply);
+    const own = (sql: string) =>
+      f.root.begin(async (db) => {
+        await scoped(db);
+        await db.unsafe(sql);
+      });
+    const stored = async () => (await readCompany(env, vp, a.id)).row.packet?.digest ?? null;
+    assert.deepEqual(await load(false), { committed: false, loaded: 1, unchanged: 0, refused: [], missing: [] });
+    assert.equal(await stored(), null, "A preview stores nothing.");
+    const refusal = async (expected: RegExp, ...args: Parameters<typeof load>) => {
+      const r = await load(...args);
+      assert.equal(r.loaded, 0);
+      assert.match(r.refused.join(), expected);
+      assert.equal(await stored(), null);
+    };
+    await refusal(/order exactly once/, true, [file], { companies: [{ ...order.companies[0], company: "Other" }] });
+    await refusal(/differs from its manifest/, true, [{ ...file, bytes: Buffer.concat([file.bytes, Buffer.from("x")]) }]);
+    await own(`update companies set automatic_signer='${owner.id}'`);
+    await refusal(/different signer/, true);
+    await own(`update companies set automatic_signer='${vp.id}',automatic_at=null`);
+    await refusal(/automatic list/, true);
+    await own("update companies set automatic_at=now(),name='Renamed'");
+    await refusal(/different company name/, true);
+    await own(`update companies set name='${a.name}'`);
+    assert.equal((await load(true)).loaded, 1);
+    assert.equal(await stored(), packet.manifest.digest);
+    assert.equal((await load(true)).unchanged, 1);
+    const seen = await automaticCompany(env, approver, a.id);
+    assert.deepEqual(seen.problems, []);
+    await runAutomatic(env, approver, { op: "approve", id: a.id, version: seen.version, digest: seen.digest });
+    assert.match((await load(true)).refused.join(), /approved, scheduled or closed/);
+    assert.equal((await automaticCompany(env, approver, a.id)).approved, true);
   });
   await t.test("Packets share images, and a missing or changed part is refused", async () => {
     await f.reset();

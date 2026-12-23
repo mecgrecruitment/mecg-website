@@ -25,6 +25,7 @@ import {
 } from "./provision.ts";
 import { applyRegister } from "./register.ts";
 import { applyTitleRules } from "./title-rules.ts";
+import { loadPackets, readPackets } from "./load-packets.ts";
 import { moveToAutomatic } from "./move.ts";
 import { runWorker } from "./runner.ts";
 
@@ -40,6 +41,7 @@ const help = `MECG W27 private operations · use Node 24 and absolute paths
   register INPUT [--apply]        screen parent domains against private client and campaign lists
   titles [--apply]                preview or apply the current job title rules while paused
   move FOLDER [--apply]           hand "auto" companies from the VP lists to the automatic list
+  load-packets FOLDER [--apply]   check and store the PDFs packet.py built
   suppress INPUT [--apply]        import permanent block fingerprints
   bind BINDING PROOF_DIR          pin account, schedule, mailbox and artifacts while paused
   evidence BINDING BUNDLE DIR     attach T1–T25 results and require new sign-off
@@ -170,7 +172,7 @@ export async function main(args: string[]) {
   }
   if (op === "hash") return { sha256: hashFile(path) };
   if (op === "verify") return verifyAudit(jsonFile(path)).summary;
-  const owner = ["bootstrap", "bind", "evidence", "register", "titles", "move"].includes(op);
+  const owner = ["bootstrap", "bind", "evidence", "register", "titles", "move", "load-packets"].includes(op);
   const run = ["preflight", "once", "control", "plan", "enroll"] as const;
   const worker = run.find((k) => k === op);
   check(
@@ -189,6 +191,8 @@ export async function main(args: string[]) {
       );
     if (op === "titles")
       return await ownerTransaction(env.sql, env, (ctx) => applyTitleRules(ctx, path === "--apply"));
+    if (op === "load-packets")
+      return await loadPackets(env.sql, env, readPackets(path), other === "--apply");
     if (op === "move")
       return await ownerTransaction(env.sql, env, (ctx) =>
         moveToAutomatic(
