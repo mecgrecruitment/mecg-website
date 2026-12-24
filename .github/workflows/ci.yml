@@ -170,6 +170,14 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
+      # The CLI pulls these one after another. Pulling them together while the
+      # next steps run saves the wait. The CLI still decides what it needs: if a
+      # tag here is out of date it pulls the right one itself, only slower.
+      - name: Start pulling database images
+        run: |
+          for image in postgres:17.6.1.165 realtime:v2.129.3 storage-api:v1.70.3 gotrue:v2.196.0 pg_prove:3.36; do
+            nohup docker pull --quiet "public.ecr.aws/supabase/$image" > /dev/null 2>&1 &
+          done
       - name: Disable remote Clerk discovery for isolated database
         run: |
           node --input-type=module -e '
@@ -180,11 +188,12 @@ jobs:
             if (!clerk.test(config)) throw new Error("Expected Clerk configuration was not found");
             writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`));
           '
+      # A fresh runner has no database volume, so this applies every migration to
+      # an empty database. A db reset here would only apply them a second time.
       - name: Start isolated database and apply every migration
         run: >-
           supabase start
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - run: supabase db reset --local --no-seed
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
       - name: Stop isolated database
