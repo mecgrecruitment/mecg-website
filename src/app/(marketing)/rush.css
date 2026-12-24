@@ -671,21 +671,21 @@
 }
 .rush-board-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 4px; }
 .rush-board-profile:is(:hover, :focus-visible) b { text-decoration: underline; text-underline-offset: 3px; }
-/* Every head is one size and every pair of eyes sits on one line, 32.5% down the frame. BoardPortraits holds the
-   measurements; the square source is scaled from the frame's height, which is 1.25 of its width. */
+/* The square source fills a square frame, so shoulders and background stay in view. Eyes aim for 34% down the frame;
+   the clamps stop a photo's edge from showing. BoardPortraits holds the measurements. */
 .rush-board-portrait {
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   border-radius: var(--rush-radius-media);
   background: var(--rush-wash);
 }
 .rush-board-portrait img {
   position: absolute; max-width: none; height: auto;
-  width: calc(125% * var(--zoom));
-  left: calc((0.5 - var(--eye-x) * 1.25 * var(--zoom)) * 100%);
-  top: calc((0.325 - var(--eye-y) * var(--zoom)) * 100%);
+  width: calc(100% * var(--zoom));
+  left: clamp((1 - var(--zoom)) * 100%, (0.5 - var(--eye-x) * var(--zoom)) * 100%, 0%);
+  top: clamp((1 - var(--zoom)) * 100%, (0.34 - var(--eye-y) * var(--zoom)) * 100%, 0%);
 }
 .rush-board-caption {
   display: grid;
@@ -719,22 +719,98 @@
 .rush-questions a:is(:hover, :focus-visible, :active) :is(small, svg) { color: inherit; }
 .rush-questions a:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 .rush-questions a:hover svg { transform: translateX(4px); }
-.rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-ground); }
+.rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-clientlist > div:not(.rush-section-head), .rush-cases { max-width: 1320px; margin-inline: auto; }
 .rush-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-/* One ruled, rounded table, with every logo set in the same box. */
-.rush-clientlist .client-directory-grid { gap: 1px; overflow: hidden; border: 1px solid var(--rush-wash); border-radius: var(--rush-radius-media); background: var(--rush-wash); }
-.rush-clientlist .client-directory-grid > button { min-height: 196px; padding: 24px 12px; }
-.rush-clientlist .client-directory-grid > button > span:first-child { width: 100%; max-width: 164px; height: 72px; }
+/* The client quilt: each tile takes a colour from the client's own logo. Placement and colours live in ClientProjectGrid. */
+.client-quilt {
+  --row: 204px; --row-rest: 140px; --row-open-1: 396px; --row-open-2: 268px;
+  --column: 1fr; --column-rest: 1fr; --column-open-1: 5.4fr; --column-open-2: 2.6fr;
+  display: grid; grid-template: var(--wide-rows) / var(--wide-columns); gap: 12px;
+}
+.client-tile { container-type: size; position: relative; grid-area: var(--wide); overflow: hidden; padding: 0; border: 0; border-radius: var(--rush-radius-media); background: var(--tile); color: var(--rush-ink); text-align: left; cursor: pointer; }
+.client-tile[data-light] { color: var(--rush-white); }
+.client-tile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
+.client-tile-name { position: absolute; inset: auto 12px 12px 16px; font-size: var(--text-sm); font-weight: 700; line-height: 1.2; }
+.client-tile-logo { position: absolute; inset: 24px 24px 52px; }
+.client-tile-logo img { object-fit: contain; }
+.client-tile[data-fit="mark"] img { mix-blend-mode: multiply; }
+.client-tile[data-fit="fill"] .client-tile-logo { inset: 0 0 32px; }
+/* Some of these files have a faint edge line. */
+[data-fit="fill"] > .client-tile-logo img, [data-fit="fill"] .client-profile-body img { clip-path: inset(3px); }
+.client-tile[data-fit="round"] .client-tile-logo { inset: 16px 16px 48px; }
+.client-tile:is([data-client="gypsy-spirits"], [data-client="the-probate-pro"]) .client-tile-logo { inset: 32px 72px 60px; }
+.client-tile:is([data-client="dani-plan"], [data-client="the-store-house"]) .client-tile-logo { inset: 32px 84px 60px; }
+.client-tile[data-client="homeschool-connections"] .client-tile-logo { inset: 20px 40px 64px; }
+.client-tile[data-client="general-motors"] .client-tile-logo { inset: 64px 64px 88px; }
+.client-tile[data-client="general-motors"] .client-tile-name { inset: auto 24px 20px; font-size: clamp(18px, 1.6vw, 24px); }
+/* The open tile sits in its own cells while they grow. `size` containment keeps its text from stretching the tracks. */
+.client-profile { container-type: size; position: relative; z-index: 1; grid-area: var(--wide); overflow: hidden; border-radius: var(--rush-radius-media); background: var(--tile); color: var(--rush-ink); }
+.client-profile[data-light] { color: var(--rush-white); }
+.client-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
+.client-profile-body { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 32px; align-items: center; height: 100%; overflow: auto; padding: 20px 56px 20px 32px; }
+.client-quilt .client-profile .client-tile-logo { position: relative; inset: auto; width: auto; height: 180px; translate: none; aspect-ratio: auto; }
+.client-profile[data-fit="mark"] .client-tile-logo { mix-blend-mode: multiply; }
+.client-profile-copy { display: grid; justify-items: start; gap: 8px; }
+.client-profile-copy h3 { margin: 0; font-size: var(--text-lg); }
+.client-profile-copy h3.rush-display { font-size: clamp(28px, 2.8vw, 40px); }
+.client-profile-work { font-size: clamp(22px, 2vw, 28px); line-height: 1.08; text-wrap: balance; }
+.client-profile-industry { font-weight: 700; }
+.client-profile-copy a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.client-profile-close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--rush-radius-pill); background: var(--rush-white); color: var(--rush-ink); font-size: 24px; line-height: 1; cursor: pointer; }
+.client-profile :is(a, button):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.client-profile-close:focus-visible { outline-color: var(--rush-blue); }
+.client-tile[aria-pressed="true"] { opacity: 0; }
+@container (max-width: 480px) {
+  .client-profile-body { grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: center; padding: 20px 16px 12px; }
+  .client-quilt .client-profile .client-tile-logo { height: 88px; margin-inline: 40px; }
+}
+.client-quilt-note { max-width: 72ch; margin-top: 20px; color: var(--rush-muted); }
+@media (max-width: 960px) {
+  .client-quilt { --column-open-1: 6fr; --column-open-2: 4fr; grid-template: var(--narrow-rows) / var(--narrow-columns); }
+  .client-tile, .client-profile { grid-area: var(--narrow); }
+}
+@media (max-width: 640px) {
+  .client-quilt { --row: 124px; --row-rest: 88px; --row-open-1: 516px; --row-open-2: 240px; gap: 8px; }
+  .client-tile { border-radius: var(--rush-radius-control); }
+  .client-tile-name { inset: auto 2px 8px 8px; font-size: var(--text-xs); }
+  .client-tile[data-fit] .client-tile-logo { inset: 12px 14px 44px; }
+  .client-tile[data-fit="round"] .client-tile-logo { inset: 10px 10px 44px; }
+  .client-tile[data-client="homeschool-connections"] .client-tile-logo { inset: 10px 14px 48px; }
+  .client-tile[data-fit="fill"] .client-tile-logo { inset: 0 0 32px; }
+  .client-tile:is([data-client="gypsy-spirits"], [data-client="the-probate-pro"], [data-client="dani-plan"], [data-client="the-store-house"]) .client-tile-logo { inset: 20px 36px 40px; }
+  .client-tile[data-client="general-motors"] .client-tile-logo { inset: 36px 36px 64px; }
+  .client-tile[data-client="general-motors"] .client-tile-name { inset: auto 14px 14px; }
+  .client-profile { border-radius: var(--rush-radius-control); }
+}
+@media (max-width: 380px) {
+  .client-tile[data-client="frankel-jewish-academy"] .client-tile-logo { inset: 10px 14px 62px; }
+  .client-quilt { --row-open-1: 576px; --column-open-1: 9fr; --column-open-2: 5fr; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .client-tile { transition: transform 0.18s var(--rush-settle); }
+  .client-tile:hover { transform: translateY(-4px); }
+}
+/* A tile pushed too small for its name keeps the logo, or just its colour. */
+@container (max-width: 104px) or (max-height: 100px) {
+  .client-tile-name { visibility: hidden; }
+  .client-quilt .client-tile[data-client] .client-tile-logo { inset: 10px; }
+}
+@container (max-width: 132px) and (min-height: 101px) {
+  .client-quilt .client-tile[data-client="frankel-jewish-academy"] .client-tile-logo { inset: 12px 12px 72px; }
+}
+@container (max-width: 56px) {
+  .client-quilt .client-tile[data-client] .client-tile-logo { inset: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .client-quilt { transition: grid-template-rows 0.45s var(--rush-settle), grid-template-columns 0.45s var(--rush-settle); }
+  .client-profile :is(.client-tile-logo, .client-profile-copy), .client-profile-close { animation: client-arrive 0.25s 0.22s ease both; }
+}
+@keyframes client-arrive { from { opacity: 0; } }
 /* The figure that proves the list, set beside it. */
 .rush-clientlist-side { display: grid; gap: 12px; max-width: 36ch; }
 .rush-section-head .rush-clientlist-figure { display: flex; align-items: baseline; gap: 12px; color: var(--rush-ink); font-weight: 700; }
 .rush-clientlist-figure b { color: var(--rush-blue); font-size: clamp(48px, 5vw, 72px); line-height: 0.9; }
-@media (max-width: 640px) {
-  /* Three to a row: the wall fits on one phone screen instead of three. */
-  .rush-clientlist .client-directory-grid > button { min-height: 112px; padding: 16px 8px; }
-  .rush-clientlist .client-directory-grid > button > span:first-child { height: 40px; }
-}
 .rush-engagement { padding: 96px var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
 .rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-engagement ol { --engagement-gap: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--engagement-gap); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }

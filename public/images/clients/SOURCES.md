@@ -19,3 +19,5 @@
 - The Store House — public/images/clients/the-store-house.png — sourced from https://www.mecgmichigan.com/images/client%20services/store-house.png (MECG's own live production site)
 
 Note: 14 of the 17 client logos were sourced directly from mecgmichigan.com's existing `/services` page, which is MECG's own live production site and already displays these exact clients' real logos — the highest-confidence source available. Three of the mecgmichigan.com files were served as JPEG content despite a `.png` filename on the source site; they were saved locally with the correct `.jpg` extension (gypsy-spirits, here-here-market, koops-automation).
+
+`tiles/` holds copies of the same files with the white margin trimmed, for the Client Services quilt. Here Here Market and Red Hawk Golf Club are cut to their circle, about 3 px inside the edge. The artwork is otherwise unchanged.
