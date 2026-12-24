@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { CurrentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
+import { preloadWorkspaceNav } from "@/lib/workspace-nav-preload";
 import { parseWorkspaceCycleSelection, WORKSPACE_CYCLE_HEADER } from "@/lib/workspace-cycle-url";
 
 export async function requestedWorkspaceCycleId() {
@@ -19,6 +20,12 @@ export async function requestedWorkspaceCycleId() {
 }
 
 export async function selectWorkspaceCycle(memberships: CurrentUser["memberships"], permission: Permission | readonly Permission[]) {
+  const selected = await authorizedWorkspaceCycle(memberships, permission);
+  if (selected) preloadWorkspaceNav(selected);
+  return selected;
+}
+
+async function authorizedWorkspaceCycle(memberships: CurrentUser["memberships"], permission: Permission | readonly Permission[]) {
   const requested = await requestedWorkspaceCycleId();
   if (requested && !hasPermission(memberships, requested, "WORKSPACE_ACCESS")) notFound();
   const permissions = typeof permission === "string" ? [permission] : permission;

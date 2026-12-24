@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { hasEditableIntakeApplication, resolveAuthDestination, type AccessRole, type AuthDestination } from "@/lib/auth-destination";
 import { hasPermission } from "@/lib/authorization";
-import { resolveCurrentIdentity } from "@/lib/identity/clerk-server";
+import { resolveCurrentIdentity, verifiedSession } from "@/lib/identity/clerk-server";
+import { isMissingSchemaObject } from "@/lib/schema-availability";
 
 export type CurrentUser = {
   id: string;
@@ -80,11 +81,59 @@ export async function currentDestination(): Promise<AuthDestination | null> {
   return destinationForUser(supabase, identity.appUserId);
 }
 
+type UserContext = {
+  id: string;
+  profile: { name: string; email: string | null; active: boolean } | null;
+  memberships: Array<Omit<CurrentUser["memberships"][number], "cycle"> & {
+    cycle: Omit<CurrentUser["memberships"][number]["cycle"], "createdAt"> & { createdAt: string };
+  }>;
+};
+
+function isUserContext(value: unknown): value is UserContext {
+  if (!value || typeof value !== "object") return false;
+  const { id, profile, memberships } = value as Partial<UserContext>;
+  return typeof id === "string" && id !== ""
+    && (profile === null || (typeof profile === "object" && typeof profile.active === "boolean"))
+    && Array.isArray(memberships) && memberships.every((membership) =>
+      typeof membership?.cycleId === "string" && typeof membership.role === "string"
+      && typeof membership.active === "boolean" && typeof membership.cycle?.createdAt === "string");
+}
+
+function userFromContext({ id, profile, memberships }: UserContext): CurrentUser | null {
+  if (!profile?.active) return null;
+  return {
+    id,
+    email: profile.email ?? "",
+    name: profile.name,
+    active: profile.active,
+    memberships: memberships.map((membership) => ({
+      ...membership,
+      cycle: { ...membership.cycle, createdAt: new Date(membership.cycle.createdAt) },
+    })),
+  };
+}
+
 // Memoized per server render, so a layout, page and component share one lookup.
 export const currentUser = cache(async (): Promise<CurrentUser | null> => {
+  if (!await verifiedSession()) return null;
+  const supabase = await createClient();
+  // One round trip for the identity mapping, profile and memberships.
+  const { data, error } = await supabase.rpc("current_user_context");
+  if (!error && data !== null) {
+    if (!isUserContext(data)) throw new Error("Invalid user context");
+    return userFromContext(data);
+  }
+  // A failed lookup is a dependency failure, not evidence that the session is
+  // invalid. Only a database without the function yet may use the older reads.
+  if (error && !isMissingSchemaObject(error)) throw error;
+  return loadUserSeparately(supabase);
+});
+
+// Two cases need the separate reads: a first sign-in that has to be provisioned
+// before it has any context, and a deploy that is ahead of its migration.
+async function loadUserSeparately(supabase: RushClient): Promise<CurrentUser | null> {
   const identity = await resolveCurrentIdentity();
   if (!identity) return null;
-  const supabase = await createClient();
 
   const [{ data: profile, error: profileError }, { data: membershipRows, error: membershipError }] = await Promise.all([
     supabase
@@ -123,7 +172,7 @@ export const currentUser = cache(async (): Promise<CurrentUser | null> => {
       },
     })),
   };
-});
+}
 
 export async function requireUser() {
   const user = await currentUser();

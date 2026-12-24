@@ -20,7 +20,7 @@ test("current auth routing preserves a repeat applicant's editable intake lifecy
     },
   };
   t.mock.module("server-only", { namedExports: {} });
-  t.mock.module("@/lib/identity/clerk-server", { namedExports: { resolveCurrentIdentity: async () => ({ appUserId: "returning-applicant" }) } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => null, resolveCurrentIdentity: async () => ({ appUserId: "returning-applicant" }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const { currentDestination } = await import("./auth.ts");
 

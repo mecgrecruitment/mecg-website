@@ -8,6 +8,7 @@ import GradingToggle from "./grading-toggle";
 import RotateButton from "./rotate-button";
 import SlotForm from "./slot-form";
 import { requireAdmin } from "@/lib/auth";
+import { preloadWorkspaceNav } from "@/lib/workspace-nav-preload";
 import { hasPermission } from "@/lib/authorization";
 import Link from "@/components/workspace-link";
 import WorkspaceHeader from "@/components/workspace-header";
@@ -33,6 +34,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
       && !hasPermission(user.memberships, event.cycle_id, "RECRUITMENT_OPERATIONS"))
   ) redirect("/access-denied");
   const cycleId = event.cycle_id;
+  preloadWorkspaceNav(cycleId);
   const [
     { data: slots, error: slotsError },
     { data: checkins, error: checkinsError },
