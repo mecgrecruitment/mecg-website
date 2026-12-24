@@ -52,7 +52,7 @@
 /* The last photo is not a print. It runs edge to edge, because by then it is everyone. */
 .story-finale { position: relative; margin: 0 calc(-1 * var(--rush-gutter)); }
 .story-finale .story-print-photo { border: 0; border-radius: 0; aspect-ratio: auto; height: clamp(300px, 78vw, 82svh); }
-.story-finale .story-print-photo img { object-position: center 70%; filter: brightness(1.4) contrast(0.96); }
+.story-finale .story-print-photo img { object-position: center 70%; }
 
 /* Phones and short windows with motion: each print drops in as it arrives. */
 @media (prefers-reduced-motion: no-preference) {
@@ -162,8 +162,8 @@
 .story[data-armed] .story-finale { position: absolute; inset: 0; z-index: 0; margin: 0; clip-path: inset(calc(var(--table-y) - var(--unit) * 26) calc(100vw - var(--table-x) - var(--unit) * 19) calc(100svh - var(--table-y) - var(--unit) * 26) calc(var(--table-x) - var(--unit) * 19)); visibility: hidden; transition: clip-path 420ms var(--rush-sweep), visibility 0s 420ms; }
 .story[data-armed] .story-finale .story-print-photo { height: 100%; }
 .story[data-armed] .story-finale .story-print-photo img { object-position: center 45%; scale: 1.08; transition: scale 1600ms var(--rush-settle); }
-/* The ceiling of the room is dark already. This only steadies it under the year, and the floor under the figures. */
-.story[data-armed] .story-finale .story-print-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--rush-scrim-bottom), var(--rush-scrim-top) 28%, transparent 46%), linear-gradient(0deg, var(--rush-deep) 0%, var(--rush-scrim-bottom) 20%, transparent 44%); }
+/* The ceiling of the room is dark already. This only steadies it under the year, and the corner under the figures, so the faces stay lit. */
+.story[data-armed] .story-finale .story-print-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--rush-scrim-bottom), var(--rush-scrim-top) 22%, transparent 38%), radial-gradient(ellipse 52% 44% at 12% 100%, var(--rush-scrim-bottom) 30%, transparent), linear-gradient(0deg, var(--rush-scrim-top), transparent 20%); }
 .story[data-armed][data-phase="4"] .story-finale { clip-path: inset(0); visibility: visible; transition: clip-path 1000ms var(--rush-sweep) 120ms, visibility 0s; }
 .story[data-armed][data-phase="4"] .story-finale .story-print-photo img { scale: 1; }
 
