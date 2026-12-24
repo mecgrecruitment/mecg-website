@@ -105,6 +105,9 @@
 .story[data-armed] .story-tally [data-tally="projects"] { transition: opacity 300ms ease; }
 .story[data-armed][data-phase="0"] .story-tally [data-tally="projects"] { opacity: 0; }
 .story[data-armed][data-phase="4"] .story-tally dt { color: var(--rush-white); }
+/* No rule across the people at the table. */
+.story[data-armed] .story-tally { transition: border-color 300ms ease; }
+.story[data-armed][data-phase="4"] .story-tally { border-color: transparent; }
 
 /* Lines that are not current fade out but stay in the accessibility tree. */
 .story[data-armed] .story-phase { position: absolute; top: calc(var(--story-size) * 0.82 + 8px); left: 0; width: min(36vw, 520px); margin: 0; opacity: 0; transform: translateY(10px); transition: opacity 180ms ease-out, transform 460ms var(--rush-settle); }
