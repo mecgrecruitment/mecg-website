@@ -103,13 +103,14 @@ export default function ClientProjectGrid({ projects }: { readonly projects: rea
     return () => window.clearTimeout(settled);
   }, [selectedName]);
   // A press outside the quilt puts the tile back. A press on another tile switches to it.
+  // This waits for the finger to lift, because a swipe that scrolls the page cancels instead and leaves the tile open.
   useEffect(() => {
     if (!selectedName) return;
     const onPress = (event: PointerEvent) => {
       if (!quiltRef.current?.contains(event.target as Node)) setSelectedName("");
     };
-    document.addEventListener("pointerdown", onPress);
-    return () => document.removeEventListener("pointerdown", onPress);
+    document.addEventListener("pointerup", onPress);
+    return () => document.removeEventListener("pointerup", onPress);
   }, [selectedName]);
   function closeProfile() {
     setSelectedName("");
