@@ -190,10 +190,10 @@ export const SEMESTER_FACTS = [
 export const HOMEPAGE_LEADERS = BOARD.slice(0, 3);
 
 export const ENGAGEMENT_STEPS = [
-  ["01", "Explore fit", "We learn what you’re deciding, by when, what you already know, and who will use the answer.", "A shared view of whether MECG is the right team."],
-  ["02", "Scope the project", "Together, we define the question, client responsibilities, confidentiality needs, and what a useful answer looks like.", "A letter of engagement with the scope and meeting cadence."],
-  ["03", "Build the evidence", "A team of 6–8 members researches, interviews, analyzes, and checks assumptions with the client. A senior strategic lead reviews the work at the midpoint.", "A midterm deliverable to react to before the final push."],
-  ["04", "Recommend and hand off", "We present the recommendation, its limits, and the practical next steps the client can take.", "A decision brief, supporting files, and implementation plan."],
+  ["Explore fit", "We learn what you’re deciding and tell you whether we’re the right team."],
+  ["Scope the project", "You get a letter of engagement with the scope and meeting cadence."],
+  ["Build the evidence", "We research and interview, then show you a midterm deliverable to react to."],
+  ["Recommend and hand off", "You get a decision brief, supporting files, and an implementation plan."],
 ] as const;
 
 export const CLIENT_FAQS = [

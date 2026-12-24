@@ -75,13 +75,12 @@ export default async function WorkPage() {
 
       <section className="rush-engagement" aria-labelledby="engagement-title">
         <h2 id="engagement-title" className="rush-display">How a project works</h2>
-        <ol>
-          {ENGAGEMENT_STEPS.map(([number, title, body, result]) => (
+        <ol className="rush-stages" role="list">
+          {ENGAGEMENT_STEPS.map(([title, line], index) => (
             <li key={title}>
-              <span aria-hidden="true">{Number(number)}</span>
+              <span className="rush-stages-number" aria-hidden="true">{index + 1}</span>
               <h3>{title}</h3>
-              <p>{body}</p>
-              <p className="rush-engagement-result">You get <b>{result}</b></p>
+              <p>{line}</p>
             </li>
           ))}
         </ol>
