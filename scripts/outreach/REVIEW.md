@@ -8,3 +8,15 @@ Read only selected public company passages. Use a new private astra.psv file. Ea
 4. Propose one bounded semester deliverable and the relevant function only when justified. Use a potential project as a question for discovery, never as a claim that the company has a problem. Keep named individuals and contact details out. Record any newly discovered related domains separately. Ask a person to assess relevance and authority before contact research.
 
 Field order is domain | page index | exact passage | publication date | fact | caution | project hypothesis | function. Omit spaces around delimiters. No target email text is generated. Do not treat a quote match, a model assessment or a source confirmation as permission to send.
+
+## Private supplements
+
+The original eight fields above remain unchanged. The optional assessments file used with `--assessments` contains those eight fields followed by the service and evidence type. Service is Product, Data, Automation, Operations or Strategy. Type is Announcement, Publication, Background or Hold. A hold uses a dash for the page and leaves only the domain and caution populated before the type. Never overwrite an earlier restriction. Dated claims need an actual publication date and an exact quote.
+
+Use UTF-8, one row per domain and no header for these additional files.
+
+- `discovery.psv` contains the domain and one question ending in a question mark.
+- `outside.psv` contains the domain, page index, short passage, service, team, project, question and reason. An unsupported project stays empty. A screen cannot create a qualified opportunity.
+- `flags.psv` contains the domain, original next step, page index, evidence digest, warning category and specific note. A changed digest requires a new check.
+
+The other inputs, checks and regeneration steps are in [PRIVATE-REVIEW.md](PRIVATE-REVIEW.md). Keep public facts separate from hypotheses and board judgments. Never enter contacts, email text or outcomes in these notes.

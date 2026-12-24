@@ -150,6 +150,10 @@ Two additional synthetic scenarios exercise the [information layout](docs/review
 - `PREVIEW_SCENARIO=review-evidence npm run preview:workspaces` adds four sample evaluations to `/admin/applications/preview-app-4`. Compare the Board and Hash panel views. One round includes a large gap between ratings.
 - `PREVIEW_SCENARIO=cycle-report npm run preview:workspaces` exposes **Cycle report** on Recruitment and in **Cycle settings**. The fictional historical totals are independent of the six sample files in the roster. They exercise an unassigned round and a group too small to display.
 
+## Private consulting outreach
+
+The W27 outreach workspace is disabled by default. Use [the outreach runbook](scripts/outreach/v2/README.md) for isolated rehearsals, the company-only research refresh, Apollo verification, access controls and recovery. `npm run verify:outreach` uses synthetic data and disposable PostgreSQL. It cannot authorize delivery.
+
 ## Member project tools
 
 Pipeline, Evidence library, and Staffing availability are retired. See [member-tool records](docs/features/member-tools/README.md) for export access.

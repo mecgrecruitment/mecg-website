@@ -1,11 +1,12 @@
 """Build the private W27 website snapshot. Never export contacts, drafts or raw web pages."""
+import argparse
 import collections
 import datetime as dt
 import json
-from pathlib import Path
 import re
 import sqlite3
 import sys
+from pathlib import Path
 from urllib.parse import urlsplit
 
 BLOCKED = {"fraserlawfirm.com","clarkhill.com","atomicobject.com","huroncapital.com","rockventures.com","chasecreative.com"}
@@ -46,9 +47,9 @@ def clip(s):
     return " ".join(safe(s,400).split()[:22])
 
 
-def generate(engine,bank,review,related):
+def generate(engine,bank,review,related,assessments=None):
     sys.path.insert(0,str(engine/"engine"))
-    from ingest import blocks,norm
+    from ingest import blocks, norm
     db=sqlite3.connect((engine/"data/outreach.db").as_uri()+"?mode=ro",uri=True)
     db.row_factory=sqlite3.Row
     archived={}
@@ -68,7 +69,7 @@ def generate(engine,bank,review,related):
     add={r["domain"]:r for r in more}
     counts=collections.Counter()
     rows=[]
-    today=dt.date.today()
+    today=dt.datetime.now(dt.timezone.utc).date()
     for o in db.execute("""select o.id,o.domain,o.name,o.display_name,o.track,o.campaign_conflict,o.parent_domain,o.excluded_reason,o.retain_until,
         s.tier,s.segment,s.evidence,s.trigger,s.project_idea,s.trigger_date from organizations o left join scores s on o.id=s.org_id order by o.id"""):
         if o["retain_until"] and o["retain_until"]<today.isoformat():continue
@@ -143,14 +144,22 @@ def generate(engine,bank,review,related):
                     break
         if other:row["related"]={k:other.get(k,"") for k in ("domain","fact","caution","url","project")}
         rows.append(row)
+    data=dict(date=today.isoformat(),stats=dict(counts),rows=rows)
+    if assessments:
+        from assessments import apply_assessments
+        apply_assessments(data,bank,assessments)
     order=["Opportunity","Background","Source found","Archive only","No evidence","Unavailable","Hold","Excluded"]
     rows.sort(key=lambda r:(order.index(r["state"]),not r["short"],-r["live"],r["name"].casefold()))
     assert len(set(r["id"] for r in rows))==len(rows)
-    return dict(date=today.isoformat(),stats=dict(counts),rows=rows)
+    return data
 
 
 if __name__=="__main__":
-    root,review,related,out=map(Path,sys.argv[1:])
-    data=generate(root,root/'data/w27-bank',review,related)
-    out.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
+    cli=argparse.ArgumentParser(description=__doc__)
+    for arg in ("root", "review", "related", "out"):
+        cli.add_argument(arg,type=Path)
+    cli.add_argument("--assessments",type=Path,help="Private company review file. See REVIEW.md.")
+    args=cli.parse_args()
+    data=generate(args.root,args.root/'data/w27-bank',args.review,args.related,args.assessments)
+    args.out.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')))
     print(len(data['rows']),data['stats'],collections.Counter(r['state'] for r in data['rows']))

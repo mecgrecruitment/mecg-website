@@ -80,7 +80,7 @@ export function workspaceGroups(
   personal: WorkspaceNavLink[],
   administration: WorkspaceNavLink[],
 ): WorkspaceGroup[] {
-  const work = new Set(["/member/speed-dating", "/member/group-case", "/member/hash", "/member/screening", "/member/event", "/member/projects"]);
+  const work = new Set(["/member/outreach", "/member/speed-dating", "/member/group-case", "/member/hash", "/member/screening", "/member/event", "/member/projects"]);
   const outreach = new Set(["/admin/links", "/admin/coffee-chats"]);
   const board = new Set(["/admin/projects", "/admin/standing", "/admin/budget", "/admin/decisions", "/admin/handoffs", "/admin/consulting", "/admin/insights"]);
   const groups: WorkspaceGroup[] = [
@@ -94,6 +94,7 @@ export function workspaceGroups(
 }
 
 const SEARCH_TERMS: Record<string, string> = {
+  "/member/outreach": "email replies companies pipeline campaigns",
   "/admin": "applicants roster applications pipeline eligibility",
   "/admin/screening": "screening rankings assignments rubric",
   "/admin/rounds": "rounds events attendance check in calendar schedule scoring",

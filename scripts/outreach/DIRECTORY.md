@@ -25,3 +25,7 @@ node scripts/outreach/package-directory.mjs "$BANK/directory/findings.json" "$DI
 ```
 
 Refresh resumes from the existing snapshot directory. Archive previous inputs outside Git before a fresh run. Recheck page positions and decisions against new source text. Keep original review dates distinct from the export date. A release needs a new encrypted bundle and the corresponding runtime CONSULTING_HUB_KEY in the authorized deployment. Missing key hides the link and denies the route. Do not grant access or schedule recurring runs as part of a refresh.
+
+## Local review edition
+
+For the full evidence audit, dated worklists, offline decisions and anonymous response analysis, follow [PRIVATE-REVIEW.md](PRIVATE-REVIEW.md). This path leaves the packaged website snapshot unchanged. It uses the optional ten-field supplement in [REVIEW.md](REVIEW.md). Archived checks preserve restrictions and do not imply a current website visit or a human review.
