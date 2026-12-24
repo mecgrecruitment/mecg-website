@@ -6,9 +6,11 @@ on:
     branches: [main]
 
 # A newer push to the same pull request cancels the run it replaces. Pushes to
-# main always finish, because live-migration-parity only runs there.
+# main each get their own group, because live-migration-parity only runs there.
+# In a shared group GitHub keeps one waiting run and cancels any older one, even
+# with cancel-in-progress off, so quick merges left commits with no CI at all.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
