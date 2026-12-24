@@ -114,3 +114,43 @@ const largeY = smallY - centres * Math.sin(AXIS);
 export const SMALL_GEAR = gear(SMALL_TEETH, smallX, smallY, AXIS + Math.PI);
 export const LARGE_GEAR = gear(LARGE_TEETH, largeX, largeY, AXIS + Math.PI / LARGE_TEETH);
 export const GEARS_VIEWBOX = `0 0 ${fmt(smallX + smallTip + PAD)} ${fmt(largeY + largeTip + PAD)}`;
+
+/**
+ * The home page's gear train: the same teeth at more sizes, one gear per year of the story and one for
+ * the reader. Each entry says which way the gear sits from the one before it, in degrees (0 is right, 90 is down).
+ */
+const TRAIN: readonly { teeth: number; bearing?: number }[] = [
+  { teeth: 8 },
+  { teeth: 12, bearing: 55 },
+  { teeth: 16, bearing: 5 },
+  { teeth: 20, bearing: -70 },
+];
+
+type TrainGear = ReturnType<typeof gear> & { ratio: number };
+
+export function gearTrain(train: readonly { teeth: number; bearing?: number }[]): TrainGear[] {
+  const gears: TrainGear[] = [];
+  let phase = 0;
+  train.forEach(({ teeth, bearing = 0 }, index) => {
+    const previous = gears[index - 1];
+    if (!previous) {
+      gears.push({ ...gear(teeth, 0, 0, phase), ratio: 1 });
+      return;
+    }
+    const angle = (bearing * Math.PI) / 180;
+    const apart = (MODULE * (previous.teeth + teeth)) / 2;
+    // Wherever the last gear's tooth sits off the line of centres, a gap of this one meets it there.
+    const offset = phase - angle;
+    phase = angle + Math.PI - (offset * previous.teeth) / teeth + Math.PI / teeth;
+    gears.push({
+      ...gear(teeth, previous.cx + apart * Math.cos(angle), previous.cy + apart * Math.sin(angle), phase),
+      // Neighbours turn opposite ways, slower as they get larger.
+      ratio: (-previous.ratio * previous.teeth) / teeth,
+    });
+  });
+  return gears;
+}
+
+export const STORY_TRAIN = gearTrain(TRAIN);
+/** The same train with the reader's gear meshed onto the end. */
+export const TURN_TRAIN = gearTrain([{ teeth: 20 }, { teeth: 12, bearing: 150 }, { teeth: 8, bearing: 205 }]);

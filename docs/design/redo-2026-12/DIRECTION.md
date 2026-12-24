@@ -274,3 +274,19 @@ Owner: "how can we improve the flat spaces on the page", then "do all five join 
 - **Before you apply:** one white paper notice with an orange tab and a layered navy-tinted shadow (`--rush-shadow-notice`). It hangs over the edge into Why join?.
 - **Questions:** the side column stays on screen beside the list and adds a lit "Still unsure?" card with the board email. The questions sit on a white panel.
 - Lit card text is full white, and the light inside the card is capped at 20% so the text keeps 4.5:1 at its brightest point.
+
+## Home gear story (December 21, 2026)
+
+The owner asked for a stronger identity on Home, then for a page that "should make us feel something" with the right amount of information. The page now tells one story with the logo's gears: a small gear arrives, meets a team, and sets something larger moving. This is a local candidate until the owner approves it. It replaces the year odometer and the per-year statistics.
+
+- **Orange is the reader.** It marks the full stop in "Welcome to MECG.", the gear that joins at the end, "Your turn." and the buttons. Progress marks are white and the club's gears are blue. Gears are flat, with no gradient or glow. The full stop was briefly a gear; the owner removed it on December 21, 2026, so keep it a plain full stop.
+- **Story, three beats:** 2, 50, 80+. One number climbs between them on its own, so stopping mid-scroll never leaves an unpublished count beside a year. Each beat has one photo and one line. Two founders' gears turn alone, then two more join. At 80+ the club dinner photo opens to fill the screen and the number steps back so the faces and the sign stay clear.
+- **Counts** come from `STORY_YEARS`. 2025, majors and projects are no longer shown on Home.
+- **Copy:** "Still making room." was drafted with Opus 4.5 and needs the owner's approval. The other lines were already on the page.
+- **Semester:** one client question per screen, and one tone-on-tone gear behind the glass cards on the pinned desktop stage. NDA support stays on Client Services.
+- **Your turn:** the club's gears stand still until the orange one rolls in, meshes and sets them going. It plays once, for about five seconds. Pointing at the main button turns them again.
+- **Prints:** story photos carry their caption inside the white border, like the prints on the photo table. The dinner photo moved from that table to the story.
+- **Phones and Reduce Motion:** the same beats in normal flow. With Reduce Motion every gear rests in mesh. High-contrast mode hides the decorative gears.
+- **Geometry:** `src/components/rush/mecg-gears.ts` computes the trains, and its test checks that teeth never cross. Gear sizes are composition, not data.
+
+Still needed from the club: one publishable client project from question to outcome, two or three member quotes in their own words, and candid working photos.

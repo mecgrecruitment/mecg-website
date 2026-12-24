@@ -4,6 +4,8 @@
 [data-marketing] {
   --site-header-height: 64px;
   --rush-gutter: clamp(20px, 4vw, 56px);
+  --rush-settle: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --rush-sweep: cubic-bezier(0.45, 0, 0.15, 1);
   --rush-radius-print: 4px;
   --rush-radius-control: 12px;
   --rush-radius-media: 20px;

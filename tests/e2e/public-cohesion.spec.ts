@@ -109,3 +109,34 @@ test("contact explains the next step before secondary contact details", async ({
     }
   }
 });
+
+test("the pinned member count clears the fixed header on a short laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 768 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  await page.evaluate(() => document.fonts.ready);
+  const story = page.locator(".story[data-armed]");
+  await story.evaluate(element => window.scrollTo({
+    top: element.getBoundingClientRect().top + window.scrollY + 140,
+    behavior: "instant",
+  }));
+  const header = await page.getByRole("banner").boundingBox();
+  const count = await story.locator(".story-climb").boundingBox();
+  if (!header || !count) throw new Error("Missing header or pinned member count");
+  expect(count.y).toBeGreaterThan(header.y + header.height);
+});
+
+test("the pinned member count always settles on a published figure", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/home");
+  const story = page.locator(".story[data-armed]");
+  const shown = story.locator(".story-climb [data-count-to]");
+  for (const [share, figure] of [[0.3, "2"], [0.36, "50"], [0.6, "50"], [0.68, "80+"], [0.4, "50"], [0, "2"]] as const) {
+    await story.evaluate((element, p) => {
+      const box = element.getBoundingClientRect();
+      window.scrollTo({ top: box.top + window.scrollY + p * (box.height - window.innerHeight), behavior: "instant" });
+    }, share);
+    await expect(shown).toHaveText(figure, { timeout: 2500 });
+  }
+});

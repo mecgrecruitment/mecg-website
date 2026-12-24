@@ -29,7 +29,6 @@ const TABLE: TablePhoto[] = [
   { src: "/mecg/rush/night-out.jpg", alt: "A group of members smiling for a selfie", caption: "Out And About", detail: "Members together during a night out.", r: 6, w: 260 },
   { src: "/mecg/rush/retreat-port-austin.jpg", alt: "Members walking out on a pier above a choppy lake under a cloudy sky", caption: "Retreat in Port Austin", detail: "Walking out on the pier during the club retreat.", r: 7, w: 290, featured: true },
   { src: "/mecg/rush/roommates-centered.jpg", alt: "Three roommates from the club smiling together at a party", caption: "MECG Roommates", detail: "Three MECG members who live together.", r: 4, w: 290, featured: true },
-  { src: "/mecg/rush/chapter-dinner.jpg", alt: "The club at a long dinner table", caption: "Club Dinner", detail: "MECG members get together for dinner outside their project meetings.", r: -2, w: 320 },
 ];
 
 // Real club photos not used elsewhere on home, dealt into the table on each visit.
@@ -49,7 +48,7 @@ export default async function HomePage() {
   return (
     <main id="main-content" data-rush>
       <RushReel frames={REEL}>
-        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG.</span></span></h1>
+        <h1 id="rush-title" className="rush-display"><span>Welcome</span>{" "}<span>to <span className="rush-hot">MECG<span className="rush-stop">.</span></span></span></h1>
         <div className="rush-reel-side">
           <p>Michigan’s student consulting club. Real clients, all majors, no experience needed.</p>
           <Link href={studentAction.href} className="rush-button">{studentAction.label} <Arrow /></Link>
