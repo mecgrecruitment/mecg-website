@@ -24,6 +24,7 @@ export function releaseConfigurationIssues(env, { production = true } = {}) {
   required("RESEND_API_KEY");
   required("RESEND_FROM_EMAIL");
   required("CONTACT_TO_EMAIL");
+  if (production) required("CLIENT_INQUIRY_RECIPIENTS");
   required("CRON_SECRET");
 
   for (const [name, value] of [["Supabase URL", databaseUrl], ["CLERK_ISSUER", issuer]]) {

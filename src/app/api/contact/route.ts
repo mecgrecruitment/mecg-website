@@ -6,6 +6,14 @@ import { checkRateLimitStatus, clientIp } from "@/lib/rate-limit";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+function clientInquiryRecipients() {
+  const recipients = process.env.CLIENT_INQUIRY_RECIPIENTS?.split(",").map((address) => address.trim()) ?? [];
+  const unique = new Set(recipients.map((address) => address.toLowerCase()));
+  if (recipients.length !== 4 || unique.size !== 4 || recipients.some((address) => !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(address) || address.length > 254)) {
+    return null;
+  }
+  return recipients;
+}
 
 function textField(body: Record<string, unknown>, name: string) {
   return typeof body[name] === "string" ? body[name].trim() : "";
@@ -25,6 +33,12 @@ export async function POST(request: NextRequest) {
   const email = textField(body, "email");
   const subject = textField(body, "subject");
   const message = textField(body, "message");
+  if (body.topic !== undefined && body.topic !== "project" && body.topic !== "general") {
+    return NextResponse.json({ error: "Choose a contact topic and try again." }, { status: 400 });
+  }
+  // Older website forms did not submit a topic. Service links supplied this subject suffix.
+  const isProject = body.topic === "project" || (body.topic === undefined && / project inquiry$/i.test(subject));
+  const contactHelp = isProject ? "Try again later." : "Try again later or email mecg-board@umich.edu.";
 
   const fields = contactErrors({ name, email, subject, message });
   if (Object.keys(fields).length) return NextResponse.json({ error: "Check the highlighted fields and try again.", fields }, { status: 400 });
@@ -36,16 +50,22 @@ export async function POST(request: NextRequest) {
 
   const ip = clientIp(request);
   const rateLimit = await checkRateLimitStatus(`contact:${ip}`);
-  if (rateLimit === "unavailable") return NextResponse.json({ error: "Message delivery is temporarily unavailable. Your answers are still here; try later or email mecg-board@umich.edu." }, { status: 503 });
+  if (rateLimit === "unavailable") return NextResponse.json({ error: `Message delivery is temporarily unavailable. Your answers are still here. ${contactHelp}` }, { status: 503 });
   if (rateLimit === "limited") {
     return NextResponse.json({ error: "Too many messages. Try again later." }, { status: 429 });
   }
 
+  const to = isProject ? clientInquiryRecipients() : process.env.CONTACT_TO_EMAIL?.trim() || "mecg-board@umich.edu";
+  if (!to) {
+    console.error("Client inquiry recipients are missing or invalid");
+    return NextResponse.json({ error: `Project inquiry delivery is temporarily unavailable. Your answers are still here. ${contactHelp}` }, { status: 503 });
+  }
+
   const delivery = await sendEmailDetailed({
     idempotencyKey: `contact/${requestId}`,
-    to: process.env.CONTACT_TO_EMAIL?.trim() || "mecg-board@umich.edu",
+    to,
     replyTo: email,
-    subject: `MECG website: ${subject}`,
+    subject: `${isProject ? "MECG project inquiry" : "MECG website"}: ${subject}`,
     html: wrapEmail([
       `<p><strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p>`,
       `<p><strong>Subject:</strong> ${escapeHtml(subject)}</p>`,
@@ -54,6 +74,6 @@ export async function POST(request: NextRequest) {
     ].join("")),
   });
 
-  if (!delivery.delivered || !delivery.providerMessageId?.trim()) return NextResponse.json({ error: "Delivery could not be confirmed. Your message is still here. Retry without editing to reuse this request, or email mecg-board@umich.edu for help." }, { status: 502 });
+  if (!delivery.delivered || !delivery.providerMessageId?.trim()) return NextResponse.json({ error: `Delivery could not be confirmed. Your message is still here. Retry without editing. ${isProject ? "" : "You can also email mecg-board@umich.edu."}`.trim() }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

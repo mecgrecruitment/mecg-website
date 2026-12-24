@@ -41,7 +41,7 @@ export type EmailDeliveryResult = {
   retryable: boolean;
 };
 
-type EmailParams = { to: string; subject: string; html: string; replyTo?: string; idempotencyKey?: string };
+type EmailParams = { to: string | string[]; subject: string; html: string; replyTo?: string; idempotencyKey?: string };
 
 function failedDelivery(errorCategory: string, retryable: boolean): EmailDeliveryResult {
   return { delivered: false, providerMessageId: null, errorCategory, retryable };
@@ -68,7 +68,7 @@ export async function sendEmailDetailed(params: EmailParams): Promise<EmailDeliv
       },
       body: JSON.stringify({
         from,
-        to: [params.to],
+        to: typeof params.to === "string" ? [params.to] : params.to,
         subject: params.subject,
         html: params.html,
         ...(replyTo ? { reply_to: replyTo } : {}),

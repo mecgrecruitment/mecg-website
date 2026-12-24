@@ -204,7 +204,7 @@ export const CLIENT_FAQS = [
   ["How often will we meet?", "MECG and the client set a meeting cadence that fits the project. The team still needs a responsive client contact throughout the engagement."],
   ["How long does an engagement last?", "Most projects run for one academic semester. Longer engagements are possible when the scope requires them."],
   ["Can MECG sign an NDA?", "Yes. Bring confidentiality needs into the first conversation so they can be included in project scoping."],
-  ["What happens after I inquire?", "The MECG board reviews the context and replies within one week to discuss fit and a possible next step."],
+  ["What happens after I inquire?", "The MECG consulting team reviews your inquiry and replies by email to discuss the decision, timing, and project fit."],
 ] as const;
 
 // MECG's founding story, as the club published it on its earlier About page.

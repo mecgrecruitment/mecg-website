@@ -11,6 +11,7 @@ const configured = {
   CLERK_SECRET_KEY: "sk_live_synthetic-value", CLERK_ISSUER: "https://clerk.mecgmichigan.com",
   CLERK_WEBHOOK_SIGNING_SECRET: "whsec_synthetic-value", RESEND_API_KEY: "re_synthetic-value",
   RESEND_FROM_EMAIL: "Recruitment <recruitment@mecgmichigan.com>", CONTACT_TO_EMAIL: "mecg-board@umich.edu", CRON_SECRET: "synthetic-cron-value",
+  CLIENT_INQUIRY_RECIPIENTS: "one@example.invalid,two@example.invalid,three@example.invalid,four@example.invalid",
 };
 test("release configuration distinguishes missing configuration without exposing supplied values", () => {
   const issues = releaseConfigurationIssues({ CLERK_SECRET_KEY: "sk_test_do-not-print-this-value" });
@@ -32,4 +33,10 @@ test("production rejects an unrelated database and development Clerk keys while 
 test("release provider URLs reject cleartext and embedded credentials", () => {
   assert.ok(releaseConfigurationIssues({ ...configured, CLERK_ISSUER: "http://clerk.mecgmichigan.com" }).some(issue => issue.includes("HTTPS")));
   assert.ok(releaseConfigurationIssues({ ...configured, CLERK_ISSUER: "https://user:pass@clerk.mecgmichigan.com" }).some(issue => issue.includes("HTTPS")));
+});
+
+test("production requires a client inquiry recipient list", () => {
+  assert.deepEqual(releaseConfigurationIssues({ ...configured, CLIENT_INQUIRY_RECIPIENTS: "" }), [
+    "CLIENT_INQUIRY_RECIPIENTS: missing or placeholder configuration",
+  ]);
 });

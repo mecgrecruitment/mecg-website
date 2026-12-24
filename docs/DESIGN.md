@@ -21,6 +21,12 @@ The direction, source snapshots, one repair/confirmation, screenshots and valida
 
 Current direction (October 17, 2026): **MECG is an open engineering studio: different disciplines, real people, and clear reasoning around useful client work.** The user chose to evolve blue/orange with a bolder personality, then asked to continue with the recommended direction. [Research and exploration](research/2026-10-mecg-design/DIRECTION.md) record the evidence and alternatives.
 
+## Client inquiries
+
+`/contact` opens with project intake. Public client links lead to the form, and service links carry a suggested subject and an example question. The example stays beside the form so clients can describe their project in their own words. The general-question tab uses the board contact form for recruitment and membership questions.
+
+Set `CLIENT_INQUIRY_RECIPIENTS` to the four verified recipients before release. Project submissions use the client's address for replies. Direct email to a MECG address requires mailbox or group forwarding to be configured separately.
+
 ## 0. Tokens (October 20, 2026; CSS, tracking, type, spacing and ink October 21)
 
 This table is the whole palette. It supersedes every colour, radius, shadow, letter-spacing, type size and spacing value in the sections below. `npm run lint` runs `scripts/design-tokens.mjs`. It fails on a class that has a token equivalent, on a raw colour in an arbitrary value, and on a raw colour in a CSS rule. In CSS a raw colour may appear only where a token is defined (`--name: value`), in an alpha mask, or on a line marked `/* raw: why */`. Two lines carry that mark: the shade behind the home poster word and the confetti hue wheel. `node scripts/design-tokens.mjs --fix` rewrites what it can.

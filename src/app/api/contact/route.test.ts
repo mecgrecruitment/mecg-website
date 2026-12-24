@@ -10,6 +10,12 @@ const VALID_BODY = {
   website: "",
   requestId: "2c4cf650-f3ad-4a2a-8d35-4ec9da42c63b",
 };
+const SYNTHETIC_CLIENT_RECIPIENTS = [
+  "recipient-one@example.invalid",
+  "recipient-two@example.invalid",
+  "recipient-three@example.invalid",
+  "recipient-four@example.invalid",
+];
 
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost/api/contact", {
@@ -105,6 +111,36 @@ test("POST /api/contact sends escaped content with reply-to", async (t) => {
   assert.equal(sent?.idempotencyKey, `contact/${VALID_BODY.requestId}`);
   assert.equal(String(sent?.html).includes("<script>"), false);
   assert.equal(String(sent?.html).includes("&lt;script&gt;"), true);
+});
+
+test("POST /api/contact routes project inquiries to all four configured recipients", async (t) => {
+  const previous = process.env.CLIENT_INQUIRY_RECIPIENTS;
+  t.after(() => {
+    if (previous === undefined) delete process.env.CLIENT_INQUIRY_RECIPIENTS;
+    else process.env.CLIENT_INQUIRY_RECIPIENTS = previous;
+  });
+  process.env.CLIENT_INQUIRY_RECIPIENTS = SYNTHETIC_CLIENT_RECIPIENTS.join(", ");
+  const sends: Record<string, unknown>[] = [];
+  mockDependencies(t, { onSend: (params) => { sends.push(params); } });
+  const { POST } = await importRoute("project-routing");
+
+  assert.equal((await POST(request({ ...VALID_BODY, topic: "project" }))).status, 200);
+  assert.equal((await POST(request({ ...VALID_BODY, subject: "Strategy project inquiry" }))).status, 200);
+  assert.equal((await POST(request({ ...VALID_BODY, topic: "general" }))).status, 200);
+  assert.deepEqual(sends.map((mail) => mail.to), [
+    SYNTHETIC_CLIENT_RECIPIENTS,
+    SYNTHETIC_CLIENT_RECIPIENTS,
+    process.env.CONTACT_TO_EMAIL?.trim() || "mecg-board@umich.edu",
+  ]);
+  assert.equal(sends[0]?.replyTo, VALID_BODY.email);
+  assert.equal(sends[0]?.subject, "MECG project inquiry: Project question");
+
+  const incomplete = SYNTHETIC_CLIENT_RECIPIENTS.slice(1);
+  for (const value of ["", incomplete.join(","), [...incomplete, incomplete[0].toUpperCase()].join(",")]) {
+    process.env.CLIENT_INQUIRY_RECIPIENTS = value;
+    assert.equal((await POST(request({ ...VALID_BODY, topic: "project" }))).status, 503);
+  }
+  assert.equal(sends.length, 3);
 });
 
 test("POST /api/contact reports provider failure", async (t) => {

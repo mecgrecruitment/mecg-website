@@ -33,8 +33,20 @@ test("public navigation reaches the contact workflow", async ({ page }) => {
   await page.getByRole("contentinfo").getByRole("link", { name: "Contact Us", exact: true }).click();
 
   await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Get in touch." })).toBeVisible();
-  await expect(page.getByRole("button", { name: /send/i })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Discuss a project." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send project inquiry" })).toBeVisible();
+  await page.route("**/api/contact", (route) => route.fulfill({ json: { ok: true } }));
+  await page.getByLabel("Name", { exact: true }).fill("Synthetic Client");
+  await page.getByLabel("Email", { exact: true }).fill("client@example.invalid");
+  await page.getByLabel("Project subject").fill("Synthetic project");
+  await page.getByLabel("Project details").fill("Synthetic scenario for form routing.");
+  const projectRequest = page.waitForRequest((request) => request.url().endsWith("/api/contact"));
+  await page.getByRole("button", { name: "Send project inquiry" }).click();
+  expect((await projectRequest).postDataJSON().topic).toBe("project");
+  await expect(page.getByRole("status").filter({ hasText: "Inquiry sent." })).toBeVisible();
+  await page.getByRole("link", { name: "General question" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contact the board." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
 });
 
 test("responses keep the expected browser security boundaries", async ({ request }) => {
