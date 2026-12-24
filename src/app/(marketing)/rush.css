@@ -813,18 +813,24 @@
 .rush-clientlist-figure b { color: var(--rush-blue); font-size: clamp(48px, 5vw, 72px); line-height: 0.9; }
 .rush-engagement { padding: 96px var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
 .rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
-.rush-engagement ol { --engagement-gap: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--engagement-gap); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-engagement li { position: relative; display: flex; flex-direction: column; padding-top: 32px; }
-/* One line runs through the four stages and ends on an orange stop: the recommendation the client keeps. */
-.rush-engagement li::before { content: ""; position: absolute; top: 0; left: 0; right: calc(var(--engagement-gap) * -1); height: 2px; background: var(--rush-blue); }
-.rush-engagement li:last-child::before { right: 0; }
-.rush-engagement li::after { content: ""; position: absolute; top: -6px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--rush-light); }
-.rush-engagement li:last-child::after { left: auto; right: 0; background: var(--rush-orange); }
-.rush-engagement li > span { color: var(--rush-light); font: 800 64px/0.92 var(--rush-display); }
-.rush-engagement h3 { margin: 20px 0 8px; font: 800 32px/1 var(--rush-display); }
+.rush-engagement > ol:not(.rush-stages) { --engagement-gap: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--engagement-gap); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
+.rush-engagement > ol:not(.rush-stages) > li { position: relative; display: flex; flex-direction: column; padding-top: 32px; }
+/* Case study methods: one line runs through the steps and ends on an orange stop. */
+.rush-engagement > ol:not(.rush-stages) > li::before { content: ""; position: absolute; top: 0; left: 0; right: calc(var(--engagement-gap) * -1); height: 2px; background: var(--rush-blue); }
+.rush-engagement > ol:not(.rush-stages) > li:last-child::before { right: 0; }
+.rush-engagement > ol:not(.rush-stages) > li::after { content: ""; position: absolute; top: -6px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--rush-light); }
+.rush-engagement > ol:not(.rush-stages) > li:last-child::after { left: auto; right: 0; background: var(--rush-orange); }
+.rush-engagement > ol:not(.rush-stages) > li > span { color: var(--rush-light); font: 800 64px/0.92 var(--rush-display); }
 .rush-engagement p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
-.rush-engagement .rush-engagement-result { margin-top: auto; padding-top: 24px; color: var(--rush-light); font-size: var(--text-sm); }
-.rush-engagement-result b { display: block; margin-top: 4px; color: var(--rush-white); font-size: var(--text-base); }
+/* Client Services: one line per stage. The last number is orange: the recommendation the client keeps. */
+.rush-engagement:has(> .rush-stages) { padding-block: clamp(56px, 5vw, 72px); }
+.rush-engagement:has(> .rush-stages) h2 { margin-bottom: 28px; font-size: clamp(40px, 5vw, 72px); }
+.rush-stages { max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; border-bottom: 1px solid var(--rush-on-dark-line); }
+.rush-stages li { display: grid; grid-template-columns: 24px minmax(0, 4fr) minmax(0, 8fr); column-gap: clamp(16px, 2vw, 28px); align-items: baseline; padding-block: 20px; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-stages :is(.rush-stages-number, h3) { margin: 0; font: 800 clamp(22px, 1.9vw, 26px)/1.05 var(--rush-display); }
+.rush-stages-number { color: var(--rush-light); }
+.rush-stages li:last-child .rush-stages-number { color: var(--rush-orange); }
+.rush-stages p { color: var(--rush-white); font-size: var(--text-lg); line-height: 1.4; }
 
 /* Case study: the client question on deep blue, then plain rows of context, method and handoff. */
 .rush-case-head { padding: 64px var(--rush-gutter) 96px; background: var(--rush-deep); color: var(--rush-white); }
@@ -885,10 +891,14 @@
   .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details" "links"; padding-top: 128px; }
   .rush-contact-links { padding-inline: 0; }
   .rush-contact-head h1 { margin-left: 0; }
-  .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rush-engagement > ol:not(.rush-stages) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Stacked stages keep their own rule and dot instead of one shared line. */
-  .rush-engagement li::before { right: 0; }
-  .rush-engagement li:last-child::after { left: 0; right: auto; }
+  .rush-engagement > ol:not(.rush-stages) > li::before { right: 0; }
+  .rush-engagement > ol:not(.rush-stages) > li:last-child::after { left: 0; right: auto; }
+  /* The line drops under its stage; the number stays beside both. */
+  .rush-stages li { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; padding-block: 16px; }
+  .rush-stages li > :is(p, h3) { grid-column: 2; }
+  .rush-stages p { font-size: var(--text-base); }
   .rush-cases { grid-template-columns: 1fr; }
   .rush-questions a { grid-template-columns: minmax(0, 1fr) auto; }
   .rush-questions small { grid-column: 1 / -1; }
@@ -931,7 +941,7 @@
   /* The dates take the full width on phones; the rail passes behind the card. */
   .rush-dates { grid-column: 1 / -1; position: relative; padding: 20px 16px; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rush-engagement ol { grid-template-columns: 1fr; }
+  .rush-engagement > ol:not(.rush-stages) { grid-template-columns: 1fr; }
   .rush-contact-form { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
