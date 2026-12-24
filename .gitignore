@@ -81,3 +81,16 @@ next-env.d.ts
 
 # Raw photos recovered for the redesign; only resized picks in public/mecg/rush ship.
 docs/design/redo-2026-12/photos-incoming/
+
+# Outreach operators keep the private bank and all verification artifacts outside this checkout.
+# Guard common accidental exports without ignoring the source fixtures and tests.
+/.outreach/
+/outreach-private/
+/scripts/outreach/v2/private/
+/scripts/outreach/v2/data/
+/scripts/outreach/v2/artifacts/
+**/MECG x *.pdf
+**/MECG x *.pdf.json
+**/packet-order.json
+**/mecg-outreach*.private.json
+**/MECG-W27-companies.csv

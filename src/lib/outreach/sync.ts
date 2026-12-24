@@ -1,0 +1,373 @@
+import { randomUUID } from "node:crypto";
+import { ApolloFailure, str, type Apollo, type Credits } from "./apollo.ts";
+import { agent, pull, protectHolidays } from "./pull.ts";
+import { creditDiff, demandConnection, enrich, enroll, type Job } from "./push.ts";
+import { campaignStatus, statusCode } from "./events.ts";
+import { asJson, audit, getRows, getSettings, requestEmergency, type Runtime } from "./database.ts";
+import { check, Refused } from "./contract.ts";
+import { humanStages } from "./policy.ts";
+import { localClock, sendWindow, due } from "./schedule.ts";
+import type { SequenceContract } from "./sequence.ts";
+
+export type AlertNotice = {
+  id: string;
+  audience: "approver" | "signers";
+  kind: "Reply" | "Sync failure" | "Emergency";
+  company: string | null;
+  created: string;
+};
+export type AlertChannel = (notice: AlertNotice) => Promise<void>;
+export type RunMode = "full" | "events" | "control";
+export function publicFailure(e: unknown) {
+  if (e instanceof ApolloFailure || e instanceof Refused) return e.message.slice(0, 230);
+  return "The private sync could not complete. Check the integration and reconcile pending writes.";
+}
+export async function sendAlerts(env: Runtime, channel?: AlertChannel) {
+  const entries = await agent(
+    env,
+    ({ db }) =>
+      db`select * from alerts a where audience in ('approver','signers') and sent_at is null
+          and (a.kind <> 'Reply' or exists(select 1 from companies c where c.mecg_id=a.mecg_id and c.stage<>'Opted out' and c.handled_at is null))
+          order by created_at limit 50`,
+  );
+  if (!channel) return entries.length;
+  for (const a of entries) {
+    await channel({
+      id: a.id,
+      audience: a.audience,
+      kind: a.kind,
+      company: a.mecg_id,
+      created: a.created_at.toISOString(),
+    });
+    await agent(
+      env,
+      async ({ db, now }) => {
+        await db`update alerts set sent_at=${now} where id=${a.id}`;
+      },
+      true,
+    );
+  }
+  return 0;
+}
+async function claim(env: Runtime, kinds: string[]) {
+  return agent(
+    env,
+    async ({ db, now }): Promise<Job | null> => {
+      const [c] = await db`update jobs set state='leased',attempts=attempts+1,leased_at=${now}
+      where id=(select id from jobs where kind=any(${kinds}::text[]) and state in ('pending','failed') and available_at<=${now}
+        order by case kind when 'kill' then 0 when 'suppress' then 1 when 'stop' then 2 when 'holiday' then 3 else 4 end,created_at
+        for update skip locked limit 1) returning *`;
+      return c
+        ? { id: c.id, kind: c.kind, company: c.mecg_id, payload: c.payload, attempts: c.attempts }
+        : null;
+    },
+    true,
+  );
+}
+async function finish(
+  env: Runtime,
+  task: Job,
+  status: "done" | "failed" | "uncertain" | "cancelled" | "pending",
+  problem?: string,
+) {
+  return agent(
+    env,
+    async (ctx) => {
+      const { db, now } = ctx;
+      const delay = Math.min(3600, status === "pending" ? 240 : 30 * 2 ** Math.min(task.attempts, 6));
+      await db`update jobs set state=${status},problem=${problem ?? null},available_at=${new Date(now.getTime() + delay * 1000)} where id=${task.id}`;
+      if (status === "uncertain" && task.kind === "enroll") {
+        await db`update enrollments set status='uncertain' where mecg_id=${task.company} and status='reserved'`;
+        await requestEmergency(ctx, task.id);
+      }
+      if (problem && status !== "pending")
+        await audit(ctx, task.company, "Sync · " + status, null, { kind: task.kind, problem });
+    },
+    true,
+  );
+}
+export async function emergency(env: Runtime, api: Apollo) {
+  demandConnection(env, api);
+  await api.identity();
+  const campaign = await api.sequence();
+  if (campaign.active !== false) await api.deactivate();
+  const confirm = await api.sequence();
+  check(confirm.active === false, "Apollo has not confirmed the emergency pause.");
+  const listed = await api.contacts();
+  const active = listed
+    .filter((remote) => statusCode(campaignStatus(remote, api.settings)?.status) === "active")
+    .map((r) => str(r.id));
+  for (let i = 0; i < active.length; i += 100) await api.stop(active.slice(i, i + 100));
+  const states = active.length ? await api.contacts() : listed;
+  const byId = new Map(states.map((c) => [c.id, campaignStatus(c, api.settings)]));
+  check(
+    active.every((id) =>
+      ["paused", "finished", "stopped", "failed"].includes(statusCode(byId.get(id)?.status)),
+    ),
+    "Sequence is inactive. Waiting for individual stops.",
+  );
+  await agent(
+    env,
+    async (ctx) => {
+      const { db, now } = ctx;
+      const current = await getRows(ctx);
+      const pending = current.filter(
+        (r) => r.enrollment && ["active", "paused", "reserved", "uncertain"].includes(r.enrollment.status),
+      );
+      for (const row of pending) {
+        const remote = byId.get(row.apolloId);
+        const status = statusCode(remote?.status);
+        check(
+          ["paused", "finished", "stopped", "failed"].includes(status),
+          "Sequence is inactive. Reconcile missing contacts before confirming the stop.",
+        );
+        await db`update enrollments set next_at=null,status=${status} where id=${row.enrollment!.id}`;
+        await db`update companies set stage='Paused',reason='Emergency stop',version=version+1,updated_at=${now} where mecg_id=${row.id} and stage in ('Enrolled','Approved')`;
+        await audit(ctx, row.id, "Apollo stop verified", null, { status });
+      }
+      await db`update settings set frozen=true,kill_confirmed_at=${now},updated_at=${now} where id`;
+      await db`update jobs set state='cancelled',problem='Emergency stop' where kind in ('enroll','enrich') and state in ('pending','failed')`;
+      await db`update jobs set state='done',problem=null where kind='kill' and state in ('pending','failed')`;
+      await audit(ctx, null, "Apollo sequence deactivated", null, {
+        confirmed: pending.length,
+        providerActive: false,
+      });
+    },
+    true,
+  );
+}
+async function runJob(env: Runtime, api: Apollo, task: Job, contract?: SequenceContract) {
+  const s = api.settings,
+    id = str(task.payload.contact);
+  switch (task.kind) {
+    case "kill":
+      await emergency(env, api);
+      return "done";
+    case "sync":
+      return "done";
+    case "suppress":
+    case "stop":
+    case "holiday": {
+      const remote = await api.contact(id);
+      const state = campaignStatus(remote, s);
+      const finishReply = task.payload.finish === true;
+      const bounced = task.payload.reason === "bounce";
+      const adequate = (value: typeof state) => {
+        if (!value) return false;
+        const status = statusCode(value.status);
+        if (finishReply) return status === "finished";
+        if (bounced) return ["failed", "finished", "stopped"].includes(status);
+        if (status === "paused" && !value.auto_unpause_at) return true;
+        return ["finished", "failed", "stopped"].includes(status);
+      };
+      if (!adequate(state)) await api.stop([id], finishReply || bounced);
+      const confirmation = adequate(state) ? state : campaignStatus(await api.contact(id), s);
+      check(adequate(confirmation), "Apollo has not confirmed the contact stop yet.");
+      await agent(
+        env,
+        async (ctx) => {
+          const { db } = ctx;
+          await db`update enrollments set status=${bounced ? "failed" : statusCode(confirmation?.status)},next_at=null where contact_id in
+          (select id from contacts where apollo_contact_id=${id}) and sequence_id=${s.sequence}`;
+          if (task.kind === "holiday")
+            await db`update companies set stage='Paused',reason='Holiday stop requires verified restart',updated_at=${ctx.now},version=version+1 where mecg_id=${task.company} and stage='Enrolled'`;
+          await audit(ctx, task.company, "Apollo contact stop confirmed", null, {
+            reason: task.payload.reason ?? "suppression",
+            status: confirmation?.status,
+          });
+        },
+        true,
+      );
+      return "done";
+    }
+    case "stage": {
+      const stage = str(task.payload.stage);
+      check(["Replied", ...humanStages].includes(stage), "Unknown Apollo stage.");
+      const [current] = await agent(
+        env,
+        ({ db }) =>
+          db`select c.stage,t.apollo_contact_id from companies c join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null where c.mecg_id=${task.company}`,
+      );
+      if (!current || current.stage !== stage || current.apollo_contact_id !== id) return "cancelled";
+      const target = stage as keyof typeof s.stageIds;
+      if ((await api.contact(id)).contact_stage_id !== s.stageIds[target]) await api.stage(id, target);
+      return "done";
+    }
+    case "enrich":
+      await enrich(env, api, task);
+      return "done";
+    case "enroll": {
+      const cfg = await agent(env, ({ db }) => getSettings(db));
+      if (cfg.frozen || env.test) return "pending";
+      const [candidate] = await agent(
+        env,
+        ({
+          db,
+        }) => db`select t.person,c.stage,a.digest from companies c left join contacts t on t.mecg_id=c.mecg_id and t.closed_at is null
+        left join approvals a on a.mecg_id=c.mecg_id and a.revoked_at is null where c.mecg_id=${task.company}`,
+      );
+      if (!candidate?.person || candidate.stage !== "Approved" || candidate.digest !== task.payload.digest)
+        return "cancelled";
+      const clock = localClock(env.now(), candidate.person.zone);
+      if (clock.day < cfg.wave) return "pending";
+      check(
+        sendWindow(env.now(), candidate.person.zone, cfg.wave) !== "closed",
+        "The approved send window has expired.",
+      );
+      check(contract, "Load the verified sequence contract.");
+      await enroll(env, api, task, contract);
+      return "done";
+    }
+    default:
+      throw new Refused("Unrecognized outbox request.");
+  }
+}
+async function drain(env: Runtime, api: Apollo, kinds: string[], limit: number, contract?: SequenceContract) {
+  let pushed = 0;
+  for (let i = 0; i < limit; i++) {
+    const task = await claim(env, kinds);
+    if (!task) break;
+    try {
+      const state = await runJob(env, api, task, contract);
+      await finish(env, task, state);
+      if (state === "done" && task.kind !== "sync") pushed++;
+    } catch (error) {
+      const uncertain = ["enroll", "enrich"].includes(task.kind);
+      await finish(env, task, uncertain ? "uncertain" : "failed", publicFailure(error));
+      if (["stop", "suppress", "holiday"].includes(task.kind) || task.kind === "enroll") {
+        if (task.kind !== "enroll") await agent(env, (ctx) => requestEmergency(ctx, task.id), true);
+        await emergency(env, api);
+      }
+      throw error;
+    }
+  }
+  return pushed;
+}
+export type SyncOptions = {
+  outboundProblem?: string;
+  mode?: RunMode;
+  channel?: AlertChannel;
+  contract?: SequenceContract;
+  allowLookup?: boolean;
+};
+export async function synchronize(env: Runtime, api: Apollo, opts: SyncOptions = {}) {
+  const lane = opts.mode === "control" ? 28 : 27;
+  const connection = await env.sql.reserve();
+  let locked = false;
+  try {
+    const [lock] = await connection`select pg_try_advisory_lock(137426179,${lane}) acquired`;
+    locked = lock.acquired;
+    if (!locked) return { status: "busy" as const };
+    const now = env.now();
+    const config = await agent(env, ({ db }) => getSettings(db));
+    const [last] = await agent(
+      env,
+      ({ db }) =>
+        db`select max(started_at) filter(where mode='full') as full_at,max(started_at) as event_at from sync_runs where mode in ('full','events')`,
+    );
+    const mode: RunMode | "idle" =
+      opts.mode ??
+      (config.syncRequested
+        ? "full"
+        : due(now, last.full_at?.toISOString() ?? null, last.event_at?.toISOString() ?? null));
+    if (mode === "idle") return { status: "idle" as const };
+    const run = randomUUID();
+    await agent(
+      env,
+      async ({ db }) => {
+        await db`insert into sync_runs(id,started_at,mode) values(${run},${now},${mode})`;
+        if (mode === "full")
+          await db`update settings set sync_requested_at=null where id and sync_requested_at<=${now}`;
+        await db`update jobs set state=case when kind in ('enroll','enrich') then 'uncertain' else 'pending' end,
+        problem='Lease expired. Reconcile before retry.' where state='leased' and leased_at<${new Date(now.getTime() - 30 * 60000)}`;
+        await db`update sync_runs set status='failed',failed=1,finished_at=${now},problem='Interrupted run' where finished_at is null and started_at<${new Date(now.getTime() - 30 * 60000)}`;
+      },
+      true,
+    );
+    let pulled = 0,
+      pushed = 0,
+      failure: string | null = null;
+    let before: Credits | undefined, after: Credits | undefined;
+    try {
+      demandConnection(env, api);
+      await api.identity();
+      pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
+      if (mode !== "control") {
+        const result = await pull(env, api);
+        pulled = result.pulled;
+        // Relay latency and failures cannot block safety actions. Use the
+        // durable queue and retry after stops have been confirmed.
+        const notified = sendAlerts(env, opts.channel).catch(() => -1);
+        pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
+        const holds = await protectHolidays(env, api);
+        if (holds) pushed += await drain(env, api, ["holiday"], 100);
+        await notified;
+        check(
+          !holds && !result.unexpected,
+          "Delivery is paused. Resolve Apollo schedule or contact mismatches.",
+        );
+        pulled += await result.details(mode === "full");
+        pushed += await drain(env, api, ["kill", "suppress", "stop", "holiday"], 110);
+        await sendAlerts(env, opts.channel);
+        check(!opts.outboundProblem, opts.outboundProblem ?? "Check the outbound configuration.");
+        if (mode === "full") {
+          before = await api.credits();
+          await drain(env, api, ["sync"], 30);
+          pushed += await drain(env, api, ["stage"], 20);
+          if (opts.allowLookup) pushed += await drain(env, api, ["enrich"], 3);
+          if (!env.test && opts.contract) pushed += await drain(env, api, ["enroll"], 5, opts.contract);
+          after = await api.credits();
+        }
+      }
+    } catch (error) {
+      failure = publicFailure(error);
+      if (before && !after) {
+        try {
+          after = await api.credits();
+        } catch {
+          /* Preserve the original provider error. */
+        }
+      }
+    }
+    const credits = after
+      ? { used: before ? creditDiff(before, after) : null, remaining: after.remaining, cycle: after.cycle }
+      : null;
+    await agent(
+      env,
+      async ({ db, now }) => {
+        await db`update sync_runs set status=${failure ? "failed" : "ok"},pulled=${pulled},pushed=${pushed},failed=${failure ? 1 : 0},credits=${credits ? asJson(db, credits) : null},
+        finished_at=${now},problem=${failure} where id=${run}`;
+        if (failure) {
+          const recent =
+            await db`select id,status from sync_runs where finished_at is not null and mode<>'control' order by started_at desc,finished_at desc limit 3`;
+          if (
+            recent.length >= 2 &&
+            recent.slice(0, 2).every((r) => r.status === "failed") &&
+            recent[2]?.status !== "failed"
+          ) {
+            await db`insert into alerts(audience,event_key,kind,created_at) values('signers',${"failure:" + recent[1].id},'Sync failure',${now}) on conflict do nothing`;
+          }
+          if (mode === "control")
+            await db`insert into alerts(audience,event_key,kind,created_at) values('signers',${"control:" + run},'Emergency',${now}) on conflict do nothing`;
+        }
+      },
+      true,
+    );
+    try {
+      await sendAlerts(env, opts.channel);
+    } catch {
+      /* Durable alerts remain unsent for the next run. */
+    }
+    return {
+      status: failure ? ("failed" as const) : ("ok" as const),
+      run,
+      pulled,
+      pushed,
+      credits,
+      problem: failure,
+    };
+  } finally {
+    if (locked) await connection`select pg_advisory_unlock(137426179,${lane})`;
+    connection.release();
+  }
+}

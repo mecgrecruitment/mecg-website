@@ -1,3 +1,4 @@
+import { outreachRole } from "@/lib/outreach/access";
 import { notFound } from "next/navigation";
 import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
 import { hasPermission } from "@/lib/authorization";
@@ -75,6 +76,7 @@ export default async function WorkspaceNav({
     leadsProject,
   });
 
+  if (await outreachRole(user)) myTools.push(["/member/outreach", "Outreach"]);
   const adminTools = workspaceAdminTools({
     canRecruitmentOperations: can("RECRUITMENT_OPERATIONS"),
     canManageCycle: can("MANAGE_CYCLE"),
