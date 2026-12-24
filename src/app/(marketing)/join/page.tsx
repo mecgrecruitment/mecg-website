@@ -7,7 +7,7 @@ import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
 import RushCloser from "@/components/rush/rush-closer";
-import RushFlight from "@/components/rush/rush-flight";
+import RushLineup from "@/components/rush/rush-lineup";
 import LookFor from "@/components/rush/look-for";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
 import {
@@ -18,9 +18,8 @@ import {
   recruitmentAction,
 } from "@/lib/public-recruitment";
 import { isTodayInAnnArbor } from "@/lib/rush-week";
-import { rushDateParts, rushGapLabel } from "@/lib/rush-dates";
+import { rushDateParts } from "@/lib/rush-dates";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
-import { rushFlightPath } from "@/lib/rush-flight";
 import InterestForm from "./interest-form";
 
 // This page reads one public RPC and no session, so it is served from the
@@ -32,15 +31,6 @@ import InterestForm from "./interest-form";
 export const revalidate = 60;
 
 export const metadata: Metadata = MARKETING_METADATA.join;
-
-/** Club photos that drift past in the date flight, two per date. They set the mood and are not pictures of the events. */
-const FLIGHT_PHOTOS = [
-  ["/mecg/rush/winter-group.jpg", "/mecg/community-maize-day.jpeg"],
-  ["/mecg/rush/night-out.jpg", "/mecg/rush/office-visit-mckinsey.jpg"],
-  ["/mecg/rush/mecg-group-presentation.jpg", "/mecg/rush/retreat-house.jpg"],
-  ["/mecg/rush/chicago-trek-bean.jpg", "/mecg/rush/office-visit-group.jpg"],
-  ["/mecg/rush/gameday-centered.jpg", "/mecg/community-green-day.jpeg"],
-] as const;
 
 /** A time range that never wraps in the middle: word joiners round the dash, a fixed space before PM. */
 function keepTogether(time: string) { return time.replace(/–/g, "\u2060–\u2060").replace(/ /g, "\u00a0"); }
@@ -55,10 +45,8 @@ export default async function JoinPage() {
   const announced = schedule.kind === "announced";
   const unavailable = schedule.kind === "unavailable";
   const calendar = rushCalendarLinks(SITE_URL);
-  // Two dates or more make a flight; a single date stays a plain row.
-  const flight = rushFlightPath(events.map(event => event.startsAt));
-  const flies = events.length > 1;
-  const nextEventId = events[0]?.id;
+  // Past six dates the line gets too crowded, so a longer schedule stays a plain lineup.
+  const pinned = events.length > 1 && events.length <= 6;
   const status = recruitment.cycle ? applicationCycleStatus(recruitment.cycle, now.getTime()) : null;
   const showInterestForm = !announced && !unavailable && recruitment.cycle !== null && status?.isOpen !== true;
   const action = announced ? { href: "#rush-dates", label: "See Rush Dates" } : unavailable ? { href: "/apply", label: "Check Application Availability" } : !recruitment.cycle ? { href: "mailto:mecg-board@umich.edu", label: "Ask About Recruitment" } : recruitmentAction(recruitment.cycle, {
@@ -124,7 +112,7 @@ export default async function JoinPage() {
               <span className="rush-route-number" aria-hidden="true">{Number(step.number)}</span>
               <div className="rush-route-copy"><h3>{step.title}</h3><small>{step.eyebrow}</small><p>{step.copy}</p></div>
               {index === 0 ? (
-                <div id="rush-dates" className="rush-dates" data-flight={flies ? "" : undefined}>
+                <div id="rush-dates" className="rush-dates" data-lineup={events.length > 0 ? (pinned ? "pinned" : "plain") : undefined}>
                   {schedule.name && events.length === 0 ? <p className="rush-cycle"><strong>{schedule.name}</strong></p> : null}
                 {unavailable ? (
                   <div className="rush-empty">
@@ -134,47 +122,33 @@ export default async function JoinPage() {
                 ) : events.length === 0 ? (
                   <p className="rush-empty">{recruitment.cycle ? "Dates go up here as soon as the Board sets them." : "No recruitment cycle is published yet."} {showInterestForm ? "Leave your email below and we’ll send them." : "Email mecg-board@umich.edu with questions."}</p>
                 ) : (
-                  <RushFlight
-                    stops={flight.stops}
-                    days={flight.days}
-                    jumps={events.map(event => { const when = rushDateParts(event.startsAt, event.endsAt); return { id: event.id, day: when.day, name: event.name, label: `${event.name}, ${when.weekday}, ${when.month} ${when.day}` }; })}
-                    heading={<p className="rush-cycle"><strong>{schedule.name ?? "Rush Dates"}</strong><span>Eastern Time</span></p>}
-                  >
+                  <RushLineup count={events.length} heading={<p className="rush-cycle"><strong>{schedule.name ?? "Rush Dates"}</strong><span>Eastern Time</span></p>}>
                     {events.map((event, index) => {
                       const when = rushDateParts(event.startsAt, event.endsAt);
                       const today = isTodayInAnnArbor(event.startsAt, now);
-                      const next = event.id === nextEventId;
                       return (
-                        <li key={event.id} className="rush-event" data-state={next ? "next" : undefined} style={{ "--x": flight.stops[index].x, "--y": flight.stops[index].y, "--z": flight.stops[index].z, "--d": index === 0 ? 0 : -9 } as CSSProperties}>
-                          {flies ? FLIGHT_PHOTOS[index % FLIGHT_PHOTOS.length].map(src => <span key={src} className="rush-event-photo" aria-hidden="true"><Image src={src} alt="" fill sizes="(max-width: 700px) 46vw, 30vw" /></span>) : null}
-                          <p className="rush-event-date">
-                            <time dateTime={event.startsAt} aria-hidden="true">
-                              <span className="rush-event-day">{when.day}</span>
-                              <span className="rush-event-month">{when.month}</span>
-                              <span className="rush-event-weekday">{when.weekday}</span>
-                            </time>
-                            <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
-                          </p>
-                          <div className="rush-event-card">
-                            {index > 0 ? <p className="rush-event-gap">{rushGapLabel(events[index - 1].startsAt, event.startsAt)}</p> : null}
-                            <div className="rush-event-body">
-                              {today ? <p className="rush-event-tag">Today</p> : next ? <p className="rush-event-tag">Next up</p> : null}
-                              <p className="rush-event-when" aria-hidden="true">{when.weekday}, {when.month} {when.day}</p>
-                              <h4>{event.name}</h4>
-                              <p className="rush-event-meta">
-                                <span aria-hidden="true">{when.time}</span>
-                                <span className="rush-event-place">{event.location ?? "Location shared closer to the event"}</span>
-                              </p>
+                        <li key={event.id} className="rush-event" data-current={index === 0 ? "" : undefined} style={{ "--i": index, "--a": index === 0 ? 1 : 0, "--b": index === 0 ? 0 : 1 } as CSSProperties}>
+                          <span className="rush-event-day" aria-hidden="true">{when.day}</span>
+                          <div className="rush-event-body">
+                            <p className="rush-event-when">
+                              <time dateTime={event.startsAt} aria-hidden="true">{when.weekday}, {when.month} {when.day}</time>
+                              <span className="sr-only">{formatRecruitmentEventTime(event.startsAt, event.endsAt)}</span>
+                              {today ? <span className="rush-event-tag">Today</span> : null}
+                            </p>
+                            <h4>{event.name}</h4>
+                            <p className="rush-event-time" aria-hidden="true">{keepTogether(when.time)}</p>
+                            <div className="rush-event-more">
+                              <p className="rush-event-place">{event.location ?? "Location shared closer to the event"}</p>
+                              <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                                <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
+                              </a>
                             </div>
-                            <a href={`/api/events/${event.id}/ics`} className="rush-event-add">
-                              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
-                              <span>Add<span className="sr-only"> {event.name}</span> to calendar</span>
-                            </a>
                           </div>
                         </li>
                       );
                     })}
-                  </RushFlight>
+                  </RushLineup>
                 )}
                 {!unavailable && events.length > 0 ? (
                   <div className="rush-subscribe">

@@ -220,7 +220,7 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 - The Team photo band has a short image-only drift as it passes through the viewport. FAQ answers ease in when opened. Keep both static in reduced motion.
 - Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
 - Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
-- (Superseded on December 21, 2026; see "Rush dates as a flight". The boxed stamps remain in the plain list.) Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
+- (Superseded on December 21, 2026; see "Rush dates as a lineup".) Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
 
 ## Join page hierarchy (December 6, 2026)
 
@@ -318,17 +318,17 @@ The owner called Join the weakest page, then asked for a better story. Measured 
 - **Menu bar:** 96% navy once the page scrolls, on every page with a photo opening. At 66% headings showed through the logo.
 - **Still needed from the club:** the application deadline, Speed Dating and interview dates, a line on what each event is, and two or three member quotes in their own words.
 
-## Rush dates as a flight (December 21, 2026)
+## Rush dates as a lineup (December 23, 2026)
 
-The owner asked for the events calendar on Join to become a dramatic parallax. **This reverses the December 6 "Public scroll and motion" rule for the Join rush dates only.** It is a candidate until the owner approves it.
+The owner called the December 21 flight (one 3D camera, club photos, a white card, a track and a ruler) ugly but a good start, asked whether the photos were needed, and said to just show the dates. The lineup replaces it. It is a candidate until the owner approves it.
 
-- **Idea:** scrolling flies one camera through the month. Depth stands for time: the further apart two dates are, the longer the flight between them (`src/lib/rush-flight.ts`). The days in between whip past as numerals, and a lit track carries an orange tie for every day.
-- **Each date:** a giant numeral the camera flies through (orange for the next event, light blue for the rest), two club photos at different depths and the white event card in front. The camera parks at every date, and only that date shows while it is parked.
-- **Real depth:** one CSS 3D camera moves everything (`RushFlight`), so the parallax is perspective, not hand-set speeds. Native scrolling only, no libraries, and no frames run while the page is still.
-- **Getting around:** the ruler along the bottom is the month to scale, and every date on it is a button. Tabbing to a card's link brings its date to the front. "See Rush Dates" lands on the first event.
-- **Photos** set the mood and are not pictures of the events, so they carry no caption and are hidden from screen readers. `gameday-jerseys.jpg` stays out (a cup is in view).
-- **Plain list instead:** Reduce Motion, no JavaScript, forced colours, print, windows under 600px tall, and a schedule with a single date.
-- **Cost:** the section is one screen plus 85% of a screen for each further date.
+- **Idea:** every date stands on one line, and the page's own scroll moves the focus along it. The date in focus swells and shows its place and calendar button. The others stay readable beside it with their day, name and time.
+- **Same family as Home:** the Home story's navy, soft MECG-blue light and grain; flat white numerals with the date in focus in orange, like the last digit of the year; light blue labels. No photos, card, track, stars or ruler.
+- **The gear:** one tone-on-tone logo gear, as on Home's semester stage, stands on the line behind the numerals and rolls to the date in focus. It turns by the distance it covers.
+- **Tried and dropped the same day:** flat numerals on plain navy (the owner found it flat) and solid block numerals on MECG blue (the owner found it too different from the rest of the site).
+- **Getting around:** scroll, click a date, or tab to its calendar link. "See Rush Dates" lands on the first event.
+- **Plain lineup instead:** windows up to 900px wide or under 600px tall, Reduce Motion, no JavaScript, forced colours, print, a single date, and schedules past six dates. Same type, one date under the next, the next date in orange.
+- **Cost:** one screen plus 45% of a screen for each further date.
 
 ## The gears come back (December 21, 2026)
 
@@ -336,7 +336,7 @@ The owner asked to keep the earlier scroll-through story and its gears and to el
 
 - **One idea, second take (same evening):** the owner said the gear-with-a-window version still was not right. It read as clip-art: a plastic gear with a fake 3D edge, a photo in a porthole, and a list beside it that the gear did not touch. It is replaced by a wheel. The retreat photo fills the screen, then the top of one huge gear comes down through it until the club stands inside the rim with navy above the teeth. Each trait stands on its own orange tooth. Each step of scroll turns the wheel four teeth (22.5 degrees), so the next trait rolls up from the right and reads level at the top while the last one rolls off to the left. The gear is flat white-and-orange like the logo, with no bevel, no second gear and no sparks.
 - **Depth in the navy (same evening):** the owner liked the wheel and asked for the blue to be less flat. The navy above the wheel is now lit from behind it: a MECG-blue haze over the crest, a thin CONSULTING light-blue edge along the teeth, corners falling away darker, and the Home reel's grain at 7%. It is light only, with no new motion, and it travels with the wheel as it rises. Text over it measures at least 9.3:1 for white body text and 5.4:1 for the orange heading at every size checked.
-- **Cut along the way:** a third gear, spark showers, a dial, a photo that slid along the line of people, ghosted words, the porthole and the side list. The rush dates flight was left alone because the owner likes it as it is.
+- **Cut along the way:** a third gear, spark showers, a dial, a photo that slid along the line of people, ghosted words, the porthole and the side list. The rush dates flight was left alone that evening; the lineup replaced it on December 23.
 - **Phones** used to get a plain list. They now get the same scene; the wheel is sized to the window's height so the teeth stay chunky.
 - **How:** `LookFor` paints the navy around the wheel and the four orange teeth on one canvas (`LOOK_WHEEL` in `mecg-gears.ts`, 64 teeth in the logo's tooth shape). The photo and every word stay page content; the traits are turned about the wheel's centre with CSS transforms. The photo is placed so the back row's heads stay below the tooth roots at every window size. Native scrolling only, and no frames run while the page is still.
 - **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and short windows (under 600px, or 700px on phones) get the photo, the logo gears and the four traits on one screen.
@@ -360,7 +360,7 @@ The owner asked to work through the rest of the December 21 audit.
 - **Client wall (Client Services):** one ruled wall, three logos to a row on phones (it was two, about three screens of logos) and five on wide screens, with larger logos. Logos sit in greyscale at 80% until pointed at, focused or selected, which evens out the mixed quality of the files. The details still open directly under the tapped row.
 - **Figures strip (Client Services):** "1 semester / 6–8 students / 30+ projects" is gone; the hero already says semester and team. "30+ projects since 2023" now stands beside "Who we've worked with", the list it proves.
 - **Join steps 2–4:** on wide screens the dates stay full width as step 1, then Apply, Speed Dating and Interviews run across one row, a line carrying on from numeral to numeral, each step explained under its own number. Phones keep the vertical route.
-- **Photo repeats:** Home's third reel slide (the Chicago river selfie) is gone because it is Join's opening photo, and the "National Champs" spare is off Home's table because the story now opens on the founders. Our Team's staircase strip is cut (below), which also removes its repeat on Join. The photo pool cannot remove every repeat: the Join flight still shares several photos with Home's reel and table.
+- **Photo repeats:** Home's third reel slide (the Chicago river selfie) is gone because it is Join's opening photo, and the "National Champs" spare is off Home's table because the story now opens on the founders. Our Team's staircase strip is cut (below), which also removes its repeat on Join. The photo pool cannot remove every repeat. The Join dates no longer use photos.
 - **Our Team:** the dark staircase strip between the board and the founding story is cut; the white board meets the navy story on a rack edge. The page now ends on its own line, "Talk to the board.", with Contact the board as the action and How to join beside it. Join keeps "See you at rush."
 - **Home's ending:** "Have a project for us?" is a single quiet row with an outlined button under "Your turn.", so the page ends once and keeps one orange button on screen.
 - **Contact:** Follow MECG and the address sit side by side under the form, so both columns end together instead of the left column running a screen past the form.
