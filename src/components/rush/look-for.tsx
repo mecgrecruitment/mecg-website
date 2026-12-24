@@ -2,63 +2,36 @@
 // design-owner: client:MECG because this is the club's public rush site
 
 import Image from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Ref } from "react";
-import { GEARS_VIEWBOX, LARGE_GEAR, SMALL_GEAR } from "./mecg-gears";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { LAG_MS, TALL_SCENE_QUERY, clamp, glide, mix } from "@/lib/scroll-motion";
+import { GEARS_VIEWBOX, LARGE_GEAR, LOOK_WHEEL, SMALL_GEAR } from "./mecg-gears";
 
-// Pinning needs room and motion. Phones, short windows, Reduce Motion and
-// no-JS visitors keep the plain list, which carries the same words.
-const ARM = "(prefers-reduced-motion: no-preference) and (min-width: 901px) and (min-height: 560px)";
-const subscribeArm = (notify: () => void) => {
-  const query = window.matchMedia(ARM);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
-const armed = () => window.matchMedia(ARM).matches;
-const serverArmed = () => false;
-
-// The large gear follows the small one at the inverse tooth ratio.
-const SMALL_TURN = 540;
-const ENTER_TURN = 150;
-const EXIT_TURN = 90;
-const SPARK_INTERVAL = 2 * 360 / SMALL_GEAR.teeth;
-// Share of the turn that follows the scroll evenly. The rest follows the traits,
-// so the gears creep while a trait rests and run while the next one comes in.
-const CREEP = 0.3;
-
-// Each trait rests in the centre for this share of its scroll step, then
-// glides to the next, so a slow scroll settles on one trait at a time.
+// Share of each scroll step spent at rest.
 const REST = 0.3;
-function glide(position: number) {
-  const base = Math.floor(position);
-  const t = Math.min(1, Math.max(0, (position - base - REST / 2) / (1 - REST)));
-  return base + t * t * t * (t * (t * 6 - 15) + 10);
-}
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
-const smooth = (from: number, to: number, n: number) => {
-  const t = clamp((n - from) / (to - from));
-  return t * t * (3 - 2 * t);
+// Scroll, in shares of the window's height, to bring the wheel up and then to pass each trait. rush.css reserves the same.
+const CLOSE_STEP = 0.6;
+const TRAIT_STEP = 0.3;
+// One trait to the next is four teeth of the wheel.
+const SPACING = (4 * 360) / LOOK_WHEEL.teeth;
+// Gap between a trait and the tip of its tooth, in px.
+const LIFT = 18;
+
+// The line of people in retreat-lake.jpg, as shares of the photo.
+const PHOTO = { width: 2000, height: 1137, positionY: 0.35, faces: 0.5, line: 0.71, tall: 0.5, heads: 0.43 } as const;
+
+// One tooth's slice of the wheel, from just above the roots to past the tip, so the trait's tooth can be painted on its own
+// without the fillets either side of it.
+const toothSlice = () => {
+  const half = Math.PI / LOOK_WHEEL.teeth;
+  const inner = LOOK_WHEEL.root + (LOOK_WHEEL.tip - LOOK_WHEEL.root) * 0.2;
+  const slice = new Path2D();
+  slice.arc(0, 0, LOOK_WHEEL.tip * 1.1, -half, half);
+  slice.arc(0, 0, inner, half, -half, true);
+  slice.closePath();
+  return slice;
 };
 
-// A dial around the large gear, on the side away from the small one: one tick per
-// trait, and a line that runs from the first tick to the current one.
-const DIAL_RADIUS = LARGE_GEAR.tip + 7;
-const DIAL_MID = Math.atan2(LARGE_GEAR.cy - SMALL_GEAR.cy, LARGE_GEAR.cx - SMALL_GEAR.cx);
-const DIAL_SPAN = (150 * Math.PI) / 180;
-const dialPoint = (share: number, radius: number) => {
-  const angle = DIAL_MID + (0.5 - share) * DIAL_SPAN;
-  return [LARGE_GEAR.cx + radius * Math.cos(angle), LARGE_GEAR.cy + radius * Math.sin(angle)] as const;
-};
-const DIAL_ARC = (() => {
-  const [x0, y0] = dialPoint(0, DIAL_RADIUS);
-  const [x1, y1] = dialPoint(1, DIAL_RADIUS);
-  return `M${x0.toFixed(2)},${y0.toFixed(2)}A${DIAL_RADIUS.toFixed(2)},${DIAL_RADIUS.toFixed(2)} 0 0,0 ${x1.toFixed(2)},${y1.toFixed(2)}`;
-})();
-
-// Place the spark origin where the two pitch circles meet.
-const MESH_X = LARGE_GEAR.cx - LARGE_GEAR.pitch * Math.cos(DIAL_MID);
-const MESH_Y = LARGE_GEAR.cy - LARGE_GEAR.pitch * Math.sin(DIAL_MID);
-
-function Gears({ stops, active, sparks }: { stops: number; active: number; sparks: Ref<SVGGElement> }) {
+function LogoGears() {
   const gear = (g: typeof SMALL_GEAR | typeof LARGE_GEAR, className: string) => (
     <g className={className} style={{ transformOrigin: `${g.cx}px ${g.cy}px` }}>
       <path d={g.body} fillRule="evenodd" />
@@ -67,131 +40,228 @@ function Gears({ stops, active, sparks }: { stops: number; active: number; spark
   );
   return (
     <svg className="rush-look-gears" viewBox={GEARS_VIEWBOX} aria-hidden="true" focusable="false">
-      <g className="rush-look-dial">
-        <path d={DIAL_ARC} />
-        <path d={DIAL_ARC} pathLength={1} />
-        {Array.from({ length: stops }, (_, index) => {
-          const share = stops > 1 ? index / (stops - 1) : 0;
-          const [x1, y1] = dialPoint(share, DIAL_RADIUS - 1.6);
-          const [x2, y2] = dialPoint(share, DIAL_RADIUS + 1.6);
-          return <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} data-lit={index <= active ? "" : undefined} data-current={index === active ? "" : undefined} />;
-        })}
-      </g>
       {gear(LARGE_GEAR, "rush-look-gear-large")}
       {gear(SMALL_GEAR, "rush-look-gear-small")}
-      <g transform={`translate(${MESH_X},${MESH_Y})`}>
-        <g ref={sparks} className="rush-look-sparks">
-          <path d="M9 5l10 6m-10 1 7 10m0-8 11 9m-30-29-5-7" />
-          <path d="M14 7l7 3m-10 8 4 5" />
-          <circle cx="0" cy="0" r="1.6" />
-          <circle cx="28" cy="17" r="0.55" />
-          <circle cx="-9" cy="-11" r="0.45" />
-        </g>
-      </g>
     </svg>
   );
 }
 
-const VARS = ["--look-dial", "--look-turn", "--look-turn-large", "--look-in"];
-
+/**
+ * The four traits, carried on one of the logo's gears. The retreat photo fills the screen, then a wheel cut from it rises
+ * until the club sits inside its rim. Each trait rides above its own orange tooth, and each step of scroll turns the wheel
+ * four teeth, so the next trait rolls up to the top and the last one rolls away.
+ * The canvas paints the navy around the wheel and the orange teeth. The photo and every word are ordinary page content,
+ * and without motion they simply stack.
+ */
 export default function LookFor({ traits }: { traits: readonly (readonly [string, string])[] }) {
-  const section = useRef<HTMLElement>(null);
-  const shell = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const photo = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
-  const sparkFan = useRef<SVGGElement>(null);
-  const on = useSyncExternalStore(subscribeArm, armed, serverArmed) && traits.length > 1;
-  const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const host = section.current;
-    const root = shell.current;
-    const ol = list.current;
-    const sparks = sparkFan.current;
-    if (!on || !host || !root || !ol || !sparks) return;
+    const [root, view, picture, board, title, ol] = [track.current, stage.current, photo.current, canvas.current, head.current, list.current];
+    const image = picture?.querySelector("img");
+    const context = board?.getContext("2d");
+    if (!root || !view || !picture || !image || !board || !context || !title || !ol) return;
+    const query = window.matchMedia(TALL_SCENE_QUERY);
     const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")];
-    const last = rows.length - 1;
+    const last = rows.length; // the heading is stop 0, then one stop per trait
+    const style = getComputedStyle(view);
+    const colour = (name: string) => style.getPropertyValue(name).trim();
+    const paint = { deep: colour("--rush-deep"), orange: colour("--rush-orange"), blue: colour("--rush-blue"), light: colour("--rush-light") };
+    /** A brand colour at some opacity, for the gradients. */
+    const tint = (hex: string, alpha: number) => {
+      const n = Number.parseInt(hex.slice(1), 16);
+      return `rgb(${n >> 16} ${(n >> 8) & 255} ${n & 255} / ${alpha})`;
+    };
+    const rim = new Path2D(LOOK_WHEEL.rim);
+    const slice = toothSlice();
+
     let frame = 0;
     let near = false;
-    let sparkStep: number | undefined;
-    let burst: Animation | undefined;
+    let then = 0;
+    let at = Number.NaN;
+    let width = 0;
+    let height = 0;
+    let ratio = 1;
+    let radius = 1; // the wheel's tip radius on screen
+    let rest = 0; // where the top of the wheel settles
+    let start = 0; // and where it starts, high enough that the whole screen is inside it
 
-    const update = () => {
-      frame = 0;
-      const view = window.innerHeight;
-      const box = root.getBoundingClientRect();
-
-      const travel = box.height - view;
-      const progress = travel > 0 ? clamp(-box.top / travel) : 0;
-      const enter = clamp(1 - box.top / view); // the stage rising from the bottom edge to pinned
-      const exit = clamp(1 - box.bottom / view); // and leaving through the top
-      const position = glide(progress * last);
-      const run = CREEP * progress + (1 - CREEP) * (position / last);
-      const turn = (enter - 1) * ENTER_TURN + run * SMALL_TURN + exit * EXIT_TURN;
-      const reveal = smooth(0.26, 0.91, enter);
-      const nextSpark = Math.floor(turn / SPARK_INTERVAL);
-      if (sparkStep !== undefined && nextSpark !== sparkStep && reveal > 0.75 && exit < 0.45) {
-        burst?.cancel();
-        burst = sparks.animate([
-          { opacity: 0, transform: "scale(0.24)" },
-          { opacity: 1, transform: "scale(0.65)", offset: 0.16 },
-          { opacity: 0, transform: "scale(1.65)" },
-        ], { duration: 380, easing: "ease-out" });
-      }
-      sparkStep = nextSpark;
-      host.style.setProperty("--look-dial", (position / last).toFixed(4));
-      host.style.setProperty("--look-turn", `${turn.toFixed(2)}deg`);
-      host.style.setProperty("--look-turn-large", `${(-turn * SMALL_GEAR.teeth / LARGE_GEAR.teeth).toFixed(2)}deg`);
-      host.style.setProperty("--look-in", reveal.toFixed(4));
-      rows.forEach((row, index) => {
-        const offset = Math.max(-2, Math.min(2, index - position));
-        row.style.setProperty("--look-offset", offset.toFixed(4));
-        row.style.setProperty("--look-distance", Math.abs(offset).toFixed(4));
-      });
-      setActive(Math.round(position));
+    const measure = () => {
+      width = view.clientWidth;
+      height = view.clientHeight;
+      ratio = Math.min(window.devicePixelRatio || 1, 2);
+      board.width = Math.round(width * ratio);
+      board.height = Math.round(height * ratio);
+      // Wide enough that the rim stays nearly level across the screen and clear of the faces at the sides.
+      radius = Math.max(width * 1.4, height * 0.9);
+      // The wheel settles just under the tallest trait, which sits under the heading.
+      const tallest = Math.max(...rows.map(row => row.offsetHeight));
+      const below = title.offsetTop + (title.querySelector("h2")?.offsetHeight ?? 0);
+      rest = clamp(below + tallest + LIFT + Math.max(28, height * 0.05), height * 0.42, height * 0.64);
+      const sag = radius - Math.sqrt(radius ** 2 - (width / 2) ** 2);
+      start = -sag - (radius / LOOK_WHEEL.tip) * (LOOK_WHEEL.tip - LOOK_WHEEL.root) - 8;
     };
-    const request = () => { if (near && !frame) frame = requestAnimationFrame(update); };
-    const observer = new IntersectionObserver(([entry]) => {
-      near = entry.isIntersecting;
-      request();
-    }, { rootMargin: "120px 0px" });
+
+    /** Scroll in stops. Below zero the scene is still rising into view, and past the last stop it is leaving. */
+    const wanted = () => {
+      const box = root.getBoundingClientRect();
+      const travel = box.height - height;
+      if (box.top > 0) return -clamp(box.top / height);
+      if (box.bottom < height) return last + clamp(1 - box.bottom / height);
+      const run = clamp(-box.top / travel) * (CLOSE_STEP + TRAIT_STEP * (last - 1));
+      return run < CLOSE_STEP ? run / CLOSE_STEP : 1 + (run - CLOSE_STEP) / TRAIT_STEP;
+    };
+
+    /** Navy everywhere outside the wheel, then the traits' teeth in orange. */
+    const drawWheel = (x: number, y: number, turn: number, shown: number) => {
+      const unit = radius / LOOK_WHEEL.tip;
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.globalCompositeOperation = "source-over";
+      context.fillStyle = paint.deep;
+      context.fillRect(0, 0, board.width, board.height);
+      // Light from behind the wheel: a blue haze over its crest, a thin light-blue edge along the teeth, and the corners
+      // falling away into the deep. The canvas is in device pixels here, so every length is scaled by the ratio.
+      const [cx, crest, wheel] = [x * ratio, (y - radius) * ratio, y * ratio];
+      const reach = Math.max(width, height) * ratio;
+      const haze = context.createRadialGradient(cx, crest, 0, cx, crest, reach * 0.72);
+      haze.addColorStop(0, tint(paint.blue, 0.5));
+      haze.addColorStop(0.4, tint(paint.blue, 0.16));
+      haze.addColorStop(1, tint(paint.blue, 0));
+      context.fillStyle = haze;
+      context.fillRect(0, 0, board.width, board.height);
+      const edge = context.createRadialGradient(cx, wheel, radius * 0.98 * ratio, cx, wheel, (radius + Math.max(56, height * 0.1)) * ratio);
+      edge.addColorStop(0, tint(paint.light, 0.24));
+      edge.addColorStop(0.3, tint(paint.light, 0.07));
+      edge.addColorStop(1, tint(paint.light, 0));
+      context.fillStyle = edge;
+      context.fillRect(0, 0, board.width, board.height);
+      const fall = context.createRadialGradient(cx, crest, reach * 0.3, cx, crest, reach * 0.95);
+      fall.addColorStop(0, tint(paint.deep, 0));
+      fall.addColorStop(1, "rgb(3 6 20 / 0.7)");
+      context.fillStyle = fall;
+      context.fillRect(0, 0, board.width, board.height);
+      const place = (angle: number) => {
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.translate(x, y);
+        context.rotate(angle);
+        context.scale(unit, unit);
+      };
+      // Tooth 0 points straight up when the wheel is at rest on the first trait.
+      const up = -Math.PI / 2 + (turn * Math.PI) / 180;
+      // Cut the wheel out of all of that; the cut needs an opaque fill.
+      context.globalCompositeOperation = "destination-out";
+      context.fillStyle = paint.deep;
+      place(up);
+      context.fill(rim);
+      context.globalCompositeOperation = "source-over";
+      context.fillStyle = paint.orange;
+      context.globalAlpha = shown;
+      rows.forEach((_, index) => {
+        context.save();
+        place(up + (index * SPACING * Math.PI) / 180);
+        context.clip(slice);
+        context.fill(rim);
+        context.restore();
+      });
+      context.globalAlpha = 1;
+    };
+
+    const update = (now: number) => {
+      frame = 0;
+      if (!query.matches) return;
+      const elapsed = then ? Math.min(64, now - then) : 16;
+      const target = wanted();
+      at = Number.isNaN(at) ? target : mix(at, target, 1 - Math.exp(-elapsed / LAG_MS));
+      const settled = Math.abs(target - at) < 0.0005;
+      if (settled) at = target;
+
+      const position = glide(clamp(at, 0, last), REST);
+      const close = clamp(position);
+      // Trait 0 rolls up while the wheel rises; trait n is at the top when position is n + 1.
+      const turned = position - 1 + Math.min(0, at) + Math.max(0, at - last);
+      const top = mix(start, rest, close);
+      const [x, y] = [width / 2, top + radius];
+
+      // Where the photo lies when it covers the stage, then where it settles with the people inside the rim.
+      const cover = Math.max(width / PHOTO.width, height / PHOTO.height);
+      const [shownWide, shownTall] = [PHOTO.width * cover, PHOTO.height * cover];
+      const band = height - rest;
+      const zoomTo = Math.max((band * 0.86) / (PHOTO.tall * shownTall), width / shownWide, (band + 12) / shownTall);
+      const leftTo = clamp(width / 2 - PHOTO.faces * shownWide * zoomTo, width - shownWide * zoomTo, 0);
+      // Centre the group in the rim, unless that would put the back row's heads under the teeth.
+      const roots = rest + (radius / LOOK_WHEEL.tip) * (LOOK_WHEEL.tip - LOOK_WHEEL.root) + 10;
+      const centred = Math.max(rest + band * 0.56 - PHOTO.line * shownTall * zoomTo, roots - PHOTO.heads * shownTall * zoomTo);
+      const topTo = clamp(centred, height - shownTall * zoomTo, rest - 4);
+      const zoom = mix(1, zoomTo, close);
+      const left = mix((width - shownWide) / 2, leftTo, close);
+      const above = mix((height - shownTall) * PHOTO.positionY, topTo, close);
+      image.style.width = `${shownWide.toFixed(1)}px`;
+      image.style.height = `${shownTall.toFixed(1)}px`;
+      image.style.transform = `translate(${left.toFixed(1)}px, ${above.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+      view.style.setProperty("--close", close.toFixed(4));
+
+      // The traits and their teeth arrive once the wheel has cleared the heading.
+      const show = clamp((close - 0.7) / 0.3);
+      drawWheel(x, y, -turned * SPACING, show);
+      rows.forEach((row, index) => {
+        const away = index - turned;
+        row.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(away * SPACING).toFixed(3)}deg) translate(-50%, calc(-100% - ${(radius + LIFT).toFixed(1)}px))`;
+        row.style.opacity = (show * clamp(1 - Math.abs(away) * 1.25)).toFixed(3);
+      });
+
+      // Nothing runs once the page is still.
+      if (near && !settled) { then = now; frame = requestAnimationFrame(update); } else then = 0;
+    };
+    const wake = () => { if (near && !frame && query.matches) frame = requestAnimationFrame(update); };
+    const resize = () => {
+      if (!query.matches) {
+        Object.assign(image.style, { transform: "", width: "100%", height: "100%" });
+        rows.forEach(row => Object.assign(row.style, { transform: "", opacity: "" }));
+        return;
+      }
+      measure();
+      at = Number.NaN;
+      wake();
+    };
+    const observer = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; wake(); }, { rootMargin: "160px 0px" });
+
+    resize();
     observer.observe(root);
-    update();
-    window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", request);
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", resize);
+    query.addEventListener("change", resize);
     return () => {
       cancelAnimationFrame(frame);
-      burst?.cancel();
       observer.disconnect();
-      window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", request);
-      VARS.forEach(name => host.style.removeProperty(name));
-      rows.forEach(row => { row.style.removeProperty("--look-offset"); row.style.removeProperty("--look-distance"); });
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", resize);
+      query.removeEventListener("change", resize);
     };
-  }, [on, traits]);
+  }, [traits]);
 
   return (
-    <section ref={section} id="what-we-look-for" className="rush-look" aria-labelledby="look-title" data-on={on ? "" : undefined}>
-      {/* The heading starts on the photo and, while you scroll, holds its place until the navy band under it carries it off. */}
-      <div className="rush-look-open">
-        <div className="rush-look-hero">
-          <Image src="/mecg/rush/retreat-lake.jpg" alt="The club together on a lake beach on a fall retreat" fill sizes="100vw" />
-        </div>
-        <div className="rush-look-intro">
-          <p>Every round of rush comes back to the same four things. None of them takes consulting experience.</p>
-        </div>
-        <header className="rush-look-title">
-          <h2 id="look-title" className="rush-display">What We <span>Look For</span></h2>
-        </header>
-      </div>
-      <div ref={shell} className="rush-look-scroll" data-on={on ? "" : undefined} style={{ "--look-stops": traits.length } as CSSProperties}>
-        <div className="rush-look-stage">
-          <div className="rush-look-mechanism">
-            <p className="rush-look-label">How we evaluate</p>
-            <Gears stops={traits.length} active={on ? active : -1} sparks={sparkFan} />
+    <section id="what-we-look-for" className="rush-look" aria-labelledby="look-title">
+      <div ref={track} className="rush-look-track" style={{ "--traits": traits.length } as CSSProperties}>
+        <div ref={stage} className="rush-look-stage">
+          <div ref={photo} className="rush-look-photo">
+            <Image src="/mecg/rush/retreat-lake.jpg" alt="The club together on a lake beach on a fall retreat" fill sizes="(max-width: 900px) 220vw, 110vw" />
           </div>
-          <ol ref={list}>
-            {traits.map(([title, copy], index) => (
-              <li key={title} data-current={on && index === active ? "" : undefined}>
+          <canvas ref={canvas} className="rush-look-machine" aria-hidden="true" />
+          <div ref={head} className="rush-look-head">
+            <h2 id="look-title" className="rush-display">What We <span>Look For</span></h2>
+            <div className="rush-look-intro">
+              <LogoGears />
+              <p>Every round of rush comes back to the same four things. None of them takes consulting experience.</p>
+            </div>
+          </div>
+          <ol ref={list} className="rush-look-traits" role="list">
+            {traits.map(([title, copy]) => (
+              <li key={title}>
                 <h3 className="rush-display">{title}</h3>
                 <p>{copy}</p>
               </li>

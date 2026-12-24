@@ -243,21 +243,38 @@
 /* Join. The same system, one idea per section: the dates come straight after the photo. */
 .rush-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
 .rush-hero { position: relative; min-height: max(640px, 92svh); display: flex; align-items: end; padding: 140px var(--rush-gutter) clamp(32px, 6vh, 64px); overflow: hidden; background: var(--rush-deep); color: var(--rush-white); }
-.rush-hero > img { object-fit: cover; object-position: 50% 40%; filter: saturate(0.9) contrast(1.04); }
-.rush-hero::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, var(--rush-scrim-top) 0%, transparent 26%, var(--rush-scrim-mid) 50%, var(--rush-scrim-bottom) 100%); }
+.rush-hero > img { object-fit: cover; object-position: 50% 40%; filter: saturate(1.04) contrast(1.03); }
+/* The navy stays off the faces: a short shade under the menu, then it gathers behind the words at the bottom. */
+.rush-hero::before {
+  --hero-top: linear-gradient(180deg, color-mix(in srgb, var(--rush-deep) 76%, transparent) 0, color-mix(in srgb, var(--rush-deep) 66%, transparent) 56px, color-mix(in srgb, var(--rush-deep) 22%, transparent) 112px, transparent 168px);
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: var(--hero-top), linear-gradient(0deg, color-mix(in srgb, var(--rush-deep) 96%, transparent) 0%, color-mix(in srgb, var(--rush-deep) 84%, transparent) 22%, color-mix(in srgb, var(--rush-deep) 52%, transparent) 38%, color-mix(in srgb, var(--rush-deep) 16%, transparent) 50%, transparent 58%);
+}
+/* Stacked words reach higher up the photo, so the navy does too, and the photo slides up to keep the faces above it.
+   The strip it leaves at the bottom is already solid navy. */
+@media (max-width: 640px) {
+  .rush-hero > img { translate: 0 -14%; }
+  .rush-hero::before { background: var(--hero-top), linear-gradient(0deg, var(--rush-deep) 15%, color-mix(in srgb, var(--rush-deep) 84%, transparent) 40%, color-mix(in srgb, var(--rush-deep) 60%, transparent) 48%, transparent 60%); }
+}
+@media (max-width: 900px) {
+  .rush-hero.rush-hero-join > img { translate: 0 -15%; object-position: 12% 62%; }
+  .rush-hero.rush-hero-join::before { background: var(--hero-top), linear-gradient(0deg, var(--rush-deep) 16%, color-mix(in srgb, var(--rush-deep) 88%, transparent) 42%, color-mix(in srgb, var(--rush-deep) 66%, transparent) 51%, transparent 63%); }
+}
 /* Same 1320 px measure as the sections below, so hero copy, the figures rule and section heads share both edges. */
 .rush-hero-copy { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; width: 100%; max-width: 1320px; margin-inline: auto; }
-.rush-hero-copy h1 { margin: 0; font-size: clamp(64px, 11vw, 184px); }
+.rush-hero-copy h1 { margin: 0 0 0 -0.045em; font-size: clamp(64px, 11vw, 184px); line-height: 0.88; }
 .rush-hero-copy h1 > span { display: block; }
 .rush-hero-copy .rush-hot { color: var(--rush-orange); }
-/* The formal photo is dim and the faces sit high, so Team brightens it, shows its top and sets a smaller headline. */
-.rush-hero-team > img { object-position: 50% 15%; filter: brightness(1.15) saturate(0.95); }
+/* Each crop lifts the faces clear of the headline. The formal photo is dim, so Team also brightens it. */
+.rush-hero-team > img { object-position: 50% 88%; filter: brightness(1.32) contrast(0.98) saturate(1.02); }
+.rush-hero-work > img { object-position: 50% 100%; }
+.rush-hero-join > img { object-position: 50% 62%; }
 /* The photo runs to the bottom of the window, so nothing peeks in under it on arrival. */
 .rush-hero.rush-hero-team { min-height: max(640px, 100svh); }
-.rush-hero-team .rush-hero-copy h1, .rush-hero-work .rush-hero-copy h1 { font-size: clamp(56px, 8vw, 140px); }
+.rush-hero-team .rush-hero-copy h1, .rush-hero-work .rush-hero-copy h1 { font-size: clamp(60px, 9vw, 156px); }
 .rush-hero-status { margin: 16px 0 0 !important; font-size: var(--text-sm) !important; }
 .rush-hero-join { min-height: clamp(30rem, 70svh, 40rem); padding-block: 112px 40px; }
-.rush-hero-join .rush-hero-copy h1 { font-size: clamp(64px, 8.2vw, 124px); }
+.rush-hero-join .rush-hero-copy h1 { font-size: clamp(64px, 9vw, 140px); }
 .rush-hero-join .rush-hero-copy h1 > span { display: inline; }
 .rush-hero-join .rush-reel-side { padding-bottom: 0; }
 .rush-join-nav { border-bottom: 1px solid var(--color-public-rule); background: var(--rush-white); }
@@ -266,7 +283,7 @@
 .rush-join-nav a:hover { color: var(--rush-blue); }
 .rush-join-nav a:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
 @media (max-width: 820px) {
-  .rush-hero-join { min-height: clamp(26rem, 68svh, 35rem); padding-block-end: 32px; }
+  .rush-hero-join { min-height: clamp(35rem, 68svh, 38rem); padding-block-end: 32px; }
   .rush-hero-join .rush-hero-copy { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .rush-hero-join .rush-hero-copy h1 { font-size: clamp(52px, 10vw, 88px); }
 }
@@ -274,185 +291,145 @@
   .rush-join-nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.rush-dates { scroll-margin-top: 96px; padding: clamp(40px, 5vw, 72px) var(--rush-gutter); background: var(--rush-ground); }
-.rush-dates-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; max-width: 1320px; margin: 0 auto 32px; }
-.rush-dates-head h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
-.rush-cycle { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 0 0 8px; color: var(--rush-blue); }
+/* The schedule sits on a white card inside the first step, across the full measure. */
+.rush-dates { grid-column: 2 / -1; scroll-margin-top: 88px; margin-top: 28px; padding: clamp(20px, 2.4vw, 32px) clamp(20px, 2.8vw, 40px); border-radius: var(--rush-radius-card); background: var(--rush-white); box-shadow: var(--rush-shadow-print); }
+.rush-cycle { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 12px; color: var(--rush-blue); }
 .rush-cycle strong { font-size: var(--text-lg); }
 .rush-cycle span { color: var(--rush-muted); font-size: var(--text-sm); }
-.rush-countdown, .rush-empty, .rush-events, .rush-interest { max-width: 1320px; margin-inline: auto; }
-.rush-countdown { margin-bottom: 24px; }
 .rush-empty { margin-top: 0; margin-bottom: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-empty p { margin: 0 0 8px; }
 .rush-empty .rush-row a { min-height: 44px; display: inline-flex; align-items: center; color: var(--rush-ink); }
-/* The printed schedule pairs a date stamp with each event. The orange rule accents only the date column. */
-.rush-events { --rush-rule: rgb(11 20 40 / 14%); --rush-date-column: 168px; margin-top: 0; margin-bottom: 0; padding: 1px 0 0; list-style: none; position: relative; }
-.rush-events::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: var(--rush-ink); }
-.rush-events::after { content: ""; position: absolute; z-index: 2; inset: 0 auto auto 0; width: var(--rush-date-column); height: 3px; background: var(--rush-orange); transform-origin: left center; pointer-events: none; }
-.rush-event { position: relative; display: grid; grid-template-columns: var(--rush-date-column) minmax(0, 1fr) auto; align-items: center; gap: 0 clamp(16px, 3vw, 40px); padding: 24px 0; isolation: isolate; }
-.rush-event::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--rush-rule); }
-.rush-event-date { margin: 0; }
-.rush-event-date time { position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; gap: 2px 8px; padding: 12px; padding-inline-end: 20px; border: 1px solid var(--color-public-rule); border-radius: var(--rush-radius-control); background: color-mix(in srgb, var(--rush-white) 54%, var(--rush-ground)); }
-.rush-event-date time::after {
-  --rush-date-tick: color-mix(in srgb, var(--rush-blue) 34%, transparent);
-  position: absolute;
-  inset: -16px 0 -16px auto;
-  width: 8px;
-  background:
-    repeating-linear-gradient(var(--rush-date-tick) 0 1px, transparent 1px 24px) right / 100% 100% no-repeat,
-    repeating-linear-gradient(var(--rush-date-tick) 0 1px, transparent 1px 8px) right / 50% 100% no-repeat;
-  pointer-events: none;
-  content: "";
-}
-.rush-event-day { grid-row: 1 / 3; font: 800 clamp(48px, 4.4vw, 64px)/0.95 var(--rush-display); letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; min-width: 2ch; }
-.rush-event-month { align-self: end; font-size: var(--text-sm); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; line-height: 1; }
-.rush-event-weekday { align-self: start; padding-top: 4px; color: var(--rush-muted); font-size: var(--text-sm); line-height: 1; }
-.rush-event-body { min-width: 0; }
-.rush-event h3 { margin: 0; font: 800 clamp(32px, 3.2vw, 48px)/0.95 var(--rush-display); text-wrap: balance; }
-.rush-event-meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 12px 0 0; font-weight: 700; }
-.rush-event-place { color: var(--rush-muted); font-weight: 400; }
-.rush-event-meta > span[aria-hidden] + .rush-event-place::before { content: "·"; display: inline-block; margin: 0 12px; color: var(--rush-muted); }
-.rush-event-tag { display: inline-block; margin: 0 0 12px; padding: 4px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-size: var(--text-sm); font-weight: 700; line-height: 1.4; }
-.rush-event-add { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 20px; border: 1px solid var(--rush-rule); border-radius: var(--rush-radius-pill); color: var(--rush-blue); font-weight: 700; font-size: var(--text-sm); text-decoration: none; white-space: nowrap; }
-.rush-event-add:hover { border-color: currentcolor; background: var(--rush-white); }
-.rush-event-add:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
-/* The next event is the one lit row. It bleeds into the gutter so its text stays on the column line. */
-.rush-event[data-state="next"] { z-index: 1; margin: 12px -24px 8px; padding-inline: 24px; }
-.rush-event[data-state="next"]::after { display: none; }
-.rush-event[data-state="next"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--rush-radius-media); background: var(--rush-white); box-shadow: var(--rush-shadow-print); }
-.rush-event[data-state="next"] .rush-event-date time { border-color: var(--rush-orange); background: color-mix(in srgb, var(--rush-orange) 12%, var(--rush-white)); }
-.rush-event[data-state="next"] .rush-event-date time::after { --rush-date-tick: color-mix(in srgb, var(--color-mecg-orange-ink) 48%, transparent); }
-.rush-event[data-state="next"] .rush-event-day { color: var(--color-mecg-orange-ink); }
-.rush-event[data-state="next"] .rush-event-add { border-color: var(--rush-blue); background: var(--rush-blue); color: var(--rush-white); }
-@media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-inked]::after { animation: rush-date-ink 560ms var(--ease-out) both; }
-  .rush-event[data-revealed] .rush-event-date time {
-    animation: rush-date-flip 720ms var(--ease-out) var(--rush-date-delay, 0ms) backwards;
+/* Rush dates as a lineup: the same navy, light and flat numerals as the Home story, across the full window. Phones, Reduce Motion, no script, print and
+   long schedules get one date under the next. Orange marks the date in focus (the next one, in the plain lineup). */
+.rush-path:has(.rush-dates[data-lineup]) { overflow-x: clip; }
+.rush-dates[data-lineup] { position: relative; z-index: 1; grid-column: 1 / -1; margin: 40px calc(50% - 50vw) 0; padding: 0; border-radius: 0; background: var(--rush-deep); color: var(--rush-white); box-shadow: none; }
+.rush-lineup { padding: 40px var(--rush-gutter) 16px; }
+.rush-lineup-stage { max-width: 1320px; margin-inline: auto; }
+.rush-lineup .rush-cycle { margin: 0 0 8px; color: var(--rush-white); }
+.rush-lineup .rush-cycle span { color: var(--rush-on-dark-muted); }
+.rush-lineup-behind { display: none; }
+.rush-events { margin: 0; padding: 0; list-style: none; }
+.rush-event { display: grid; grid-template-columns: clamp(116px, 26vw, 236px) minmax(0, 1fr); align-items: start; padding: 28px 0; }
+.rush-event + .rush-event { border-top: 1px solid var(--rush-on-dark-line); }
+.rush-event-day { color: var(--rush-white); font: 800 clamp(80px, 20vw, 180px)/0.74 var(--rush-display); letter-spacing: var(--tracking-display); }
+[data-lineup] .rush-event:first-child .rush-event-day { color: var(--rush-orange); }
+.rush-event-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; color: var(--rush-light); font-weight: 700; line-height: 1.3; }
+.rush-event-tag { padding: 2px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-size: var(--text-sm); }
+.rush-event h4 { margin: 0; font: 800 clamp(28px, 4vw, 44px)/1 var(--rush-display); letter-spacing: var(--tracking-poster); word-spacing: 0.06em; }
+.rush-event-time { margin: 12px 0 0; font-weight: 700; line-height: 1.4; }
+.rush-event-place { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.4; }
+.rush-event-add { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 1px solid color-mix(in srgb, var(--rush-white) 50%, transparent); border-radius: var(--rush-radius-pill); color: var(--rush-white); font-weight: 700; font-size: var(--text-sm); text-decoration: none; white-space: nowrap; }
+.rush-event-add:hover { border-color: currentcolor; background: var(--rush-card-light); }
+.rush-event-add:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 4px; }
+.rush-dates[data-lineup] .rush-subscribe { margin: 0; padding: 32px max(var(--rush-gutter), calc(50% - 660px)); border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-white); }
+.rush-dates[data-lineup] .rush-subscribe .rush-button { background: var(--rush-orange); color: var(--rush-ink); }
+.rush-dates[data-lineup] .rush-subscribe .rush-link { color: var(--rush-white); }
+.rush-dates[data-lineup] .rush-interest { margin: 0 var(--rush-gutter); }
+
+/* On wider windows every date stands on one line and RushLineup moves the focus along it as the page scrolls.
+   --a is how much a date is in focus, --b how much of that focus sits on the dates before it. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 901px) and (forced-colors: none) {
+  .rush-dates[data-lineup="pinned"] { scroll-margin-top: -5.5rem; }
+  [data-lineup="pinned"] .rush-lineup { height: calc(100svh + (var(--n) - 1) * 45svh); padding: 0; }
+  [data-lineup="pinned"] .rush-lineup-stage { position: sticky; top: 0; overflow: clip; height: 100svh; max-width: none; container-type: size;
+    --line: min(100cqw - 2 * var(--rush-gutter), 1320px);
+    --lead: calc(1 - (var(--n) - 1) * var(--rest));
+    --base: 62cqh;
   }
-  .rush-event[data-revealed] .rush-event-date time::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(105deg, transparent 25%, var(--rush-orange) 100%);
-    pointer-events: none;
-    animation: rush-date-sweep 720ms var(--ease-out) var(--rush-date-delay, 0ms) both;
+  /* The same grain as the other navy stages. */
+  [data-lineup="pinned"] .rush-lineup-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; background: var(--rush-grain); }
+  /* Behind the numerals: a soft MECG-blue light, and one logo gear that stands on the line and rolls to the date in focus. */
+  [data-lineup="pinned"] .rush-lineup-behind { --gear: min(74cqh, var(--line) * 0.56); display: block; position: absolute; top: calc(var(--base) + 16px - var(--gear)); left: calc(50cqw - var(--line) / 2 + var(--line) * var(--lead) * 0.46 - var(--gear) / 2); width: var(--gear); height: var(--gear); pointer-events: none; }
+  [data-lineup="pinned"] .rush-lineup-behind::before { content: ""; position: absolute; inset: -55%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rush-blue) 40%, transparent), transparent); }
+  .rush-lineup-gear { position: relative; display: block; width: 100%; height: 100%; fill: color-mix(in srgb, var(--rush-blue) 50%, var(--rush-deep)); }
+  [data-lineup="pinned"] .rush-cycle { position: absolute; inset: calc(var(--site-header-height) + 28px) max(var(--rush-gutter), calc(50cqw - 660px)) auto; margin: 0; }
+  [data-lineup="pinned"] .rush-events {
+    --size: min(var(--line) * var(--lead) / 1.26, (var(--base) - 150px) / 0.74);
+    position: absolute; inset: 0 auto 0 calc(50cqw - var(--line) / 2); width: var(--line);
   }
-  .rush-event[data-revealed] .rush-event-day {
-    animation: rush-date-number 620ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 70ms) backwards;
+  /* The line everything stands on. */
+  [data-lineup="pinned"] .rush-events::before { content: ""; position: absolute; top: calc(var(--base) + 15px); left: 50%; width: 100cqw; height: 1px; margin-left: -50cqw; background: var(--rush-on-dark-line); }
+  [data-lineup="pinned"] .rush-event {
+    display: block; position: absolute; inset: 0 auto 0 0; padding: 0; border: 0;
+    width: calc(var(--line) * (var(--rest) + var(--a) * (var(--lead) - var(--rest))));
+    transform: translateX(calc(var(--line) * (var(--i) * var(--rest) + var(--b) * (var(--lead) - var(--rest)))));
   }
-  .rush-event[data-revealed] .rush-event-body {
-    animation: rush-date-details 560ms var(--ease-out) calc(var(--rush-date-delay, 0ms) + 130ms) backwards;
+  [data-lineup="pinned"] .rush-event:not([data-current]) { cursor: pointer; }
+  [data-lineup="pinned"] .rush-event-day {
+    position: absolute; bottom: calc(100cqh - var(--base)); left: 0; font-size: var(--size);
+    transform: scale(calc(0.27 + 0.73 * var(--a))); transform-origin: 0 100%; transition: color 240ms var(--ease-out);
   }
-  .rush-event-add { transition: background-color 0.15s ease, border-color 0.15s ease; }
+  [data-lineup="pinned"] .rush-event:nth-child(n) .rush-event-day { color: var(--rush-white); }
+  [data-lineup="pinned"] .rush-event[data-current]:nth-child(n) .rush-event-day { color: var(--rush-orange); }
+  [data-lineup="pinned"] .rush-event:not([data-current]):nth-child(n):hover .rush-event-day { color: var(--rush-wash); }
+  [data-lineup="pinned"] .rush-event-body { position: absolute; top: calc(var(--base) + 36px); left: 0; width: 100%; padding-right: 16px; }
+  /* The name grows with its column, so it keeps the same line breaks at both sizes. */
+  [data-lineup="pinned"] .rush-event h4 { --name: min(48px, 5.6cqh, 3.6cqw); max-width: 7.4em; font-size: calc(var(--name) * (0.46 + 0.54 * var(--a))); }
+  [data-lineup="pinned"] .rush-event-more { opacity: clamp(0, var(--a) * 3 - 2, 1); }
+  [data-lineup="pinned"] .rush-event:not([data-current]) .rush-event-more { pointer-events: none; }
+  @media (max-height: 740px) {
+    [data-lineup="pinned"] .rush-lineup-stage { --base: 53cqh; }
+    [data-lineup="pinned"] .rush-event-time { margin-top: 8px; }
+    [data-lineup="pinned"] .rush-event-add { margin-top: 8px; }
+    [data-lineup="pinned"] .rush-event-body { top: calc(var(--base) + 28px); }
+  }
 }
-@keyframes rush-date-ink { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes rush-date-flip {
-  0% { transform: perspective(400px) rotateX(-76deg) translateY(18px) scale(0.92); opacity: 0.35; }
-  60% { transform: perspective(400px) rotateX(12deg) translateY(-4px) scale(1.04); opacity: 1; }
-  82% { transform: perspective(400px) rotateX(-4deg); }
-  100% { transform: perspective(400px) rotateX(0); }
-}
-@keyframes rush-date-sweep {
-  0% { transform: translateX(-105%) skewX(-18deg); opacity: 0; }
-  30% { opacity: 0.72; }
-  100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
-}
-@keyframes rush-date-number {
-  0% { transform: translateY(65%); opacity: 0.25; }
-  56% { transform: translateY(-8%); opacity: 1; }
-  100% { transform: translateY(0); }
-}
-@keyframes rush-date-details {
-  from { transform: translateY(16px); opacity: 0.55; }
-  to { transform: translateY(0); opacity: 1; }
-}
-/* Linked timeline (RushSchedule turns it on when motion is allowed). A line
-   joins the date stamps, from the first stamp's centre to the last; the orange
-   fill grows with --rush-fill as the page scrolls. Rows the fill has not
-   reached wait a little lower and lighter, then get the stamp flip above once
-   it arrives. The gap label sits on the line between two dates. */
-.rush-events[data-timeline] {
-  background: linear-gradient(var(--rush-wash), var(--rush-wash)) no-repeat;
-  background-position: calc(var(--rush-date-column) / 2 - 1px) var(--rush-spine-start, 0);
-  background-size: 2px var(--rush-spine-length, 0);
-}
-.rush-events[data-timeline]::after {
-  inset: var(--rush-spine-start, 0) auto auto calc(var(--rush-date-column) / 2 - 2px);
-  z-index: 0; width: 4px; height: var(--rush-spine-length, 0); border-radius: var(--rush-radius-pill);
-  transform: scaleY(var(--rush-fill, 0)); transform-origin: top center; animation: none;
-}
-.rush-events[data-timeline] > .rush-event { z-index: 1; }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) .rush-event-date time { border-color: var(--rush-wash); }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) :is(.rush-event-body, .rush-event-add, .rush-event-day) { opacity: 0.4; }
-.rush-events[data-timeline] > .rush-event:not([data-revealed]) .rush-event-body { transform: translateY(8px); }
-.rush-events[data-timeline] > .rush-event[data-reached] .rush-event-date time { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rush-orange) 22%, transparent); }
-.rush-events[data-timeline] .rush-event-body, .rush-events[data-timeline] .rush-event-add, .rush-events[data-timeline] .rush-event-day, .rush-events[data-timeline] .rush-event-date time {
-  transition: opacity 360ms var(--ease-out), transform 420ms var(--ease-out), border-color 360ms var(--ease-out), box-shadow 360ms var(--ease-out);
-}
-.rush-event-gap {
-  position: absolute; z-index: 2; top: 0; left: calc(var(--rush-date-column) / 2);
-  margin: 0; padding: 2px 12px; border: 1px solid var(--rush-wash); border-radius: var(--rush-radius-pill);
-  background: var(--rush-ground); color: var(--rush-muted);
-  font-size: var(--text-xs); font-weight: 700; line-height: 1.4; white-space: nowrap;
-  transform: translate(-50%, -50%);
-}
-.rush-event[data-state="next"] .rush-event-gap { top: -6px; }
-.rush-events[data-timeline] > .rush-event[data-revealed] .rush-event-gap { border-color: var(--rush-orange); color: var(--color-mecg-orange-ink); transition: border-color 360ms var(--ease-out), color 360ms var(--ease-out); }
-@media (prefers-reduced-motion: no-preference) {
-  .rush-events[data-timeline] > .rush-event[data-revealed] .rush-event-gap { animation: rush-gap-in 420ms var(--ease-out) both; }
-}
-@keyframes rush-gap-in { from { transform: translate(-50%, -50%) scale(0.8); } }
-@media (max-width: 640px) {
-  .rush-cycle { align-items: flex-start; }
-  .rush-events { --rush-date-column: 64px; }
-  .rush-event { grid-template-columns: var(--rush-date-column) minmax(0, 1fr); align-items: start; gap: 12px 16px; }
-  .rush-event-date time { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: center; gap: 4px; padding: 8px 4px; }
-  .rush-event-date time::after { width: 4px; }
-  .rush-event-day { grid-row: auto; min-width: 0; font-size: 40px; }
-  .rush-event-month, .rush-event-weekday { padding: 0; }
-  .rush-event h3 { font-size: 30px; }
-  .rush-event-meta { flex-direction: column; }
-  .rush-event-meta > span[aria-hidden] + .rush-event-place::before { content: none; }
-  .rush-event-add { grid-column: 2; justify-self: start; }
-  .rush-event:not([data-state="next"]) .rush-event-add { min-height: 44px; padding: 0; border: 0; background: none; }
-  .rush-event[data-state="next"] { margin-inline: -12px; padding-inline: 12px; }
-}
-.rush-interest { scroll-margin-top: 96px; margin-top: 40px; padding: 40px; border-radius: var(--rush-radius-card); background: var(--rush-deep); color: var(--rush-white); }
-.rush-interest h3 { margin: 0; font-size: clamp(40px, 4.6vw, 72px); }
+.rush-interest { scroll-margin-top: 96px; margin-top: 24px; padding: 32px; border-radius: var(--rush-radius-card); background: var(--rush-deep); color: var(--rush-white); }
+.rush-interest h4 { margin: 0; font-size: clamp(32px, 3vw, 44px); line-height: 1; }
 /* Uneven split: the ask on the left, the fields on the right. */
-@media (min-width: 901px) { .rush-interest { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 56px; align-items: start; padding: 48px; } }
+@media (min-width: 901px) { .rush-interest { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 56px; align-items: start; padding: 40px; } }
 
 
-/* A chapter photo beside the three reasons for joining. */
-.rush-why { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px clamp(32px, 5vw, 72px); align-items: center; padding: clamp(56px, 7vw, 104px) var(--rush-gutter); background: var(--rush-white); }
-.rush-why h2 { grid-column: 1 / -1; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
-.rush-why-photo { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
-/* The office-visit group is near square; sit the crop a little high so no head is cut. */
-.rush-why-photo img { object-fit: cover; object-position: center 40%; }
-.rush-why-reasons { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-public-rule); }
-.rush-why-reasons li { padding-block: 16px; border-bottom: 1px solid var(--color-public-rule); }
-.rush-why-reasons h3 { margin: 0; font-size: clamp(24px, 2.5vw, 36px); }
-.rush-why-reasons p { margin: 8px 0 0; max-width: 56ch; color: var(--rush-muted); line-height: 1.55; }
-@media (max-width: 900px) {
-  .rush-why { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* Why join: three reasons, each with its own photo, staggered like the board portraits. */
+.rush-why { scroll-margin-top: 64px; padding-block: clamp(56px, 6vw, 88px) clamp(64px, 7vw, 104px); background: var(--rush-white); }
+.rush-why h2 { margin: 0 0 clamp(28px, 3vw, 44px); font-size: clamp(44px, 5.5vw, 88px); }
+.rush-why-reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; margin: 0; padding: 0; list-style: none; }
+.rush-why-photo { position: relative; aspect-ratio: 5 / 6; overflow: hidden; margin-bottom: 24px; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
+.rush-why-photo img { object-fit: cover; }
+.rush-why-reasons h3 { margin: 0; font-size: clamp(26px, 2.4vw, 36px); line-height: 1; text-wrap: balance; }
+.rush-why-reasons p { max-width: 40ch; margin: 12px 0 0; color: var(--rush-muted); line-height: 1.55; }
+@media (min-width: 641px) { .rush-why-reasons li:nth-child(2) { padding-top: 40px; } }
+@media (max-width: 640px) {
+  .rush-why-reasons { grid-template-columns: minmax(0, 1fr); }
+  .rush-why-photo { aspect-ratio: 3 / 2; margin-bottom: 16px; }
 }
 
-.identity-join .rush-rounds { border-top: 1px solid var(--color-public-rule); }
-.rush-rounds { --rounds-num: 104px; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px 64px; padding: 96px var(--rush-gutter); background: var(--rush-white); }
-.rush-rounds > * { min-width: 0; }
-.rush-rounds-copy h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
-.rush-rounds-copy p { margin: 20px 0 0; max-width: 36ch; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-rounds ol { margin: 0; padding: 0; list-style: none; }
-/* The intro column fills the steps row and pins inside it, so it never slides past the steps. */
-.rush-rounds-pin { position: sticky; top: 120px; }
-.rush-rounds li { --rounds-num-size: clamp(64px, 6.5vw, 96px); position: relative; display: grid; grid-template-columns: var(--rounds-num) 1fr; gap: 16px; padding: 28px 0; border-top: 1px solid var(--rush-wash); }
-.rush-rounds li > span { color: var(--rush-blue); font: 800 var(--rounds-num-size)/0.92 var(--rush-display); text-align: center; }
-/* One line runs from numeral to numeral, so the four steps read as a route. */
-.rush-rounds li:not(:last-child)::after {
-  content: ""; position: absolute; left: calc(var(--rounds-num) / 2 - 1px); width: 2px;
-  top: calc(28px + var(--rounds-num-size) * 0.92 + 12px); bottom: -20px;
-  border-radius: 1px; background: var(--rush-wash);
+/* How rush works: one route with four numbered steps. The dates are printed inside the first. */
+.rush-path { scroll-margin-top: 64px; padding-block: clamp(56px, 6vw, 88px) clamp(56px, 6vw, 88px); background: var(--rush-ground); }
+.rush-path-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 40px; margin-bottom: clamp(32px, 4vw, 56px); }
+.rush-path-head h2 { margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
+.rush-path-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
+.rush-route { --step-rail: clamp(72px, 9vw, 128px); --step-size: clamp(56px, 6vw, 88px); margin: 0; padding: 0; list-style: none; }
+.rush-route > li { position: relative; display: grid; grid-template-columns: var(--step-rail) minmax(0, 4fr) minmax(0, 5fr); gap: 0 clamp(16px, 2vw, 32px); padding-bottom: clamp(40px, 4vw, 56px); }
+.rush-route > li:last-child { padding-bottom: 0; }
+.rush-route-number { grid-row: 1 / span 2; color: var(--rush-blue); font: 800 var(--step-size)/0.86 var(--rush-display); text-align: center; }
+/* The rail runs from numeral to numeral. */
+.rush-route > li:not(:last-child)::before {
+  content: ""; position: absolute; top: calc(var(--step-size) * 0.86 + 12px); bottom: 12px; left: calc(var(--step-rail) / 2 - 1px); width: 2px;
+  background: color-mix(in srgb, var(--rush-blue) 30%, transparent);
+}
+/* The step is named on the left and explained on the right. */
+.rush-route-copy { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto 1fr; align-items: start; }
+.rush-route-copy p { grid-column: 2; grid-row: 1 / span 2; }
+.rush-route h3 { margin: 0; font: 800 clamp(30px, 3vw, 44px)/1 var(--rush-display); }
+.rush-route-copy small { display: block; margin-top: 8px; color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
+/* The two scored rounds carry a filled tag, so they read apart from the open steps at a glance. */
+.rush-route > li[data-scored] small { justify-self: start; padding: 4px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-blue); color: var(--rush-white); }
+.rush-route-copy p { max-width: 52ch; margin: 4px 0 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
+.rush-route-when { grid-column: 3; max-width: 52ch; margin-top: 20px; padding-left: 20px; border-left: 4px solid var(--rush-orange); line-height: 1.5; }
+.rush-route-when p { margin: 0; }
+.rush-route-when > * + p { margin-top: 16px; }
+/* Wide screens: the dates stay full width as step 1, then the last three steps run across as one route, a line
+   carrying on from numeral to numeral, each step explained under its own number. */
+@media (min-width: 901px) {
+  .rush-route { --route-gap: clamp(28px, 3.4vw, 56px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--route-gap); }
+  .rush-route > li:first-child { grid-column: 1 / -1; padding-bottom: clamp(48px, 5vw, 72px); }
+  .rush-route > li:not(:first-child) { display: flex; flex-direction: column; align-items: stretch; padding: 0; }
+  .rush-route > li:not(:first-child) .rush-route-number { width: var(--step-rail); }
+  .rush-route > li:not(:first-child):not(:last-child)::before { top: calc(var(--step-size) * 0.43 - 1px); bottom: auto; left: calc(var(--step-rail) + 12px); right: calc(var(--route-gap) * -1 + 12px); width: auto; height: 2px; }
+  .rush-route > li:not(:first-child) .rush-route-copy { display: block; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rush-wash); }
+  .rush-route > li:not(:first-child) .rush-route-copy p { margin-top: 12px; font-size: var(--text-base); }
+  .rush-route > li:not(:first-child) .rush-route-when { margin-top: 20px; font-size: var(--text-base); }
 }
 /* The lit card: blue, lit from the top left, the one solid colour block on a light section. */
 .rush-faq-card {
@@ -466,126 +443,87 @@
 .rush-faq-card p { margin: 0 0 12px; max-width: none; color: var(--rush-white); font-size: var(--text-base); line-height: 1.5; }
 .rush-faq-card .rush-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--rush-white); }
 .rush-faq-card h3 { margin: 0 0 8px; font: 800 28px/1 var(--rush-display); }
-.rush-rounds h3 { margin: 0; font: 800 32px/1 var(--rush-display); }
-.rush-rounds small { color: var(--rush-blue); font-size: var(--text-sm); font-weight: 700; }
-.rush-rounds li p { margin: 8px 0 0; color: var(--rush-muted); line-height: 1.5; }
-/* What we look for: the retreat photo opens it, then a navy stage pins while the
-   four traits pass through the centre and the logo gears turn with the scroll.
-   LookFor writes --look-offset (signed, in traits) and --look-distance to each row,
-   and the scroll values below to the section. */
+/* What we look for. The plain layout comes first: the retreat photo with the heading on it, then the logo's gears and the
+   four traits on the navy the photo falls into. */
 .rush-look { background: var(--rush-deep); color: var(--rush-white); }
-/* Photo, then a navy band holding the intro. The heading is laid over them: on its own
-   it stays on the photo, and pinned-capable screens let it stick down into the band. */
-.rush-look-open { --look-title-top: calc(var(--site-header-height) + clamp(56px, 12vh, 140px)); --look-band-end: clamp(48px, 9svh, 96px); display: grid; grid-template-columns: minmax(0, 1fr); }
-.rush-look-hero { grid-area: 1 / 1; position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 980px); }
-.rush-look-hero img { z-index: -2; object-fit: cover; object-position: center 62%; }
-.rush-look-hero::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
+.rush-look-stage { --look-edge: max(var(--rush-gutter), calc((100% - 1320px) / 2)); position: relative; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 3vw, 48px) clamp(32px, 6vw, 96px); padding: 0 var(--look-edge) clamp(64px, 7vw, 104px); }
+.rush-look-photo { grid-area: 1 / 1 / 2 / -1; position: relative; isolation: isolate; overflow: hidden; height: clamp(440px, 68svh, 680px); margin-inline: calc(50% - 50vw); }
+.rush-look-photo img { object-fit: cover; object-position: center 88%; filter: brightness(1.25) contrast(0.96); }
+.rush-look-photo::after {
+  content: ""; position: absolute; inset: 0;
   background:
-    var(--look-entry-wash, linear-gradient(transparent, transparent)),
-    linear-gradient(180deg, color-mix(in srgb, var(--rush-deep) 78%, transparent) 0%, color-mix(in srgb, var(--rush-deep) 40%, transparent) 42%, color-mix(in srgb, var(--rush-deep) 10%, transparent) 66%, var(--rush-deep) 100%),
-    linear-gradient(90deg, color-mix(in srgb, var(--rush-deep) 30%, transparent), transparent 60%);
+    linear-gradient(180deg, color-mix(in srgb, var(--rush-deep) 72%, transparent) 0%, color-mix(in srgb, var(--rush-deep) 44%, transparent) 40%, transparent 62%),
+    linear-gradient(0deg, var(--rush-deep), transparent 20%);
 }
-.rush-rounds + .rush-look .rush-look-hero {
-  --look-entry-wash: linear-gradient(180deg, var(--rush-white), transparent clamp(72px, 12svh, 120px));
-}
-.rush-look-intro, .rush-look-title { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 64px); padding-inline: var(--rush-gutter); }
-.rush-look-intro { grid-area: 2 / 1; position: relative; align-content: end; padding-block: 40px var(--look-band-end); }
-.rush-look-intro p { max-width: 38ch; margin: 0; padding-bottom: 0.6em; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
-.rush-look-title { grid-area: 1 / 1; z-index: 1; align-content: start; padding-top: var(--look-title-top); pointer-events: none; }
-.rush-look-title h2 { grid-column: 2; margin: 0; font-size: clamp(64px, 8.4vw, 144px); line-height: 0.88; text-wrap: balance; text-shadow: var(--rush-text-glow); }
-.rush-look-title h2 span { color: var(--rush-orange); }
-.rush-look[data-on] .rush-look-intro { min-height: clamp(280px, 45svh, 440px); }
-.rush-look[data-on] .rush-look-title { grid-row: 1 / span 2; align-content: stretch; padding-bottom: var(--look-band-end); }
-.rush-look[data-on] .rush-look-title h2 { position: sticky; top: var(--look-title-top); align-self: start; }
-
-.rush-look-scroll { --look-pad: clamp(48px, 7vw, 96px); overflow: clip; padding: var(--look-pad) var(--rush-gutter); }
-.rush-look-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 4vw, 64px); align-items: start; }
-.rush-look-mechanism { display: grid; justify-items: start; gap: 24px; }
-.rush-look-label { margin: 0; font-size: var(--text-sm); font-weight: 700; letter-spacing: var(--tracking-label); text-transform: uppercase; }
-.rush-look-gears { display: block; width: clamp(120px, 14vw, 200px); height: auto; overflow: visible; fill: var(--rush-white); }
+.rush-look { overflow-x: clip; }
+.rush-look-machine { display: none; }
+.rush-look-head { display: contents; }
+.rush-look-head h2 { grid-area: 1 / 1 / 2 / -1; z-index: 1; margin: 0 0 0 -0.045em; padding-top: clamp(40px, 5vw, 72px); font-size: clamp(52px, 7.6vw, 124px); line-height: 0.88; text-shadow: var(--rush-text-glow); }
+.rush-look-head h2 span { color: var(--rush-orange); }
+.rush-look-intro { grid-area: 2 / 1; display: flex; flex-wrap: wrap; align-content: start; gap: 24px; }
+.rush-look-intro p { max-width: 34ch; margin: 0; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
+.rush-look-gears { display: block; width: clamp(96px, 10vw, 148px); height: auto; overflow: visible; fill: var(--rush-white); }
 .rush-look-gears > g > path + path { fill: var(--rush-orange); }
-.rush-look-gear-small { transform: rotate(var(--look-turn, 0deg)); }
-.rush-look-gear-large { transform: rotate(var(--look-turn-large, 0deg)); }
-.rush-look-gears .rush-look-dial { display: none; }
-.rush-look-stage ol { grid-column: 2; grid-row: 1; margin: 0; padding: 0; list-style: none; }
-.rush-look-stage li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px 32px; align-items: center; padding: 28px 0; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-look-stage h3 { margin: 0; font-size: clamp(32px, 3.1vw, 52px); line-height: 0.92; text-wrap: balance; }
-.rush-look-stage li p { max-width: 34ch; margin: 0; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
-
-.rush-look-scroll[data-on] { --look-step: 30svh; height: calc(100svh + (var(--look-stops) - 1) * 70svh); padding: 0; }
-.rush-look-scroll[data-on] .rush-look-stage {
-  position: sticky; top: 0; height: 100svh; overflow: hidden;
-  grid-template-rows: 1fr; align-items: center;
-  padding: var(--site-header-height) var(--rush-gutter) 0;
+.rush-look-traits { grid-area: 2 / 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 3vw, 48px); margin: 0; padding: 0; list-style: none; }
+.rush-look-traits li { padding-top: 20px; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-look-traits h3 { margin: 0; font-size: clamp(28px, 2.7vw, 40px); line-height: 0.96; }
+.rush-look-traits p { max-width: 34ch; margin: 12px 0 0; color: var(--rush-on-dark-muted); line-height: 1.5; text-wrap: pretty; }
+/* The gears turn as they pass, where the browser can tie that to the scroll by itself. 8 teeth against 9. */
+@media (max-width: 820px) {
+  .rush-look-stage { grid-template-columns: minmax(0, 1fr); }
+  .rush-look-traits { grid-area: 3 / 1; }
 }
-.rush-look-scroll[data-on] .rush-look-mechanism { justify-items: center; gap: clamp(24px, 4svh, 40px); opacity: var(--look-in, 1); }
-.rush-look-scroll[data-on] .rush-look-gears { width: min(clamp(180px, 19vw, 300px), 42svh); transform: scale(calc(0.8 + var(--look-in, 1) * 0.2)); }
-.rush-look-scroll[data-on] .rush-look-stage ol { position: relative; grid-row: 1; height: 100%; opacity: var(--look-in, 1); }
-.rush-look-scroll[data-on] .rush-look-stage li {
-  position: absolute; inset-inline: 0; top: 50%; padding: 0; border: 0;
-  transform: translateY(calc(-50% + var(--look-offset, 0) * var(--look-step)));
-  will-change: transform;
+@media (max-width: 640px) {
+  .rush-look-traits { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rush-look-photo { height: clamp(380px, 56svh, 480px); }
 }
-@media (max-width: 1300px) {
-  .rush-look-scroll[data-on] .rush-look-stage li { grid-template-columns: minmax(0, 1fr); }
-}
-/* A trait comes to full size as it reaches the centre, and its sentence slides in beside it. */
-.rush-look-scroll[data-on] .rush-look-stage h3 { opacity: max(0, calc(1 - var(--look-distance, 0) * 0.72)); transform: scale(calc(1 - min(1, var(--look-distance, 0)) * 0.08)); transform-origin: 0 50%; }
-.rush-look-scroll[data-on] .rush-look-stage li p { opacity: max(0, calc(1 - var(--look-distance, 0) * 2.5)); transform: translate3d(calc(min(1, var(--look-distance, 0)) * 24px), 0, 0); }
-/* The dial: a hairline track, a line that runs with the traits (--look-dial, 0 to 1) and one tick per trait. */
-.rush-look-scroll[data-on] .rush-look-dial { display: block; }
-.rush-look-gears .rush-look-dial path, .rush-look-dial line { fill: none; stroke: var(--rush-on-dark-line); stroke-width: 0.5; stroke-linecap: round; }
-.rush-look-gears .rush-look-dial path + path { stroke: var(--rush-white); stroke-width: 0.7; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--look-dial, 1)); }
-.rush-look-dial line { stroke-width: 0.8; transform-box: fill-box; transform-origin: center; transition: stroke 180ms ease-out, transform 320ms cubic-bezier(0.16, 1, 0.3, 1); }
-.rush-look-dial line[data-lit] { stroke: var(--rush-white); }
-.rush-look-dial line[data-current] { stroke: var(--rush-orange); transform: scale(1.5); }
-
-.rush-look-sparks { opacity: 0; fill: var(--rush-orange); transform-origin: 0 0; }
-.rush-look-sparks path { fill: none; stroke: var(--rush-orange); stroke-width: 0.8; stroke-linecap: round; }
-.rush-look-sparks path + path { stroke: color-mix(in srgb, var(--rush-orange) 48%, var(--rush-white)); stroke-width: 0.6; }
-/* Without the pin the gears still turn as the list passes, where the browser can tie that to the scroll by itself. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .rush-look-scroll:not([data-on]) .rush-look-mechanism { view-timeline: --rush-look-pass block; }
-    .rush-look-scroll:not([data-on]) .rush-look-gear-small { animation: rush-look-spin-small linear both; animation-timeline: --rush-look-pass; }
-    .rush-look-scroll:not([data-on]) .rush-look-gear-large { animation: rush-look-spin-large linear both; animation-timeline: --rush-look-pass; }
+    .rush-look-gears { view-timeline: --rush-look-pass block; }
+    .rush-look-gear-small { animation: rush-look-spin-small linear both; animation-timeline: --rush-look-pass; }
+    .rush-look-gear-large { animation: rush-look-spin-large linear both; animation-timeline: --rush-look-pass; }
   }
 }
-/* 8 teeth against 9: the large gear turns back eight ninths as far. */
 @keyframes rush-look-spin-small { from { transform: rotate(-90deg); } to { transform: rotate(90deg); } }
 @keyframes rush-look-spin-large { from { transform: rotate(80deg); } to { transform: rotate(-80deg); } }
-@media (prefers-contrast: more) {
-  .rush-look-sparks { display: none; }
+
+/* With motion, the same content plays on one pinned stage. LookFor raises a wheel cut from the photo, paints the navy
+   around it on the canvas, writes --close (0 open, 1 risen), and places each trait on the wheel's rim.
+   Phones need 700px of height for the heading, a trait and the wheel; shorter ones keep the plain layout. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 901px) and (forced-colors: none), screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 700px) and (forced-colors: none) {
+  .rush-look { scroll-margin-top: -5.5rem; }
+  .rush-look-track { height: calc(160svh + (var(--traits) - 1) * 30svh); }
+  .rush-look-stage { position: sticky; top: 0; display: block; overflow: clip; height: 100svh; padding: 0; }
+  .rush-look-photo { position: absolute; inset: 0; height: auto; margin: 0; }
+  .rush-look-photo img { max-width: none; object-position: center 35%; transform-origin: 0 0; will-change: transform; }
+  .rush-look-photo::after {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--rush-deep) 78%, transparent) 0%, color-mix(in srgb, var(--rush-deep) 70%, transparent) 48%, transparent 66%),
+      linear-gradient(0deg, var(--rush-deep), transparent 20%);
+    opacity: calc(1 - var(--close, 0));
+  }
+  .rush-look-machine { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* The same grain as the Home reel, so the navy reads as a surface rather than a flat fill. */
+  .rush-look-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; background: var(--rush-grain); }
+  .rush-look-gears { display: none; }
+  /* The heading stays put over the photo and then the navy; the line under it gives way to the traits. */
+  .rush-look-head { display: block; position: absolute; top: calc(var(--site-header-height) + clamp(16px, 5svh, 56px)); inset-inline: var(--rush-gutter); text-align: center; }
+  .rush-look-head h2 { margin: 0; padding: 0; font-size: clamp(52px, min(7.4vw, 11svh), 124px); }
+  .rush-look-intro { justify-content: center; margin-top: clamp(12px, 2.4svh, 24px); opacity: calc(1 - var(--close, 0) * 3); }
+  .rush-look-intro p { max-width: 42ch; color: var(--rush-white); }
+  /* Each trait stands on its own tooth; LookFor turns them about the wheel's centre. */
+  .rush-look-traits { position: absolute; inset: 0; display: block; }
+  .rush-look-traits li { position: absolute; top: 0; left: 0; width: min(36rem, calc(100vw - 2 * var(--rush-gutter))); padding: 0; border: 0; text-align: center; opacity: 0; transform-origin: 0 0; will-change: transform, opacity; }
+  .rush-look-traits h3 { font-size: clamp(36px, min(4.4vw, 7svh), 72px); line-height: 0.95; }
+  .rush-look-traits p { max-width: 32ch; margin: 12px auto 0; color: var(--rush-white); font-size: var(--text-lg); }
+  @media (max-width: 900px) {
+    .rush-look-head h2 { font-size: clamp(48px, 13vw, 96px); }
+    .rush-look-traits h3 { font-size: clamp(32px, 9vw, 52px); }
+    .rush-look-traits p { margin-top: 8px; font-size: var(--text-base); line-height: 1.45; }
+  }
 }
 
 /* The heading sits on one line above two uneven columns instead of stacking a word per line beside them. */
-/* Team photo band: the image drifts inside the crop while the figure stays in flow. */
-.rush-band { position: relative; height: clamp(360px, 72svh, 760px); margin: 0; overflow: hidden; background: var(--rush-ground); }
-.rush-band img { object-fit: cover; object-position: 50% 45%; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .rush-band { view-timeline: --rush-photo-band block; }
-    .rush-band img {
-      animation: rush-band-drift linear both;
-      animation-timeline: --rush-photo-band;
-      animation-range: cover;
-    }
-  }
-}
-@keyframes rush-band-drift {
-  from { transform: translateY(-2.5%) scale(1.06); }
-  to { transform: translateY(2.5%) scale(1.06); }
-}
-/* The photo melts into the white board above and the pale ground below. The extra stops ease the fade so no edge shows. */
-.rush-band::after {
-  content: ""; position: absolute; inset: -1px 0; pointer-events: none;
-  background:
-    linear-gradient(180deg, var(--rush-white), color-mix(in srgb, var(--rush-white) 84%, transparent) 6%, color-mix(in srgb, var(--rush-white) 48%, transparent) 13%, color-mix(in srgb, var(--rush-white) 16%, transparent) 20%, transparent 27%),
-    linear-gradient(0deg, var(--rush-ground), color-mix(in srgb, var(--rush-ground) 84%, transparent) 7%, color-mix(in srgb, var(--rush-ground) 48%, transparent) 16%, color-mix(in srgb, var(--rush-ground) 16%, transparent) 25%, transparent 34%);
-}
-.rush-band figcaption { position: absolute; z-index: 1; left: var(--rush-gutter); bottom: 24px; color: var(--rush-white); font-size: var(--text-sm); font-weight: 700; }
-
 /* Closer (Home, Join): one big line and the main action on the deep ground. */
 .rush-closer { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 32px clamp(32px, 6vw, 96px); align-items: end; padding: clamp(96px, 14vh, 160px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(56px, 9vh, 96px); background: var(--rush-deep); color: var(--rush-white); }
 /* With a photo the closer is a full-screen end card. The line sits up top on the dark sky,
@@ -608,40 +546,40 @@
   .rush-closer { grid-template-columns: 1fr; padding-block: 88px 64px; }
   .rush-closer[data-photo] { grid-template-rows: auto 1fr auto; min-height: 92svh; padding-top: calc(var(--site-header-height) + 40px); }
   .rush-closer[data-photo] .rush-closer-side { grid-column: 1; grid-row: 3; }
-  .rush-band { height: clamp(260px, 56svh, 480px); }
 }
 
 .identity-join { --prepare-overlap: clamp(56px, 8vw, 112px); }
-.rush-prepare { display: grid; gap: 32px; padding: 96px var(--rush-gutter) 0; background: var(--rush-ground); }
-/* A paper notice with an orange tab. It hangs over the edge into Why join. */
+.rush-prepare { display: grid; gap: 32px; padding: 96px var(--rush-gutter) 0; background: var(--rush-white); }
+/* A paper notice with an orange tab. It hangs over the edge into Questions. */
 .rush-prepare-notice {
   position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 64px;
   margin-bottom: calc(var(--prepare-overlap) * -1); padding: clamp(32px, 4vw, 56px);
   border-radius: var(--rush-radius-card); background: var(--rush-white); box-shadow: var(--rush-shadow-notice);
 }
 .rush-prepare-notice::before { content: ""; position: absolute; top: 0; left: clamp(32px, 4vw, 56px); width: 64px; height: 6px; border-radius: 0 0 3px 3px; background: var(--rush-orange); }
-.rush-prepare + .rush-why { padding-top: calc(var(--prepare-overlap) + clamp(56px, 7vw, 104px)); }
 .rush-prepare h2 { margin: 0; font-size: clamp(44px, 5vw, 80px); }
 .rush-prepare h3 { margin: 0 0 12px; font-size: var(--text-xl); font-weight: 700; }
 .rush-prepare p, .rush-prepare li, .rush-prepare dd { color: var(--rush-muted); line-height: 1.5; }
 .rush-prepare p { margin: 0 0 16px; }
 .rush-prepare ul { margin: 0; padding: 0; list-style: none; }
-.rush-prepare li { position: relative; padding-left: 24px; }
-.rush-prepare li::before { content: "–"; position: absolute; left: 0; color: var(--rush-blue); font-weight: 700; }
-.rush-prepare li + li { margin-top: 8px; }
+/* Tick boxes: a list to work through before applying. */
+.rush-prepare li { position: relative; padding-left: 32px; }
+.rush-prepare li::before { content: ""; position: absolute; top: 0.2em; left: 0; width: 16px; height: 16px; border: 2px solid var(--rush-blue); border-radius: 3px; }
+.rush-prepare li + li { margin-top: 12px; }
 .rush-prepare dl { margin: 0; }
 .rush-prepare dl div + div { margin-top: 16px; }
 .rush-prepare dt { font-weight: 700; }
 .rush-prepare dd { margin: 4px 0 0; }
 
 .rush-faq { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 40px 64px; padding: 96px var(--rush-gutter); background: var(--rush-ground); }
+.rush-prepare + .rush-faq { padding-top: calc(var(--prepare-overlap) + clamp(56px, 7vw, 96px)); }
 .rush-faq h2 { margin: 0 0 28px; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-faq-side { position: sticky; top: 120px; align-self: start; }
 .rush-faq-list { align-self: start; padding: 8px clamp(20px, 3vw, 40px); border-radius: var(--rush-radius-media); background: var(--rush-white); box-shadow: var(--rush-shadow-print); }
 .rush-faq details + details { border-top: 1px solid var(--rush-wash); }
 .rush-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 64px; padding-block: 12px; line-height: 1.35; font-weight: 700; cursor: pointer; list-style: none; }
 /* One content edge: these full-width grid sections line up with the 1320px column the other sections use. */
-.rush-join-nav, .rush-rounds, .rush-prepare, .rush-why, .rush-faq { padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); }
+.rush-join-nav, .rush-path, .rush-prepare, .rush-why, .rush-faq { padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); }
 .rush-faq summary::-webkit-details-marker { display: none; }
 .rush-faq summary > span:last-child { color: var(--rush-blue); font-size: var(--text-xl); }
 @media (prefers-reduced-motion: no-preference) {
@@ -680,8 +618,12 @@
 .rush-footer a:not(.rush-button):hover { color: var(--rush-orange); }
 .rush-footer a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
 .rush-footer-invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; max-width: 1320px; margin: 0 auto 56px; padding-bottom: 56px; border-bottom: 1px solid var(--rush-on-dark-line); }
-.rush-footer-invite p { margin: 0; font-size: clamp(48px, 6vw, 96px); }
-.rush-footer-invite .rush-button:hover { color: var(--rush-on-orange); }
+/* Home's client path: one quiet row under the student ending, so the page ends once. */
+.rush-footer-invite { align-items: center; margin-bottom: 40px; padding-bottom: 32px; }
+.rush-footer-invite p { margin: 0; font-size: clamp(28px, 2.6vw, 40px); }
+/* The student action above keeps the one orange button; the client path is outlined. */
+.rush-footer-invite .rush-button { border: 2px solid var(--rush-white); background: transparent; color: var(--rush-white); }
+.rush-footer-invite .rush-button:hover { border-color: var(--rush-orange); background: var(--rush-orange); color: var(--rush-on-orange); }
 .rush-footer-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px; max-width: 1320px; margin: 0 auto; }
 .rush-footer-logo { display: inline-flex; min-height: 44px; align-items: center; }
 .rush-footer-logo img { height: 40px; }
@@ -729,14 +671,21 @@
 }
 .rush-board-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 4px; }
 .rush-board-profile:is(:hover, :focus-visible) b { text-decoration: underline; text-underline-offset: 3px; }
+/* The square source fills a square frame, so shoulders and background stay in view. Eyes aim for 34% down the frame;
+   the clamps stop a photo's edge from showing. BoardPortraits holds the measurements. */
 .rush-board-portrait {
+  position: relative;
   display: block;
-  width: 100%;
-  height: auto;
+  overflow: hidden;
   aspect-ratio: 1;
-  object-fit: cover;
   border-radius: var(--rush-radius-media);
   background: var(--rush-wash);
+}
+.rush-board-portrait img {
+  position: absolute; max-width: none; height: auto;
+  width: calc(100% * var(--zoom));
+  left: clamp((1 - var(--zoom)) * 100%, (0.5 - var(--eye-x) * var(--zoom)) * 100%, 0%);
+  top: clamp((1 - var(--zoom)) * 100%, (0.34 - var(--eye-y) * var(--zoom)) * 100%, 0%);
 }
 .rush-board-caption {
   display: grid;
@@ -758,11 +707,6 @@
 .rush-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 40px; max-width: 1320px; margin: 0 auto 40px; }
 .rush-section-head h2 { max-width: 14ch; margin: 0; font-size: clamp(44px, 5.5vw, 88px); }
 .rush-section-head p { max-width: 36ch; margin: 0; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.5; }
-.rush-figures { padding: 0 var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
-.rush-figures dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; max-width: 1320px; margin: 0 auto; padding: 40px 0 56px; border-top: 1px solid var(--rush-on-dark-line); }
-.rush-figures div { display: flex; flex-direction: column; }
-.rush-figures dd { margin: 0; color: var(--rush-orange); font: 800 clamp(48px, 6vw, 88px)/0.9 var(--rush-display); }
-.rush-figures dt { margin-top: 8px; color: var(--rush-on-dark-muted); }
 .rush-questions { padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-questions ul { max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; border-top: 1px solid var(--rush-wash); }
 .rush-questions li { border-bottom: 1px solid var(--rush-wash); }
@@ -775,18 +719,112 @@
 .rush-questions a:is(:hover, :focus-visible, :active) :is(small, svg) { color: inherit; }
 .rush-questions a:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
 .rush-questions a:hover svg { transform: translateX(4px); }
-.rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-ground); }
+.rush-clientlist { padding: 96px var(--rush-gutter); background: var(--rush-white); }
 .rush-clientlist > div:not(.rush-section-head), .rush-cases { max-width: 1320px; margin-inline: auto; }
 .rush-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-.rush-clientlist .client-directory-grid { border-radius: var(--rush-radius-media); }
+/* The client quilt: each tile takes a colour from the client's own logo. Placement and colours live in ClientProjectGrid. */
+.client-quilt {
+  --row: 204px; --row-rest: 140px; --row-open-1: 396px; --row-open-2: 268px;
+  --column: 1fr; --column-rest: 1fr; --column-open-1: 5.4fr; --column-open-2: 2.6fr;
+  display: grid; grid-template: var(--wide-rows) / var(--wide-columns); gap: 12px;
+}
+.client-tile { container-type: size; position: relative; grid-area: var(--wide); overflow: hidden; padding: 0; border: 0; border-radius: var(--rush-radius-media); background: var(--tile); color: var(--rush-ink); text-align: left; cursor: pointer; }
+.client-tile[data-light] { color: var(--rush-white); }
+.client-tile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
+.client-tile-name { position: absolute; inset: auto 12px 12px 16px; font-size: var(--text-sm); font-weight: 700; line-height: 1.2; }
+.client-tile-logo { position: absolute; inset: 24px 24px 52px; }
+.client-tile-logo img { object-fit: contain; }
+.client-tile[data-fit="mark"] img { mix-blend-mode: multiply; }
+.client-tile[data-fit="fill"] .client-tile-logo { inset: 0 0 32px; }
+/* Some of these files have a faint edge line. */
+[data-fit="fill"] > .client-tile-logo img, [data-fit="fill"] .client-profile-body img { clip-path: inset(3px); }
+.client-tile[data-fit="round"] .client-tile-logo { inset: 16px 16px 48px; }
+.client-tile:is([data-client="gypsy-spirits"], [data-client="the-probate-pro"]) .client-tile-logo { inset: 32px 72px 60px; }
+.client-tile:is([data-client="dani-plan"], [data-client="the-store-house"]) .client-tile-logo { inset: 32px 84px 60px; }
+.client-tile[data-client="homeschool-connections"] .client-tile-logo { inset: 20px 40px 64px; }
+.client-tile[data-client="general-motors"] .client-tile-logo { inset: 64px 64px 88px; }
+.client-tile[data-client="general-motors"] .client-tile-name { inset: auto 24px 20px; font-size: clamp(18px, 1.6vw, 24px); }
+/* The open tile sits in its own cells while they grow. `size` containment keeps its text from stretching the tracks. */
+.client-profile { container-type: size; position: relative; z-index: 1; grid-area: var(--wide); overflow: hidden; border-radius: var(--rush-radius-media); background: var(--tile); color: var(--rush-ink); }
+.client-profile[data-light] { color: var(--rush-white); }
+.client-profile:focus-visible { outline: 3px solid var(--rush-blue); outline-offset: 3px; }
+.client-profile-body { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 32px; align-items: center; height: 100%; overflow: auto; padding: 20px 56px 20px 32px; }
+.client-quilt .client-profile .client-tile-logo { position: relative; inset: auto; width: auto; height: 180px; translate: none; aspect-ratio: auto; }
+.client-profile[data-fit="mark"] .client-tile-logo { mix-blend-mode: multiply; }
+.client-profile-copy { display: grid; justify-items: start; gap: 8px; }
+.client-profile-copy h3 { margin: 0; font-size: var(--text-lg); }
+.client-profile-copy h3.rush-display { font-size: clamp(28px, 2.8vw, 40px); }
+.client-profile-work { font-size: clamp(22px, 2vw, 28px); line-height: 1.08; text-wrap: balance; }
+.client-profile-industry { font-weight: 700; }
+.client-profile-copy a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.client-profile-close { position: absolute; z-index: 1; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--rush-radius-pill); background: var(--rush-white); color: var(--rush-ink); font-size: 24px; line-height: 1; cursor: pointer; }
+.client-profile :is(a, button):focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.client-profile-close:focus-visible { outline-color: var(--rush-blue); }
+.client-tile[aria-pressed="true"] { opacity: 0; }
+@container (max-width: 480px) {
+  .client-profile-body { grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: center; padding: 20px 16px 12px; }
+  .client-quilt .client-profile .client-tile-logo { height: 88px; margin-inline: 40px; }
+}
+.client-quilt-note { max-width: 72ch; margin-top: 20px; color: var(--rush-muted); }
+@media (max-width: 960px) {
+  .client-quilt { --column-open-1: 6fr; --column-open-2: 4fr; grid-template: var(--narrow-rows) / var(--narrow-columns); }
+  .client-tile, .client-profile { grid-area: var(--narrow); }
+}
+@media (max-width: 640px) {
+  .client-quilt { --row: 124px; --row-rest: 88px; --row-open-1: 516px; --row-open-2: 240px; gap: 8px; }
+  .client-tile { border-radius: var(--rush-radius-control); }
+  .client-tile-name { inset: auto 2px 8px 8px; font-size: var(--text-xs); }
+  .client-tile[data-fit] .client-tile-logo { inset: 12px 14px 44px; }
+  .client-tile[data-fit="round"] .client-tile-logo { inset: 10px 10px 44px; }
+  .client-tile[data-client="homeschool-connections"] .client-tile-logo { inset: 10px 14px 48px; }
+  .client-tile[data-fit="fill"] .client-tile-logo { inset: 0 0 32px; }
+  .client-tile:is([data-client="gypsy-spirits"], [data-client="the-probate-pro"], [data-client="dani-plan"], [data-client="the-store-house"]) .client-tile-logo { inset: 20px 36px 40px; }
+  .client-tile[data-client="general-motors"] .client-tile-logo { inset: 36px 36px 64px; }
+  .client-tile[data-client="general-motors"] .client-tile-name { inset: auto 14px 14px; }
+  .client-profile { border-radius: var(--rush-radius-control); }
+}
+@media (max-width: 380px) {
+  .client-tile[data-client="frankel-jewish-academy"] .client-tile-logo { inset: 10px 14px 62px; }
+  .client-quilt { --row-open-1: 576px; --column-open-1: 9fr; --column-open-2: 5fr; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .client-tile { transition: transform 0.18s var(--rush-settle); }
+  .client-tile:hover { transform: translateY(-4px); }
+}
+/* A tile pushed too small for its name keeps the logo, or just its colour. */
+@container (max-width: 104px) or (max-height: 100px) {
+  .client-tile-name { visibility: hidden; }
+  .client-quilt .client-tile[data-client] .client-tile-logo { inset: 10px; }
+}
+@container (max-width: 132px) and (min-height: 101px) {
+  .client-quilt .client-tile[data-client="frankel-jewish-academy"] .client-tile-logo { inset: 12px 12px 72px; }
+}
+@container (max-width: 56px) {
+  .client-quilt .client-tile[data-client] .client-tile-logo { inset: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .client-quilt { transition: grid-template-rows 0.45s var(--rush-settle), grid-template-columns 0.45s var(--rush-settle); }
+  .client-profile :is(.client-tile-logo, .client-profile-copy), .client-profile-close { animation: client-arrive 0.25s 0.22s ease both; }
+}
+@keyframes client-arrive { from { opacity: 0; } }
+/* The figure that proves the list, set beside it. */
+.rush-clientlist-side { display: grid; gap: 12px; max-width: 36ch; }
+.rush-section-head .rush-clientlist-figure { display: flex; align-items: baseline; gap: 12px; color: var(--rush-ink); font-weight: 700; }
+.rush-clientlist-figure b { color: var(--rush-blue); font-size: clamp(48px, 5vw, 72px); line-height: 0.9; }
 .rush-engagement { padding: 96px var(--rush-gutter); background: var(--rush-deep); color: var(--rush-white); }
 .rush-engagement h2 { max-width: 1320px; margin: 0 auto 40px; font-size: clamp(44px, 5.5vw, 88px); }
-.rush-engagement ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
-.rush-engagement li { display: flex; flex-direction: column; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); }
+.rush-engagement ol { --engagement-gap: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--engagement-gap); max-width: 1320px; margin: 0 auto; padding: 0; list-style: none; }
+.rush-engagement li { position: relative; display: flex; flex-direction: column; padding-top: 32px; }
+/* One line runs through the four stages and ends on an orange stop: the recommendation the client keeps. */
+.rush-engagement li::before { content: ""; position: absolute; top: 0; left: 0; right: calc(var(--engagement-gap) * -1); height: 2px; background: var(--rush-blue); }
+.rush-engagement li:last-child::before { right: 0; }
+.rush-engagement li::after { content: ""; position: absolute; top: -6px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--rush-light); }
+.rush-engagement li:last-child::after { left: auto; right: 0; background: var(--rush-orange); }
 .rush-engagement li > span { color: var(--rush-light); font: 800 64px/0.92 var(--rush-display); }
 .rush-engagement h3 { margin: 20px 0 8px; font: 800 32px/1 var(--rush-display); }
 .rush-engagement p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
-.rush-engagement .rush-engagement-result { margin-top: auto; padding-top: 20px; color: var(--rush-white); }
+.rush-engagement .rush-engagement-result { margin-top: auto; padding-top: 24px; color: var(--rush-light); font-size: var(--text-sm); }
+.rush-engagement-result b { display: block; margin-top: 4px; color: var(--rush-white); font-size: var(--text-base); }
 
 /* Case study: the client question on deep blue, then plain rows of context, method and handoff. */
 .rush-case-head { padding: 64px var(--rush-gutter) 96px; background: var(--rush-deep); color: var(--rush-white); }
@@ -806,41 +844,64 @@
 .rush-case-row-wash { max-width: none; padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); background: var(--rush-white); }
 
 /* Contact: one deep page. The form sits on a white card; the next step comes before the secondary details. */
-.rush-contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "details form"; gap: 40px 72px; align-items: start; padding: 160px var(--rush-gutter) 96px; background: var(--rush-deep); color: var(--rush-white); }
+.rush-contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "details form"; gap: 40px 72px; align-items: start; padding: 160px max(var(--rush-gutter), calc((100% - 1320px) / 2)) 96px; background: radial-gradient(ellipse 62% 78% at 78% 38%, color-mix(in srgb, var(--rush-blue) 62%, transparent), transparent 100%), var(--rush-deep); color: var(--rush-white); }
 .rush-contact-head { grid-area: head; }
-.rush-contact-head h1 { margin: 0; font-size: clamp(56px, 8vw, 132px); }
+.rush-contact-head h1 { margin: 0 0 0 -0.045em; font-size: clamp(64px, 9vw, 148px); line-height: 0.88; }
 .rush-contact-head h1 > span { display: block; }
 .rush-contact-head .rush-hot { color: var(--rush-orange); }
 .rush-contact-head p { max-width: 36ch; margin: 24px 0 8px; color: var(--rush-on-dark-muted); font-size: var(--text-lg); line-height: 1.5; }
 .rush-contact-head .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-light); word-break: break-all; }
-.rush-contact-form { grid-area: form; padding: 32px; border-radius: var(--rush-radius-card); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-card); scroll-margin-top: 96px; }
+.rush-contact-form { grid-area: form; padding: clamp(28px, 3vw, 44px); border-radius: var(--rush-radius-card); background: var(--rush-white); color: var(--rush-ink); box-shadow: var(--rush-shadow-card); scroll-margin-top: 96px; }
 .rush-contact-question { margin-bottom: 24px; padding: 20px 24px; border-radius: var(--rush-radius-media); background: var(--rush-blue); color: var(--rush-white); }
 .rush-contact-question p { margin: 0; font-size: var(--text-sm); }
 .rush-contact-question .rush-display { margin-top: 8px; font-size: clamp(28px, 3vw, 40px); line-height: 0.95; }
 .rush-contact-form .button-primary { min-height: 52px; padding: 0 28px; border: 0; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-weight: 700; }
 .rush-contact-details { grid-area: details; display: grid; gap: 32px; }
+/* The people who read the message, above the line that says they do. */
+.rush-contact-board { display: flex; margin-bottom: 20px; }
+.rush-contact-board img { flex: none; width: clamp(34px, 3.2vw + 22px, 56px); height: auto; aspect-ratio: 1; margin-right: -10px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--rush-deep); }
+/* The footer is the same navy, so a hairline marks where the page ends. */
+[data-marketing]:has(.identity-contact) .rush-footer { border-top: 1px solid var(--rush-on-dark-line); }
 .rush-contact-details h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
 .rush-contact-details p { max-width: 44ch; margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
 .rush-contact-details a { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 600; text-decoration: none; }
 .rush-contact-details a:hover { color: var(--rush-orange); }
 .rush-contact a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
 .rush-contact-details address { font-style: normal; }
+/* Follow and the address share one row under the form, so the two columns end together. */
+.rush-contact { grid-template-areas: "head form" "details form" "details links"; }
+.rush-contact-links { grid-area: links; display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); column-gap: clamp(40px, 5vw, 72px); padding-inline: clamp(28px, 3vw, 44px); }
+.rush-contact-links h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
+.rush-contact-links p { margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
+.rush-contact-links a { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 600; text-decoration: none; }
+.rush-contact-links a:hover { color: var(--rush-orange); }
+.rush-contact-links address { font-style: normal; }
+.rush-contact-links #socials { display: flex; flex-wrap: wrap; align-content: start; column-gap: 24px; }
+.rush-contact-links #socials h2 { flex-basis: 100%; }
 
 @media (max-width: 900px) {
   .rush-work { grid-template-columns: 1fr; }
   .rush-case-row { grid-template-columns: 1fr; padding-block: 64px; }
-  .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details"; padding-top: 128px; }
-  .rush-figures dl, .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rush-contact { grid-template-columns: 1fr; grid-template-areas: "head" "form" "details" "links"; padding-top: 128px; }
+  .rush-contact-links { padding-inline: 0; }
+  .rush-contact-head h1 { margin-left: 0; }
+  .rush-engagement ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Stacked stages keep their own rule and dot instead of one shared line. */
+  .rush-engagement li::before { right: 0; }
+  .rush-engagement li:last-child::after { left: 0; right: auto; }
   .rush-cases { grid-template-columns: 1fr; }
   .rush-questions a { grid-template-columns: minmax(0, 1fr) auto; }
   .rush-questions small { grid-column: 1 / -1; }
   .rush-placements ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-footer-main { grid-template-columns: 1fr 1fr; }
   .rush-footer-main > div:first-child { grid-column: 1 / -1; }
-  .rush-rounds, .rush-prepare, .rush-faq { grid-template-columns: 1fr; }
-  .rush-rounds-pin, .rush-faq-side { position: static; }
+  .rush-prepare, .rush-faq { grid-template-columns: 1fr; }
+  .rush-faq-side { position: static; }
   .rush-prepare-notice { grid-template-columns: 1fr; }
-  .rush-look-stage li { grid-template-columns: 1fr; }
+  .rush-route > li { grid-template-columns: var(--step-rail) minmax(0, 1fr); }
+  .rush-route-copy { grid-template-columns: minmax(0, 1fr); }
+  .rush-route-copy p { grid-column: 1; grid-row: auto; margin-top: 8px; font-size: var(--text-base); }
+  .rush-route-when { grid-column: 2; margin-top: 16px; }
   .rush-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .rush-steps ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -865,16 +926,10 @@
   .rush-step-photo::after { font-size: 64px; }
   .rush-hero-copy { grid-template-columns: 1fr; gap: 12px; }
   .rush-interest { padding: 28px 24px; }
-  .rush-rounds { --rounds-num: 44px; }
-  .rush-rounds li { --rounds-num-size: 48px; gap: 12px; }
-  .rush-look-intro, .rush-look-title, .rush-look-stage, .rush-look-stage li { grid-template-columns: 1fr; }
-  .rush-look-open { --look-title-top: calc(var(--site-header-height) + 40px); }
-  .rush-look-hero { min-height: 88svh; }
-  .rush-look-title h2 { grid-column: 1; }
-  .rush-look-gears { width: 96px; }
-  .rush-look-open { --look-band-end: 32px; }
-  .rush-look-scroll { --look-pad: 32px; }
-  .rush-look-stage ol { grid-column: 1; grid-row: auto; }
+  .rush-route { --step-rail: 44px; --step-size: 52px; }
+  .rush-route > li { gap: 0 16px; }
+  /* The dates take the full width on phones; the rail passes behind the card. */
+  .rush-dates { grid-column: 1 / -1; position: relative; padding: 20px 16px; }
   .rush-placements ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rush-engagement ol { grid-template-columns: 1fr; }
   .rush-contact-form { padding: 24px 20px; }
@@ -884,10 +939,16 @@
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-event, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list { border: 1px solid CanvasText; }
+  .rush-button, .rush-work-brief, .rush-print, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list, .rush-dates { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }
+}
+
+/* The board address keeps to one line on phones wide enough to hold it. */
+@media (min-width: 360px) and (max-width: 640px) {
+  .rush-footer-main { grid-template-columns: minmax(0, 1fr) auto; gap: 40px 16px; }
+  .rush-footer-contact a { white-space: nowrap; }
 }
 
 /* Public navigation follows the hero gutters over a full-width navy tint. */
@@ -912,7 +973,7 @@
   color: var(--rush-white);
 }
 /* Two layers cross-fade on scroll, because a gradient cannot transition into a flat color: the soft
-   top shade (before) gives way to the see-through navy bar (after). */
+   top shade (before) gives way to the navy bar (after), solid enough that headings never show through the logo. */
 .identity-header[data-overlay="true"]::before,
 .identity-header[data-overlay="true"]::after {
   content: "";
@@ -922,7 +983,7 @@
   pointer-events: none;
 }
 .identity-header[data-overlay="true"]::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--rush-deep) 18%, transparent), transparent); }
-.identity-header[data-overlay="true"]::after { background: color-mix(in srgb, var(--rush-deep) 66%, transparent); opacity: 0; }
+.identity-header[data-overlay="true"]::after { background: color-mix(in srgb, var(--rush-deep) 96%, transparent); opacity: 0; }
 .identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"]) { --site-nav-underline: currentColor; }
 .identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"])::before { opacity: 0; }
 .identity-header[data-overlay="true"]:is([data-scrolled="true"], [data-menu-open="true"])::after { opacity: 1; }
@@ -1027,17 +1088,18 @@
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 
 /* Team: how MECG started, beside the founders' photo. */
-.rush-founders { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; max-width: 1320px; margin: 0 auto; padding: 96px var(--rush-gutter) 32px; }
+.rush-founders { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 5vw, 80px); align-items: center; padding: clamp(48px, 5vw, 72px) max(var(--rush-gutter), calc((100% - 1320px) / 2)) clamp(80px, 8vw, 120px); background: var(--rush-deep); color: var(--rush-white); }
 .rush-founders-photo { position: relative; aspect-ratio: 4 / 5; margin: 0; overflow: hidden; border-radius: var(--rush-radius-media); background: var(--rush-wash); }
-.rush-founders-photo img { object-fit: cover; }
+.rush-founders-photo img { object-fit: cover; object-position: 50% 78%; }
 .rush-founders-photo figcaption { position: absolute; left: 16px; bottom: 16px; padding: 8px 12px; border-radius: var(--rush-radius-pill); background: var(--rush-white); color: var(--rush-ink); font-size: var(--text-sm); font-weight: 700; }
-.rush-founders-copy .rush-kicker { margin: 0; color: var(--rush-blue); font-weight: 700; }
+.rush-founders-copy .rush-kicker { margin: 0; color: var(--rush-light); font-weight: 700; }
 .rush-founders-copy h2 { margin: 8px 0 24px; font-size: clamp(48px, 6vw, 96px); }
 .rush-founders-copy .rush-hot { color: var(--rush-orange); }
-.rush-founders-copy p:not(.rush-kicker) { max-width: 60ch; margin: 0 0 16px; color: var(--rush-muted); font-size: var(--text-lg); line-height: 1.6; }
+.rush-founders-copy p:not(.rush-kicker) { max-width: 60ch; margin: 0 0 16px; color: var(--rush-on-dark-muted); font-size: var(--text-base); line-height: 1.6; }
+.rush-founders-copy h2 ~ p:nth-child(3) { margin-bottom: 24px; color: var(--rush-white); font-size: clamp(19px, 1.55vw, 23px); line-height: 1.45; }
 .rush-founders-copy blockquote { margin: 0 0 32px; padding-left: 20px; border-left: 4px solid var(--rush-orange); }
-.rush-founders-copy blockquote p { color: var(--rush-ink) !important; font-size: var(--text-xl) !important; }
-.rush-founders-copy blockquote footer { font-weight: 700; color: var(--rush-blue); }
+.rush-founders-copy blockquote p { color: var(--rush-white) !important; font-size: var(--text-xl) !important; }
+.rush-founders-copy blockquote footer { font-weight: 700; color: var(--rush-light); }
 @media (max-width: 900px) {
   .rush-founders { grid-template-columns: 1fr; gap: 32px; padding-top: 64px; }
 }
@@ -1045,7 +1107,7 @@
   .rush-founders-photo img { transition: transform 0.4s var(--ease-out); }
   .rush-founders-photo:hover img { transform: scale(1.025); }
 }
-.rush-subscribe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; max-width: 1320px; margin: 40px auto 0; color: var(--rush-muted); }
+.rush-subscribe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 24px; color: var(--rush-muted); }
 .rush-subscribe p { margin: 0; font-size: var(--text-lg); }
 .rush-subscribe .rush-row { gap: 12px 28px; }
 .rush-subscribe .rush-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--rush-blue); }
@@ -1163,3 +1225,44 @@
 @keyframes rush-home-intro-fallback { to { opacity: 0; visibility: hidden; } }
 @keyframes rush-home-header-fallback { from { opacity: 0; } }
 @keyframes rush-home-header-in { from { opacity: 0; } }
+
+/* The light grounds, made of the same stuff as the dark scenes (trial, December 21).
+   Where a navy section meets a light one, the edge is a gear rack in the logo's tooth shape: the upper colour's teeth
+   hang into the section below, or, under a photo, the lower colour's teeth rise into it. Light grounds carry a paper
+   grain, and photos on light grounds are prints with a white border. */
+[data-rush] {
+  --rush-rack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='31.42' height='14' viewBox='0 0 31.42 14'%3E%3Cpath d='M6.4 14Q7.9 14 8.25 12.5L10.6 1.3Q10.9 0 12.2 0L19.2 0Q20.5 0 20.8 1.3L23.2 12.5Q23.5 14 25 14Z'/%3E%3C/svg%3E");
+  --rush-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .04 0 0 0 0 .07 0 0 0 0 .22 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E");
+  --rack-h: clamp(13px, 1.5vw, 22px);
+}
+.rush-board, .rush-founders, .member-placements, .rush-questions, .rush-engagement, .rush-faq, .rush-look, .rush-prepare { position: relative; }
+.rush-table::before, .turn::before, .rush-founders::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
+.rush-engagement::before, .rush-engagement + .rush-faq::before, .rush-look::before, .rush-look::after,
+.rush-hero-team::after, .rush-hero-join::after {
+  content: ""; position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: var(--rack-h); pointer-events: none;
+  background: var(--rack, var(--rush-ground));
+  mask: var(--rush-rack) center top / auto 100% repeat-x;
+  transform: scaleY(-1);
+}
+/* Rising teeth: from the light section below into the photo that ends the one above. */
+.rush-hero-team::after, .rush-hero-join::after, .rush-look::after { top: auto; bottom: 0; transform: none; background: var(--rush-white); }
+.rush-table { --rack: var(--rush-blue); }
+.turn { --rack: var(--rush-ground); }
+.rush-founders { --rack: var(--rush-white); }
+.member-placements, .rush-questions, .rush-engagement + .rush-faq { --rack: var(--rush-deep); }
+.rush-engagement, .rush-look { --rack: var(--rush-ground); }
+.member-placements + .rush-closer { --rack: var(--rush-white); }
+/* Paper. */
+.rush-why, .rush-path, .rush-prepare, .rush-faq, .rush-board, .rush-questions, .rush-clientlist, section.member-placements, .rush-join-nav { background-image: var(--rush-paper); }
+/* Prints. */
+.rush-why-photo { border: clamp(6px, 0.7vw, 10px) solid var(--rush-white); border-radius: var(--rush-radius-print); box-shadow: var(--rush-shadow-print); }
+@media (min-width: 641px) {
+  .rush-why-reasons li:nth-child(1) .rush-why-photo { rotate: -1.4deg; }
+  .rush-why-reasons li:nth-child(2) .rush-why-photo { rotate: 0.9deg; }
+  .rush-why-reasons li:nth-child(3) .rush-why-photo { rotate: -0.5deg; }
+}
+@media (forced-colors: active), print {
+  .rush-table::before, .turn::before, .rush-founders::before, .member-placements::before, .rush-closer::before, .rush-questions::before,
+  .rush-engagement::before, .rush-engagement + .rush-faq::before, .rush-look::before, .rush-look::after,
+  .rush-hero-team::after, .rush-hero-join::after { display: none; }
+}

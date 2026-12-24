@@ -15,3 +15,5 @@ The photographs listed below come from the repository's `mecg-pictures` folder. 
 | `rush/bonfire.jpg` | `images/community/community-70.jpg` recovered from git history (`docs/design/redo-2026-12/photos-incoming/from-git`), cropped to 1800×1000 to drop the foreground table and cups |
 | `rush/winter-group.jpg` | `images/community/community-54.jpg` recovered from git history (`docs/design/redo-2026-12/photos-incoming/from-git`) |
 | `members-board-professional.jpeg` | Restored unchanged from git history (`public/mecg/members-board-professional.jpeg`, added in commit 811d499); Join's "Build the fundamentals" panel |
+
+`rush/chapter-dinner-lit.jpg` (December 23, 2026) is `rush/chapter-dinner.jpg` with light and colour adjusted only: exposure raised over the people and evened from side to side, the plates and foreground held down, red in the skin tones calmed, and colour noise softened. Nothing was added, removed or reshaped. The original stays beside it. Home's story uses the lit copy.

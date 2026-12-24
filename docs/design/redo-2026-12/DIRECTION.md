@@ -65,7 +65,7 @@ Three first screens were rendered (`explore/a.html`, `b.html`, `c.html`; shots i
 
 `src/app/(marketing)/rush.css`, scoped to `[data-rush]`:
 
-- **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#0b1339` (grounds; owner chose it December 7), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
+- **Colour (December 3, owner: "use the colours from the logo"):** every colour comes from the gear logo. Gear orange `#fe904d` is the one hot colour (actions, the hot word, the current page), always as a fill or as display type on dark, with ink `#1f0d00` on it (8.3:1). Orange text on light grounds fails contrast (2.3:1) and is not allowed. The one exception (December 21) is the full stop that closes a page title, because it is punctuation and carries no information. MECG blue `#3f63af` is the lit work card and small accents on light grounds (5.2:1 on the ground). CONSULTING light blue `#90b7fc` is the accent on dark (captions, the active dot, labels; 7.9:1 on deep). Shades of the logo blue's hue: deep `#0b1339` (grounds; owner chose it December 7), ink `#0b1428`, ground `#eff3fb`, wash `#d2dff9`, muted `#3f4d69`. Maize is gone.
 - **Type:** Schibsted Grotesk carries display text at 800 in sentence case (owner's choice on December 5, 2026, "simple but good", from ten rendered options; it replaced Big Shoulders Display). Public Sans carries text and UI. Both are self-hosted under SIL OFL.
 - **Shape:** 28px cards, pill actions, 4px prints.
 - **Navigation:** The 64 px header follows the hero gutters, with the logo at left, centered links, and account actions at right. A fine underline marks the current desktop page. The header sits directly on the photo at the top. After scrolling, an inset navy-glass surface appears with a hairline and 12 px corners. The phone menu opens within the same shape on solid navy. The photo caption sits below the header.
@@ -216,11 +216,11 @@ The owner asked for parallax after looking at meg-consulting.org's About page. W
 
 ## Public scroll and motion (December 6, 2026)
 
-- Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
+- (The Join rush dates are an exception since December 21, 2026.) Keep headings, figures, rush dates, and timeline steps visible at their final positions. The Home hero scrolls with the page. On Join, a chapter photo introduces the reasons, which follow in content-sized sections.
 - The Team photo band has a short image-only drift as it passes through the viewport. FAQ answers ease in when opened. Keep both static in reduced motion.
 - Use the navigation surface change to keep the header readable over page content. The desktop rush guide can stay alongside the steps it introduces.
 - Reserve short transitions for feedback when a visitor changes a photo, opens details, or navigates to another page. The direct-load Home wordmark is the signature entrance. Reduced motion shows those states immediately.
-- Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
+- (Superseded on December 21, 2026; see "Rush dates as a lineup".) Rush dates use boxed date stamps with a warm accent on the next event. One short orange line draws across the top of the date column when the first row enters view. The printed ticks at the edge of each stamp drift with the viewport while the date text stays still. Completed events use muted ink at full opacity. Reduced motion shows the line and ticks in their resting positions.
 
 ## Join page hierarchy (December 6, 2026)
 
@@ -279,14 +279,88 @@ Owner: "how can we improve the flat spaces on the page", then "do all five join 
 
 The owner asked for a stronger identity on Home, then for a page that "should make us feel something" with the right amount of information. The page now tells one story with the logo's gears: a small gear arrives, meets a team, and sets something larger moving. This is a local candidate until the owner approves it. It replaces the year odometer and the per-year statistics.
 
-- **Orange is the reader.** It marks the full stop in "Welcome to MECG.", the gear that joins at the end, "Your turn." and the buttons. Progress marks are white and the club's gears are blue. Gears are flat, with no gradient or glow. The full stop was briefly a gear; the owner removed it on December 21, 2026, so keep it a plain full stop.
-- **Story, three beats:** 2, 50, 80+. One number climbs between them on its own, so stopping mid-scroll never leaves an unpublished count beside a year. Each beat has one photo and one line. Two founders' gears turn alone, then two more join. At 80+ the club dinner photo opens to fill the screen and the number steps back so the faces and the sign stay clear.
-- **Counts** come from `STORY_YEARS`. 2025, majors and projects are no longer shown on Home.
+- **Orange is the reader.** It marks the full stop in "Welcome to MECG.", "Your turn." and the buttons. Progress marks are white and the club's gears are blue. Gears are flat, with no gradient or glow. The full stop was briefly a gear; the owner removed it on December 21, 2026, so keep it a plain full stop.
+- **Story, the table fills up (December 22, 2026):** the owner liked the photos coming together and asked for a story out of it. Four years, then a finale, on one pinned stage. 2023: the founders' print alone on the navy table. 2024: the Fall 2024 cohort and The Keystone Group land around it. 2025: Trek to Detroit, the Chicago trek and the retreat. 2026: the 2026 board, an office staircase and the formal. The founders' print is the largest and stays on top at the heart of the table; each year's prints are dealt around it, flying in from the lower right and settling with their shadow tightening, and older years settle back a little as the next land. The table is lit from behind the founders' print with a soft MECG-blue glow and the navy stages' grain. Finale: the pile slides out to make room and the dinner photo opens from exactly where the founders' print sat, so two people become everyone, under "Still making room." The year leads as a rolling odometer with an orange last digit, and the members, majors and projects row climbs at the foot of the column on its own between stops. The story's gears are gone; the photos carry it. Phones get each year's words, figures and prints in normal flow. Every print is a club photo not used elsewhere on the site; `formal-social-2026.jpeg` was left out because it shows a drink.
+- **One composed table (December 23, 2026, candidate):** the owner said the 2026 table still felt off. Eight same-size prints floated around the founders, older ones were dimmed to grey, and some captions and photos were cut off. The prints now sit on one square table, so the arrangement is the same at every window size. The camera pulls back each year: the founders start large and end up among everyone. Nothing is dimmed, every caption stays readable, no print runs off the screen, and photos are cropped in on their people. Only the Fall 2024 print laps over the founders' print, on the stadium roof. This replaces the "older years settle back" dimming and the fixed founders size described above.
+- **Dinner photo, brighter (December 23, 2026):** the owner asked for more light. The finale uses `chapter-dinner-lit.jpg`, and the navy shading now covers only the ceiling and the corner under the figures, so the faces stay lit. Recheck the figures' contrast if either changes.
+- **Counts** come from `STORY_YEARS`, all four years. The 2025 line is the earlier published one.
 - **Copy:** "Still making room." was drafted with Opus 4.5 and needs the owner's approval. The other lines were already on the page.
 - **Semester:** one client question per screen, and one tone-on-tone gear behind the glass cards on the pinned desktop stage. NDA support stays on Client Services.
-- **Your turn:** the club's gears stand still until the orange one rolls in, meshes and sets them going. It plays once, for about five seconds. Pointing at the main button turns them again.
-- **Prints:** story photos carry their caption inside the white border, like the prints on the photo table. The dinner photo moved from that table to the story.
+- **Your turn:** the lake photo, the headline and the actions, with no gears. The closing gear cluster (blue gears and an orange one rolling in) was removed on December 22, 2026: the owner found it redundant after the story's gears, and on phones it sat over faces.
+- **Prints:** story photos carry their caption inside the white border, like the prints on the photo table.
 - **Phones and Reduce Motion:** the same beats in normal flow. With Reduce Motion every gear rests in mesh. High-contrast mode hides the decorative gears.
 - **Geometry:** `src/components/rush/mecg-gears.ts` computes the trains, and its test checks that teeth never cross. Gear sizes are composition, not data.
 
 Still needed from the club: one publishable client project from question to outcome, two or three member quotes in their own words, and candid working photos.
+
+## Elevate the public pages, keep the identity (December 21, 2026)
+
+A first pass gave every public page its own look. The owner's direction: preserve the identity we had, that is the core, and elevate it. So the full-width navy-tinted club photo, the orange last word, rounded photos and cards, and navy grounds all stay. This is a candidate until the owner approves it. [page-briefs.md](page-briefs.md) has one brief per page.
+
+- **Titles:** the last word is orange on photo or navy, on every page including Home. Orange words still never sit on light grounds.
+- **Photo openings:** no tint over faces. The navy is a short shade under the menu and a rise behind the words. Each crop lifts the faces clear of the headline. Text over photos keeps 4.5:1, headlines 3:1; recheck both when a photo changes.
+- **Our Team:** the staggered, rounded board portraits stay. The frames are square with a light zoom, because the owner found the first 4:5 crop too zoomed in. Heads stay close in size with eyes near one line, and hair and shoulders stay in view; `FRAMING` in `src/components/rush/board-portraits.tsx` holds the measurements, so add an entry when a portrait changes. The retreat photo falls into navy, and the founding story sits on that navy so "started." passes contrast.
+- **Client Services:** photo and question list as before. The clients are a colour quilt (owner's pick from five options, December 23, 2026): each tile takes a colour from the client's own logo, General Motors is largest, and a clicked tile grows in place and pushes its neighbours aside, covering none of them. `work` in `PAST_PROJECTS` adds a "what we did" line; fill it only after the client and the board approve it. Add a client in `TILES` in `src/components/client-project-grid.tsx`; without an entry it gets a plain tile. One line runs through the four project stages to an orange stop; it shows order only, not dates or durations.
+- **Join:** see "Join tells one story" below.
+- **Contact:** the white rounded card stays, lit by logo blue. The board's portraits sit above the line that says the board reads the message.
+- **Motion and copy:** nothing new moves on Team, Client Services, Join or Contact. No wording changed.
+
+## Join tells one story (December 21, 2026)
+
+The owner called Join the weakest page, then asked for a better story. Measured before the change: "Why Join?" started about eight screens down on laptop and phone, and "What We Look For" took 40% of the laptop page for 59 words. This is a candidate until the owner approves it.
+
+- **Order:** the people, why join, how rush works, what we look for, before you apply, questions, see you at rush. A reason comes before any process.
+- **Opening:** the Chicago River selfie instead of the classroom line-up, and the next event by name, date and time. The photo is no longer on Home.
+- **Why Join?** Three reasons, each with its own photo, staggered like the board portraits.
+- **How Rush Works** is one route of four numbered steps. The live dates sit inside step 1, so "See Rush Dates" still lands on them. The Apply step shows the published application window, or says the later dates are still to come. Never invent one.
+- **What We Look For** was cut to one screen, then the owner asked for the pinned scroll and its gears back. See "The gears come back" below.
+- **Cut:** two questions the steps already answer, a repeated "See Rush Dates" button and two of the four "nothing to memorize" lines.
+- **Menu bar:** 96% navy once the page scrolls, on every page with a photo opening. At 66% headings showed through the logo.
+- **Still needed from the club:** the application deadline, Speed Dating and interview dates, a line on what each event is, and two or three member quotes in their own words.
+
+## Rush dates as a lineup (December 23, 2026)
+
+The owner called the December 21 flight (one 3D camera, club photos, a white card, a track and a ruler) ugly but a good start, asked whether the photos were needed, and said to just show the dates. The lineup replaces it. It is a candidate until the owner approves it.
+
+- **Idea:** every date stands on one line, and the page's own scroll moves the focus along it. The date in focus swells and shows its place and calendar button. The others stay readable beside it with their day, name and time.
+- **Same family as Home:** the Home story's navy, soft MECG-blue light and grain; flat white numerals with the date in focus in orange, like the last digit of the year; light blue labels. No photos, card, track, stars or ruler.
+- **The gear:** one tone-on-tone logo gear, as on Home's semester stage, stands on the line behind the numerals and rolls to the date in focus. It turns by the distance it covers.
+- **Tried and dropped the same day:** flat numerals on plain navy (the owner found it flat) and solid block numerals on MECG blue (the owner found it too different from the rest of the site).
+- **Getting around:** scroll, click a date, or tab to its calendar link. "See Rush Dates" lands on the first event.
+- **Plain lineup instead:** windows up to 900px wide or under 600px tall, Reduce Motion, no JavaScript, forced colours, print, a single date, and schedules past six dates. Same type, one date under the next, the next date in orange.
+- **Cost:** one screen plus 45% of a screen for each further date.
+
+## The gears come back (December 21, 2026)
+
+The owner asked to keep the earlier scroll-through story and its gears and to elevate that design. "What We Look For" on Join is pinned again. It is a candidate until the owner approves it.
+
+- **One idea, second take (same evening):** the owner said the gear-with-a-window version still was not right. It read as clip-art: a plastic gear with a fake 3D edge, a photo in a porthole, and a list beside it that the gear did not touch. It is replaced by a wheel. The retreat photo fills the screen, then the top of one huge gear comes down through it until the club stands inside the rim with navy above the teeth. Each trait stands on its own orange tooth. Each step of scroll turns the wheel four teeth (22.5 degrees), so the next trait rolls up from the right and reads level at the top while the last one rolls off to the left. The gear is flat white-and-orange like the logo, with no bevel, no second gear and no sparks.
+- **Depth in the navy (same evening):** the owner liked the wheel and asked for the blue to be less flat. The navy above the wheel is now lit from behind it: a MECG-blue haze over the crest, a thin CONSULTING light-blue edge along the teeth, corners falling away darker, and the Home reel's grain at 7%. It is light only, with no new motion, and it travels with the wheel as it rises. Text over it measures at least 9.3:1 for white body text and 5.4:1 for the orange heading at every size checked.
+- **Cut along the way:** a third gear, spark showers, a dial, a photo that slid along the line of people, ghosted words, the porthole and the side list. The rush dates flight was left alone that evening; the lineup replaced it on December 23.
+- **Phones** used to get a plain list. They now get the same scene; the wheel is sized to the window's height so the teeth stay chunky.
+- **How:** `LookFor` paints the navy around the wheel and the four orange teeth on one canvas (`LOOK_WHEEL` in `mecg-gears.ts`, 64 teeth in the logo's tooth shape). The photo and every word stay page content; the traits are turned about the wheel's centre with CSS transforms. The photo is placed so the back row's heads stay below the tooth roots at every window size. Native scrolling only, and no frames run while the page is still.
+- **Plain layout instead:** Reduce Motion, no JavaScript, forced colours, print and short windows (under 600px, or 700px on phones) get the photo, the logo gears and the four traits on one screen.
+- **Unchanged:** the Home scroll story and its gears. The headline gear stays removed, as the owner asked.
+
+## Light grounds, trial (December 21, 2026)
+
+An audit of every public page found the identity lived in the navy scenes (the Home story, the rush calendar, the gear wheel) while the white and pale sections between them read as a generic template. The owner asked to trial the fix. It is one commit so it can be dropped.
+
+- **Rack edges:** where a navy section meets a light one, the boundary is a gear rack in the logo's tooth shape. The upper colour's teeth hang into the section below; under a photo, the light section's teeth rise into it instead (Team and Join heroes, the end of the Join wheel). Light-to-light and navy-to-navy boundaries stay straight.
+- **Heading mark, removed:** a three-tooth rack (blue, orange middle tooth) above each light-section heading was tried and removed on December 22, 2026 at the owner's request. The Before You Apply card keeps its orange bar.
+- **Paper:** light grounds carry a faint navy-tinted grain.
+- **Prints:** the Why Join photos have a white border, the photo table's shadow, and a slight tilt on wider screens.
+- **Off:** forced colours and print drop the rack edges.
+
+
+## Audit follow-through (December 22, 2026)
+
+The owner asked to work through the rest of the December 21 audit.
+
+- **Client wall (Client Services; superseded on December 23, 2026 by the colour quilt):** one ruled wall, three logos to a row on phones (it was two, about three screens of logos) and five on wide screens, with larger logos. Logos sit in greyscale at 80% until pointed at, focused or selected, which evens out the mixed quality of the files. The details still open directly under the tapped row.
+- **Figures strip (Client Services):** "1 semester / 6–8 students / 30+ projects" is gone; the hero already says semester and team. "30+ projects since 2023" now stands beside "Who we've worked with", the list it proves.
+- **Join steps 2–4:** on wide screens the dates stay full width as step 1, then Apply, Speed Dating and Interviews run across one row, a line carrying on from numeral to numeral, each step explained under its own number. Phones keep the vertical route.
+- **Photo repeats:** Home's third reel slide (the Chicago river selfie) is gone because it is Join's opening photo, and the "National Champs" spare is off Home's table because the story now opens on the founders. Our Team's staircase strip is cut (below), which also removes its repeat on Join. The photo pool cannot remove every repeat. The Join dates no longer use photos.
+- **Our Team:** the dark staircase strip between the board and the founding story is cut; the white board meets the navy story on a rack edge. The page now ends on its own line, "Talk to the board.", with Contact the board as the action and How to join beside it. Join keeps "See you at rush."
+- **Home's ending:** "Have a project for us?" is a single quiet row with an outlined button under "Your turn.", so the page ends once and keeps one orange button on screen.
+- **Contact:** Follow MECG and the address sit side by side under the form, so both columns end together instead of the left column running a screen past the form.

@@ -61,8 +61,9 @@ test("student and client pages keep one contextual ending and a complete footer 
     await page.goto(`/${route}`);
     await expect(page.locator(".identity-footer-invitation")).toBeHidden();
     await expect(page.getByRole("navigation", { name: "Footer navigation" }).getByRole("link", { name: "Client Services" })).toBeAttached();
-    // Team and Join end on the rush closer; Work on its client closer.
-    if (route === "team" || route === "join") await expect(page.getByRole("heading", { name: "See you at rush.", exact: true })).toBeAttached();
+    // Each page ends on its own line: Join on the rush closer, Team on the board, Work on its client closer.
+    if (route === "join") await expect(page.getByRole("heading", { name: "See you at rush.", exact: true })).toBeAttached();
+    if (route === "team") await expect(page.getByRole("heading", { name: "Talk to the board.", exact: true })).toBeAttached();
     if (route === "work") await expect(page.getByRole("heading", { name: "Have a decision coming up?", exact: true })).toBeAttached();
   }
 });
@@ -110,7 +111,7 @@ test("contact explains the next step before secondary contact details", async ({
   }
 });
 
-test("the pinned member count clears the fixed header on a short laptop", async ({ page }) => {
+test("the pinned year clears the fixed header on a short laptop", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/home");
@@ -121,8 +122,8 @@ test("the pinned member count clears the fixed header on a short laptop", async 
     behavior: "instant",
   }));
   const header = await page.getByRole("banner").boundingBox();
-  const count = await story.locator(".story-climb").boundingBox();
-  if (!header || !count) throw new Error("Missing header or pinned member count");
+  const count = await story.locator(".story-odometer").boundingBox();
+  if (!header || !count) throw new Error("Missing header or pinned year");
   expect(count.y).toBeGreaterThan(header.y + header.height);
 });
 
@@ -131,8 +132,8 @@ test("the pinned member count always settles on a published figure", async ({ pa
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/home");
   const story = page.locator(".story[data-armed]");
-  const shown = story.locator(".story-climb [data-count-to]");
-  for (const [share, figure] of [[0.3, "2"], [0.36, "50"], [0.6, "50"], [0.68, "80+"], [0.4, "50"], [0, "2"]] as const) {
+  const shown = story.locator(".story-tally [data-tally=\"members\"] [data-count-to]");
+  for (const [share, figure] of [[0.1, "2"], [0.3, "50"], [0.5, "70"], [0.7, "80+"], [0.9, "80+"], [0.36, "50"], [0, "2"]] as const) {
     await story.evaluate((element, p) => {
       const box = element.getBoundingClientRect();
       window.scrollTo({ top: box.top + window.scrollY + p * (box.height - window.innerHeight), behavior: "instant" });

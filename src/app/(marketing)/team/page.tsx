@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA } from "@/lib/seo";
 import MemberPlacements from "@/components/member-placements";
+import BoardPortraits from "@/components/rush/board-portraits";
 import RushCloser from "@/components/rush/rush-closer";
 import { BOARD, FOUNDERS, FOUNDERS_MESSAGE, STATS } from "@/lib/site-content";
 
@@ -30,36 +31,8 @@ export default function TeamPage() {
           <h2 id="board-title" className="rush-display">2027 Board</h2>
           <Link href="/contact" className="rush-link">Contact the board</Link>
         </div>
-        <ul role="list">
-          {BOARD.map(({ name, role, portrait, linkedin }) => (
-            <li key={name}>
-              <a className="rush-board-profile" href={linkedin} target="_blank" rel="noreferrer">
-                <Image
-                  className="rush-board-portrait"
-                  src={portrait}
-                  alt=""
-                  width={512}
-                  height={512}
-                  unoptimized
-                />
-                <span className="rush-board-caption">
-                  <b>{name}</b>
-                  <small>{role}</small>
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M6 18 18 6M8 6h10v10" />
-                  </svg>
-                </span>
-                <span className="sr-only"> on LinkedIn, opens in a new tab</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <BoardPortraits />
       </section>
-
-      {/* A full-width photo break between the board and the club's history. */}
-      <figure className="rush-band" aria-label="MECG members together on a retreat">
-        <Image src="/mecg/rush/retreat-house.jpg" alt="A group of MECG members arm in arm beside a staircase in a retreat house" fill sizes="100vw" style={{ objectPosition: "50% 40%" }} />
-      </figure>
 
       <section className="rush-founders" aria-labelledby="founders-title">
         <figure className="rush-founders-photo">
@@ -78,7 +51,7 @@ export default function TeamPage() {
 
       <MemberPlacements />
 
-      <RushCloser status="Rush dates, the rounds, and how to apply are all on the Join page." action={{ href: "/join", label: "How To Join" }} secondary={{ href: "/contact", label: "Contact the board" }} />
+      <RushCloser title="Talk to the board." status="Ask about a project or about joining. We reply by email." action={{ href: "/contact", label: "Contact The Board" }} secondary={{ href: "/join", label: "How to join" }} />
     </main>
   );
 }

@@ -1,6 +1,8 @@
 // design-owner: client:MECG because this is the MECG club website under the club's own identity
 import type { Metadata } from "next";
+import Image from "next/image";
 import { MARKETING_METADATA } from "@/lib/seo";
+import { BOARD } from "@/lib/site-content";
 import ContactForm from "./contact-form";
 
 export const metadata: Metadata = MARKETING_METADATA.contact;
@@ -32,9 +34,12 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
 
         <div className="rush-contact-details">
           <div>
+            <span className="rush-contact-board" aria-hidden="true">{BOARD.map(({ name, portrait }) => <Image key={name} src={portrait} alt="" width={56} height={56} unoptimized />)}</span>
             <h2>What happens next</h2>
             <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing, and what a useful answer would look like. You can also discuss confidentiality before scoping the project.</p>
           </div>
+        </div>
+        <div className="rush-contact-links">
           <div id="socials">
             <h2>Follow MECG</h2>
             <a href="https://www.instagram.com/mecgmichigan" target="_blank" rel="noreferrer">Instagram <span className="sr-only">opens in a new tab</span></a>
