@@ -2976,6 +2976,7 @@ export type Database = {
         Args: { target_cycle_id: string }
         Returns: Json
       }
+      current_user_context: { Args: never; Returns: Json }
       cycle_application_questions: {
         Args: { target_cycle_id: string }
         Returns: Json

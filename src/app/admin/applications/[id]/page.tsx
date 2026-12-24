@@ -23,6 +23,7 @@ import { loadRecruitmentRoster } from "../../recruitment-dashboard-data";
 import { applicantDossierHref, dossierQueueLabel, filterDossierNavigationRows, sortDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
 import { loadDossierEvaluations, loadDossierProfile } from "./dossier-data";
 import { optionalWorkspaceRead } from "@/lib/workspace-read";
+import { preloadWorkspaceNav } from "@/lib/workspace-nav-preload";
 
 function httpUrl(value: string) {
   if (!/^https?:\/\//i.test(value)) return null;
@@ -159,7 +160,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const requestedReturnTo = validateRecruitmentReturnTo(query.returnTo);
   const user = await requireAdmin();
   const supabase = await createClient();
-  const scope = await supabase.from("applications").select("id,cycle_id").eq("id", id).neq("status", "DRAFT").maybeSingle();
+  const [scope, { data: conflict, error: conflictError }] = await Promise.all([
+    supabase.from("applications").select("id,cycle_id").eq("id", id).neq("status", "DRAFT").maybeSingle(),
+    supabase.from("conflict_declarations").select("id").eq("application_id", id).eq("declarer_id", user.id).maybeSingle(),
+  ]);
   if (scope.error) throw scope.error;
   if (!scope.data || scope.data.id !== id) notFound();
   const cycleId = scope.data.cycle_id;
@@ -175,10 +179,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   // identity, matching blind screening's pseudonymous review. BOARD and OWNER are unaffected.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   if (!canManageCycle && !canPanel && !canOperate) redirect("/member");
+  preloadWorkspaceNav(cycleId);
 
   // Fail closed: a failed lookup is indistinguishable from "no conflict declared", so it must not
   // fall through to the dossier.
-  const { data: conflict, error: conflictError } = await supabase.from("conflict_declarations").select("id").eq("application_id", id).eq("declarer_id", user.id).maybeSingle();
   if (conflictError) console.error("conflict declaration lookup failed");
   if (conflictError || conflict) {
     return (
@@ -216,24 +220,43 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;
   const queuePosition: QueuePosition = { previousId, nextId, index: navigationIndex, total: filteredNavigationRows.length, label: dossierQueueLabel(returnTo) };
-  let resumeDocument: ResumeDocumentRow | null = null;
-  if (!panelOnly && application.resume_storage_path) {
-    const { data: document, error: documentError } = await supabase
-      .from("application_documents")
-      .select("original_filename,verified_size,page_count,ready_at")
-      .eq("application_id", application.id)
-      .eq("object_path", application.resume_storage_path)
-      .eq("status", "ATTACHED")
-      .maybeSingle();
-    if (documentError) console.error("resume metadata lookup failed", documentError);
-    resumeDocument = document;
-  }
-
-  const checkinsResult = await supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId);
+  const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
+  // One batch once the applicant is confirmed. The committee view stops at the
+  // resume and attendance, so it never requests evaluations, decisions or audit.
+  const [documentResult, checkinsResult, review] = await Promise.all([
+    !panelOnly && application.resume_storage_path
+      ? supabase
+        .from("application_documents")
+        .select("original_filename,verified_size,page_count,ready_at")
+        .eq("application_id", application.id)
+        .eq("object_path", application.resume_storage_path)
+        .eq("status", "ATTACHED")
+        .maybeSingle()
+      : null,
+    supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId),
+    committeeOnly ? null : Promise.all([
+      supabase.from("applications").select(offerSelect).eq("id", id).single(),
+      supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
+      supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
+      loadDossierEvaluations(supabase, cycleId, id, panelOnly),
+      supabase
+        .from("decisions")
+        .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
+        .eq("cycle_id", cycleId)
+        .eq("application_id", id)
+        .order("created_at", { ascending: false }),
+      supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Application").eq("resource_id", id),
+      panelOnly ? null
+        : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
+      panelOnly ? null : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
+    ]),
+  ]);
+  if (documentResult?.error) console.error("resume metadata lookup failed", documentResult.error);
+  const resumeDocument: ResumeDocumentRow | null = documentResult?.data ?? null;
   if (checkinsResult.error) throw checkinsResult.error;
   const eventsAttended = checkinsResult.data.map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
 
-  if (committeeOnly) {
+  if (!review) {
     return (
       <main className="workspace-private workspace-stack applicant-dossier mx-auto flex max-w-5xl flex-col">
         <header className="flex flex-wrap items-start justify-between gap-4">
@@ -271,19 +294,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     );
   }
 
-  const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
-  const [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult] = await Promise.all([
-    supabase.from("applications").select(offerSelect).eq("id", id).single(),
-    supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
-    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    loadDossierEvaluations(supabase, cycleId, id, panelOnly),
-    supabase
-      .from("decisions")
-      .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
-      .eq("cycle_id", cycleId)
-      .eq("application_id", id)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult, applicationAuditResult, messagesResult, priorCyclesResult] = review;
   for (const result of [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult]) if (result.error) throw result.error;
   if (!offerResult.data) notFound();
   const offer = offerResult.data as unknown as Pick<ApplicationDossierRow, "offer_response" | "offer_responded_at" | "offer_expires_at">;
@@ -306,26 +317,19 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const finalScore = combineRoundScores(evaluationRounds.map(({ round, aggregate }) => ({ score: aggregate.score, weight: round.weight })));
 
   const decisionIds = decisions.map((decision) => decision.id);
-  const [applicationAuditResult, decisionAuditResult, messagesResult, priorCyclesResult] = await Promise.all([
-    supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Application").eq("resource_id", id),
-    decisionIds.length
-      ? supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Decision").in("resource_id", decisionIds)
-      : Promise.resolve({ data: [], error: null }),
-    panelOnly
-      ? Promise.resolve({ data: [], error: null })
-      : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
-    panelOnly ? Promise.resolve({ data: [], error: null }) : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
-  ]);
+  const decisionAuditResult = decisionIds.length
+    ? await supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Decision").in("resource_id", decisionIds)
+    : { data: [], error: null };
   const auditEvents = [...(applicationAuditResult.data ?? []), ...(decisionAuditResult.data ?? [])].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
   if (applicationAuditResult.error) console.error("application audit lookup failed", applicationAuditResult.error);
   if (decisionAuditResult.error) console.error("decision audit lookup failed", decisionAuditResult.error);
   const auditUnavailable = Boolean(applicationAuditResult.error || decisionAuditResult.error);
-  if (messagesResult.error) console.error("message log lookup failed", messagesResult.error);
-  const messages = messagesResult.data ?? [];
-  if (priorCyclesResult.error) console.error("prior cycle lookup failed", priorCyclesResult.error);
-  const priorCycles = Array.isArray(priorCyclesResult.data)
+  if (messagesResult?.error) console.error("message log lookup failed", messagesResult.error);
+  const messages = messagesResult?.data ?? [];
+  if (priorCyclesResult?.error) console.error("prior cycle lookup failed", priorCyclesResult.error);
+  const priorCycles = Array.isArray(priorCyclesResult?.data)
     ? priorCyclesResult.data.flatMap((entry) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
       const row = entry as Record<string, unknown>;

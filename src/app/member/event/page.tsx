@@ -32,9 +32,11 @@ export default async function EventGradingPage({ searchParams }: { searchParams:
   const membership = await selectWorkspaceMembership(user);
   const cycleId = membership?.cycleId ?? null;
   const supabase = await createClient();
-  const { data: events, error: eventsError } = await supabase.rpc("my_grading_events");
+  const [{ data: events, error: eventsError }, { data: cycleEvents, error: cycleEventsError }] = await Promise.all([
+    supabase.rpc("my_grading_events"),
+    cycleId ? supabase.from("events").select("id").eq("cycle_id", cycleId) : { data: [], error: null },
+  ]);
   if (eventsError) throw eventsError;
-  const { data: cycleEvents, error: cycleEventsError } = cycleId ? await supabase.from("events").select("id").eq("cycle_id", cycleId) : { data: [], error: null };
   if (cycleEventsError) throw cycleEventsError;
   const cycleEventIds = new Set((cycleEvents ?? []).map((event) => event.id));
   const eventRows = (events ?? []).filter((event) => cycleEventIds.has(event.event_id));

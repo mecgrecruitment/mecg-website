@@ -19,7 +19,9 @@ function displayName(user: NonNullable<Awaited<ReturnType<typeof clerkCurrentUse
   return fullName || user.username || email.split("@", 1)[0] || "MECG user";
 }
 
-export const resolveCurrentIdentity = cache(async (): Promise<ResolvedIdentity | null> => {
+// The signed-in Clerk session with its issuer and subject checked, before any
+// database read. Every identity path goes through this check first.
+export const verifiedSession = cache(async (): Promise<Omit<ResolvedIdentity, "appUserId"> | null> => {
   if (!hasClerkConfiguration()) return null;
   const session = await auth();
   if (!session.userId) return null;
@@ -31,6 +33,13 @@ export const resolveCurrentIdentity = cache(async (): Promise<ResolvedIdentity |
   if (issuer !== expectedIssuer || session.sessionClaims?.sub !== session.userId) {
     throw new Error("Clerk session issuer or subject did not match the configured identity provider");
   }
+  return { issuer, subject: session.userId };
+});
+
+export const resolveCurrentIdentity = cache(async (): Promise<ResolvedIdentity | null> => {
+  const session = await verifiedSession();
+  if (!session) return null;
+  const { issuer, subject } = session;
 
   // Never read this back through rush.profiles. That table's select policies
   // also expose every active colleague in a shared cycle, so an unfiltered
@@ -40,13 +49,13 @@ export const resolveCurrentIdentity = cache(async (): Promise<ResolvedIdentity |
   const supabase = await createClient();
   const { data: mappedUserId, error: mappingError } = await supabase.rpc("actor_id");
   if (mappingError) throw mappingError;
-  if (mappedUserId) return { appUserId: mappedUserId, issuer, subject: session.userId };
+  if (mappedUserId) return { appUserId: mappedUserId, issuer, subject };
 
   // Webhooks reconcile identity metadata, but the first authenticated request
   // is the synchronous correctness path so a delayed webhook cannot strand a
   // new user between Clerk and the Rush database.
   const clerkUser = await withClerkTimeout(() => clerkCurrentUser());
-  if (!clerkUser || clerkUser.id !== session.userId) throw new Error("Clerk user could not be loaded");
+  if (!clerkUser || clerkUser.id !== subject) throw new Error("Clerk user could not be loaded");
   // Verification is load-bearing, not decorative: rush.membership_allowlist
   // grants a role on the strength of this address alone, so an unverified one
   // would let anyone claim someone else's Board membership by typing it in.
@@ -63,11 +72,11 @@ export const resolveCurrentIdentity = cache(async (): Promise<ResolvedIdentity |
   const admin = createAdminClient();
   const { data: appUserId, error: provisionError } = await admin.rpc("ensure_external_identity", {
     identity_issuer: issuer,
-    identity_subject: session.userId,
+    identity_subject: subject,
     identity_email: primaryEmail,
     identity_display_name: displayName(clerkUser, primaryEmail),
     existing_app_user_id: migratedUserId(clerkUser.externalId),
   });
   if (provisionError) throw provisionError;
-  return { appUserId, issuer, subject: session.userId };
+  return { appUserId, issuer, subject };
 });

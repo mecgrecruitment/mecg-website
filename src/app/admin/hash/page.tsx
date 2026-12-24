@@ -98,7 +98,7 @@ export default async function HashBoard() {
   // applicant code instead of a real name, matching blind screening's candidate_code.
   const panelOnly = canPanel && !canManageCycle && !canOperate;
   const supabase = await createClient();
-  const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, tallyResult, notesResult] = await Promise.all([
+  const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, tallyResult, notesResult, ownConflictsResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum").eq("id", cycleId).single(),
     supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
     supabase.from("applications").select("id,status,pnms!inner(id,name),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
@@ -106,9 +106,11 @@ export default async function HashBoard() {
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
     supabase.rpc("hash_notes", { target_cycle_id: cycleId }),
+    canDecide ? supabase.from("conflict_declarations").select("application_id").eq("declarer_id", user.id) : null,
   ]);
   for (const result of [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, notesResult]) if (result.error) throw result.error;
   if (tallyResult.error) throw new Error(tallyResult.error.message);
+  if (ownConflictsResult?.error) throw ownConflictsResult.error;
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
   const rounds = (roundsResult.data ?? [])
@@ -117,10 +119,32 @@ export default async function HashBoard() {
   // Grader-adjusted Speed Dating scores sit beside the raw stars in the queue.
   const speedDatingRound = (roundsResult.data ?? []).find((round) => round.kind === "SPEED_DATING");
   const groupCaseRound = (roundsResult.data ?? []).find((round) => round.kind === "GROUP_CASE");
-  const [speedDatingResult, groupCaseResult] = await Promise.all([
+  const applications = (appsResult.data ?? [])
+    .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
+    .map((application) => ({ ...application, displayName: panelOnly ? applicantCode(application.id) : application.pnms.name }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  // A stage hash runs before decision lock and moves applicants between
+  // pipeline stages. The ballot and the eligible voters follow the stage rules.
+  const stage = currentHashStage(cycle);
+  const openStage: HashStage | null = stage && stage !== "FINAL" ? stage : null;
+  // Readiness is deliberately checked through the service-only database
+  // function after the normal page authorization gate. The function returns
+  // one boolean and cannot expose evaluation or applicant identity data.
+  const admin = createAdminClient();
+  // Everything that depends on the first batch, read together.
+  const [speedDatingResult, groupCaseResult, votersResult, readinessResult, conflictsResult] = await Promise.all([
     speedDatingRound ? screeningRpc<SpeedDatingResults>(supabase, "speed_dating_results", { target_round_id: speedDatingRound.id }) : null,
     groupCaseRound ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: groupCaseRound.id }) : null,
+    openStage ? admin.from("memberships").select("role").eq("cycle_id", cycleId).eq("active", true) : null,
+    canPanel && stage === "FINAL" ? admin.rpc("hash_decision_readiness", { target_cycle_id: cycleId }) : null,
+    // Managers can see that a recusal exists, but never who declared it or why.
+    // PANEL-only reviewers keep the same blind boundary as the applicant query.
+    !panelOnly && applications.length
+      ? admin.from("conflict_declarations").select("application_id").in("application_id", applications.map((application) => application.id))
+      : null,
   ]);
+  if (votersResult?.error) throw votersResult.error;
+  if (conflictsResult?.error) throw conflictsResult.error;
   if (speedDatingResult?.error) console.error("speed_dating_results failed", speedDatingResult.error);
   if (groupCaseResult?.error) console.error("group_case_results failed", groupCaseResult.error);
   const speedDatingByApplication = new Map<string, SpeedDatingSummary>();
@@ -136,56 +160,24 @@ export default async function HashBoard() {
       speedDating: speedDating?.count ? `${formatStars(speedDating.adjusted)} · ${speedDating.count} grader${speedDating.count === 1 ? "" : "s"}` : "—",
     };
   }
-  const applications = (appsResult.data ?? [])
-    .filter((application) => !["DRAFT", "WITHDRAWN"].includes(application.status))
-    .map((application) => ({ ...application, displayName: panelOnly ? applicantCode(application.id) : application.pnms.name }))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  // Readiness is deliberately checked through the service-only database
-  // function after the normal page authorization gate. The function returns
-  // one boolean and cannot expose evaluation or applicant identity data.
-  const admin = createAdminClient();
-  // A stage hash runs before decision lock and moves applicants between
-  // pipeline stages. The ballot and the eligible voters follow the stage rules.
-  const stage = currentHashStage(cycle);
-  const openStage: HashStage | null = stage && stage !== "FINAL" ? stage : null;
   const ballotCounts = Object.fromEntries(HASH_STAGES.map((candidate) =>
     [candidate, applications.filter((application) => HASH_STAGE_RULES[candidate].ballot.includes(application.status)).length])) as Record<HashStage, number>;
-  let eligibleVoters = 0;
-  if (openStage) {
-    const { data: voters, error: votersError } = await admin.from("memberships").select("role").eq("cycle_id", cycleId).eq("active", true);
-    if (votersError) throw votersError;
-    eligibleVoters = (voters ?? []).filter((voter) => HASH_STAGE_RULES[openStage].voterRoles.includes(voter.role)).length;
-  }
-  const readinessResult = canPanel && stage === "FINAL"
-    ? await admin.rpc("hash_decision_readiness", { target_cycle_id: cycleId })
-    : null;
+  const eligibleVoters = openStage
+    ? (votersResult?.data ?? []).filter((voter) => HASH_STAGE_RULES[openStage].voterRoles.includes(voter.role)).length
+    : 0;
   const canonicalReadiness = readinessResult?.data;
   const canonicalReadinessByApplication = new Map(
     canonicalReadiness && typeof canonicalReadiness === "object" && !Array.isArray(canonicalReadiness)
       ? Object.entries(canonicalReadiness).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean")
       : [],
   );
-  // Managers can see that a recusal exists, but never who declared it or why.
-  // PANEL-only reviewers keep the same blind boundary as the applicant query.
   const conflictCountsByApplication = new Map<string, number>();
-  if (!panelOnly && applications.length) {
-    const { data: conflicts, error: conflictsError } = await admin
-      .from("conflict_declarations")
-      .select("application_id")
-      .in("application_id", applications.map((application) => application.id));
-    if (conflictsError) throw conflictsError;
-    for (const conflict of conflicts ?? []) {
-      conflictCountsByApplication.set(conflict.application_id, (conflictCountsByApplication.get(conflict.application_id) ?? 0) + 1);
-    }
+  for (const conflict of conflictsResult?.data ?? []) {
+    conflictCountsByApplication.set(conflict.application_id, (conflictCountsByApplication.get(conflict.application_id) ?? 0) + 1);
   }
   // apply_hash_result refuses an applicant the caller recused from, so the bulk
   // plan leaves those out instead of sending requests that are sure to fail.
-  const ownConflicts = new Set<string>();
-  if (canDecide) {
-    const { data: declared, error: declaredError } = await supabase.from("conflict_declarations").select("application_id").eq("declarer_id", user.id);
-    if (declaredError) throw declaredError;
-    for (const conflict of declared ?? []) ownConflicts.add(conflict.application_id);
-  }
+  const ownConflicts = new Set((ownConflictsResult?.data ?? []).map((conflict) => conflict.application_id));
   const allDecisions = decisionsResult.data ?? [];
   const decisionByApplication = new Map<string, (typeof allDecisions)[number]>();
   for (const decision of allDecisions) {
