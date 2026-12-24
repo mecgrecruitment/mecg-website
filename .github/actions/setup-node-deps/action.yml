@@ -1,0 +1,21 @@
+name: Node and dependencies
+description: Node 24 and node_modules, restored from cache while the package files are unchanged.
+runs:
+  using: composite
+  steps:
+    # package.json is in the key so that editing it without updating the lockfile
+    # still reaches npm ci, which rejects the mismatch. There is no restore-keys:
+    # a node_modules from another lockfile must never be used.
+    - id: modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package.json', 'package-lock.json') }}
+    # The npm download cache is only useful when npm ci is about to run.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: ${{ steps.modules.outputs.cache-hit != 'true' && 'npm' || '' }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
