@@ -69,29 +69,31 @@ function storyYear(year: (typeof STORY_YEARS)[number]["year"]) {
   return { year, members, majors, projects };
 }
 
-type Print = { src: string; alt: string; caption: string; ratio: number; x: number; y: number; w: number; r: number };
+type Print = { src: string; alt: string; caption: string; ratio: number; x: number; y: number; w: number; r: number; zoom?: number; focus?: string };
 
 /**
- * The prints dealt onto the table, by the year they land. x and y place a print's centre on the pinned stage (percent),
- * w is its width (vw) and r its resting tilt. Each year's prints stay as the next year's land on top of them.
+ * The prints dealt onto the table, by the year they land. The table is a square 100 units a side: x and y place a
+ * print's centre, w is its width and r its resting tilt. zoom and focus crop a photo in on its people, because a print
+ * is small. The founders sit in the middle and the club closes in around them, so check every caption and face stays
+ * clear when a print moves.
  */
 const PILES: readonly (readonly Print[])[] = [
   [
-    { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", ratio: 4 / 5, x: 68, y: 53, w: 22, r: -1.5 },
+    { src: FOUNDERS.photo, alt: FOUNDERS.photoAlt, caption: "The Founders", ratio: 4 / 5, x: 50, y: 50, w: 38, r: -1.5 },
   ],
   [
-    { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", ratio: 4 / 3, x: 87, y: 27, w: 20, r: 3 },
-    { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", ratio: 4 / 3, x: 52, y: 73, w: 17, r: -3.5 },
+    { src: "/mecg/rush/fall-2024-group.jpg", alt: "MECG members in business attire gathered in a conference room", caption: "Fall 2024", ratio: 3 / 2, x: 54, y: 14, w: 37, r: 2.5, zoom: 1.04, focus: "50% 80%" },
+    { src: "/mecg/rush/office-visit-keystone.jpg", alt: "MECG members on an office visit at The Keystone Group", caption: "The Keystone Group", ratio: 3 / 2, x: 16, y: 49, w: 36, r: -3, zoom: 1.06, focus: "50% 72%" },
   ],
   [
-    { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", ratio: 447 / 375, x: 88, y: 63, w: 15, r: 4 },
-    { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", ratio: 3 / 4, x: 51, y: 35, w: 11, r: -5 },
-    { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", ratio: 4 / 3, x: 71, y: 90, w: 16, r: 1.5 },
+    { src: "/mecg/rush/trek-to-detroit.jpg", alt: "MECG members posing in front of the Spirit of Detroit statue", caption: "Trek to Detroit", ratio: 447 / 375, x: 85, y: 53, w: 32, r: 3 },
+    { src: "/mecg/rush/chicago-trek-overhead.jpg", alt: "The club in suits looking up at the camera in downtown Chicago", caption: "Chicago Trek", ratio: 1, x: 22, y: 17, w: 28, r: -5, zoom: 1.12, focus: "50% 52%" },
+    { src: "/mecg/rush/retreat.jpg", alt: "MECG members posing together at the club retreat", caption: "Retreat", ratio: 3 / 2, x: 50, y: 86, w: 38, r: 1.5, zoom: 1.1, focus: "55% 88%" },
   ],
   [
-    { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", ratio: 4 / 3, x: 66, y: 20, w: 15, r: -2 },
-    { src: "/mecg/members-board-professional.jpeg", alt: "MECG members in suits on an office staircase", caption: "Office Visit", ratio: 3 / 4, x: 96, y: 45, w: 11, r: 3.5 },
-    { src: "/mecg/community-formal-group.jpeg", alt: "MECG members dressed up together at the club formal", caption: "Formal", ratio: 4 / 3, x: 90, y: 88, w: 14, r: -2.5 },
+    { src: "/mecg/rush/board-intro-2026.jpg", alt: "The 2026 board standing in front of a presentation", caption: "The 2026 Board", ratio: 4 / 3, x: 18, y: 81, w: 33, r: 3, zoom: 1.25, focus: "50% 72%" },
+    { src: "/mecg/members-board-professional.jpeg", alt: "MECG members in suits on an office staircase", caption: "Office Visit", ratio: 6 / 7, x: 87, y: 19, w: 26, r: 4, zoom: 1.12, focus: "52% 60%" },
+    { src: "/mecg/community-formal-group.jpeg", alt: "MECG members dressed up together at the club formal", caption: "Formal", ratio: 4 / 3, x: 83, y: 84, w: 33, r: -4, zoom: 1.08, focus: "50% 60%" },
   ],
 ];
 
@@ -165,7 +167,7 @@ function Beat({ index, children }: { index: 0 | 1 | 2 | 3; children: ReactNode }
 
 /** Which way a print leaves the table when it makes room: straight out from the middle of the pile. */
 function away({ x, y }: Print) {
-  const [dx, dy] = [x - 70, y - 58];
+  const [dx, dy] = [x - 50, y - 50];
   const length = Math.hypot(dx, dy) || 1;
   return { "--dx": (dx / length).toFixed(3), "--dy": (dy / length).toFixed(3) };
 }
@@ -179,7 +181,7 @@ function Pile({ index }: { index: number }) {
           key={print.src}
           className="story-print"
           data-arrive=""
-          style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--ratio": print.ratio, "--i": order, ...away(print) } as Vars}
+          style={{ "--x": print.x, "--y": print.y, "--w": print.w, "--r": `${print.r}deg`, "--ratio": print.ratio, "--i": order, "--zoom": print.zoom ?? 1, "--focus": print.focus ?? "50% 50%", ...away(print) } as Vars}
         >
           <span className="story-print-photo"><Image src={print.src} alt={print.alt} fill sizes="(max-width: 900px) 46vw, 26vw" /></span>
           <figcaption>{print.caption}</figcaption>
@@ -221,7 +223,7 @@ export function StoryStage() {
           ))}
         </dl>
         <div className="story-prints">
-          {PILES.map((_, index) => <Pile key={index} index={index} />)}
+          <div className="story-table">{PILES.map((_, index) => <Pile key={index} index={index} />)}</div>
           {/* The club, all at once: the table makes room and this opens to fill the screen. */}
           <figure className="story-finale" data-arrive="">
             <span className="story-print-photo"><Image src={FINALE.src} alt={FINALE.alt} fill sizes="100vw" /></span>
