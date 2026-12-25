@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(37);
+select extensions.plan(38);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -216,6 +216,12 @@ set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
 select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000031',1,4,'');
+set local role postgres;
+update rush.profiles set active=false where id='31000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select extensions.throws_ok($$select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000031',1,5,'')$$,'42501','forbidden','an inactive profile cannot save a Speed Dating rating');
+set local role postgres;
+update rush.profiles set active=true where id='31000000-0000-4000-8000-000000000002';
 set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(req: NextRequest) {
@@ -30,5 +31,6 @@ export async function POST(req: NextRequest) {
     const { body: errorBody, status } = mapRpcError(error);
     return NextResponse.json(errorBody, { status });
   }
+  refreshPublicPages();
   return NextResponse.json({ id: data }, { status: 201 });
 }

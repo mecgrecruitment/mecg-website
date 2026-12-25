@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -43,5 +44,6 @@ export async function POST(req: NextRequest) {
     const { body: errorBody, status } = mapRpcError(error, "Could not save the project");
     return NextResponse.json(errorBody, { status });
   }
+  if (body.action === "SAVE") refreshPublicPages();
   return NextResponse.json({ ok: true, result: data ?? null });
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export type PublicRecruitmentCycle = {
@@ -138,7 +139,9 @@ export function recruitmentAction(
   };
 }
 
-export async function fetchPublicRecruitment(): Promise<PublicRecruitment> {
+// The rush banner in the layout and the page share one read within a server render.
+// React cache does not keep the result between requests.
+export const fetchPublicRecruitment = cache(async (): Promise<PublicRecruitment> => {
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase.rpc("public_recruitment");
@@ -146,4 +149,4 @@ export async function fetchPublicRecruitment(): Promise<PublicRecruitment> {
   } catch {
     return UNAVAILABLE;
   }
-}
+});

@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
 import { HASH_STAGES, type HashStage } from "@/lib/hash-tally";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
 
 const HASH_VOTES = new Set(["YES", "NO", "UNSURE"]);
 
 export async function POST(req: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsedBody = await readJsonBody(req, 8 * 1024);
   if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
   if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
