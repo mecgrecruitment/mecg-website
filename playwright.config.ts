@@ -13,7 +13,9 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL,
-    trace: "retain-on-failure",
+    // Recording every test to keep the few failures is expensive. CI retries once,
+    // so record that retry. Local runs do not retry and keep the first failure.
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
   },
   projects: [
     {
