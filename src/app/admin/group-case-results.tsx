@@ -5,7 +5,7 @@ import Link from "@/components/workspace-link";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
 import { evaluationPrerequisites, roundPrerequisites, type GroupCaseResults } from "@/lib/group-case-results";
-import { fixed, useLiveRefresh } from "./speed-dating-results";
+import { fixed, ResultsFreshness } from "./speed-dating-results";
 export type { GroupCaseResults } from "@/lib/group-case-results";
 
 type SortKey = "mean" | "count";
@@ -47,7 +47,6 @@ export default function GroupCaseResultsTable({ results, canViewNotes, canExport
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: SortKey; direction: Direction }>({ key: "mean", direction: "desc" });
   const [query, setQuery] = useState("");
-  const secondsAgo = useLiveRefresh();
 
   function toggleExpanded(applicationId: string) {
     setExpanded((current) => {
@@ -71,7 +70,7 @@ export default function GroupCaseResultsTable({ results, canViewNotes, canExport
         <p className="tabular text-sm text-muted">
           {summary.graded}/{summary.applicants} with two valid evaluators · {summary.graders} grader{summary.graders === 1 ? "" : "s"} · {summary.evaluations} valid evaluation{summary.evaluations === 1 ? "" : "s"} · {summary.savedEvaluations} saved observation{summary.savedEvaluations === 1 ? "" : "s"}
         </p>
-        <p className="text-xs text-muted">Live · updated {secondsAgo}s ago</p>
+        <ResultsFreshness roundStatus={results.roundStatus} />
         {canExport && (
           <a href={exportHref} className="button-secondary text-sm sm:ml-auto" download>Excel backup</a>
         )}
