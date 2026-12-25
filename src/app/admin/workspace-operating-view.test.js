@@ -31,7 +31,9 @@ function setup(t, failure, { hashStage = null, committeeOnly = false, cycleStatu
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers({ host: "localhost:3000" }) } });
   t.mock.module("next/navigation", { namedExports: { redirect: (path) => { throw new Error(`REDIRECT:${path}`); }, notFound: () => { throw new Error("NOT_FOUND"); } } });
-  t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => ({ id: "operator", name: "Synthetic operator", memberships: [] }) } });
+  t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => ({ id: "operator", name: "Synthetic operator", memberships: [
+    { id: "membership", cycleId: "cycle", role: committeeOnly ? "RECRUITMENT_COMMITTEE" : "OWNER", active: true, cycle: { id: "cycle", name: "Synthetic cycle", status: cycleStatus, hash_stage: hashStage } },
+  ] }) } });
   t.mock.module("@/lib/authorization", { namedExports: { hasPermission: (_memberships, _cycleId, permission) =>
     !committeeOnly || permission === "RECRUITMENT_OPERATIONS" } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceCycle: async () => "cycle" } });
