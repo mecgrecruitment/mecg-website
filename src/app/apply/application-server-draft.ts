@@ -1,5 +1,5 @@
 import { isRecord } from "@/lib/guards";
-import { APPLICATION_FIELD_LIMITS, CLASS_YEARS, COLLEGES, parseApplicationDraft, type ApplicationDraft } from "@/lib/workflow";
+import { ANSWER_KEY, APPLICATION_FIELD_LIMITS, CLASS_YEARS, COLLEGES, parseApplicationDraft, type ApplicationDraft } from "@/lib/workflow";
 
 export const APPLICATION_STEPS = ["details", "responses", "materials", "review"] as const;
 export type ApplicationStep = (typeof APPLICATION_STEPS)[number];
@@ -11,7 +11,6 @@ export type ApplicationServerDraft = ApplicationDraft & {
 const { answer: _answer, ...draftLimits } = APPLICATION_FIELD_LIMITS;
 const MAX_LENGTHS: Record<Exclude<keyof ApplicationDraft, "answers">, number> = draftLimits;
 const ALLOWED_KEYS = new Set([...Object.keys(MAX_LENGTHS), "answers", "currentStep", "consent"]);
-const ANSWER_KEY = /^[a-z][a-z0-9_]*$/;
 
 export function parseApplicationServerDraft(value: unknown): ApplicationServerDraft | null {
   if (!isRecord(value) || Object.keys(value).some((key) => !ALLOWED_KEYS.has(key))) return null;

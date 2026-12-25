@@ -126,12 +126,6 @@ export function screenText(value: string) {
     issues.push("Remove unapproved links or addresses from editable text");
   return issues;
 }
-function supportedNumbers(text: string, quotes: string) {
-  const numbers = (s: string) =>
-    normalize(s).match(/\d[\d,]*(?:\.\d+)?(?:\s?%|[KMB]\b)?/gi) ?? [];
-  const confirmed = new Set(numbers(quotes));
-  return numbers(text).every((value) => confirmed.has(value));
-}
 export function packetName(company: string, packet: Packet) {
   return "MECG x " + company + " - " + packet + ".pdf";
 }

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { parseRoundCloseSummary } from "@/lib/round-close-summary";
-import { canTransitionRound, canTransitionApplication, isPipelineStatus, DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES } from "@/lib/workflow";
+import { canTransitionRound, canTransitionApplication, CYCLE_STATUSES, isPipelineStatus, DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES, ROUND_STATUSES } from "@/lib/workflow";
 import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createClerkClient } from "@clerk/backend";
 import { CLERK_PASSWORD_MAX_LENGTH, CLERK_PASSWORD_MIN_LENGTH, hasValidClerkPasswordLength } from "@/lib/clerk-password";
@@ -23,8 +23,6 @@ type RoundStatus = Database["rush"]["Enums"]["round_status"];
 type ApplicationStatus = Database["rush"]["Enums"]["application_status"];
 type MemberRole = Database["rush"]["Enums"]["member_role"];
 
-const CYCLE_STATUSES = new Set<CycleStatus>(["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"]);
-const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]);
 const APPLICATION_STATUSES = new Set<ApplicationStatus>(PIPELINE_STATUSES);
 const MEMBER_ROLES = ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"] satisfies readonly MemberRole[];
 const ACTION_PERMISSIONS: Record<string, Permission> = {
@@ -78,8 +76,8 @@ export async function POST(req: NextRequest) {
   const managesBallot = action === "OPEN_HASH_BALLOT" || action === "SEAL_HASH_BALLOT" || action === "REVEAL_HASH_BALLOT";
   const canManageFinal = managesBallot && body.stage === "FINAL" && hasPermission(user.memberships, cycleId, "DECIDE");
   if (!cycleId || (!canManageFinal && !hasPermission(user.memberships, cycleId, permission))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (action === "SET_CYCLE_STATUS" && !CYCLE_STATUSES.has(status as CycleStatus)) return NextResponse.json({ error: "Invalid cycle status" }, { status: 400 });
-  if (action === "SET_ROUND_STATUS" && !ROUND_STATUSES.has(status as RoundStatus)) return NextResponse.json({ error: "Invalid round status" }, { status: 400 });
+  if (action === "SET_CYCLE_STATUS" && !CYCLE_STATUSES.includes(status as CycleStatus)) return NextResponse.json({ error: "Invalid cycle status" }, { status: 400 });
+  if (action === "SET_ROUND_STATUS" && !ROUND_STATUSES.includes(status as RoundStatus)) return NextResponse.json({ error: "Invalid round status" }, { status: 400 });
   if (action === "SET_APPLICATION_STATUS" && !APPLICATION_STATUSES.has(status as ApplicationStatus)) return NextResponse.json({ error: "Invalid application status" }, { status: 400 });
   const memberRole = isMemberRole(body.role) ? body.role : null;
   if (action === "SET_MEMBER_ROLE" && (!memberRole || typeof body.userId !== "string" || !body.userId)) return NextResponse.json({ error: "Invalid member role" }, { status: 400 });
@@ -205,7 +203,7 @@ export async function POST(req: NextRequest) {
     const { roundId, expectedStatus } = body;
     const review = parseRoundCloseSummary(body.review);
     if (typeof roundId !== "string" || !roundId || roundId.length > 200 || roundId.trim() !== roundId
-      || typeof expectedStatus !== "string" || !ROUND_STATUSES.has(expectedStatus as RoundStatus)
+      || typeof expectedStatus !== "string" || !ROUND_STATUSES.includes(expectedStatus as RoundStatus)
       || expectedStatus === status || !canTransitionRound(expectedStatus, status)
       || (status === "FROZEN" ? !review || review.roundId !== roundId || review.roundStatus !== expectedStatus : body.review !== undefined)) {
       return NextResponse.json({ error: "Review the current round before changing its status." }, { status: 400 });
@@ -350,10 +348,7 @@ export async function POST(req: NextRequest) {
       || new Set(applicationIds).size !== applicationIds.length) {
       return NextResponse.json({ error: "Select between 1 and 200 distinct applicants" }, { status: 400 });
     }
-    ({ data, error } = await (supabase.rpc as unknown as (
-      name: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>)("advance_to_speed_dating", {
+    ({ data, error } = await supabase.rpc("advance_to_speed_dating", {
       target_cycle_id: cycleId,
       target_application_ids: applicationIds,
     }));

@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/workspace-link";
 import { roundCloseJsonRequest, type RoundCloseOutcome } from "./round-close-request";
 import { roundStatusLabel } from "@/lib/labels";
-import { canTransitionRound } from "@/lib/workflow";
+import { canTransitionRound, ROUND_STATUSES } from "@/lib/workflow";
 import { parseRoundCloseSummary, type RoundCloseSummary } from "@/lib/round-close-summary";
 
-const STATUSES = ["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"];
 type Review = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; summary: RoundCloseSummary };
 
 function hasPendingClose(roundId: string) {
@@ -151,7 +150,7 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
       <h3 ref={statusHeadingRef} tabIndex={-1} className="text-sm font-semibold">{round.label}{closeState === "closed" ? " · Grading closed" : ""}</h3>
       <div className="flex flex-wrap items-center gap-2">
         <select name="status" aria-label={`Status for ${round.label}`} value={status} disabled={pending || closeState !== "idle"} onChange={(event) => setStatus(event.target.value)} className="select-control min-h-11 w-44 text-sm">
-          {STATUSES.filter((candidate) => canTransitionRound(round.status, candidate)).map((candidate) => <option key={candidate} value={candidate}>{roundStatusLabel(candidate)}</option>)}
+          {ROUND_STATUSES.filter((candidate) => canTransitionRound(round.status, candidate)).map((candidate) => <option key={candidate} value={candidate}>{roundStatusLabel(candidate)}</option>)}
         </select>
         <button ref={triggerRef} type="submit" disabled={pending || status === round.status || closeState === "closed"} className="button-secondary min-h-11 text-xs">{closeState === "closed" ? "Grading closed" : closeState === "unknown" ? "Check grading status…" : pending ? "Saving…" : closesGrading ? "Close grading…" : "Save status"}</button>
       </div>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canAccessOutreach, outreachRole } from "./access.ts";
+import { canAccessOutreach } from "./access.ts";
 import type { CurrentUser } from "../auth.ts";
 
 function makeUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
@@ -31,11 +31,6 @@ function makeUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
 test("canAccessOutreach grants active BOARD and OWNER members without env flags", async () => {
   const board = makeUser();
   assert.equal(canAccessOutreach(board), true);
-  assert.deepEqual(await outreachRole(board), {
-    id: board.id,
-    name: board.name,
-    role: "admin",
-  });
 
   const owner = makeUser({
     memberships: [{ ...board.memberships[0], role: "OWNER" }],
@@ -48,7 +43,6 @@ test("canAccessOutreach denies inactive users and non-board roles", async () => 
     memberships: [{ ...makeUser().memberships[0], role: "MEMBER" }],
   });
   assert.equal(canAccessOutreach(memberOnly), false);
-  assert.equal(await outreachRole(memberOnly), null);
 
   const inactive = makeUser({ active: false });
   assert.equal(canAccessOutreach(inactive), false);

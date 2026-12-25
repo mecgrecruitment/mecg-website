@@ -84,8 +84,6 @@ export async function loadRecruitmentSummary(
   supabase: Client,
   cycleId: string,
   now: Date,
-  // Unused; goes once settings/page.tsx stops passing it.
-  _unused?: () => Promise<string | null>,
 ): Promise<RecruitmentSummary> {
   const { data, error } = await supabase.rpc("recruitment_dashboard_summary", {
     target_cycle_id: cycleId,

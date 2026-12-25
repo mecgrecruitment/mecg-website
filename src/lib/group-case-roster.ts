@@ -1,5 +1,6 @@
 import { MIN_COVERAGE } from "./evaluation.js";
 import { isRecord } from "./guards";
+import { ROUND_STATUSES } from "./workflow";
 import { isRevision } from "./revision";
 
 export type GroupCaseSpeedDating = { adjusted: number | null; mean: number | null; count: number };
@@ -78,7 +79,7 @@ function isGroupCaseCriterion(value: unknown): value is GroupCaseCriterion {
 export function isGroupCaseRoster(value: unknown): value is GroupCaseRoster {
   if (!isRecord(value)) return false;
   if (typeof value.roundId !== "string" || typeof value.roundName !== "string") return false;
-  if (!["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"].includes(String(value.roundStatus))) return false;
+  if (!ROUND_STATUSES.some((status) => status === value.roundStatus)) return false;
   if (typeof value.canSeeSpeedDating !== "boolean") return false;
   if (!Array.isArray(value.criteria) || !value.criteria.every(isGroupCaseCriterion)) return false;
   if (!isRecord(value.progress) || typeof value.progress.scored !== "number" || typeof value.progress.total !== "number") return false;

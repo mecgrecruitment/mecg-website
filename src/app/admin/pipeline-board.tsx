@@ -9,7 +9,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { DragStart, DropResult } from "@hello-pangea/dnd";
 import { advancementReceipt, canSelectForAdvancement, snapshotAdvancement } from "./pipeline-selection";
-import PipelineStatusForm from "./pipeline-status-form";
 import { matchesApplicant } from "./recruitment-roster-search";
 import {
   canMoveApplication,

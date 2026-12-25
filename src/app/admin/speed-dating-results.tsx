@@ -98,7 +98,7 @@ function Histogram({ counts }: { counts: number[] }) {
   );
 }
 
-export default function SpeedDatingResultsTable({ results, cycleId, canViewNotes, canExport }: { results: SpeedDatingResults; cycleId?: string; canViewNotes: boolean; canExport: boolean }) {
+export default function SpeedDatingResultsTable({ results, cycleId, canViewNotes, canExport }: { results: SpeedDatingResults; cycleId: string; canViewNotes: boolean; canExport: boolean }) {
   const [failedHeadshots, setFailedHeadshots] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: ResultsSortKey; direction: Direction }>({ key: "adjusted", direction: "desc" });
@@ -133,7 +133,7 @@ export default function SpeedDatingResultsTable({ results, cycleId, canViewNotes
   });
   const graders = [...results.graders].sort((a, b) => (graderSort.direction === "desc" ? b[graderSort.key] - a[graderSort.key] : a[graderSort.key] - b[graderSort.key]) || a.evaluatorName.localeCompare(b.evaluatorName));
   const { summary } = results;
-  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}${cycleId ? `&cycleId=${encodeURIComponent(cycleId)}` : ""}&roundId=${encodeURIComponent(results.roundId)}`;
+  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}&cycleId=${encodeURIComponent(cycleId)}&roundId=${encodeURIComponent(results.roundId)}`;
 
   return (
     <section>

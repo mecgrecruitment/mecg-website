@@ -4,6 +4,7 @@
 // the CSV downloads from the JSON export.
 
 import { isRecord } from "../guards.ts";
+import { CYCLE_STATUSES } from "../workflow.ts";
 
 export const toolKinds = ["pipeline", "evidence", "lab"] as const;
 export type ToolKind = typeof toolKinds[number];
@@ -21,8 +22,7 @@ export const retentionClock: Record<RetentionCategory, string> = {
 };
 export const RETENTION_MAX_MONTHS = 240;
 
-const cycleStatuses = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"] as const;
-export type CycleStatus = typeof cycleStatuses[number];
+export type CycleStatus = typeof CYCLE_STATUSES[number];
 
 export type Overview = {
   cycle: { id: string; name: string | null; status: CycleStatus; archivedAt: string | null };
@@ -64,7 +64,7 @@ const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is
 export function parseOverview(raw: unknown): Overview | null {
   if (!isRecord(raw) || !isRecord(raw.cycle) || !Array.isArray(raw.tools)) return null;
   const { cycle } = raw;
-  if (!isText(cycle.id) || !isTextOrNull(cycle.name) || !isOneOf(cycleStatuses, cycle.status) || !isTextOrNull(cycle.archivedAt)) return null;
+  if (!isText(cycle.id) || !isTextOrNull(cycle.name) || !isOneOf(CYCLE_STATUSES, cycle.status) || !isTextOrNull(cycle.archivedAt)) return null;
   const tools: Overview["tools"] = [];
   for (const tool of raw.tools) {
     if (!isRecord(tool) || !isOneOf(toolKinds, tool.kind) || !isCount(tool.records) || typeof tool.full !== "boolean") return null;

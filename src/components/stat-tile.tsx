@@ -4,8 +4,6 @@ export default function StatTile({
 }: {
   label: string;
   value: string | number;
-  /** Ignored: every tile sits on a dark ground. Kept until callers stop passing it. */
-  tone?: "dark";
 }) {
   return (
     <div>

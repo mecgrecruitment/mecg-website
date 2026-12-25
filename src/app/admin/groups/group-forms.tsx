@@ -134,7 +134,7 @@ export default function GroupForms({
           [String(unassigned), "unassigned applicants"],
         ].map(([value, label]) => (
           <div key={label} className="rounded-xl bg-mecg-navy px-4 py-3">
-            <StatTile value={value} label={label} tone="dark" />
+            <StatTile value={value} label={label} />
           </div>
         ))}
       </div>

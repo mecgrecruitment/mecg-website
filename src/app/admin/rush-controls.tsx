@@ -11,7 +11,7 @@ import { requestRoundClose } from "./round-close-request";
 import FormField from "@/components/form-field";
 import { CLERK_PASSWORD_MIN_LENGTH } from "@/lib/clerk-password";
 import { requestCycleChange } from "./settings/cycle-request";
-import { canTransitionCycle } from "@/lib/workflow";
+import { canTransitionCycle, CYCLE_STATUSES } from "@/lib/workflow";
 import { cycleStatusLabel, memberRoleLabel } from "@/lib/labels";
 import { clonedCycleDestination, withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { authorizedFetch } from "@/lib/client-fetch";
@@ -20,7 +20,6 @@ type Option = { id: string; label: string };
 type MemberRole = MemberAccount["role"];
 const NO_DUPLICATE_ACCOUNT_IDS: string[] = [];
 
-const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"];
 const MEMBER_ROLES: readonly { value: MemberRole; label: string }[] = [
   { value: "MEMBER", label: "Member" },
   { value: "BOARD", label: "Board operations" },
@@ -427,7 +426,7 @@ export function CycleControls({ cycleId, cycleStatus, revision, blockedRounds = 
     <h2 id="cycle-progress-title">Cycle status</h2>
     <ol>
       {CYCLE_STATUSES.map((status, i) => <li key={status} aria-current={cycleStatus === status ? "step" : undefined}
-        data-past={i < CYCLE_STATUSES.indexOf(cycleStatus) || undefined}>
+        data-past={i < CYCLE_STATUSES.findIndex((value) => value === cycleStatus) || undefined}>
         <span aria-hidden="true">{i + 1}</span>{cycleStatusLabel(status)}
       </li>)}
     </ol>

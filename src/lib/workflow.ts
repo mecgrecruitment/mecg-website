@@ -1,3 +1,6 @@
+export const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"] as const;
+export const ROUND_STATUSES = ["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"] as const;
+
 const CYCLE_TRANSITIONS: Record<string, string[]> = {
   DRAFT: ["OPEN"],
   OPEN: ["IN_PROCESS"],
