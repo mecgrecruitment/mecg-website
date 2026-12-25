@@ -58,3 +58,17 @@ for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"
     }
   });
 }
+
+test("Join gives its countdown a link to the application", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-08-31") });
+  t.mock.module("next/image", { defaultExport: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }) });
+  t.mock.module("next/link", { defaultExport: ({ href, children }: { href: string; children: ReactNode }) => createElement("a", { href }, children) });
+  const countdowns: unknown[] = [];
+  t.mock.module("@/components/application-countdown", { defaultExport: (props: unknown) => { countdowns.push(props); return null; } });
+  const opensAt = "2027-09-01T01:00:00Z";
+  const cycle = { name: "Synthetic cycle", status: "OPEN", opensAt, closesAt: "2027-09-10T01:00:00Z" };
+  t.mock.module("@/lib/public-recruitment", { namedExports: { ...recruitment, fetchPublicRecruitment: async () => ({ kind: "available", cycle, events: [] }) } });
+  const { default: JoinPage } = await import("./page.tsx?case=countdown" as string);
+  renderToStaticMarkup(await JoinPage());
+  assert.deepEqual(countdowns, [{ opensAt, applyHref: "/apply" }]);
+});
