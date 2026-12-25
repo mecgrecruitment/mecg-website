@@ -10,12 +10,17 @@ import { createClient } from "@/lib/supabase/server";
 // and in browser history. Same-origin bytes need neither.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Both checks are read-only and the RPC identifies the caller from the session
+  // itself, so they run together. The session answer is still used first, and
+  // nothing reaches storage until both have passed.
+  const access = createClient().then((supabase) => screeningRpc<string>(supabase, "authorize_headshot_access", {
+    target_application_id: id,
+  }));
+  // A signed-out caller gets the 401 even when the access check fails outright.
+  access.catch(() => {});
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const supabase = await createClient();
-  const { data: path, error } = await screeningRpc<string>(supabase, "authorize_headshot_access", {
-    target_application_id: id,
-  });
+  const { data: path, error } = await access;
   if (error || typeof path !== "string" || !path) {
     if (error) console.error("headshot access denied", error);
     return NextResponse.json({ error: error?.code === "P0002" ? "Not found" : "Forbidden" }, { status: error?.code === "P0002" ? 404 : 403 });

@@ -21,12 +21,15 @@ export default async function EventKioskPage({ params, searchParams }: { params:
   const { id } = await params;
   const { token } = await searchParams;
   const supabase = await createClient();
-  const { data: event, error } = await supabase.from("events").select("id,name,cycle_id,location,starts_at,status").eq("id", id).maybeSingle();
+  // The count is read beside the event to save a wait, but nothing uses it until the checks below pass.
+  const [{ data: event, error }, { count, error: countError }] = await Promise.all([
+    supabase.from("events").select("id,name,cycle_id,location,starts_at,status").eq("id", id).maybeSingle(),
+    supabase.from("checkins").select("pnm_id", { count: "exact", head: true }).eq("event_id", id),
+  ]);
   if (error) throw error;
   if (!event) notFound();
   if (!event.cycle_id || (!hasPermission(user.memberships, event.cycle_id, "MANAGE_CYCLE") && !hasPermission(user.memberships, event.cycle_id, "RECRUITMENT_OPERATIONS"))) redirect("/access-denied");
 
-  const { count, error: countError } = await supabase.from("checkins").select("pnm_id", { count: "exact", head: true }).eq("event_id", id);
   if (countError) console.error("kiosk checkin count failed", countError);
 
   const headerList = await headers();
@@ -34,12 +37,14 @@ export default async function EventKioskPage({ params, searchParams }: { params:
   const protocol = host?.startsWith("localhost") || host?.startsWith("127.0.0.1") ? "http" : "https";
   const baseUrl = process.env.BASE_URL ?? `${protocol}://${host}`;
   const checkinUrl = token ? `${baseUrl}/checkin/${encodeURIComponent(token)}` : null;
-  const qr = checkinUrl ? await QRCode.toDataURL(checkinUrl, { width: 720, margin: 1, color: { dark: "#0b1339", light: "#ffffff" } }) : null;
   const closed = event.status === "CLOSED" || event.status === "CANCELLED";
+  // SVG, not PNG: this is rebuilt on every refresh, and the vector is quicker to make and smaller to send.
+  const qrSvg = checkinUrl && !closed ? await QRCode.toString(checkinUrl, { type: "svg", width: 720, margin: 1, color: { dark: "#0b1339", light: "#ffffff" } }) : null;
+  const qr = qrSvg ? `data:image/svg+xml;base64,${Buffer.from(qrSvg).toString("base64")}` : null;
 
   return (
     <main className="kiosk" data-closed={closed ? "true" : undefined}>
-      <KioskRefresh />
+      {closed ? null : <KioskRefresh />}
       <header className="kiosk-head">
         <Image src="/logos/mecg-white.svg" alt="MECG" width={168} height={40} className="h-10 w-auto" style={{ width: "auto" }} />
         <Link href={`/admin/events/${event.id}${token ? `?token=${encodeURIComponent(token)}` : ""}`} className="kiosk-exit">Exit screen</Link>
@@ -56,7 +61,7 @@ export default async function EventKioskPage({ params, searchParams }: { params:
           </p>
         </div>
         <div className="kiosk-code">
-          {qr && !closed ? (
+          {qr ? (
             <Image unoptimized src={qr} alt="Check-in QR code" width={720} height={720} preload />
           ) : (
             <p>{closed ? "Closed" : "Rotate the check-in code on the event page to show it here. The code is only shown right after it is made."}</p>

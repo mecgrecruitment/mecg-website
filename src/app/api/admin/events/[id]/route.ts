@@ -3,6 +3,7 @@ import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 
 async function context(id: string) {
@@ -51,6 +52,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const mapped = mapRpcError(error);
     return NextResponse.json(mapped.body, { status: mapped.status });
   }
+  refreshPublicPages();
   return NextResponse.json({ ok: true });
 }
 
@@ -70,5 +72,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const mapped = mapRpcError(error);
     return NextResponse.json(mapped.body, { status: mapped.status });
   }
+  refreshPublicPages();
   return NextResponse.json({ ok: true });
 }

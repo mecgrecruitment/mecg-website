@@ -632,7 +632,9 @@
 .rush-footer nav a, .rush-footer-contact a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
 .rush-footer-contact a + a { color: var(--rush-on-dark-muted); font-weight: 500; }
 .rush-footer-base { max-width: 1320px; margin: 56px auto 0; padding-top: 24px; border-top: 1px solid var(--rush-on-dark-line); color: var(--rush-on-dark-muted); font-size: var(--text-sm); }
-[data-marketing]:has(:is(.identity-team, .identity-join, .identity-work, .identity-contact, .identity-case-study)) .rush-footer-invite { display: none; }
+/* The page, footer and banner are siblings. Match across them with ~ instead of [data-marketing]:has(…): a :has() on
+   the wrapper makes the browser restyle the whole page on every animation frame. */
+:is(.identity-team, .identity-join, .identity-work, .identity-contact, .identity-case-study) ~ .rush-footer .rush-footer-invite { display: none; }
 
 /* Team: the club photo, followed by the staggered board portraits. */
 .rush-board {
@@ -867,7 +869,7 @@
 .rush-contact-board { display: flex; margin-bottom: 20px; }
 .rush-contact-board img { flex: none; width: clamp(34px, 3.2vw + 22px, 56px); height: auto; aspect-ratio: 1; margin-right: -10px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--rush-deep); }
 /* The footer is the same navy, so a hairline marks where the page ends. */
-[data-marketing]:has(.identity-contact) .rush-footer { border-top: 1px solid var(--rush-on-dark-line); }
+[data-marketing] > .identity-contact ~ .rush-footer { border-top: 1px solid var(--rush-on-dark-line); }
 .rush-contact-details h2 { margin: 0 0 8px; font-size: var(--text-lg); font-weight: 700; }
 .rush-contact-details p { max-width: 44ch; margin: 0; color: var(--rush-on-dark-muted); line-height: 1.5; }
 .rush-contact-details a { display: flex; align-items: center; min-height: 44px; color: var(--rush-light); font-weight: 600; text-decoration: none; }
@@ -1136,8 +1138,8 @@
   .rush-banner-dot { animation: rush-pulse 1.6s ease-in-out 2; }
 }
 @keyframes rush-banner-in { from { opacity: 0; transform: translate(-50%, 24px); } }
-[data-marketing]:has(.identity-join) .rush-banner { display: none; }
-[data-marketing]:has(.rush-banner):not(:has(.identity-join)) .rush-footer { padding-bottom: 112px; }
+[data-marketing] > .identity-join ~ .rush-banner { display: none; }
+[data-marketing] > .rush-footer:not(.identity-join ~ *):has(~ .rush-banner) { padding-bottom: 112px; }
 
 /* Solid navy keeps the controls legible without backdrop support. */
 .rush-banner {
@@ -1189,10 +1191,10 @@
     --rush-intro-fallback-delay: 820ms;
     --rush-intro-fallback-duration: 160ms;
   }
-  [data-marketing]:has(.rush-home-intro:not([hidden], [data-flight])) > .identity-header:not(:focus-within) {
+  [data-marketing] > .identity-header:has(~ * .rush-home-intro:not([hidden], [data-flight])):not(:focus-within) {
     animation: rush-home-header-fallback var(--rush-intro-fallback-duration) var(--rush-intro-fallback-delay) ease-out both;
   }
-  [data-marketing]:has(.rush-home-intro[data-flight]:not([hidden])) > .identity-header:not(:focus-within) {
+  [data-marketing] > .identity-header:has(~ * .rush-home-intro[data-flight]:not([hidden])):not(:focus-within) {
     animation: rush-home-header-in 280ms 250ms var(--ease-out) both;
   }
   .rush-home-intro:not([hidden]) {

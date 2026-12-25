@@ -74,6 +74,8 @@ function parseIntakeSchema(value: unknown): IntakeSchema | null {
 
 export default async function ApplyPage() {
   const clerkConfigured = hasClerkRuntimeConfiguration();
+  // Public and independent of who is signed in, so it loads while auth resolves. It never rejects.
+  const recruitmentRequest = fetchPublicRecruitment();
   let authUnavailable = false;
   // An unverified primary email throws like an outage but is not one: the
   // applicant has to act, and "reload in a moment" would never come true.
@@ -81,6 +83,8 @@ export default async function ApplyPage() {
   const isEmailUnverified = (error: unknown) =>
     typeof error === "object" && error !== null && (error as { code?: unknown }).code === "EMAIL_UNVERIFIED";
   let destination: Awaited<ReturnType<typeof currentDestination>> = null;
+  // Head start only: the await below shares this promise through React cache, and routing never reads it.
+  void currentUser().catch(() => {});
   try { destination = await currentDestination(); } catch (error) {
     if (isEmailUnverified(error)) emailUnverified = true;
     else authUnavailable = true;
@@ -96,10 +100,9 @@ export default async function ApplyPage() {
   const supabase = user ? await createClient() : null;
   // Signed-in applicants need the cycle window too: intake_schema reports
   // open:false for the whole period before opens_at, which is indistinguishable
-  // from a closed cycle without it. Fetched alongside the RPCs, not before them,
-  // so the extra anon call costs nothing on the wall clock.
+  // from a closed cycle without it.
   const [recruitment, { data: intake, error: intakeError }, { data: hasPastApplication }, { data: hasHeadshot, error: headshotError }] = await Promise.all([
-    fetchPublicRecruitment(),
+    recruitmentRequest,
     supabase ? supabase.rpc("intake_schema") : Promise.resolve({ data: null, error: null }),
     supabase ? supabase.rpc("is_applicant") : Promise.resolve({ data: false }),
     // The photo is stored outside the draft row, so the form has no other way to

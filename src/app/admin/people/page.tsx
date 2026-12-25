@@ -78,12 +78,15 @@ export default async function PeoplePage() {
   const canManage = hasPermission(user.memberships, cycleId, "MANAGE_MEMBERSHIPS");
   const canOnboard = user.memberships.some((membership) => membership.active && membership.cycleId === cycleId && ["BOARD", "OWNER"].includes(membership.role));
   const supabase = await createClient();
-  const [cycleResult, membersResult, directoryResult] = await Promise.all([
+  const [cycleResult, membersResult, directoryResult, onboardingResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single(),
     canManage
       ? supabase.from("memberships").select("id,user_id,role,active,profiles!inner(display_name,primary_email)").eq("cycle_id", cycleId)
       : Promise.resolve({ data: [], error: null }),
     supabase.rpc("cycle_directory", { target_cycle_id: cycleId }),
+    canOnboard
+      ? onboardingRpc<unknown>(supabase, "cycle_member_onboarding", { target_cycle_id: cycleId })
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (cycleResult.error) throw cycleResult.error;
   if (membersResult.error) throw membersResult.error;
@@ -91,7 +94,6 @@ export default async function PeoplePage() {
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
   const directory = parseDirectory(directoryResult.data);
-  const onboardingResult = canOnboard ? await onboardingRpc<unknown>(supabase, "cycle_member_onboarding", { target_cycle_id: cycleId }) : { data: [], error: null };
   if (onboardingResult.error) console.error("cycle member onboarding failed", onboardingResult.error);
   const onboarding = parseOnboarding(onboardingResult.data);
   const memberRows = membersResult.data ?? [];

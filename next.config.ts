@@ -94,6 +94,9 @@ const nextConfig: NextConfig = {
     "/admin/consulting/**": ["./content/consulting-hub.enc"],
     "/admin/consulting/research": ["./content/research.enc"],
   },
+  // Resized photos are kept for a month instead of four hours. Image URLs carry the
+  // deployment id, so a replaced photo still shows up with the deploy that ships it.
+  images: { minimumCacheTTL: 60 * 60 * 24 * 31 },
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
   poweredByHeader: false,
   async redirects() {
