@@ -24,7 +24,12 @@ const namedSelect = `${blindSelect},actor:profiles!audit_events_actor_id_fkey(di
 const at = "2026-12-01T12:00:00Z";
 type Call = { name: string; select?: string; filters: unknown[][] };
 
-function setup(t: TestContext, { role = "OWNER", decisions = true } = {}) {
+type DocumentRow = { application_id: string; status: string; object_path: string; original_filename: string; verified_size: number; page_count: number; ready_at: string };
+const attached = (object_path: string, original_filename: string): DocumentRow => ({ application_id: appId, status: "ATTACHED", object_path, original_filename, verified_size: 2048, page_count: 1, ready_at: at });
+
+function setup(t: TestContext, { role = "OWNER", decisions = true, conflict = false, profileStatus = "SUBMITTED", resumePath = null, documents = [], failing = null }: {
+  role?: string; decisions?: boolean; conflict?: boolean; profileStatus?: string; resumePath?: string | null; documents?: DocumentRow[]; failing?: string | null;
+} = {}) {
   // Each wave is a group of calls that start before any earlier call has answered.
   const waves: Call[][] = [];
   let waiting = 0;
@@ -32,7 +37,7 @@ function setup(t: TestContext, { role = "OWNER", decisions = true } = {}) {
     if (waiting === 0) waves.push([]);
     waiting += 1;
     waves.at(-1)!.push(call);
-    return new Promise((resolve) => setTimeout(() => { waiting -= 1; resolve({ data, error: null }); }, 5));
+    return new Promise((resolve) => setTimeout(() => { waiting -= 1; resolve(call.name === failing ? { data: null, error: { code: "XX000" } } : { data, error: null }); }, 5));
   };
   const auditRows = (resource: unknown) => resource === "Decision"
     ? [{ id: 4, actor_id: "approver", action: "DECISION_APPROVED", created_at: at, actor: { display_name: "Synthetic Approver" } }]
@@ -42,10 +47,13 @@ function setup(t: TestContext, { role = "OWNER", decisions = true } = {}) {
       { id: 3, actor_id: null, action: "APPLICATION_SUBMITTED", created_at: at, actor: null },
     ];
   const dataFor = (call: Call) => {
-    if (call.name === "applications") return { id: appId, cycle_id: "cycle", offer_response: null, offer_responded_at: null, offer_expires_at: null };
+    if (call.name === "applications") return { id: appId, cycle_id: "cycle", pnm_id: "pnm", offer_response: null, offer_responded_at: null, offer_expires_at: null };
     if (call.name === "decisions") return decisions ? [{ id: "decision", application_id: appId, outcome: "ACCEPT", status: "DRAFT", reason: "Synthetic reason", communication_preview: null, decision_approvals: [] }] : [];
     if (call.name === "audit_events") return auditRows(call.filters.find(([, key]) => key === "resource")?.[2]);
-    return call.name === "conflict_declarations" ? null : [];
+    // Documents honour their equality filters, so a dropped filter shows up in the page.
+    if (call.name === "application_documents") return documents.filter((row) => call.filters.every(([, key, value]) => Reflect.get(row, String(key)) === value));
+    if (call.name === "conflict_declarations") return conflict ? { id: "conflict" } : null;
+    return [];
   };
   const from = (name: string) => {
     const call: Call = { name, filters: [] };
@@ -68,7 +76,7 @@ function setup(t: TestContext, { role = "OWNER", decisions = true } = {}) {
   t.mock.module("@/lib/workspace-nav-preload", { namedExports: { preloadWorkspaceNav: () => {} } });
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => ({ id: "viewer", memberships: [{ cycleId: "cycle", active: true, role }] }) } });
   t.mock.module(new URL("./dossier-data.ts", import.meta.url).href, { namedExports: {
-    loadDossierProfile: () => request({ name: "profile", filters: [] }, null).then(() => ({ id: appId, status: "SUBMITTED", cycle_id: "cycle", pnm_id: "pnm", resume_storage_path: null, headshot_storage_path: null, pnms: person })),
+    loadDossierProfile: () => request({ name: "profile", filters: [] }, null).then(() => ({ id: appId, status: profileStatus, cycle_id: "cycle", pnm_id: "pnm", resume_storage_path: resumePath, headshot_storage_path: null, pnms: person })),
     loadDossierEvaluations: () => request({ name: "evaluations", filters: [] }, { id: appId, evaluation_assignments: [] }),
   } });
   t.mock.module(new URL("../../recruitment-dashboard-data.ts", import.meta.url).href, { namedExports: {
@@ -91,7 +99,8 @@ for (const decisions of [true, false]) {
     const waves = setup(t, { decisions });
     const html = await render(`names-${decisions}`);
     // The signed-in user check comes before these and is mocked.
-    assert.equal(waves.length, decisions ? 4 : 3);
+    assert.equal(waves.length, decisions ? 3 : 2);
+    assert.deepEqual(waves[0].map((call) => call.name), ["applications", "conflict_declarations"]);
     assert.equal(waves.flat().some((call) => call.name === "profiles"), false);
     assert.deepEqual(auditCalls(waves).map((call) => call.select), decisions ? [namedSelect, namedSelect] : [namedSelect]);
     assert.deepEqual(auditCalls(waves)[0].filters, [["eq", "resource", "Application"], ["in", "resource_id", [appId]]]);
@@ -111,4 +120,65 @@ test("the blind panel view never requests or shows activity names", async (t) =>
   assert.match(html, />Staff</);
   assert.match(html, />System</);
   assert.doesNotMatch(html, /Synthetic (Reviewer|Approver)|Unknown board member/);
+});
+
+test("the current resume is picked from several attached rows", async (t) => {
+  const waves = setup(t, { resumePath: "current.pdf", documents: [
+    attached("older.pdf", "Synthetic older.pdf"), attached("current.pdf", "Synthetic current.pdf"),
+    { ...attached("current.pdf", "Synthetic replaced.pdf"), status: "REPLACED" },
+    { ...attached("current.pdf", "Synthetic stranger.pdf"), application_id: "someone-else" },
+  ] });
+  const html = await render("two-documents");
+  assert.match(html, />Synthetic current\.pdf</);
+  assert.doesNotMatch(html, /Synthetic (older|replaced|stranger)\.pdf/);
+  // The request cannot wait for the profile's path, so it reads the path and matches it in code.
+  const request = waves[1].find((call) => call.name === "application_documents");
+  assert.ok(request, "the document read belongs to the main batch");
+  assert.match(request.select ?? "", /\bobject_path\b/);
+  assert.deepEqual(request.filters, [["eq", "application_id", appId], ["eq", "status", "ATTACHED"]]);
+});
+
+test("an attached row for another path is not shown as the resume", async (t) => {
+  const waves = setup(t, { resumePath: "current.pdf", documents: [attached("older.pdf", "Synthetic older.pdf")] });
+  const html = await render("path-mismatch");
+  assert.ok(waves[1].some((call) => call.name === "application_documents"));
+  assert.match(html, /The resume record is unavailable/);
+  assert.doesNotMatch(html, /Synthetic older\.pdf/);
+});
+
+test("a failed document read is logged and the rest of the file still renders", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  setup(t, { resumePath: "current.pdf", failing: "application_documents" });
+  const html = await render("document-error");
+  assert.match(html, /The resume record is unavailable/);
+  assert.match(html, />Synthetic Reviewer</);
+  assert.deepEqual(logged.mock.calls.map((call) => call.arguments[0]), ["resume metadata lookup failed"]);
+});
+
+for (const [caseName, options, message] of [
+  ["recused", { conflict: true }, /recused from viewing their file/],
+  ["conflict-unknown", { failing: "conflict_declarations" }, /could not be verified/],
+] as const) {
+  test(`a withheld file issues no later reads (${caseName})`, async (t) => {
+    if (caseName === "conflict-unknown") t.mock.method(console, "error", () => {});
+    const waves = setup(t, { ...options, resumePath: "current.pdf", documents: [attached("current.pdf", "Synthetic current.pdf")] });
+    const html = await render(caseName);
+    assert.match(html, message);
+    assert.deepEqual(waves.map((wave) => wave.map((call) => call.name)), [["applications", "conflict_declarations"]]);
+    assert.doesNotMatch(html, /Synthetic/);
+  });
+}
+
+test("an applicant outside the pipeline is not found", async (t) => {
+  setup(t, { profileStatus: "UNKNOWN" });
+  await assert.rejects(render("not-found"), /NOT_FOUND/);
+});
+
+test("the blind panel view never requests the resume record", async (t) => {
+  // A path on the profile proves the page itself withholds the read.
+  const waves = setup(t, { role: "PANEL", resumePath: "current.pdf", documents: [attached("current.pdf", "Synthetic current.pdf")] });
+  const html = await render("panel-documents");
+  assert.equal(waves.length, 3);
+  assert.equal(waves.flat().some((call) => call.name === "application_documents"), false);
+  assert.doesNotMatch(html, /Synthetic current\.pdf/);
 });
