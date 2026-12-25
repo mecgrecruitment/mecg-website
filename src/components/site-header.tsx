@@ -1,13 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import SignOutAction from "@/components/sign-out-action";
 
-const PublicAccountSession = dynamic(() => import("./public-account-session"), { ssr: false });
+type AccountSession = ComponentType<{ onSession: (signOut: (() => Promise<void>) | null) => void }>;
 const clerkConfigured = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim());
 
 const NAV_LINKS = [
@@ -18,7 +17,8 @@ const NAV_LINKS = [
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
-  const [accountRequested, setAccountRequested] = useState(false);
+  const [AccountSession, setAccountSession] = useState<AccountSession | null>(null);
+  const accountRequested = useRef(false);
   const [signOut, setSignOut] = useState<(() => Promise<void>) | null>(null);
   const accountFocus = useRef<HTMLElement | null>(null);
   const updateSession = useCallback((action: (() => Promise<void>) | null) => {
@@ -34,7 +34,16 @@ export default function SiteHeader() {
     }
     accountFocus.current = null;
   }, [signOut]);
-  const requestAccount = () => { if (clerkConfigured) setAccountRequested(true); };
+  // Set the loaded component directly. Revealing it through Suspense starts the page's view
+  // transition, and a Tab pressed during that transition loses the visitor's place in a form.
+  const requestAccount = () => {
+    if (!clerkConfigured || accountRequested.current) return;
+    accountRequested.current = true;
+    import("./public-account-session").then(
+      (module) => setAccountSession(() => module.default),
+      () => { accountRequested.current = false; },
+    );
+  };
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -92,7 +101,7 @@ export default function SiteHeader() {
         }
       }}
     >
-      {accountRequested && <PublicAccountSession onSession={updateSession} />}
+      {AccountSession && <AccountSession onSession={updateSession} />}
       <div className="site-header-row">
         <Link href="/home" className="site-header-brand" aria-label="MECG home" onClick={() => setOpen(false)}>
           <Image src={overlay ? "/logos/mecg-white.svg" : "/logos/mecg-color.svg"} alt="" width={120} height={36} preload />
