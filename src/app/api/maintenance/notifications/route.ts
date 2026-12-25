@@ -7,6 +7,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
+// Log the database code only; the message can carry row values.
+function queueFailureCode(error: { code?: string } | null) {
+  if (!error) return "MALFORMED_BATCH";
+  return error.code && /^[0-9A-Z]{5,12}$/.test(error.code) ? error.code : "unknown";
+}
+
 async function run(request: NextRequest) {
   const expected = process.env.CRON_SECRET?.trim();
   if (!expected) return NextResponse.json({ error: "Not configured" }, { status: 503 });
@@ -18,7 +24,7 @@ async function run(request: NextRequest) {
   const { data, error } = await supabase.rpc("begin_notification_run");
   const batch = error ? null : parseNotificationBatch(data);
   if (!batch) {
-    operationalLog("error", { event: "cron.notifications_degraded", code: "QUEUE_UNAVAILABLE" });
+    operationalLog("error", { event: "cron.notifications_degraded", code: "QUEUE_UNAVAILABLE", detail: { dbCode: queueFailureCode(error) } });
     return NextResponse.json({ error: "Could not load notification queue" }, { status: 503 });
   }
   if (batch === "busy") return NextResponse.json({ busy: true, processed: 0 });
