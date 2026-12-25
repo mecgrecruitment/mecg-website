@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 const assignmentId = "assignment-1";
 const revision = "10000000-0000-4000-8000-000000000001";
 const mutationId = "20000000-0000-4000-8000-000000000002";
@@ -9,7 +10,7 @@ const params = () => ({ params: Promise.resolve({ assignmentId }) });
 const req = (method: string, body?: unknown) => new NextRequest(`http://localhost/api/member/evaluations/${assignmentId}/draft`, { method, ...(body ? { body: JSON.stringify(body), headers: { "content-type": "application/json" } } : {}) });
 for (const scenario of ["get", "write", "conflict", "malformed", "legacy", "delete"] as const) {
   test(`evaluation draft v2 route ${scenario}`, async (t) => {
-    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "evaluator" }) } });
+    t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
     const calls: { name: string; args: unknown }[] = [];
     t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc: async (name: string, args: unknown) => {
       calls.push({ name, args });

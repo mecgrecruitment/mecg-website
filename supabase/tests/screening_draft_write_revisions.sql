@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(51);
+select extensions.plan(53);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('79000000-0000-4000-8000-000000000001','screen-cas-one@example.invalid','{"display_name":"Synthetic reader"}'),
  ('79000000-0000-4000-8000-000000000002','screen-cas-two@example.invalid','{"display_name":"Synthetic replacement"}');
@@ -67,6 +67,12 @@ select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-
 select extensions.throws_ok($$select rush.save_screening_review_draft_v2('screen-cas-assignment','[{"criterionId":"screen-cas-criterion","score":"4","note":"Observed"}]','Newer','ADVANCE',(current_setting('test.screen_first')::jsonb->>'revision')::uuid,'50000000-0000-4000-8000-000000000003')$$,'42501','reviewer access revoked','revoked role cannot replay receipt');
 set local role postgres;
 update rush.memberships set active=true where user_id='79000000-0000-4000-8000-000000000001';
+update rush.profiles set active=false where id='79000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-cas-assignment')$$,'42501','reviewer access revoked','inactive profile cannot load');
+select extensions.throws_ok($$select rush.save_screening_review_draft_v2('screen-cas-assignment','[{"criterionId":"screen-cas-criterion","score":"4","note":"Observed"}]','Inactive','ADVANCE',(current_setting('test.screen_second')::jsonb->>'revision')::uuid,'50000000-0000-4000-8000-000000000009')$$,'42501','reviewer access revoked','inactive profile cannot save a draft');
+set local role postgres;
+update rush.profiles set active=true where id='79000000-0000-4000-8000-000000000001';
 insert into rush.conflict_declarations(application_id,declarer_id,reason) values('screen-cas-app','79000000-0000-4000-8000-000000000001','Synthetic conflict');
 set local role authenticated;
 select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-cas-assignment')$$,'42501','conflict declared','conflict blocks draft access');
