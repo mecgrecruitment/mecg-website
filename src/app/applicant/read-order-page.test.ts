@@ -22,12 +22,15 @@ test("applicant portal checks routing before using reads that ran beside it", as
   let role: string | null = null;
   let applicationStatus = "SUBMITTED";
   let dashboard: "rows" | "empty" | "failed" = "rows";
+  let canStart = false;
+  let intakeFailed = false;
 
   // Database double. Requests issued before the next flush are one sequential
   // wait, and nothing in a wait is answered until the whole wait was issued.
+  // Like a Supabase query, a read is sent when awaited and again on every await.
   let waits: string[][] = [];
   let pending: Array<() => void> = [];
-  const read = (name: string, result: Result) => new Promise<Result>((resolve) => {
+  const send = (name: string, result: Result) => new Promise<Result>((resolve) => {
     if (!pending.length) {
       waits.push([]);
       setImmediate(() => { const batch = pending; pending = []; for (const answer of batch) answer(); });
@@ -35,6 +38,10 @@ test("applicant portal checks routing before using reads that ran beside it", as
     waits[waits.length - 1].push(name);
     pending.push(() => resolve(result));
   });
+  const read = (name: string, result: Result): PromiseLike<Result> => ({
+    then: (onfulfilled, onrejected) => send(name, result).then(onfulfilled, onrejected),
+  });
+  const intakeRequests = () => waits.flat().filter((name) => name === "intake_schema").length;
   const ok = (data: unknown): Result => ({ data, error: null });
   const row = () => ({ application_id: "app-1", applicant_name: "Test Applicant", cycle_name: "Fall 2026", display_status: applicationStatus, released_outcome: null, offer_response: null, has_resume: true, responses: [] });
   const rpc = (name: string): Result => {
@@ -43,9 +50,9 @@ test("applicant portal checks routing before using reads that ran beside it", as
     if (name === "is_applicant") return ok(true);
     if (name === "applicant_dashboard") return dashboard === "failed" ? { data: null, error: { message: "dashboard unavailable" } } : ok(dashboard === "rows" ? [row()] : []);
     if (name === "applicant_schedule") return ok({ rsvps: [], openSlots: [], openBuddy: [] });
-    if (name === "intake_schema") return ok({ open: true, cycleId: "fall", needsInfo: false, draft: applicationStatus === "DRAFT" ? { name: "Test Applicant" } : null });
+    if (name === "intake_schema") return intakeFailed ? { data: null, error: { message: "intake unavailable" } } : ok({ open: true, cycleId: "fall", needsInfo: false, draft: applicationStatus === "DRAFT" ? { name: "Test Applicant" } : null });
     if (name === "my_offer_deadlines") return ok({});
-    if (name === "can_start_application") return ok(false);
+    if (name === "can_start_application") return ok(canStart);
     return ok(null);
   };
   const client = {
@@ -85,21 +92,42 @@ test("applicant portal checks routing before using reads that ran beside it", as
     return true;
   };
 
-  await t.test("a submitted applicant's page needs four sequential waits", async () => {
+  await t.test("a submitted applicant's page needs three sequential waits and one intake request", async () => {
     await load();
-    assert.equal(waits.length, 4, JSON.stringify(waits));
+    assert.equal(waits.length, 3, JSON.stringify(waits));
+    assert.equal(intakeRequests(), 1);
     assert.deepEqual(waits[0], ["current_user_context"]);
     assert.ok(waits[1].includes("memberships") && waits[1].includes("applicant_dashboard"));
-    assert.deepEqual(waits[3].toSorted(), ["applications", "messages"]);
+    assert.deepEqual(waits[2].toSorted(), ["applications", "messages"]);
   });
 
   await t.test("a draft reads its editing access once beside the dashboard", async () => {
     applicationStatus = "DRAFT";
     await load();
     assert.ok(waits[1].includes("intake_schema"));
-    assert.equal(waits.length, 4, JSON.stringify(waits));
-    assert.deepEqual(waits[3].toSorted(), ["applications", "messages"]);
+    assert.equal(waits.length, 3, JSON.stringify(waits));
+    assert.equal(intakeRequests(), 1);
+    assert.deepEqual(waits[2].toSorted(), ["applications", "messages"]);
     applicationStatus = "SUBMITTED";
+  });
+
+  await t.test("a failed intake read stops the page only when routing depends on it", async (t) => {
+    const logs = t.mock.method(console, "error", () => {});
+    intakeFailed = true;
+    await assert.rejects(load(), { message: "intake unavailable" });
+    assert.equal(intakeRequests(), 1);
+    // Routing answers /apply without the intake, so the page logs and renders.
+    canStart = true;
+    applicationStatus = "DRAFT";
+    await load();
+    assert.equal(intakeRequests(), 1);
+    assert.deepEqual(logs.mock.calls.map((call) => call.arguments[0]), ["applicant editing access lookup failed"]);
+    canStart = false;
+    applicationStatus = "SUBMITTED";
+    role = "MEMBER";
+    await assert.rejects(load(), redirectsTo("/member"));
+    role = null;
+    intakeFailed = false;
   });
 
   await t.test("staff go to their workspace whatever the dashboard returned, with no follow-up reads", async () => {

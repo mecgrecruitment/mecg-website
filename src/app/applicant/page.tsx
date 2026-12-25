@@ -117,17 +117,20 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
   const { submitted, action, slot } = await searchParams;
   const user = await requireUser();
   const supabase = await createClient();
+  // The routing check and this page both need the intake. A Supabase query sends
+  // again on every await, so start it once as a real promise and share that.
+  const intakeRead = Promise.resolve(supabase.rpc("intake_schema"));
   // Every read here returns only the caller's own rows or public dates, so it
   // can run beside the routing check. Nothing is used until that check passes.
   const [destination, dashboard, schedule, intake, deadlinesResult, recruitment, onboardingResult, intakeResult] = await Promise.all([
-    destinationForUser(supabase, user.id),
+    destinationForUser(supabase, user.id, intakeRead),
     supabase.rpc("applicant_dashboard"),
     supabase.rpc("applicant_schedule"),
     supabase.rpc("can_start_application"),
     supabase.rpc("my_offer_deadlines"),
     supabase.rpc("public_recruitment"),
     onboardingRpc<unknown>(supabase, "my_member_onboarding"),
-    supabase.rpc("intake_schema"),
+    intakeRead,
   ]);
   // /apply is allowed through. A past applicant with a newly open cycle is now
   // routed there on login, but must still be able to open their own history.
