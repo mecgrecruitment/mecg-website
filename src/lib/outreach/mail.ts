@@ -3,7 +3,6 @@ import { emailCases, exampleFor, followUpExample } from "./cases.ts";
 import {
   identity,
   packets,
-  proof,
   type Lead,
   type Policy,
   type Packet,
@@ -207,8 +206,6 @@ export function emailIdea(saved: string) {
     verbs.has(w.toLowerCase()) ? w.toLowerCase() : w,
   );
 }
-// One source for both preview and the Apollo template contract. Render one or
-// two bullet variants explicitly. Do not let missing values become empty bullets.
 // All sentences live in this function so the copy can be swapped in one place.
 // Greetings and signatures are added by templates().
 function wording(v: Record<string, string>, sender: Sender) {
@@ -314,7 +311,6 @@ export function preview(c: Lead, r: Result, ctx: MailContext): Preview {
         ? "December 23 is for Tier A only"
         : "Pre-Christmas sends are for Tier A only",
     );
-  // The emails no longer carry a company-specific opening, so no opening checks.
   if (
     !file?.checked ||
     !ctx.sender ||

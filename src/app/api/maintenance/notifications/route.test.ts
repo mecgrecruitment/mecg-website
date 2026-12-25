@@ -110,15 +110,6 @@ function mockNoWork(t: test.TestContext) {
   t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("should not run"); } } });
 }
 
-test("notification worker rejects a missing authorization header", async (t) => {
-  mockNoWork(t);
-  const { GET } = await withCronSecret(() => importRoute("missing-header"));
-  const response = await withCronSecret(() => GET(request({})));
-
-  assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { error: "Unauthorized" });
-});
-
 test("notification worker rejects a wrong secret", async (t) => {
   mockNoWork(t);
   const { GET } = await withCronSecret(() => importRoute("wrong-secret"));

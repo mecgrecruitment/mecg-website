@@ -261,7 +261,6 @@ export async function pull(env: Runtime, api: Apollo) {
       );
     }
     for (const id of [...changes].slice(0, 4)) {
-      if (!related.has(id)) continue;
       feeds.set(id, await api.events(id));
       const events = decodeEvents(
         current,

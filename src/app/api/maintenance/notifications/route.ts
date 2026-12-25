@@ -64,4 +64,3 @@ async function run(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) { return run(request); }
-export async function POST(request: NextRequest) { return run(request); }

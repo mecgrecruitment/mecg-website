@@ -9,8 +9,6 @@ const globalTimers: Timers<ReturnType<typeof setTimeout>> = {
   clear: (handle) => clearTimeout(handle),
 };
 
-export type RetryBackoff = ReturnType<typeof createRetryBackoff>;
-
 // Per-key bounded retry. Each failure calls `schedule`, which queues the next
 // attempt until the delays run out and then returns false. A newer edit, a
 // success or a manual retry calls `reset`, which drops the queued attempt and

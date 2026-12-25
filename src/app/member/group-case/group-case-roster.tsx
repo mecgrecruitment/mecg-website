@@ -570,7 +570,6 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
                   </button>
                   {expanded && (
                     <div id={bodyId} className="mt-3 pl-[3.75rem]">
-                      {/* top = WorkspaceNav's top-3 (12px) + its 56px shell. */}
                       <div className="sticky top-0 z-10 -mx-2 flex items-center justify-between gap-3 bg-white/95 px-2 py-2 backdrop-blur">
                         <span className="text-sm font-semibold text-mecg-navy">{row.name}</span>
                         <span className="text-xs text-muted">{`${scoredCount} of ${initial.criteria.length} dimensions rated`}</span>

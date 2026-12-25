@@ -146,8 +146,6 @@ export function verifyAudit(input: unknown): VerifiedBatch {
       companies.every(
         (c) =>
           c.sources.includes(c.id) &&
-          c.parent &&
-          c.domain &&
           c.research.judgment === "unreviewed" &&
           !c.research.ledgerCheckedOn,
       ) &&

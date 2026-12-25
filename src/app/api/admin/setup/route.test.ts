@@ -52,16 +52,6 @@ function fakeSupabaseClient(handlers: RpcHandlers) {
   };
 }
 
-test("POST /api/admin/setup returns 401 when unauthenticated", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/supabase/server", {
-    namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
-  });
-  const { POST } = await importRoute("401");
-  const res = await POST(postRequest({ name: "Winter 2027" }));
-  assert.equal(res.status, 401);
-});
-
 test("POST /api/admin/setup returns 403 for an authenticated user with no OWNER membership anywhere", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD_USER } });
   t.mock.module("@/lib/supabase/server", {

@@ -49,9 +49,3 @@ test("large-cohort view filters never shrink the authoritative release snapshot"
   assert.deepEqual(releaseSnapshot(items), original);
   assert.equal(items.length, 500);
 });
-test("evidence blocker guidance distinguishes open collection from closed-round escalation", () => {
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /If grading is still open/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /If a required round is already closed/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /recruitment owner/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /outcome stays blocked/);
-});

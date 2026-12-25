@@ -1,8 +1,5 @@
 export const STATS = [
   { value: "80+", label: "Members", context: "Active in 2026" },
-  { value: "30+", label: "Projects", context: "Since founding" },
-  { value: "2023", label: "Founded", context: "First cohort, Winter 2024" },
-  { value: "20+", label: "Majors", context: "Open across Michigan" },
 ];
 
 /** The home page story, one entry per year. Counts are the club's published figures for that year. */
@@ -150,25 +147,6 @@ export const PAST_PROJECTS = [
   },
 ] as const;
 
-export const PILLARS = [
-  {
-    title: "Professional Development",
-    body: "We help members build confidence in consulting, communication, networking, and recruiting through workshops, mentorship, and hands-on practice.",
-  },
-  {
-    title: "Education",
-    body: "Members learn the basics of consulting, problem solving, analysis, and presentation in a way that is approachable no matter their major or background.",
-  },
-  {
-    title: "Project Experience",
-    body: "Our teams work with real clients during the semester, turning open-ended questions into research, recommendations, and clear next steps.",
-  },
-  {
-    title: "Community",
-    body: "MECG is also a group of people who want to know each other well. We make space for mentorship, social events, and friendships outside of project work.",
-  },
-] as const;
-
 // Each question is a real one from a recent MECG project. Clients stay unnamed here
 // because their engagements are covered by confidentiality agreements; add a name
 // only after that client has agreed in writing to be listed.
@@ -186,8 +164,6 @@ export const SEMESTER_FACTS = [
   ["Team", "6–8 members"],
   ["Confidentiality", "NDAs supported"],
 ] as const;
-
-export const HOMEPAGE_LEADERS = BOARD.slice(0, 3);
 
 export const ENGAGEMENT_STEPS = [
   ["Explore fit", "We learn what you’re deciding and tell you whether we’re the right team."],

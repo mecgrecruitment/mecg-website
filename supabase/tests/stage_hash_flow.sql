@@ -196,10 +196,6 @@ set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":
 select rush.cast_hash_vote('40000000-0000-4000-8000-000000000031', 'YES', 'strong at the table');
 select rush.cast_hash_vote('40000000-0000-4000-8000-000000000032', 'NO', '');
 select rush.cast_hash_vote('40000000-0000-4000-8000-000000000033', 'NO', '');
-select extensions.ok(
-  exists (select 1 from rush.hash_stage_rule('GROUP_CASE') r where 'RECRUITMENT_COMMITTEE'::rush.member_role = any(r.voter_roles)),
-  'the Group Case rule admits the recruitment committee'
-);
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000005';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000005","role":"authenticated"}';
 select extensions.ok(

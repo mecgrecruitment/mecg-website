@@ -1,6 +1,5 @@
 import type { PublicRecruitmentEvent } from "@/lib/public-recruitment";
 
-// Rush-week mode for the home page: the next public event, and whether it is today in Ann Arbor.
 // An event with no end time counts as running for two hours, the length of a typical rush event.
 export const DEFAULT_RUSH_EVENT_LENGTH_MS = 2 * 60 * 60 * 1000;
 const DETROIT_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" });

@@ -628,12 +628,6 @@
     text-align: center;
     font-size: var(--text-sm);
   }
-  .directory .research-nav button:first-child {
-    grid-column: span 1;
-  }
-  .directory .research-nav {
-    grid-template-columns: 1.4fr 0.8fr 1fr 1fr;
-  }
   .directory .research-actions {
     gap: 8px;
   }
@@ -672,9 +666,6 @@
 }
 .directory .propose-source .caution {
   margin-bottom: 12px;
-}
-.directory .review-verdict:has(.propose-source[open]) {
-  position: static;
 }
 
 .directory .audit-facts :is(.flag-review, .listing-note) {
@@ -722,7 +713,6 @@
   border-block: 1px solid var(--color-line-strong);
 }
 .directory .campus-context summary {
-  cursor: pointer;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -795,7 +785,6 @@
 }
 
 .directory .staffing-review small {
-  display: block;
   margin-top: 8px;
 }
 
@@ -814,7 +803,6 @@
   margin-top: 0;
 }
 .directory :is(.second-status, .cross-check) small {
-  display: block;
   margin-top: 8px;
 }
 .directory .cross-check details {
@@ -823,5 +811,4 @@
 .directory .cross-check summary {
   color: var(--color-mecg-blue);
   font-weight: 600;
-  cursor: pointer;
 }

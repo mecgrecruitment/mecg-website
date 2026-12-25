@@ -74,4 +74,3 @@ async function prune(request: NextRequest) {
 }
 
 export const GET = prune;
-export const POST = prune;

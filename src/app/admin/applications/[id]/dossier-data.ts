@@ -32,7 +32,6 @@ export async function loadDossierProfile(client: Client, cycleId: string, id: st
     client.from("applications")
       .select("id,status,cycle_id,pnm_id,resume_storage_path,pnms!inner(name,contact,preferred_name,phone,class_year,major,linkedin_url,accessibility_notes)")
       .eq("cycle_id", cycleId).eq("id", id).maybeSingle(),
-    // Older schemas may not yet have a headshot column.
     audience === "operator" ? client.from("applications").select("headshot_storage_path")
       .eq("cycle_id", cycleId).eq("id", id).maybeSingle() : null,
   ]);

@@ -834,15 +834,6 @@ function PipelineBoardInner({
                             <Link href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} className="inline-flex min-h-10 items-center font-semibold text-mecg-navy hover:underline">
                               {application.name}
                             </Link>
-                            {canOperate && (
-                              <PipelineStatusForm
-                                applicationId={application.id}
-                                cycleId={cycleId}
-                                status={application.status}
-                                controlId={`decided-${application.id}`}
-                                canAdvance={canAdvance}
-                              />
-                            )}
                           </div>
                         ))}
                         {!column.length && <p className="text-xs text-muted">None</p>}

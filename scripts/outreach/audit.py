@@ -468,19 +468,7 @@ def audit(
     refresh=None,
 ):
     today = datetime.now(timezone.utc).date()
-    screens = screens or {}
     screened = set()
-    flags = flags or {}
-    observations = observations or {}
-    secondary = secondary or {}
-    staff = staff or {}
-    projects = projects or {}
-    plans = plans or {}
-    angles = angles or {}
-    campus = campus or {}
-    checks = checks or {}
-    staffing = staffing or {}
-    refresh = refresh or {}
     if refresh.keys() - {r["domain"] for r in data["rows"]}:
         raise ValueError("Unknown company in the proposed updates")
     if staffing.keys() - {r["domain"] for r in data["rows"]}:
@@ -493,8 +481,6 @@ def audit(
         raise ValueError("Unknown company in project discussion notes")
     if plans.keys() - {r["domain"] for r in data["rows"]}:
         raise ValueError("Unknown company in proposed tests")
-    publications = publications or {}
-    gaps = gaps or {}
     if publications.keys() & projects.keys():
         raise ValueError("Reconcile existing and replacement project evidence first")
     if flags.keys() & screens.keys():

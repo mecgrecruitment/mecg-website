@@ -36,46 +36,6 @@ insert into rush.evaluations(id,assignment_id,evaluator_id,rubric_id,status,evid
 insert into rush.criterion_ratings(evaluation_id,criterion_id,score,note)
  select id,'ed-criterion',4,'Observed a clear evidence-based contribution.' from rush.evaluations where rubric_id='ed-rubric';
 
--- Snapshot the exact preceding readiness definition for parity assertions.
-create or replace function pg_temp.previous_readiness(target_application_id text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from rush.applications a
-    join rush.rounds r on r.cycle_id = a.cycle_id and r.weight > 0
-    where a.id = target_application_id and a.status not in ('DRAFT', 'WITHDRAWN')
-  ) and not exists (
-    select 1
-    from rush.applications a
-    join rush.rounds r on r.cycle_id = a.cycle_id and r.weight > 0
-    where a.id = target_application_id
-      and (
-        r.status not in ('FROZEN', 'FINALIZED')
-        or (
-          select count(distinct ea.evaluator_id)
-          from rush.evaluation_assignments ea
-          join lateral (
-            select evaluation.* from rush.evaluations evaluation
-            where evaluation.assignment_id = ea.id and evaluation.voided_at is null
-            order by evaluation.version desc limit 1
-          ) e on true
-          join rush.rubrics rubric on rubric.id = e.rubric_id and rubric.round_id = r.id
-            and rubric.id = (select active.id from rush.rubrics active where active.round_id = r.id order by active.version desc limit 1)
-          cross join lateral rush.evaluation_observation_quality(e.id) quality
-          where ea.round_id = r.id
-            and ea.application_id = a.id
-            and e.status = 'LOCKED' and quality.valid
-            and not exists (select 1 from rush.conflict_declarations conflict
-              where conflict.application_id = a.id and conflict.declarer_id = ea.evaluator_id)
-        ) < 2
-      )
-  );
-$$;
 
 select extensions.ok(not has_function_privilege('anon','rush.decision_evidence_diagnostics(text)','EXECUTE'),'anonymous cannot execute diagnostics');
 select extensions.ok(not has_function_privilege('authenticated','rush.decision_evidence_rounds(text)','EXECUTE'),'private evidence helper cannot be probed');

@@ -2,22 +2,14 @@
 body {
   --font-ui: var(--font-body), "Segoe UI", Helvetica, Arial, sans-serif;
   --identity-radius: 4px;
-  --identity-section-space: clamp(64px, 7vw, 104px);
   background: var(--color-paper);
 }
 [data-marketing] { color: var(--color-mecg-navy); background: white; }
-[data-marketing] main :is(h1,h2), [data-marketing] .display-face {
-  font-weight: 800; letter-spacing: var(--tracking-heading);
-}
 :is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { border-radius: var(--identity-radius); padding: 12px 24px; }
 [data-marketing] .button-primary { font-weight: 600; }
 [data-marketing] :is(.rounded-xl,.rounded-lg) { border-radius: 4px; }
 [data-marketing] .shadow-lift { box-shadow: none; }
-/* Public footers end with a concrete invitation and a quieter directory. */
-/* People: club photograph before the board directory, preserving every profile. */
-/* Each interior cover has its own job rather than repeating the homepage. */
 [data-marketing] :is(input,textarea,select) { border-radius: var(--identity-radius); }
-/* A restrained working canvas. Persistent navigation stays subordinate to the work. */
 /* Keep input and panel geometry shared with workspace.css. */
 :root {
   --workspace-canvas: color-mix(in srgb, var(--color-public-ground) 48%, white);
@@ -37,12 +29,6 @@ body {
 @media (prefers-reduced-motion:reduce) {
   [data-marketing] *,[data-marketing] *::before,[data-marketing] *::after { scroll-behavior: auto; animation: none; transition: none; }
 }
-/* Raised forms/status cards must paint above the cover they overlap. */
-
-/* Owner rule: public content is present immediately, never revealed by scrolling. */
-
-/* Confirmation batch: readable word shapes, visible availability, task-first phones. */
-.application-editor > .surface-card { border-top: 3px solid var(--color-mecg-blue); }
 /* Account, check-in and 404 screens share the public site's pill actions. */
 .identity-portal :is(.button-primary, .button-secondary) { border-radius: 999px; }
 

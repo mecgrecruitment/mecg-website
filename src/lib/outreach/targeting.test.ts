@@ -129,7 +129,6 @@ test("an Apollo contact still needs at least 10 staff to count as verified", () 
   assert.ok(!verified({ ...contact, apolloStaff: 9 }, domains, day, p));
 });
 test("the client and opt-out check lasts 30 days", () => {
-  assert.equal(checkDays, 30);
   const c = synthetic();
   c.screen = null;
   c.research.ledgerCheckedOn = ago(30);

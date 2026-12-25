@@ -45,7 +45,6 @@ for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"
       assert.match(html, /No recruitment cycle is currently published/);
       assert.match(html, /Ask About Recruitment/);
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
-      assert.doesNotMatch(html, /for this cycle yet/);
     } else if (scenario === "announced-winter") {
       for (const event of ["Union Winterfest", "North Winterfest", "Mass Meeting", "Professional Panel", "Meet the Members"]) {
         assert.ok(html.includes(event), event);

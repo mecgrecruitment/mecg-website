@@ -4,9 +4,6 @@
   background: var(--rush-white);
 }
 
-.inner {
-  margin-inline: auto;
-}
 
 .header {
   display: grid;
@@ -84,7 +81,6 @@
 
   /* Hovering or tabbing into a belt lets it settle so a logo can be read. */
   .belt:hover .run,
-  .belt:focus-within .run {
     animation-play-state: paused;
   }
 

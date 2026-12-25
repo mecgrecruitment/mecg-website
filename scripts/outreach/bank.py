@@ -158,28 +158,10 @@ def report(rows, today, followups=False):
     return "\n".join(lines)+"\n"
 
 
-def stage(rows, db):
-    # Only update existing W27 leads, with an optimistic revision lock.
-    for r in rows:
-        current=db("leads",{"domain":"eq."+r["domain"],"select":"id,revision,stage,request,research"})
-        if not current or current[0]["stage"] not in ("Research","Review") or current[0]["request"]:
-            continue
-        lead=current[0]
-        if lead["research"].get("bank")==r:
-            continue
-        research={**lead["research"],"bank":r}
-        research.pop("decision",None)
-        changed=db("leads",{"id":"eq."+lead["id"],"revision":"eq."+str(lead["revision"])},
-                   {"research":research,"actor":"worker","stage":"Review"},"PATCH")
-        if not changed:
-            raise RuntimeError("Newer edit. Review before retrying.")
-
-
 if __name__=="__main__":
     args=argparse.ArgumentParser()
     for arg in ("snapshots","notes","output"):
         args.add_argument(arg,type=Path)
-    args.add_argument("--stage-reviewed",action="store_true")
     args.add_argument("--followups",action="store_true")
     a=args.parse_args()
     today=dt.datetime.now(dt.timezone.utc).date()
@@ -189,8 +171,3 @@ if __name__=="__main__":
     (a.output/(version+".json")).write_text(json.dumps(rows,indent=2))
     (a.output/"BANK.md").write_text(report(rows,today,a.followups))
     print(version, len(rows))
-    if a.stage_reviewed and a.followups:
-        raise ValueError("Resolve aliases before staging")
-    if a.stage_reviewed:
-        from worker import db
-        stage(rows,db)

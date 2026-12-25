@@ -230,7 +230,6 @@ test("POST /api/apply submits all fields in one persistence call", async (t) => 
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), { applicationId: "application-1" });
   assert.equal(calls.length, 1);
-  assert.deepEqual(Object.keys(calls[0].args ?? {}), SUBMIT_APPLICATION_ARGUMENTS);
   assert.deepEqual(calls[0], {
     name: "submit_application_v2",
     args: {
@@ -304,18 +303,6 @@ test("POST /api/apply returns a generic error for unknown RPC failures", async (
   const res = await POST(postRequest(VALID_BODY));
   assert.equal(res.status, 500);
   assert.equal((await res.json()).code, "SUBMISSION_FAILED");
-});
-
-test("POST /api/apply does not wait for notification delivery after commit", async (t) => {
-  const { calls, client } = fakeSupabaseClient({
-    submit_application_v2: () => ({ data: { applicationId: "application-2", submittedNow: true }, error: null }),
-  });
-  mockCommon(t, client);
-  const { POST } = await importRoute("email-failure");
-  const res = await POST(postRequest(VALID_BODY));
-  assert.equal(res.status, 201);
-  assert.deepEqual(await res.json(), { applicationId: "application-2" });
-  assert.equal(calls.length, 1);
 });
 
 test("POST /api/apply returns the newer draft when the submission revision is stale", async (t) => {

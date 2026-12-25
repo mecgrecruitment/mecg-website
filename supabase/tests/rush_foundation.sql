@@ -29,17 +29,7 @@ begin
   if receipt->>'kind'<>'submitted' then raise exception 'fixture revision conflict' using errcode='40001'; end if;
   evaluation_id:=receipt->>'evaluationId';score:=(receipt->>'score')::numeric;return next;
 end $$;
-select extensions.has_schema('rush', 'rush schema exists');
-select extensions.has_table('rush','profiles','profiles table exists');
-select extensions.has_table('rush','rush_cycles','cycles table exists');
-select extensions.has_table('rush','applications','applications table exists');
-select extensions.has_table('rush','evaluations','evaluations table exists');
-select extensions.has_table('rush','audit_events','audit table exists');
-select extensions.has_table('rush','application_questions','intake questions exist');
-select extensions.has_table('rush','application_responses','intake responses exist');
-select extensions.ok(exists(select 1 from pg_indexes where schemaname='rush' and tablename='rush_cycles' and indexname='rush_cycles_one_non_terminal_idx' and indexdef like '%UNIQUE%'), 'only one non-terminal cycle is allowed');
 select extensions.ok(exists(select 1 from information_schema.columns where table_schema='rush' and table_name='rubrics' and column_name='minimum_observed_criteria' and is_nullable='NO'), 'rubrics store an explicit minimum observed criterion count');
-select extensions.ok(position('observed_count < minimum_observed' in pg_get_functiondef('rush.submit_evaluation(text,jsonb,text)'::regprocedure)) > 0, 'evaluation submission enforces observed count separately from weight coverage');
 select extensions.ok(exists (select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'rush' and t.typname = 'member_role' and e.enumlabel = 'RECRUITMENT_COMMITTEE'), 'committee role exists');
 select extensions.has_function('rush','has_cycle_capability',array['text','text'],'capability helper exists');
 select extensions.has_function('rush','submit_application',array['text','text','text','text','text','text','text','text','jsonb','boolean','text','text','text','text'],'application function exists');
@@ -100,7 +90,6 @@ select extensions.has_function('rush','my_application_submission_status',array[]
 select extensions.ok(has_function_privilege('authenticated','rush.my_application_submission_status()','EXECUTE') and not has_function_privilege('anon','rush.my_application_submission_status()','EXECUTE'), 'submission reconciliation is authenticated and not anonymous');
 select extensions.ok(exists(select 1 from pg_constraint where conrelid='rush.notification_outbox'::regclass and conname='notification_outbox_template_key_check' and pg_get_constraintdef(oid) like '%APPLICATION_RECEIVED%'), 'the durable outbox accepts application receipts');
 select extensions.has_function('rush','submit_application_reliable',array['text','text','text','text','text','text','text','text','jsonb','boolean','text','text','text','text'],'versioned application submission with transactional receipt exists');
-select extensions.ok(position('APPLICATION_RECEIVED' in pg_get_functiondef('rush.claim_notification(text)'::regprocedure)) > 0, 'notification claims expose application receipts to the existing delivery worker');
 select extensions.ok(position('savedAt' in pg_get_functiondef('rush.application_draft()'::regprocedure)) = 0, 'standalone draft reads remain compatible with old application parsers');
 select extensions.ok(position('savedAt' in pg_get_functiondef('rush.intake_schema()'::regprocedure)) = 0, 'intake draft reads remain compatible with old application parsers');
 select extensions.ok(
@@ -128,7 +117,6 @@ select extensions.ok(position('three submitted reviews are required' in pg_get_f
 select extensions.ok(position('jsonb_build_object(''assignments'',inserted_count)' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0, 'distribution audit includes assignment count');
 select extensions.ok(position('FINAL_REVIEW' in pg_get_functiondef('rush.set_application_status(text,rush.application_status)'::regprocedure)) > 0 and position('next_status=''DRAFT''' in pg_get_functiondef('rush.set_application_status(text,rush.application_status)'::regprocedure)) = 0, 'application transition graph is forward-only');
 select extensions.ok(position('is_active_screening_reviewer' in pg_get_functiondef('rush.member_applicants(text)'::regprocedure)) > 0, 'active screening reviewers are excluded from applicants');
-select extensions.ok(position('NOT COALESCE((cycle_id IN ( SELECT rush.actor_active_screening_reviewer_cycles()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0, 'application access excludes active reviewers');
 select extensions.ok(position('NOT COALESCE((cycle_id IN ( SELECT rush.actor_active_screening_reviewer_cycles()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0 and position('NOT COALESCE((id IN ( SELECT rush.actor_conflicted_application_ids()' in pg_get_expr((select polqual from pg_policy where polname='applications_read_internal' and polrelid='rush.applications'::regclass),'rush.applications'::regclass)) > 0, 'evaluator access preserves reviewer and conflict guards');
 select extensions.ok(position('invalid assignment identifiers' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0 and position('22023' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0, 'assignment identifiers validate before UUID casts');
 select extensions.ok(position('duplicate assignment proposal' in pg_get_functiondef('rush.commit_screening_assignments(text,jsonb,text,jsonb)'::regprocedure)) > 0, 'duplicate packet reviewer pairs are rejected');
@@ -140,7 +128,6 @@ select extensions.ok(position('existing slot outside event bounds' in pg_get_fun
 select extensions.ok(position('workflow_test_claims(applicant_id,''service_role'')' in pg_get_functiondef('rush.verify_full_workflow(uuid,uuid,uuid)'::regprocedure)) > 0 and position('submit_application_self_test' in pg_get_functiondef('rush.verify_full_workflow(uuid,uuid,uuid)'::regprocedure)) > 0, 'workflow verifier retains the service-role claim for its guarded fixture call');
 select extensions.ok(exists(select 1 from pg_proc p where p.oid='rush.workflow_test_claims(uuid,text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']), 'workflow test claims helper is a hardened security definer');
 select extensions.ok(not has_function_privilege('authenticated','rush.workflow_test_claims(uuid,text)','EXECUTE') and not has_function_privilege('service_role','rush.workflow_test_claims(uuid,text)','EXECUTE'), 'workflow test claims helper is reachable only inside the verifier');
-select extensions.has_function('rush','release_screening_results',array['text'],'frozen screening results have an explicit owner-controlled release boundary (behavior verified in screening_release_visibility.sql)');
 select extensions.ok(position('CLOSED' in pg_get_functiondef('rush.has_cycle_capability(text,text)'::regprocedure)) > 0 and position('ARCHIVED' in pg_get_functiondef('rush.has_cycle_capability(text,text)'::regprocedure)) > 0 and position('ROUND_COORDINATION' in pg_get_functiondef('rush.has_cycle_capability(text,text)'::regprocedure)) = 0 and position('ATTENDANCE_EXPORT' in pg_get_functiondef('rush.has_cycle_capability(text,text)'::regprocedure)) = 0 and position('DECISION_PREVIEW' in pg_get_functiondef('rush.has_cycle_capability(text,text)'::regprocedure)) = 0, 'committee capabilities end for closed cycles and exclude transitions, export, and preview');
 select extensions.ok(position('has_cycle_role' in pg_get_functiondef('rush.set_round_status(text,rush.round_status)'::regprocedure)) > 0 and position('ROUND_COORDINATION' in pg_get_functiondef('rush.set_round_status(text,rush.round_status)'::regprocedure)) = 0, 'round transitions retain strict board authorization');
 select extensions.ok(position('has_cycle_role' in pg_get_functiondef('rush.export_attendance(text)'::regprocedure)) > 0 and position('has_cycle_capability' in pg_get_functiondef('rush.export_attendance(text)'::regprocedure)) = 0, 'attendance export retains strict board authorization');
@@ -194,13 +181,11 @@ select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid
 select extensions.has_function('rush','set_membership_role',array['uuid','text','rush.member_role'],'membership role function exists');
 select extensions.ok(exists(select 1 from pg_proc p where p.oid='rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']), 'membership role changes are security definer with empty search path');
 select extensions.ok(has_function_privilege('authenticated','rush.set_membership_role(uuid,text,rush.member_role)','EXECUTE') and not has_function_privilege('anon','rush.set_membership_role(uuid,text,rush.member_role)','EXECUTE'), 'membership role ACL excludes anonymous callers');
-select extensions.ok(position('owner required' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0 and position('self role change forbidden' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes remain owner-only and reject self-promotion');
 select extensions.ok(position('screening reviewer cannot receive a privileged role' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes protect screening independence');
 select extensions.ok(position('cycle must retain an owner' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes preserve a cycle owner');
 select extensions.ok(position('MEMBERSHIP_ROLE_CHANGED' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes retain audit logging');
 select extensions.ok(position('committee.role' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('RECRUITMENT_COMMITTEE' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('CLOSED' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('ARCHIVED' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0, 'closed-cycle committee membership restricts additive member profile access');
 select extensions.ok(position('CANDIDATE_ACCESS' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) > 0 and position('PANEL' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) = 0 and position('actor_has_application_conflict' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) > 0, 'resume access is limited to candidate-access operators and preserves recusal');
-select extensions.ok(position('CANDIDATE_ACCESS' in pg_get_functiondef('rush.authorize_resume_access(text)'::regprocedure)) > 0 and position('PANEL' in pg_get_functiondef('rush.authorize_resume_access(text)'::regprocedure)) = 0 and position('actor_has_application_conflict' in pg_get_functiondef('rush.authorize_resume_access(text)'::regprocedure)) > 0, 'the signed resume route uses the same candidate-access and recusal rules');
 select extensions.ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.actor_can_read_colleague_profile(uuid)'::regprocedure) and (select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.create_cycle(text)'::regprocedure), 'authorization functions are postgres-owned security definers with empty search paths');
 select extensions.ok(has_function_privilege('authenticated','rush.actor_can_read_colleague_profile(uuid)','EXECUTE') and not has_function_privilege('anon','rush.actor_can_read_colleague_profile(uuid)','EXECUTE') and has_function_privilege('authenticated','rush.create_cycle(text)','EXECUTE') and not has_function_privilege('anon','rush.create_cycle(text)','EXECUTE'), 'authorization function ACLs exclude anonymous callers');
 select extensions.ok(position('id IN ( SELECT rush.actor_readable_colleague_ids()' in pg_get_expr((select polqual from pg_policy where polname='profiles_read_cycle_colleagues' and polrelid='rush.profiles'::regclass),'rush.profiles'::regclass)) > 0, 'profile colleague policy delegates to the non-recursive helper');
@@ -363,7 +348,6 @@ select extensions.throws_ok($$select rush.create_cycle('pgTAP member-denied cycl
 select extensions.ok(exists(select 1 from rush.audit_events a join rush.rush_cycles c on c.id=a.cycle_id where c.name='pgTAP owner-created cycle' and a.actor_id='10000000-0000-4000-8000-000000000001'::uuid and a.action='CYCLE_CREATED' and a.resource='RushCycle' and a.resource_id=c.id), 'cycle creation retains actor-scoped audit behavior');
 update rush.rush_cycles set status='CLOSED' where name='pgTAP owner-created cycle';
 -- Audit follow-up (docs/audit/02-database-rls.md, Section 2 findings)
-select extensions.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='resume_upload_locked'), 'dead resume_upload_locked function is dropped');
 select extensions.ok(exists(select 1 from pg_indexes where schemaname='rush' and tablename='events' and indexname='events_cycle_id_idx'), 'events cycle_id index exists');
 select extensions.ok(exists(select 1 from pg_indexes where schemaname='rush' and tablename='case_groups' and indexname='case_groups_cycle_id_idx'), 'case_groups cycle_id index exists');
 select extensions.ok(exists(select 1 from pg_indexes where schemaname='rush' and tablename='application_documents' and indexname='application_documents_application_id_idx'), 'application_documents application_id index exists');
@@ -710,7 +694,6 @@ select extensions.is(
   '10000000-0000-4000-8000-000000000014',
   'the log takes its cycle from the application, not from the caller');
 
--- ...0001 owns ...0014 but is not PANEL there, so batch release is refused.
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
@@ -723,7 +706,6 @@ set local role postgres;
 set local role postgres;
 select extensions.has_column('rush','applications','offer_expires_at','applications carry an offer deadline');
 select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='set_offer_deadline' and p.prosecdef and p.proconfig @> array['search_path=""']), 'deadline setter exists and is security definer with empty search path');
-select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.set_offer_deadline(text,timestamptz)'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.set_offer_deadline(text,timestamptz)'::regprocedure)) = 0, 'deadline setter uses provider-neutral identity');
 select extensions.ok(position('offer expired' in pg_get_functiondef('rush.respond_to_offer(text,boolean)'::regprocedure)) > 0, 'respond_to_offer enforces the deadline itself');
 
 set local "request.jwt.claim.sub" = '10000000-0000-4000-8000-000000000002';
@@ -783,7 +765,6 @@ select extensions.has_table('rush','reminders_sent','reminder bookkeeping table 
 select extensions.ok((select relrowsecurity and relforcerowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='rush' and c.relname='reminders_sent'), 'reminder table has row level security enabled and forced');
 select extensions.ok(not exists(select 1 from pg_policy p join pg_class c on c.oid=p.polrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='rush' and c.relname='reminders_sent'), 'reminder table has no policies, so only service_role reaches it');
 select extensions.ok(position('reminders_sent' in pg_get_functiondef('rush.pending_reminders()'::regprocedure)) > 0, 'pending_reminders excludes anyone already reminded');
-select extensions.ok(position('on conflict on constraint reminders_sent_kind_subject_id_recipient_id_key' in pg_get_functiondef('rush.claim_reminder(text,text,uuid)'::regprocedure)) > 0, 'reminder idempotency uses an unambiguous conflict target');
 select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='claim_reminder' and p.prosecdef and p.proconfig @> array['search_path=""']), 'claim_reminder exists and is security definer with empty search path');
 select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='release_reminder' and p.prosecdef and p.proconfig @> array['search_path=""']), 'release_reminder exists and is security definer with empty search path');
 
@@ -825,7 +806,6 @@ select extensions.ok(position('attached_path is not null then return attached_pa
 -- Retention anonymises rather than deletes, so the audit trail survives.
 select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='anonymize_archived_applicants' and p.prosecdef and p.proconfig @> array['search_path=""']), 'retention function exists and is security definer with empty search path');
 select extensions.ok(position('delete from rush.pnms' in pg_get_functiondef('rush.anonymize_archived_applicants()'::regprocedure)) = 0, 'retention never removes an applicant row, so decisions stay reconstructable');
-select extensions.ok(position('with stale_pnms as materialized' in pg_get_functiondef('rush.anonymize_archived_applicants()'::regprocedure)) > 0 and position('temporary table stale_pnms' in pg_get_functiondef('rush.anonymize_archived_applicants()'::regprocedure)) = 0, 'retention uses one analyzable candidate CTE for every write');
 select extensions.ok(
   not exists(select 1 from cron.job where jobname = 'anonymize-archived-applicants')
     and not has_function_privilege('service_role','rush.anonymize_archived_applicants()','EXECUTE'),

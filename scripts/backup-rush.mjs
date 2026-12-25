@@ -38,7 +38,6 @@ export async function fetchRows(db, table, filter = (q) => q, orderBy = "id") {
 // Tables with a composite key (no `id`) page in `column` order instead.
 async function fetchByIds(db, table, column, ids, orderBy = "id") {
   const rows = [];
-  if (!ids.length) return rows;
   for (let i = 0; i < ids.length; i += ID_CHUNK) rows.push(...(await fetchRows(db, table, (q) => q.in(column, ids.slice(i, i + ID_CHUNK)), orderBy)));
   return rows;
 }

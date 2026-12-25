@@ -204,7 +204,6 @@ def find_prompt(pages):
                 # choice ranks passages, never a company's likelihood of reply.
                 strength = (
                     4 * (len(words) <= 25)
-                    + 2 * sentence.endswith(".")
                     + 2 * bool(re.search(r"\b(?:we|our|helps?|lets?|enables?|offers?)\b", quote, re.I))
                     + int(len(words) >= 12)
                 )

@@ -29,7 +29,6 @@ export default async function RushLinksPage() {
     supabase.from("checkins").select("pnm_id,pnms(normalized_contact),events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     supabase.from("applications").select("pnm_id,status,pnms(normalized_contact)").eq("cycle_id", cycleId),
   ]);
-  // link_visits arrives with its own migration; until then the page still shows sign-ups and the funnel.
   if (visitsResult.error) console.error("link visit counts failed", visitsResult.error);
   if (signupsResult.error) throw signupsResult.error;
   if (checkinsResult.error) console.error("funnel checkins failed", checkinsResult.error);

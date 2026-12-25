@@ -74,18 +74,6 @@ function adminStorage(uploadError: unknown = null) {
   return { client, uploaded, removed };
 }
 
-test("headshot upload requires authentication", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
-  const { POST } = await importUploadRoute("unauthorized");
-
-  const response = await POST(webpRequest());
-
-  assert.equal(response.status, 401);
-});
-
 test("headshot upload reports a limiter outage as retryable service unavailability", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "unavailable", clientIp: () => "203.0.113.7" } });

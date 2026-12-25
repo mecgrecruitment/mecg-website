@@ -18,7 +18,6 @@ export async function POST(req: NextRequest) {
   const note = typeof body.note === "string" ? body.note : null;
   const tags = Array.isArray(body.tags) && body.tags.every((tag): tag is string => typeof tag === "string") ? body.tags : null;
   if (!eventId || !applicationId) return NextResponse.json({ error: "Event and applicant are required" }, { status: 400 });
-  if (body.score !== undefined) return NextResponse.json({ error: "Numeric event scores are no longer accepted" }, { status: 400 });
   if (!tags || tags.length > 6 || new Set(tags).size !== tags.length || tags.some((tag) => !OBSERVATION_TAGS.includes(tag))) return NextResponse.json({ error: "Invalid tags" }, { status: 400 });
   if (note === null || note.length > 1000) return NextResponse.json({ error: "Note must be 1000 characters or fewer" }, { status: 400 });
   if (!tags.length && !note.trim()) return NextResponse.json({ error: "Add a tag or observation note" }, { status: 400 });

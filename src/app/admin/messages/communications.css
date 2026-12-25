@@ -68,7 +68,6 @@
 .delivery-health .delivery-checked + svg { margin-left: 0; }
 .delivery-health dl { display: grid; gap: var(--workspace-space-4); margin-block: var(--workspace-space-3); }
 .delivery-columns { display: none; }
-.delivery-row strong { font-size: var(--text-base); }
 .delivery-explanation { margin: 8px 0; color: var(--workspace-muted); }
 .delivery-queues a.delivery-due { margin-left: auto; }
 .delivery-queues a.delivery-due::before {

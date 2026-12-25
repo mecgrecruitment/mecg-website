@@ -1,23 +1,8 @@
 import assert from "node:assert/strict";
-import { register } from "node:module";
 import test from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// Compile the real page's JSX in the loader worker, including mock.module's
-// inspection of component dependencies. Node's native TS loader cannot read TSX.
-register(`data:text/javascript,${encodeURIComponent(`
-  import { readFileSync } from "node:fs";
-  import { fileURLToPath } from "node:url";
-  import ts from ${JSON.stringify(import.meta.resolve("typescript"))};
-  export async function load(url, context, nextLoad) {
-    if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  }
-`)}`, import.meta.url);
 
 test("dashboard next action and schedule recover from an isolated schedule RPC failure", async (t) => {
   let scheduleFailed = true;

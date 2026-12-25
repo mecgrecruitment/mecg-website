@@ -59,21 +59,6 @@ async function pollSingle(jwt) {
   return rpc(jwt, "member_hash_live", { target_cycle_id: values.cycle, target_application_id: "" });
 }
 
-// The route before member_hash_live: identity, then profile and memberships together,
-// then the presenting row and the ballot together, then the presented applicant's notes.
-async function pollChain(jwt) {
-  const appUserId = await rpc(jwt, "actor_id");
-  await Promise.all([
-    call(jwt, `profiles?select=id,display_name,primary_email,active&id=eq.${appUserId}`),
-    call(jwt, `memberships?select=id,cycle_id,role,active,rush_cycles!inner(id,name,status,hash_stage,created_at)&user_id=eq.${appUserId}&active=eq.true`),
-  ]);
-  const [cycleRows, ballot] = await Promise.all([
-    call(jwt, `rush_cycles?select=hash_presenting_application_id&id=eq.${values.cycle}`),
-    rpc(jwt, "hash_ballot", { target_cycle_id: values.cycle }),
-  ]);
-  const presenting = cycleRows[0]?.hash_presenting_application_id ?? ballot?.[0]?.id;
-  if (presenting) await rpc(jwt, "hash_applicant_notes", { target_application_id: presenting });
-}
 
 // Keep the preflight outside the timed sample. A stage or a presenter alone
 // now returns an empty waiting room, which would understate the voting load.

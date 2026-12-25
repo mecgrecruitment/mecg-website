@@ -6,7 +6,6 @@ import SiteInsightsTracker from "@/components/site-insights-tracker";
 import { ROOT_METADATA, ORGANIZATION_JSON_LD } from "@/lib/seo";
 import { serializeJsonLd } from "@/lib/json-ld";
 import "./globals.css";
-import "./studio.css";
 import "./identity.css";
 import { body, display } from "./fonts/display";
 

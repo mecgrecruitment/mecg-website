@@ -5,7 +5,6 @@ import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 
 import { parseGroupCaseWriteRequest, parseGroupCaseWriteResult } from "@/lib/group-case-write";
-export type { GroupCaseWriteResult } from "@/lib/group-case-write";
 
 export async function POST(req: NextRequest) {
   if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

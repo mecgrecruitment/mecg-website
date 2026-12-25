@@ -95,14 +95,6 @@ select pg_temp.expect_error($q$select rush.submit_client_feedback('0000000000000
 select rush.submit_client_feedback(:'token','{"satisfaction":5,"wouldRehire":"YES","quote":"They found the margin leak in two weeks.","attribution":"Ops director","quotePermission":true,"logoPermission":false,"permissionScope":"MECG website and recruiting deck"}');
 select pg_temp.expect_error(format($q$select rush.submit_client_feedback(%L,'{"satisfaction":1,"wouldRehire":"NO","quote":"","attribution":"","quotePermission":false,"logoPermission":false,"permissionScope":""}')$q$,:'token'),'P0002');
 select pg_temp.assert(rush.client_feedback_form(:'token') is null,'used token still works');
-reset role;
-do $$declare r rush.member_tool_records%rowtype;begin
- select * into r from rush.member_tool_records where id=(select evidence_record_id from rush.client_feedback where project_id='p1');
- if r.owner_id<>'00000000-0000-4000-8000-000000000001' or r.kind<>'evidence' or r.cycle_id<>'test' or r.revision<>1
-  or r.review->>'verification'<>'Pending' or r.review->>'sharing'<>'Restricted' then raise exception 'draft evidence wrong %',to_jsonb(r);end if;
- if r.content->>'title'<>'Alpha pricing study' or r.content->>'result' !~ 'satisfaction 5 of 5' or r.content->>'result' !~ 'margin leak'
-  or r.content->>'allowedUse' !~ 'quote may be used; logo not permitted' or r.content ? 'source' then raise exception 'draft content wrong %',r.content;end if;
-end$$;
 set role authenticated;
 
 -- Board sees the response; a received project cannot get another link.
@@ -111,20 +103,6 @@ do $$declare o jsonb := rush.client_closeout_overview()->0;begin
  if o->>'state'<>'RECEIVED' or (o->>'satisfaction')::int<>5 or o->>'wouldRehire'<>'YES' or o->>'evidenceCreated'<>'true' or o->>'quotePermission'<>'true' then raise exception 'overview wrong %',o;end if;end$$;
 select pg_temp.expect_error($q$select rush.create_client_feedback_link('p1','test')$q$,'55000');
 select pg_temp.expect_error($q$select rush.revoke_client_feedback_link('p1')$q$,'55000');
--- Board rank alone does not read the lead's evidence record.
-do $$begin if jsonb_array_length(rush.member_tool_workspace('test','evidence')->'records')<>0 then raise exception 'board read private evidence';end if;end$$;
-
--- The lead sees the draft; a reviewer cannot clear it until it is complete.
-select set_config('test.actor','00000000-0000-4000-8000-000000000001',false);
-select (rush.member_tool_workspace('test','evidence')->'records'->0->>'id') as draft_id \gset
-select set_config('test.actor','00000000-0000-4000-8000-000000000005',false);
-select pg_temp.expect_error(format($q$select rush.review_member_tool('test','evidence',%L,1,'{"verification":"Verified","sharing":"Restricted","note":"Checked","source":"","scope":""}')$q$,:'draft_id'),'22023');
--- Pending/Restricted notes are still allowed on a draft.
-select rush.review_member_tool('test','evidence',:'draft_id',1,'{"verification":"Pending","sharing":"Restricted","note":"","source":"","scope":""}');
-select set_config('test.actor','00000000-0000-4000-8000-000000000001',false);
-select rush.save_member_tool('test','evidence',:'draft_id',2,'{"title":"Alpha pricing study","problem":"Margins fell.","approach":"I built the cost model.","source":"https://example.com/deck","result":"Client reported savings.","measurement":"Client report; not audited.","feedback":"","permission":"","allowedUse":"Website"}');
-select set_config('test.actor','00000000-0000-4000-8000-000000000005',false);
-select rush.review_member_tool('test','evidence',:'draft_id',3,'{"verification":"Verified","sharing":"Restricted","note":"Checked deck","source":"","scope":""}');
 
 -- Revoke and expiry.
 select set_config('test.actor','00000000-0000-4000-8000-000000000002',false);

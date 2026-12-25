@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { canRefreshApplicantStatus, formatLastChecked } from "./status-refresh-state";
 
 const ACTION_EVENT = "applicant-action-pending";
-const LIVE_REGION_ID = "applicant-live-status";
 
 function subscribeToOnlineState(onChange: () => void) {
   window.addEventListener("online", onChange);
@@ -23,26 +22,6 @@ function subscribeToVisibility(onChange: () => void) {
 
 export function setApplicantActionPending(pending: boolean) {
   window.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: pending }));
-}
-
-// A single sr-only node attached directly to <body>, created once and never removed. Background
-// polling can change *which* section of the applicant page is mounted (e.g. a released decision
-// swaps the "in review" branch for the outcome card, unmounting this component) — a live region
-// declared inside that branch would vanish at the exact moment it needs to announce something. A
-// live region only announces changes if it already existed when they happened, so this one lives
-// outside React's tree entirely and survives every remount on this page.
-export function announceApplicantUpdate(message: string) {
-  if (typeof document === "undefined") return;
-  let node = document.getElementById(LIVE_REGION_ID);
-  if (!node) {
-    node = document.createElement("p");
-    node.id = LIVE_REGION_ID;
-    node.className = "sr-only";
-    node.setAttribute("role", "status");
-    node.setAttribute("aria-live", "polite");
-    document.body.appendChild(node);
-  }
-  node.textContent = message;
 }
 
 export default function ApplicantStatusRefresh() {
@@ -104,7 +83,6 @@ export default function ApplicantStatusRefresh() {
     transitionStartedRef.current = false;
     const checkedAt = Date.now();
     setLastCheckedAt(checkedAt);
-    setDisplayTime(checkedAt);
   }, [isRefreshing]);
 
   useEffect(() => {

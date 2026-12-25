@@ -287,12 +287,3 @@ export function parseApplicationDraft(value: unknown): ApplicationDraft | null {
     resumeStoragePath: text("resumeStoragePath", APPLICATION_FIELD_LIMITS.resumeStoragePath),
   };
 }
-
-export function hasExactCriterionSet(
-  expectedIds: string[],
-  submittedIds: string[],
-) {
-  if (expectedIds.length !== submittedIds.length) return false;
-  const submitted = new Set(submittedIds);
-  return submitted.size === expectedIds.length && expectedIds.every((id) => submitted.has(id));
-}

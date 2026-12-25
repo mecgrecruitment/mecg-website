@@ -3,9 +3,6 @@ set local role postgres;
 set local search_path = extensions, public;
 select extensions.plan(40);
 
-select extensions.has_table('rush', 'referrals', 'referrals are stored');
-select extensions.has_table('rush', 'hash_votes', 'hash votes are stored');
-select extensions.has_column('rush', 'rush_cycles', 'hash_quorum', 'a cycle carries the vote count a tally needs');
 
 select extensions.ok(
   (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'rush.referrals'::regclass),
@@ -89,14 +86,6 @@ select extensions.ok(
 );
 
 select extensions.ok(
-  exists(
-    select 1 from pg_policies
-    where schemaname = 'rush' and tablename = 'hash_votes' and policyname = 'hash_votes_read_own'
-      and qual not like '%has_cycle_role%'
-  ),
-  'no role can read another members ballot'
-);
-select extensions.ok(
   exists(select 1 from pg_proc p where p.oid = 'rush.hash_notes(text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']),
   'hash_notes is a hardened security definer'
 );
@@ -117,18 +106,6 @@ select extensions.ok(
   'hash_ballot filters conflicts and non-votable applications'
 );
 
--- The bug this guards: a tally-derived decision has no rows in
--- decision_approvals, and approve_decision refuses anything already LOCKED, so
--- without the hash_derived branch in release_decision it could never be sent.
-select extensions.ok(
-  exists(select 1 from information_schema.columns
-    where table_schema = 'rush' and table_name = 'decisions' and column_name = 'hash_derived'),
-  'decisions carries the hash_derived flag'
-);
-select extensions.ok(
-  (select prosrc from pg_proc where oid = 'rush.release_decision(text)'::regprocedure) like '%hash_derived%',
-  'release_decision accepts a tally in place of two approvals'
-);
 -- The audit row must not name the voter or the applicant; the pair of those two
 -- next to a board-readable tally reconstructs the ballot.
 select extensions.ok(

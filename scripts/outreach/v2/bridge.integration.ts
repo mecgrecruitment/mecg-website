@@ -137,7 +137,6 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
   assert.equal(second.contactsAdded, 0);
 
   // A new agent pair replaces the agent pair on the site.
-  const shown = detail.row.choices.caseIds;
   const swap = (case_ids: string[]) =>
     saveDraft(store, {
       id: "w27-9001",
@@ -150,7 +149,6 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
       case_ids,
     });
   swap(["gm", "koops"]);
-  assert.notDeepEqual(shown, ["gm", "koops"]);
   assert.equal((await bridgeLink(f.agentEnv, store, true)).updated, 1);
   detail = await readCompany(f.env, approver, "w27-9001");
   assert.deepEqual(detail.row.choices.caseIds, ["gm", "koops"]);

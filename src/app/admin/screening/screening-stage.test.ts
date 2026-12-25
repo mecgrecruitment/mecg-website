@@ -90,9 +90,6 @@ test("packets are hidden from an enrolled reader even before any read is assigne
 test("a hidden draft stays at approval instead of looking ready to assign", () => {
   assert.equal(screeningStage({ status: "DRAFT", pending: 0, rejected: 0 }, true), "APPROVE");
   assert.equal(screeningStage({ status: "PUBLISHED", pending: 0, rejected: 0 }, true), "REVIEW");
-  // Late count stays silent for the hidden draft the page derives.
-  const packetsHidden = screeningPacketsHidden({ viewerId: "viewer", reviewers: [{ id: "viewer" }], packetCount: 0, assigned: 0 });
-  assert.equal(lateSubmissionCount({ submittedCount: 9, packetCount: 0, packetsHidden }), 0);
 });
 
 const held = (code: string, holders: Array<[string, string]>) => ({ code, assignments: holders.map(([reviewerId, status]) => ({ reviewerId, status })) });

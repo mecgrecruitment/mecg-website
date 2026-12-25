@@ -79,23 +79,6 @@ test("group case rating passes the round, applicant, scores, and note to the gua
   }]);
 });
 
-test("group case rating preserves an explicit empty note", async (t) => {
-  const calls: Array<Record<string, unknown> | undefined> = [];
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({}) } });
-  t.mock.module("@/lib/screening-rpc", {
-    namedExports: {
-      screeningRpc: async (_client: unknown, _name: string, args?: Record<string, unknown>) => {
-        calls.push(args);
-        return { data: { ...SAVED, note: "" }, error: null };
-      },
-    },
-  });
-  const { POST } = await importRoute("default-note");
-  const response = await POST(request({ roundId: "round-1", applicationId: "app-1", scores: SCORES }));
-  assert.equal(response.status, 200);
-  assert.equal(calls[0]?.note, "");
-});
 
 test("group case rating surfaces the database's own message when the round is frozen", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });

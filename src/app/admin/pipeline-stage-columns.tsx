@@ -28,7 +28,6 @@ function ApplicantCard({
   canOperate,
   canAdvance,
   cycleId,
-  controlId,
   returnTo,
   dragHandleProps,
   dragHandleRef,
@@ -40,7 +39,6 @@ function ApplicantCard({
   canOperate: boolean;
   canAdvance: boolean;
   cycleId: string;
-  controlId: string;
   returnTo: string;
   dragHandleProps?: DraggableProvidedDragHandleProps | null;
   dragHandleRef?: (element: HTMLButtonElement | null) => void;
@@ -109,7 +107,6 @@ function ApplicantCard({
           applicationId={application.id}
           cycleId={cycleId}
           status={application.status}
-          controlId={controlId}
           compact
           disabled={isMoving}
           canAdvance={canAdvance}
@@ -236,7 +233,6 @@ export default function PipelineStageColumns({
                             blind={blind} canOperate={canOperate}
                             canAdvance={canAdvance}
                             cycleId={cycleId}
-                            controlId={application.id}
                             returnTo={returnTo}
                             dragHandleProps={draggableProvided.dragHandleProps}
                             dragHandleRef={(element) => rememberDragHandle(application.id, element)}
@@ -261,7 +257,6 @@ export default function PipelineStageColumns({
                   blind={blind} canOperate={canOperate}
                   canAdvance={canAdvance}
                   cycleId={cycleId}
-                  controlId={application.id}
                   returnTo={returnTo}
                   isMoving={movingIds.has(application.id)}
                 />

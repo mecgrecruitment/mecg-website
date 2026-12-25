@@ -1,27 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 import type { Handoff, HandoffBoard } from "@/lib/officer-handoff/model";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-// node --test cannot compile JSX, so transpile .tsx with the repo's TypeScript.
-registerHooks({
-  load(url, context, nextLoad) {
-    const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  },
-});
 
 
 const outgoing = "00000000-0000-4000-8000-000000000002";

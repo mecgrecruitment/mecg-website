@@ -92,7 +92,6 @@ export default async function PeoplePage() {
   if (membersResult.error) throw membersResult.error;
   if (directoryResult.error) throw directoryResult.error;
   const cycle = cycleResult.data;
-  if (!cycle) redirect("/member");
   const directory = parseDirectory(directoryResult.data);
   if (onboardingResult.error) console.error("cycle member onboarding failed", onboardingResult.error);
   const onboarding = parseOnboarding(onboardingResult.data);

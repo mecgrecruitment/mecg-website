@@ -137,7 +137,6 @@ test("admin account creation enforces Clerk's 8-character password boundary", as
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({
     rpc: async () => ({ data: "app-user-1", error: null }),
-    from: () => ({ delete: () => ({ eq: async () => ({ error: null }) }) }),
   }) } });
   t.mock.module("@/lib/env", { namedExports: {
     requireClerkIssuer: () => "https://test.clerk.accounts.dev",

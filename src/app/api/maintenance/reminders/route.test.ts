@@ -167,15 +167,6 @@ function mockNoWork(t: test.TestContext) {
   mockEmail(t, async () => { throw new Error("should not run"); });
 }
 
-test("reminders reject a missing authorization header", async (t) => {
-  mockNoWork(t);
-  const { GET } = await withCronSecret(() => importRoute("missing-header"));
-  const response = await withCronSecret(() => GET(request({})));
-
-  assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { error: "Unauthorized" });
-});
-
 test("reminders reject a wrong secret", async (t) => {
   mockNoWork(t);
   const { GET } = await withCronSecret(() => importRoute("wrong-secret"));

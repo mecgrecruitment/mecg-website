@@ -56,8 +56,6 @@ try {
   await page.getByRole('button',{name:'Discovery & scope',exact:false}).click();
   const proposed={...exported.records.requirements[0],id:'MODEL-R1',state:'confirmed',confirmation:'model must not assert this'};
   await page.route('**/api/member/consulting',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({suggestions:{summary:'Synthetic transport fixture — not a live model.',tables:[{table:'requirements',rows:[proposed]}]},model:'synthetic-fixture'})}));await page.getByRole('button',{name:'Request model suggestions',exact:true}).click();
-  
-  // Title uses the catalogue's ampersand.
   const suggestion=page.locator('details').filter({has:page.locator('summary').filter({hasText:'MODEL-R1'})}).last();await suggestion.locator('summary').click();await suggestion.getByRole('button',{name:'Add draft row',exact:true}).click();
   const lastDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export project JSON',exact:true}).click();const latest=JSON.parse(await readFile(await (await lastDownload).path(),'utf8'));const draft=latest.records.requirements.find(r=>r.id==='MODEL-R1');if(draft?.state!=='proposed'||draft.confirmation!=='')throw new Error('Model forged confirmation');
   await page.getByRole('button',{name:'Customer feedback',exact:false}).click();

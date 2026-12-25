@@ -1,5 +1,4 @@
 import { isGroupCaseResults } from "@/lib/group-case-results";
-import { isGroupCaseRoster, isGroupCaseRatingResult } from "@/lib/group-case-roster";
 import { isSpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { roomTallyFromRow } from "@/lib/hash-tally";
 
@@ -105,7 +104,6 @@ function objectWith(...fields: Array<[string, "string" | "number"]>): RpcValidat
 // Mutation RPCs whose return values are not consumed do not need a validator.
 const RPC_VALIDATORS: Record<string, RpcValidator> = {
   workspace_context: isWorkspaceContext,
-  is_active_screening_reviewer: (value) => typeof value === "boolean",
   check_rate_limit: (value) => typeof value === "boolean",
   my_screening_queue: isScreeningQueue,
   screening_admin_overview: isScreeningOverview,
@@ -143,9 +141,7 @@ const RPC_VALIDATORS: Record<string, RpcValidator> = {
   rate_speed_dating_applicant: (value) =>
     isRecord(value) && hasString(value, "applicationId") && hasNumber(value, "score") && hasString(value, "note")
     && hasNumber(value, "session") && hasString(value, "savedAt"),
-  group_case_roster: isGroupCaseRoster,
   group_case_results: isGroupCaseResults,
-  rate_group_case_applicant: isGroupCaseRatingResult,
 };
 
 export async function screeningRpc<T>(client: unknown, name: string, args?: Record<string, unknown>) {

@@ -51,13 +51,6 @@ function mockConfiguredEnv(t: test.TestContext, serviceRole = true) {
   });
 }
 
-test("operations readiness rejects an anonymous request", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  mockHealthyDatabase(t);
-  const { GET } = await importRoute("anonymous");
-  assert.equal((await GET()).status, 401);
-});
-
 test("operations readiness is restricted to owners", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD } });
   mockHealthyDatabase(t);

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { screeningRpc } from "@/lib/screening-rpc";
 
 // `x-forwarded-for` is client-controlled at its leftmost entry, so keying a
@@ -16,18 +15,6 @@ export function clientIp(req: { headers: Headers }): string {
   return forwarded[forwarded.length - 1]?.trim() || "unknown";
 }
 
-// The bucket name is the primary key of rush.rate_limits, so a raw email would
-// park every address anyone types into the login or forgot-password form in the
-// table in plaintext. The prefix stays readable so buckets remain telling apart
-// in the DB; only the address is digested.
-export function emailBucket(prefix: string, email: string): string {
-  return `${prefix}:${createHash("sha256").update(email).digest("hex")}`;
-}
-
-// check_rate_limit isn't in the generated Database types yet (added in the same
-// migration batch as this file) — route through the untyped RPC helper like
-// screening-rpc.ts does for its own not-yet-generated functions.
-//
 // Uses the service-role admin client, not the caller's session client:
 // check_rate_limit's max/window policy is enforced server-side inside the
 // function and EXECUTE is restricted to service_role, so this helper is the

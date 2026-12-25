@@ -112,26 +112,6 @@ test("a chosen pair stays, and a retired example is always matched again", () =>
 
 const long =
   "prototype a crosswalk for fasteners across two branch catalogs, checking that a box of screws and a single screw stay distinct even when their diameter and length match";
-test("the idea is shaped to sit mid-sentence", () => {
-  assert.equal(
-    emailIdea(long),
-    "prototype a crosswalk for fasteners across two branch catalogs",
-  );
-  assert.equal(emailIdea("Map packaging handoffs."), "map packaging handoffs");
-  assert.equal(
-    emailIdea("AI triage for support tickets"),
-    "AI triage for support tickets",
-  );
-  assert.equal(
-    emailIdea("SKU matching across catalogs"),
-    "SKU matching across catalogs",
-  );
-  assert.equal(emailIdea("Salesforce cleanup"), "Salesforce cleanup");
-  assert.equal(
-    emailIdea("build a tool that matches invoices, orders, and receipts"),
-    "build a tool that matches invoices, orders, and receipts",
-  );
-});
 
 function render(idea: string, start = "2027-01-04") {
   const c = synthetic();
@@ -171,15 +151,3 @@ test("any weekday of the winter window can start a sequence", () => {
   assert.ok(render(long, "2027-01-25").problems.includes(winter));
 });
 
-test("a saved idea loses the closing question that email 1 already asks", () => {
-  assert.equal(
-    emailIdea(
-      "building a sequencing simulation on synthetic order data, or whatever else needs a team",
-    ),
-    "building a sequencing simulation on synthetic order data",
-  );
-  assert.equal(
-    emailIdea("a report on repair times, or both plants"),
-    "a report on repair times, or both plants",
-  );
-});

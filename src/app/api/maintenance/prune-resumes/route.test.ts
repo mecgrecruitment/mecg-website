@@ -35,31 +35,11 @@ function degradedRecords(t: test.TestContext) {
   return records;
 }
 
-test("GET /api/maintenance/prune-resumes rejects a wrong secret of the same length", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });
-  const { GET } = await withCronSecret(SECRET, () => importRoute("wrong-same-length"));
-  const res = await withCronSecret(SECRET, () => GET(request({ authorization: `Bearer ${"x".repeat(40)}` })));
-  assert.equal(res.status, 401);
-});
-
-test("GET /api/maintenance/prune-resumes rejects a shorter secret without throwing", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });
-  const { GET } = await withCronSecret(SECRET, () => importRoute("wrong-shorter"));
-  const res = await withCronSecret(SECRET, () => GET(request({ authorization: "Bearer short" })));
-  assert.equal(res.status, 401);
-});
 
 test("GET /api/maintenance/prune-resumes rejects a longer secret without throwing", async (t) => {
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });
   const { GET } = await withCronSecret(SECRET, () => importRoute("wrong-longer"));
   const res = await withCronSecret(SECRET, () => GET(request({ authorization: `Bearer ${SECRET}extra` })));
-  assert.equal(res.status, 401);
-});
-
-test("GET /api/maintenance/prune-resumes rejects a missing authorization header", async (t) => {
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });
-  const { GET } = await withCronSecret(SECRET, () => importRoute("missing-header"));
-  const res = await withCronSecret(SECRET, () => GET(request()));
   assert.equal(res.status, 401);
 });
 

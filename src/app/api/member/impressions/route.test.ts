@@ -68,5 +68,4 @@ test("event observations call the qualitative RPC without scoring fields", async
       observation_note: "Described their role and the project context.",
     },
   }]);
-  assert.equal("score" in (calls[0]?.args ?? {}), false);
 });

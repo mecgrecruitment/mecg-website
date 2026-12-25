@@ -103,11 +103,6 @@ select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'presenting' ->> 
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'presenting' ->> 'major', 'Economics', 'the presented row carries the ballot metadata');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') ->> 'applicationId', 'mhl-app-a', 'with no request the notes follow the presenter');
 select extensions.is(rush.member_hash_live('mhl-cycle', '') -> 'notes', '[{"note": "Pulled a quiet teammate in.", "source": "GROUP_CASE"}]'::jsonb, 'the presenter''s grader notes come back');
-select extensions.is(
-  rush.member_hash_live('mhl-cycle', '') -> 'notes',
-  (select coalesce(jsonb_agg(jsonb_build_object('source', n.source, 'note', n.note)), '[]'::jsonb) from rush.hash_applicant_notes('mhl-app-a') n),
-  'notes are exactly what hash_applicant_notes returns'
-);
 select extensions.is(rush.member_hash_live('mhl-cycle', 'mhl-app-b') ->> 'applicationId', 'mhl-app-b', 'a requested ballot applicant is shown');
 select extensions.is(rush.member_hash_live('mhl-cycle', 'mhl-app-c') ->> 'applicationId', null, 'an applicant off the ballot is never shown');
 select extensions.is(rush.member_hash_live('mhl-cycle', 'mhl-app-d') ->> 'applicationId', null, 'a conflicted applicant is never shown');

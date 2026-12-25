@@ -94,7 +94,6 @@
 .story[data-phase="2"] .story-odometer-reel { transform: translateY(-1.64em); }
 .story:is([data-phase="3"], [data-phase="4"]) .story-odometer-reel { transform: translateY(-2.46em); }
 /* The year gives way to the people in the photo, and the line rises clear of the neon sign. */
-.story[data-armed] .story-text { transition: transform 900ms var(--rush-sweep); }
 .story[data-armed][data-phase="4"] .story-text { transform: translateY(-3svh); }
 .story[data-armed][data-phase="4"] .story-odometer { transform: scale(0.62); }
 [data-marketing] [data-rush] .story[data-armed] .story-odometer { font-size: var(--story-size); }
@@ -252,7 +251,6 @@
 .semester[data-armed] { --semester-side: clamp(420px, 36vw, 520px); }
 .semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: hidden; }
 /* One of the club's gears works behind the glass cards. The stage clips it top and bottom only, so it can run off the left edge. */
-.semester[data-armed] .semester-sticky { overflow: visible; clip-path: inset(0 -100vw); }
 .semester[data-armed] .semester-gear { position: absolute; z-index: 0; left: calc(50% - 50vw - 10vw); bottom: -20vw; display: block; width: 52vw; height: auto; fill: color-mix(in srgb, var(--rush-deep) 26%, var(--rush-blue)); pointer-events: none; --gear-turn: 360deg; }
 .semester[data-armed] :is(.semester-head, .semester-panels) { position: relative; z-index: 1; }
 .semester[data-armed] .semester-head { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: center; gap: 24px 48px; margin-top: clamp(0px, 2svh, 20px); }

@@ -17,7 +17,6 @@ import { NextRequest } from "next/server";
 //   events/[id]/ics, feedback/[token], health, interest
 //                                      - public or self-authenticating routes
 //   webhooks/clerk                     - signature-verified webhook, no session
-// Every route that returns 401/403 from its own source is in the table.
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Guard = "session" | "cron";

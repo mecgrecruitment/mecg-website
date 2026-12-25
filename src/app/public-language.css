@@ -12,5 +12,3 @@
 [data-marketing] .public-contact-form :is([role=alert],[role=status]) { line-height: 1.5; }
 [data-marketing] .public-contact-form .workspace-field-group :is([id$=error],[id$=hint]) { font-size: var(--mecg-type-caption); line-height: 1.5; }
 [data-marketing] .public-contact-form label { font-size: var(--mecg-type-caption); font-weight: 600; }
-
-/* Shared arrows have the same feedback; reduced motion removes travel. */

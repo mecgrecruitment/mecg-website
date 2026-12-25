@@ -54,6 +54,5 @@ export async function GET(req: NextRequest) {
   } catch { return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE"); }
   if (match.error) return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE");
   if (!match.data) return respond({ application: null }, 200);
-  if (match.data.id !== status.applicationId) return respond({ error: "Application status is temporarily unavailable." }, 503, "INVALID_STATUS_RESPONSE");
   return respond({ application: { ...status, cycleId } }, 200);
 }

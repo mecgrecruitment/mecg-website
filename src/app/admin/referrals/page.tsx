@@ -30,7 +30,6 @@ export default async function ReferralsPage() {
   if (cycleResult.error) throw cycleResult.error;
   if (referralsResult.error) throw referralsResult.error;
   const cycle = cycleResult.data;
-  if (!cycle) redirect("/member");
   const referrals = referralsResult.data ?? [];
 
   const countOf = (status: string) => referrals.filter((referral) => referral.status === status).length;

@@ -15,10 +15,6 @@ export const metadata: Metadata = { title: "Activity" };
 
 const PAGE_SIZE = 100;
 
-// rush.audit_events has been written since the first migration and never read
-// by a human. Which meant "who moved this applicant to REJECTED, and when?"
-// was unanswerable without database access.
-//
 // Row visibility is already enforced by the audit_events_read_internal policy:
 // BOARD and OWNER see everything in their cycle, AUDIT_READ holders see only
 // operational resources. This page adds no filtering of its own beyond the

@@ -75,14 +75,6 @@ export function lookupStage(r: Pick<Row, "stage" | "respondedAt" | "enrollment">
     (!r.enrollment || ["finished", "stopped", "failed"].includes(r.enrollment.status))
   );
 }
-export const blankProject: Project = {
-  scope: "",
-  size: "",
-  paidFit: "Unknown",
-  kickoff: "",
-  callAt: "",
-  outcome: "",
-};
 // Shared by the Send button and the server, so both apply the same rule.
 export function maySend(actor: Actor, approval: Approval | null) {
   return !!approval && (actor.principal || (actor.approver && approval.senderApproverId === actor.id));

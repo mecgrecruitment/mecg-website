@@ -90,7 +90,6 @@ export default function OutreachWorkspace({
   const [loadingCompany, setLoadingCompany] = useState<boolean>(false);
   const [mobileDetailOpen, setMobileDetailOpen] = useState<boolean>(false);
 
-  // Editable draft state for currently open company
   const [personalLine, setPersonalLine] = useState<string>(initialCompany?.personalLine ?? "");
   const [projectIdea, setProjectIdea] = useState<string>(initialCompany?.projectIdea ?? "");
   const [service, setService] = useState<Line | "">(initialCompany?.service ?? "");
@@ -116,7 +115,6 @@ export default function OutreachWorkspace({
     setError("");
   }, []);
 
-  // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
       setQuery(searchInput.trim());
@@ -236,7 +234,6 @@ export default function OutreachWorkspace({
         const updated: OutreachCompany = data.company;
         setCounts(data.counts);
 
-        // Update or remove item from current list cleanly
         const currentIndex = items.findIndex((i) => itemKey(i) === itemKey(updated));
         const staysInView =
           view === "review"
@@ -357,7 +354,6 @@ export default function OutreachWorkspace({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Top 2-view switcher + counts */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -416,7 +412,6 @@ export default function OutreachWorkspace({
         </div>
       </div>
 
-      {/* Filters bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3">
         <input
           type="search"
@@ -531,9 +526,7 @@ export default function OutreachWorkspace({
         </div>
       )}
 
-      {/* Main split workspace: List + Company Detail/Editor */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-        {/* Left pane: Company list */}
         <section
           className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white ${
             mobileDetailOpen ? "hidden lg:flex" : "flex"
@@ -641,7 +634,6 @@ export default function OutreachWorkspace({
           )}
         </section>
 
-        {/* Right pane: Selected company detail + 3-email editor */}
         <section
           className={`flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 ${
             mobileDetailOpen ? "flex" : "hidden lg:flex"
@@ -663,7 +655,6 @@ export default function OutreachWorkspace({
             </div>
           ) : (
             <>
-              {/* Company header + fast Approve / Cut / Stage bar */}
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -766,7 +757,6 @@ export default function OutreachWorkspace({
                 </div>
               </div>
 
-              {/* Inline cut reason prompt */}
               {showCutBox && (
                 <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <input
@@ -814,7 +804,6 @@ export default function OutreachWorkspace({
                 />
               )}
 
-              {/* Contact & Fit summary */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
                   <div className="font-semibold uppercase tracking-wide text-slate-500">
@@ -868,7 +857,6 @@ export default function OutreachWorkspace({
                 </div>
               </div>
 
-              {/* Editable Opening Line + Call-prep Project Idea */}
               <div className="space-y-3 rounded-xl border border-slate-200 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <label
@@ -922,7 +910,6 @@ export default function OutreachWorkspace({
                 </div>
               </div>
 
-              {/* 3-Email Sequence Preview */}
               <div className="rounded-xl border border-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
                   <div className="flex items-center gap-2">
@@ -968,7 +955,6 @@ export default function OutreachWorkspace({
                 )}
               </div>
 
-              {/* Source Quotes */}
               {company.sources.length > 0 && (
                 <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-xs">
                   <summary className="cursor-pointer font-semibold text-slate-700">

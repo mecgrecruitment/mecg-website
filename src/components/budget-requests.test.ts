@@ -1,27 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 import type { BudgetRequest, BudgetRequestList } from "@/lib/budget/model";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-// node --test cannot compile JSX, so transpile .tsx with the repo's TypeScript.
-registerHooks({
-  load(url, context, nextLoad) {
-    const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  },
-});
 
 const waiting: BudgetRequest = { id: "r1", kind: "REIMBURSEMENT", title: "Pizza for the case workshop", category: "EVENTS", amountCents: 8450, spentOn: "2026-11-10", receiptUrl: "https://drive.example.invalid/r", notes: "Paid on my card.", status: "SUBMITTED", isMine: false, requesterName: "Morgan", decisionNote: "", decidedAt: null, decidedByName: null, paidOn: null, paymentNote: "", paidRecordedByName: null, revision: 1, createdAt: "2026-11-11T20:00:00Z", updatedAt: "2026-11-11T20:00:00Z" };
 const approved: BudgetRequest = { ...waiting, id: "r2", kind: "PURCHASE", title: "Banner", spentOn: null, receiptUrl: "", status: "APPROVED", decidedAt: "2026-11-12T20:00:00Z", decidedByName: "Bailey", amountCents: 12000 };

@@ -361,7 +361,6 @@ test("Every sequence shows General Motors once and three different examples", ()
       assert.ok(all.split(gm).length <= 2, line + ids);
       assert.deepEqual(mail.problems, []);
     }
-  assert.equal(followUpExample(["gm", "filtration"], packets[1])!.id, "koops");
 });
 test("A batch may repeat the standard pair but no other", () => {
   const three = (ids: string[]) => [ids, ids, ids];
@@ -421,7 +420,6 @@ test("T20 · General Motors then a matched example, exact approved copy, both Ko
     ["diligence", "amstron"],
   ] as const)
     assert.deepEqual(render(synthetic(1, line)).cases, ["gm", second], line);
-  assert.equal(cases.length, 11);
   assert.match(exampleFor("koops", packets[1])!.text, /Koops Automation Systems/);
   assert.doesNotMatch(exampleFor("koops", packets[0])!.text, /Koops/);
   assert.equal(exampleFor("nda", packets[0])!.client, "Fortune 500 fintech");

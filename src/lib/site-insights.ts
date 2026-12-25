@@ -3,7 +3,6 @@
 // replaced with ":id" and query strings removed, and labels are short and trimmed.
 
 export const SITE_EVENT_KINDS = ["pageview", "engage", "click", "vital", "event", "error"] as const;
-export type SiteEventKind = (typeof SITE_EVENT_KINDS)[number];
 export const MAX_EVENTS_PER_BATCH = 40;
 export const MAX_BATCH_BYTES = 32 * 1024;
 

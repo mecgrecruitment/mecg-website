@@ -99,7 +99,6 @@ const PILES: readonly (readonly Print[])[] = [
 
 const FINALE = { src: "/mecg/rush/chapter-dinner-lit.jpg", alt: "Members packed around long dinner tables under a neon sign that says love" } as const;
 
-/** Where the pinned stage hands over to the second and third beats. */
 const BEAT_STARTS = [0.2, 0.4, 0.6, 0.8] as const;
 const QUESTION = SERVICES[0];
 

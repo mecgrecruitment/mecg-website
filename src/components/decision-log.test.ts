@@ -1,27 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 import type { Decision, DecisionLog as Log } from "@/lib/decisions/model";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-// node --test cannot compile JSX, so transpile .tsx with the repo's TypeScript.
-registerHooks({
-  load(url, context, nextLoad) {
-    const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  },
-});
 
 const entry: Decision = { id: "d1", decidedOn: "2026-11-01", title: "Adopt the spring dues schedule", category: "FINANCE", outcome: "APPROVED", summary: "Dues stay at $40.", votes: { for: 7, against: 1, abstain: 1 }, minutesUrl: "https://docs.example.invalid/m", revision: 2, createdAt: "2026-11-01T20:00:00Z", updatedAt: "2026-11-02T20:00:00Z", createdByName: "Bailey", updatedByName: "Morgan" };
 const consensus: Decision = { ...entry, id: "d2", title: "Book the union room", category: "RECRUITMENT", outcome: "NOTED", summary: "", votes: null, minutesUrl: "", revision: 1 };

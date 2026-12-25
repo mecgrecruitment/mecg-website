@@ -107,9 +107,6 @@ export async function POST(req: NextRequest) {
   const { submittedNow } = result;
   if (submittedNow) scheduleApplicationReceiptDelivery({
     applicationId,
-    applicantName: intake.name,
-    recipient: user.email,
-    durableOutbox: true,
   });
   return respond({ applicationId }, submittedNow ? 201 : 200);
 }

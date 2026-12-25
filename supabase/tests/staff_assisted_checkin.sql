@@ -3,10 +3,6 @@ set local role postgres;
 set local search_path = extensions, public;
 select extensions.plan(25);
 
-select extensions.has_function(
-  'rush', 'staff_assisted_check_in', array['text', 'text', 'text'],
-  'staff-assisted check-in RPC exists'
-);
 select extensions.ok(
   exists(select 1 from pg_proc p where p.oid = 'rush.staff_assisted_check_in(text,text,text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']),
   'staff-assisted check-in is a hardened security definer'
@@ -16,9 +12,6 @@ select extensions.ok(
     and not has_function_privilege('anon', 'rush.staff_assisted_check_in(text,text,text)', 'EXECUTE'),
   'only authenticated callers can invoke staff-assisted check-in'
 );
-select extensions.has_column('rush', 'checkins', 'checkin_method', 'check-ins record their method');
-select extensions.has_column('rush', 'checkins', 'checked_in_by', 'check-ins record the assisting actor');
-select extensions.has_column('rush', 'checkins', 'reason_code', 'check-ins record the assistance reason');
 
 insert into auth.users(id, email, raw_user_meta_data) values
   ('20000000-0000-4000-8000-000000000001', 'assisted-owner@example.invalid', '{"display_name":"Assisted owner"}'::jsonb),

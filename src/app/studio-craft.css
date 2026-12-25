@@ -1,18 +1,12 @@
 /* MECG public composition. Content is present immediately; feedback follows input. */
 [data-marketing] {
-  --craft-ease: var(--mecg-ease);
   --craft-feedback: var(--mecg-motion-feedback);
-  --craft-settle: var(--mecg-motion-disclosure);
-  --craft-display: var(--mecg-title);
-  --craft-heading: var(--mecg-heading);
-  --identity-section-space: var(--mecg-section);
   --public-control-edge: var(--mecg-color-control-edge);
 }
 [data-marketing] :is(h1,h2,h3) { text-wrap: balance; }
 [data-marketing] main :is(h1,h2),[data-marketing] .display-face { word-spacing: normal; letter-spacing: var(--tracking-display); }
 [data-marketing] :is(h2[id],section[id]) { scroll-margin-top: 104px; }
 [data-marketing] p { text-wrap: pretty; }
-/* Lines divide actual lists and controls. They do not frame every block. */
 [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark) { gap: var(--mecg-space-4); box-shadow: none; border-radius: var(--mecg-radius-control); transition: background-color var(--craft-feedback),color var(--craft-feedback),transform var(--craft-feedback); }
 [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark) > :is(svg,span[aria-hidden]) { flex-shrink: 0; transition: transform var(--craft-feedback); }
 [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark):active { transform: translateY(1px); }
