@@ -125,7 +125,7 @@ test("a stalled successful JSON body times out and retries the exact committed r
     let stalled = false;
     window.fetch = async (...args) => {
       const response = await original(...args);
-      if (!stalled && args[1]?.method === "PUT") { stalled = true; response.json = () => new Promise<never>(() => {}); }
+      if (!stalled && args[1]?.method === "PUT") { stalled = true; response.json = () => { document.documentElement.dataset.bodyStalled = ""; return new Promise<never>(() => {}); }; }
       return response;
     };
   });
@@ -133,6 +133,8 @@ test("a stalled successful JSON body times out and retries the exact committed r
   await evidence.fill("Committed earlier copy");
   await page.clock.fastForward(701);
   await expect.poll(() => requests.length).toBe(1);
+  // Time out the stalled body, not a reply that is still on its way.
+  await expect(page.locator("html[data-body-stalled]")).toBeAttached();
   await page.clock.fastForward(15_001);
   await expect(page.getByText(/Retry confirms the exact earlier request/)).toBeVisible();
   await evidence.fill("Newer observations retained");

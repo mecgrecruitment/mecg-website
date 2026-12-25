@@ -14,10 +14,13 @@ test("on a phone, the tapped logo grows and pushes the others aside", { tag: "@p
     await expect(button).toHaveAttribute("aria-pressed", "true");
     const detail = page.locator("#selected-client-profile");
     await expect(detail.getByRole("heading", { name, exact: true })).toBeVisible();
-    const tile = (await button.boundingBox())!;
-    const panel = (await detail.boundingBox())!;
-    expect(panel.y).toBeLessThanOrEqual(tile.y + 1);
-    expect(panel.y + panel.height).toBeGreaterThanOrEqual(tile.y + tile.height - 1);
+    // Read both boxes at once: the page scrolls the open tile into view shortly after the tap.
+    const { tile, panel } = await button.evaluate(node => {
+      const box = (element: Element) => { const { top, bottom } = element.getBoundingClientRect(); return { top, bottom }; };
+      return { tile: box(node), panel: box(document.querySelector("#selected-client-profile")!) };
+    });
+    expect(panel.top).toBeLessThanOrEqual(tile.top + 1);
+    expect(panel.bottom).toBeGreaterThanOrEqual(tile.bottom - 1);
     expect(await detail.locator(".client-profile-body").evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true);
     const covered = await page.locator('.client-tile:not([aria-pressed="true"])').evaluateAll((tiles, open) => tiles.filter(node => {
       const box = node.getBoundingClientRect();
