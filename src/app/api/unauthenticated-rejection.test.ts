@@ -6,6 +6,8 @@ import { NextRequest } from "next/server";
 // reject before it touches Supabase. Session routes get `currentUser()`
 // stubbed to null; cron routes get a CRON_SECRET with no matching
 // Authorization header. Adding a route is one row below.
+// One exception: the admin headshot route starts its read-only access check
+// beside the session lookup. It must still answer 401 when that check throws.
 //
 // "./" is relative to src/app/api. Four handlers live outside it, under
 // src/app/{admin,member,applicant}, and are reached with "../"; they are as
