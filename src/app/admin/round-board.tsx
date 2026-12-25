@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
 import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
+import { preloadWorkspaceNav } from "@/lib/workspace-nav-preload";
 import { initials } from "@/lib/initials";
 import SectionLabel from "@/components/section-label";
 import StatusPill from "@/components/status-pill";
@@ -57,33 +58,32 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   const supabase = await createClient();
   // Explicit entity links use the row's actual authorized cycle, even when a
   // different cohort has the default priority or an authorized query is stale.
-  const context = await supabase.from("rounds").select("cycle_id").eq("id", roundId).maybeSingle();
-  if (context.error) throw context.error;
-  const cycleId = context.data?.cycle_id;
-  if (!cycleId || !(["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS", "MANAGE_CYCLE"] as const).some((permission) =>
+  // This read runs before the permission check, so it must never select
+  // evaluation_assignments or anything else that names an applicant.
+  const { data: round, error: roundError } = await supabase
+    .from("rounds")
+    .select("id,cycle_id,name,status,kind,weight")
+    .eq("id", roundId)
+    .maybeSingle();
+  if (roundError) throw roundError;
+  const cycleId = round?.cycle_id;
+  if (!round || !cycleId || !(["RECRUITMENT_OPERATIONS", "HASH_PANEL_ACCESS", "MANAGE_CYCLE"] as const).some((permission) =>
     hasPermission(user.memberships, cycleId, permission))) notFound();
+  // Application screening has its own stepper page; the coverage board is for interview rounds.
+  if (round.kind === "APPLICATION_SCREEN") redirect(withWorkspaceCycle("/admin/screening", cycleId));
+  preloadWorkspaceNav(cycleId);
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
   const canManage = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
   const canExport = hasPermission(user.memberships, cycleId, "EXPORT");
-  const [cycleResult, roundResult] = await Promise.all([
-    supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single(),
-    supabase
-      .from("rounds")
-      .select("id,name,status,kind,weight,evaluation_assignments(id,status,evaluator_id,applications(id,pnms(name)),evaluator:profiles(display_name),evaluations(id))")
-      .eq("cycle_id", cycleId)
-      .eq("id", roundId)
-      .maybeSingle(),
-  ]);
-  const { data: cycle, error: cycleError } = cycleResult;
-  if (cycleError) throw cycleError;
-  if (roundResult.error) throw roundResult.error;
-  if (!cycle) redirect("/member");
-  const round = roundResult.data;
-  if (!round) notFound();
-  // Application screening has its own stepper page; the coverage board is for interview rounds.
-  if (round.kind === "APPLICATION_SCREEN") redirect(withWorkspaceCycle("/admin/screening", cycleId));
   const canManageGroups = round.kind === "GROUP_CASE" && (canOperate || canManage);
-  const [applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult] = await Promise.all([
+  const [cycleResult, assignmentsResult, applicationsResult, membersResult, groupMembersResult, groupsResult, rubricsResult, speedDatingResultsResult, groupCaseResultsResult] = await Promise.all([
+    supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single(),
+    canOperate
+      ? supabase
+        .from("evaluation_assignments")
+        .select("id,status,evaluator_id,applications(id,pnms(name)),evaluator:profiles(display_name),evaluations(id)")
+        .eq("round_id", round.id)
+      : Promise.resolve({ data: [], error: null }),
     supabase.from("applications").select("id,status,pnms!inner(name)").eq("cycle_id", cycleId),
     supabase.from("memberships").select("user_id,role,active,profiles!inner(display_name)").eq("cycle_id", cycleId).eq("active", true),
     round.kind === "GROUP_CASE"
@@ -102,12 +102,15 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
       ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: round.id })
       : Promise.resolve({ data: null, error: null }),
   ]);
-  for (const result of [applicationsResult, membersResult, groupMembersResult, groupsResult]) if (result.error) throw result.error;
+  const { data: cycle, error: cycleError } = cycleResult;
+  if (cycleError) throw cycleError;
+  if (!cycle) redirect("/member");
+  for (const result of [assignmentsResult, applicationsResult, membersResult, groupMembersResult, groupsResult]) if (result.error) throw result.error;
   if (rubricsResult.error) console.error("cycle_rubrics failed", rubricsResult.error);
   if (speedDatingResultsResult.error) throw new Error(speedDatingResultsResult.error.message);
   if (groupCaseResultsResult.error) throw new Error(groupCaseResultsResult.error.message);
   const rubric = parseRoundRubric(rubricsResult.data, cycleId, round);
-  const assignments = canOperate ? round?.evaluation_assignments ?? [] : [];
+  const assignments = assignmentsResult.data ?? [];
   const allApplications = (applicationsResult.data ?? [])
     .map((application) => ({ id: application.id, status: application.status, name: application.pnms.name }))
     .sort((a, b) => a.name.localeCompare(b.name));

@@ -111,7 +111,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
       <section id="event-attendance" className="workspace-panel">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Live attendance</h2>
-          <AttendanceRefresh />
+          <AttendanceRefresh status={event.status} checkinClosesAt={event.checkin_closes_at} />
         </div>
         {(checkinsError || memberCheckinsError || applicationsError) && (
           <p role="alert" className="mt-3 rounded-xl bg-mecg-orange/15 p-3 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">

@@ -173,3 +173,32 @@ for (const [label, batch, status, finish] of [
     assert.deepEqual(deliveries, []);
   });
 }
+
+for (const [label, result, dbCode] of [
+  ["missing-function", { data: null, error: { code: "PGRST202", message: "private detail" } }, "PGRST202"],
+  ["sqlstate", { data: null, error: { code: "42501", message: "private detail" } }, "42501"],
+  ["unsafe-code", { data: null, error: { code: "private detail", message: "private detail" } }, "unknown"],
+  ["empty-code", { data: null, error: { code: "", message: "private detail" } }, "unknown"],
+  ["no-code", { data: null, error: { message: "private detail" } }, "unknown"],
+  ["malformed-batch", { data: { runId, ids: ["private detail", "private detail"], held: 0 }, error: null }, "MALFORMED_BATCH"],
+] as const) {
+  test(`queue failure logs a safe database code: ${label}`, async (t) => {
+    t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ rpc: async (name: string) => {
+      assert.equal(name, "begin_notification_run");
+      return result;
+    } }) } });
+    t.mock.module("@/lib/notifications", { namedExports: { deliverNotification: async () => { throw new Error("should not run"); } } });
+    const records = degradedRecords(t);
+    const { GET } = await withCronSecret(() => importRoute(`queue-${label}`));
+    const response = await withCronSecret(() => GET(request()));
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Could not load notification queue" });
+    assert.equal(records.length, 1);
+    assert.deepEqual(
+      { event: records[0].event, code: records[0].code, detail: records[0].detail },
+      { event: "cron.notifications_degraded", code: "QUEUE_UNAVAILABLE", detail: { dbCode } },
+    );
+    assert.doesNotMatch(JSON.stringify(records[0]), /private detail/);
+  });
+}

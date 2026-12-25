@@ -19,11 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - run: npm run lint
       - run: npm test
       - run: npx tsc --noEmit
@@ -37,11 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - name: Restore Next.js build cache
         uses: actions/cache@v4
         with:
@@ -88,11 +80,7 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
@@ -142,11 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - run: npx playwright install --with-deps chromium
       - name: Exercise consulting workbench at desktop and phone widths
         run: node scripts/verify-consulting-workbench.mjs
@@ -172,7 +156,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      - name: Disable remote Clerk discovery for isolated database
+      # Realtime is off because no migration or test uses it, and the CLI would
+      # still download its image to set up a schema. A migration that starts to
+      # use it fails here: remove that line then.
+      - name: Disable remote Clerk discovery and realtime for isolated database
         run: |
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
@@ -180,13 +167,15 @@ jobs:
             const config = readFileSync(path, "utf8");
             const clerk = /\[auth\.third_party\.clerk\]\nenabled = true\ndomain = "env\(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN\)"/;
             if (!clerk.test(config)) throw new Error("Expected Clerk configuration was not found");
-            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`));
+            if (/^\[realtime\]/m.test(config)) throw new Error("supabase/config.toml now configures realtime; update this step");
+            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`) + "\n[realtime]\nenabled = false\n");
           '
+      # A fresh runner has no database volume, so this applies every migration to
+      # an empty database. A db reset here would only apply them a second time.
       - name: Start isolated database and apply every migration
         run: >-
           supabase start
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - run: supabase db reset --local --no-seed
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
       - name: Stop isolated database

@@ -33,6 +33,9 @@ type RushClient = SupabaseClient<Database, "rush">;
 export async function destinationForUser(
   supabase: RushClient,
   userId: string,
+  // An intake_schema read the caller already started. It must be a real promise:
+  // a Supabase query sends its request again each time it is awaited.
+  sharedIntake?: Promise<{ data: unknown; error: unknown }>,
 ): Promise<AuthDestination> {
   const [profileResult, membershipResult, applicantResult, canStartResult] = await Promise.all([
     supabase.from("profiles").select("active").eq("id", userId).maybeSingle(),
@@ -69,7 +72,7 @@ export async function destinationForUser(
   // submission still makes is_applicant true. Check the authoritative editable
   // intake before routing someone away from their saved work. Internal roles
   // never need this extra applicant-only read.
-  const intakeResult = await supabase.rpc("intake_schema");
+  const intakeResult = await (sharedIntake ?? supabase.rpc("intake_schema"));
   if (intakeResult.error) throw intakeResult.error;
   return resolveAuthDestination({ ...access, hasEditableApplication: hasEditableIntakeApplication(intakeResult.data) });
 }
