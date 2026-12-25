@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@/lib/guards";
 import { operationalLog } from "@/lib/operational-log";
 
 type RpcError = { code?: string; message?: string };
@@ -58,6 +59,19 @@ export async function readJsonBody(
   }
 }
 
+/** The request's JSON object, or the 413/400 reply to send instead. */
+export async function readJsonObject(
+  request: Request,
+  maxBytes: number,
+): Promise<{ body: Record<string, unknown>; response?: never } | { body?: never; response: Response }> {
+  const { data, error } = await readJsonBody(request, maxBytes);
+  if (error === "too_large") return { response: Response.json({ error: "Payload is too large" }, { status: 413 }) };
+  if (!isRecord(data)) {
+    return { response: Response.json({ error: "Invalid payload" }, { status: 400 }) };
+  }
+  return { body: data };
+}
+
 const RPC_ERROR_STATUSES: Record<string, number> = {
   "22023": 400,
   "22P02": 400,
@@ -92,6 +106,11 @@ export function mapRpcErrorVerbose(
   const message = error.message?.trim();
   if (error.code && VERBOSE_RPC_CODES.has(error.code) && message) return { ...mapped, body: { error: message } };
   return mapped;
+}
+
+export function rpcErrorResponse(error: RpcError, fallback?: string, { verbose = false } = {}): Response {
+  const { body, status } = (verbose ? mapRpcErrorVerbose : mapRpcError)(error, fallback);
+  return Response.json(body, { status });
 }
 
 export function requestReference(request: { headers: Headers }): string {
