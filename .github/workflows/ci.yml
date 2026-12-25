@@ -170,14 +170,6 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      # The CLI pulls these one after another. Pulling them together while the
-      # next steps run saves the wait. The CLI still decides what it needs: if a
-      # tag here is out of date it pulls the right one itself, only slower.
-      - name: Start pulling database images
-        run: |
-          for image in postgres:17.6.1.165 realtime:v2.129.3 storage-api:v1.70.3 gotrue:v2.196.0 pg_prove:3.36; do
-            nohup docker pull --quiet "public.ecr.aws/supabase/$image" > /dev/null 2>&1 &
-          done
       - name: Disable remote Clerk discovery for isolated database
         run: |
           node --input-type=module -e '
