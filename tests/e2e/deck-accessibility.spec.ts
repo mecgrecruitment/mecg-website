@@ -104,7 +104,7 @@ test("keyboard controls seal, reveal, and record independently", async ({ page }
   expect(writes).toHaveLength(6);
 });
 
-test("projector view keeps the live ballot while hiding the room controls", async ({ page }, testInfo) => {
+test("projector view keeps the live ballot while hiding the room controls", { tag: "@phone" }, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const writes = await openDeck(page, false, (id, sealed) => ({
     ...roomTally(id, sealed), quorum: 18, total: 22,
@@ -173,7 +173,7 @@ test("jumping focuses applicant context while keeping deliberate arrow navigatio
   expect(writes).toEqual([]);
 });
 
-test("only a tab presenting to members moves the phones", async ({ page }) => {
+test("only a tab presenting to members moves the phones", { tag: "@phone" }, async ({ page }) => {
   await openDeck(page);
   const presented: string[] = [];
   await page.route("**/api/admin/rush", (route) => {
@@ -408,7 +408,7 @@ test("seal survives reload, reveal can be replayed locally or skipped without an
 });
 
 for (const width of [320, 1280]) {
-  test(`the reveal throws foil only after the seal lifts at ${width}px`, async ({ page }) => {
+  test(`the reveal throws foil only after the seal lifts at ${width}px`, { tag: "@phone" }, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 900 : 720 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const writes = await openDeck(page);
@@ -488,7 +488,7 @@ test("normal room users never mount or request a private tally", async ({ page }
 });
 
 for (const width of [320, 1280]) {
-  test(`private tally is opt in, stays off the projector and clears on seal at ${width}px`, async ({ page }, testInfo) => {
+  test(`private tally is opt in, stays off the projector and clears on seal at ${width}px`, { tag: "@phone" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 880 : 760 });
     let reads = 0;
     await page.route(privateUrl, (route) => {
@@ -562,7 +562,7 @@ test("a revoked or mismatched private read clears the previous counts", async ({
 for (const passed of [true, false]) {
   for (const width of [320, 1280]) {
     const verdict = passed ? "Accepted" : "Rejected";
-    test(`final vote shows ${verdict} with its own reveal at ${width}px`, async ({ page }, testInfo) => {
+    test(`final vote shows ${verdict} with its own reveal at ${width}px`, { tag: "@phone" }, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: width === 320 ? 900 : 720 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const writes = await openDeck(page, false, (id, shown) => ({

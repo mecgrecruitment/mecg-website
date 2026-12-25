@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Board evidence stays available and decision input survives section toggles", async ({ page }) => {
+test("Board evidence stays available and decision input survives section toggles", { tag: "@phone" }, async ({ page }) => {
   await page.goto("/apply/test-harness/reading");
   await expect(page.locator("[data-application-harness-ready='true']")).toHaveCount(1);
   const application = page.getByRole("region", { name: "Application responses" });
@@ -19,7 +19,7 @@ test("Board evidence stays available and decision input survives section toggles
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("narrow reading shortcuts keep the review draft while moving between sections", async ({ page }) => {
+test("narrow reading shortcuts keep the review draft while moving between sections", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 850 });
   await page.goto("/apply/test-harness/reading");
   await expect(page.locator("[data-application-harness-ready='true']")).toBeAttached();

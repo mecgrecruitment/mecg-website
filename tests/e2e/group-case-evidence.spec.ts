@@ -74,7 +74,7 @@ for (const variant of ["legacy", "wrong-applicant", "malformed"] as const) {
   });
 }
 
-test("server-valid partial criterion count is qualifying; clearing its final score preserves note-only evidence", async ({ page }, testInfo) => {
+test("server-valid partial criterion count is qualifying; clearing its final score preserves note-only evidence", { tag: "@phone" }, async ({ page }, testInfo) => {
   const bodies: Array<{ scores: Record<string, number | null> }> = [];
   await page.route("**/api/member/group-case/ratings", async (route) => {
     const body = route.request().postDataJSON(); bodies.push(body);

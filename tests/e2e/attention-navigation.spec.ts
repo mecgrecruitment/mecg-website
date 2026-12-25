@@ -24,7 +24,7 @@ test("a rush-sized roster bounds rendered rows while search and bulk review cove
   await expect(page.getByText(/124 hidden/)).toBeVisible();
 });
 
-test("compact roster keeps the active filters visible while preserving selected applicants", async ({ page }) => {
+test("compact roster keeps the active filters visible while preserving selected applicants", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 850 });
   await page.goto("/apply/test-harness/pipeline-navigation?cycleId=synthetic-cycle");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
@@ -130,7 +130,7 @@ test("wide queue links filter the roster in place and show the active queue", as
   await expect(roster.getByRole("listitem")).toHaveCount(3);
 });
 
-test("the compact queue picker shares search, selection and history with the wide links", async ({ page }) => {
+test("the compact queue picker shares search, selection and history with the wide links", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 850 });
   await page.goto("/apply/test-harness/pipeline-navigation?cycleId=synthetic-cycle");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
@@ -176,7 +176,7 @@ test("a stage can open its own review without a preselected roster and cancel wi
   expect(writes).toBe(0);
 });
 
-test("the stage view shows one stage at a time and keeps the full board available", async ({ page }) => {
+test("the stage view shows one stage at a time and keeps the full board available", { tag: "@phone" }, async ({ page }) => {
   await page.goto("/apply/test-harness/pipeline-navigation?cycleId=synthetic-cycle");
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
   await page.getByRole("button", { name: "By stage", exact: true }).click();
@@ -212,7 +212,7 @@ test("the stage view shows one stage at a time and keeps the full board availabl
   await expect(board.getByRole("link", { name: "Submitted Example" })).toBeVisible();
 });
 
-test("all-stage scrolling stays inside the board with enabled stage selectors", async ({ page }) => {
+test("all-stage scrolling stays inside the board with enabled stage selectors", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/apply/test-harness/pipeline-navigation?stageControls=1&cycleId=synthetic-cycle&view=PIPELINE&stage=ALL");
   const board = page.getByRole("group", { name: "All stages" });

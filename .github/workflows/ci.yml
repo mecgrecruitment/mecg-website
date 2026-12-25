@@ -172,6 +172,10 @@ jobs:
             if (/^\[realtime\]/m.test(config)) throw new Error("supabase/config.toml now configures realtime; update this step");
             writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`) + "\n[realtime]\nenabled = false\n");
           '
+      # Port 54322 sits in the range Linux hands to outgoing connections. When a
+      # runner connection held it first, the database could not start.
+      - name: Keep the database ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # A fresh runner has no database volume, so this applies every migration to
       # an empty database. A db reset here would only apply them a second time.
       - name: Start isolated database and apply every migration

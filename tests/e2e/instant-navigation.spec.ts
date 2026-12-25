@@ -20,7 +20,7 @@ async function msUntilHeading(page: Page, step: number, click: () => Promise<voi
   return Date.now() - started;
 }
 
-test("a workspace link the pointer rests on opens without waiting for the server", async ({ page, isMobile }) => {
+test("a workspace link the pointer rests on opens without waiting for the server", { tag: "@phone" }, async ({ page, isMobile }) => {
   test.skip(isMobile, "Hover intent is a pointer behaviour; touch is covered below.");
   await arrive(page, 1);
   const link = page.getByRole("link", { name: "Workspace link to step 2" });
@@ -35,7 +35,7 @@ test("a workspace link the pointer rests on opens without waiting for the server
   expect(elapsed).toBeLessThan(250);
 });
 
-test("a plain link still waits for the server, which is what the workspace link removes", async ({ page, isMobile }) => {
+test("a plain link still waits for the server, which is what the workspace link removes", { tag: "@phone" }, async ({ page, isMobile }) => {
   test.skip(isMobile, "Desktop comparison only.");
   await arrive(page, 1);
   const link = page.getByRole("link", { name: "Plain link to step 3" });
@@ -46,7 +46,7 @@ test("a plain link still waits for the server, which is what the workspace link 
   expect(elapsed).toBeGreaterThan(500);
 });
 
-test("a tapped workspace link starts loading on touch and shows progress until it lands", async ({ page, isMobile }) => {
+test("a tapped workspace link starts loading on touch and shows progress until it lands", { tag: "@phone" }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "Touch only.");
   await arrive(page, 1);
   const link = page.getByRole("link", { name: "Workspace link to step 2" });
@@ -57,7 +57,7 @@ test("a tapped workspace link starts loading on touch and shows progress until i
   await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute("data-navigating"))).toBe(false);
 });
 
-test("opening the phone menu loads its pages, so a tapped menu link opens at once", async ({ page, isMobile }) => {
+test("opening the phone menu loads its pages, so a tapped menu link opens at once", { tag: "@phone" }, async ({ page, isMobile }) => {
   test.skip(!isMobile, "The menu collapses only on narrow screens.");
   await arrive(page, 1);
   const prefetched = page.waitForRequest((request) => request.url().includes("/navigation/11") && request.headers().rsc === "1" && !("next-router-prefetch" in request.headers()));

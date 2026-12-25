@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const state of ["FROZEN", "FINALIZED", "ARCHIVED", "expired"]) {
-  test(`${state} Group Case retains readable evidence and disables editing`, async ({ page }) => {
+  test(`${state} Group Case retains readable evidence and disables editing`, { tag: "@phone" }, async ({ page }) => {
     let writes = 0;
     await page.route("**/api/member/group-case/ratings", async (route) => { writes++; await route.fulfill({ status: 500, json: { error: "unexpected write" } }); });
     await page.goto(`/apply/test-harness/group-case?state=${state}`);

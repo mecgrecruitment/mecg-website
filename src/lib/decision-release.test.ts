@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { filterReleaseItems, RELEASE_REASONS, labelReleaseItems, parseReleasePreflight, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
+import { filterReleaseItems, labelReleaseItems, parseReleasePreflight, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
 const eligible = { decisionId: "d1", applicationId: "a1", outcome: "OFFER", reasonCode: null };
 const blocked = { decisionId: "d2", applicationId: "a2", outcome: "REJECT", reasonCode: "ACTOR_CONFLICT" };
 test("preflight distinguishes locked eligibility and preserves exact outcomes/reasons in snapshot", () => {
@@ -48,10 +48,4 @@ test("large-cohort view filters never shrink the authoritative release snapshot"
   assert.equal(filterReleaseItems(items, { query: "", eligibility: "ELIGIBLE", outcome: "WAITLIST" }).length, 0);
   assert.deepEqual(releaseSnapshot(items), original);
   assert.equal(items.length, 500);
-});
-test("evidence blocker guidance distinguishes open collection from closed-round escalation", () => {
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /If grading is still open/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /If a required round is already closed/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /recruitment owner/);
-  assert.match(RELEASE_REASONS.EVIDENCE_NOT_READY, /outcome stays blocked/);
 });

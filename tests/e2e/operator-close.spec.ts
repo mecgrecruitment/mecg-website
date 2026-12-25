@@ -68,7 +68,7 @@ for (const [name, response] of [["malformed", { ...summary, applicants: null }],
   });
 }
 
-test("an empty cohort is explicit and refreshing replaces the counts", async ({ page }) => {
+test("an empty cohort is explicit and refreshing replaces the counts", { tag: "@phone" }, async ({ page }) => {
   let reads = 0;
   await page.route("**/api/admin/round-close?**", async (route) => { reads += 1; await route.fulfill({ json: reads === 1 ? { ...summary, applicants: 0, applicantsReady: 0, applicantsIncomplete: 0, submittedEvaluations: 0, validEvaluations: 0, openAssignments: 0 } : summary }); });
   const dialog = await openClose(page);

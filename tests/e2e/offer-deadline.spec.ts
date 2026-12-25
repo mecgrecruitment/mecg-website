@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const deadline = "2030-09-11T20:00:00.000Z";
-test("pending deadline locks its captured date and success names the confirmed value", async ({ page }, testInfo) => {
+test("pending deadline locks its captured date and success names the confirmed value", { tag: "@phone" }, async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let finish = () => {};
   const gate = new Promise<void>((resolve) => { finish = resolve; });
@@ -34,7 +34,7 @@ test("pending deadline locks its captured date and success names the confirmed v
 });
 
 for (const failure of ["lost", "malformed", "wrong-application", "wrong-date", "headers-stalled", "body-stalled"] as const) {
-  test(`deadline ${failure} preserves the proposal and locks another write pending readback`, async ({ page }, testInfo) => {
+  test(`deadline ${failure} preserves the proposal and locks another write pending readback`, { tag: "@phone" }, async ({ page }, testInfo) => {
     if (failure === "malformed") await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.install();
     let writes = 0;

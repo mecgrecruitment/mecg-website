@@ -6,7 +6,7 @@ async function open(page: Page, path = "/apply/test-harness") {
   await expect(page.locator('[data-application-harness-ready="true"]')).toBeAttached();
 }
 
-test("stale browser recovery exports both copies and combines selected answers without an early write", async ({ page }, testInfo) => {
+test("stale browser recovery exports both copies and combines selected answers without an early write", { tag: "@phone" }, async ({ page }, testInfo) => {
   let allowSave = false;
   const savedDrafts: { name: string; answers: Record<string, string> }[] = [];
   await page.route("**/api/apply/draft", async (route) => {

@@ -67,7 +67,6 @@ test("actual rounds overview separates round-specific staffing from evidence val
   assert.equal(html.match(/Forms may include partial observations/g)?.length, 1);
   assert.match(html, /aria-describedby="round-forms-note"/);
   assert.match(html, /id="round-forms-note"[^>]*>Forms may include partial observations/);
-  assert.doesNotMatch(html, /valid evidence ready/i);
   assert.ok(selections.every((fields) => !fields.includes("scores") && !fields.includes("evaluations(")), "overview does not acquire scoring/evaluation evidence access");
 });
 

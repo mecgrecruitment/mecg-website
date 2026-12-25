@@ -22,7 +22,11 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      // The phone project runs the public site plus tests tagged @phone: layout,
+      // touch and phone-only controls. Save, retry and receipt logic behaves the
+      // same at every width, so the desktop project covers it once.
       name: "mobile-chromium",
+      grep: /public-[\w-]+\.spec\.ts|@phone/,
       testIgnore: ["**/clerk.setup.ts", "**/authenticated-clerk.spec.ts"],
       use: { ...devices["Pixel 7"] },
     },

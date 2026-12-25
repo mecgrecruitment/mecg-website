@@ -67,7 +67,7 @@ for (const outcome of ["lost", "body-timeout"] as const) {
 }
 
 for (const choice of ["local", "server"] as const) {
-  test(`screening conflict lets the reviewer export both private copies then choose ${choice}`, async ({ page }, testInfo) => {
+  test(`screening conflict lets the reviewer export both private copies then choose ${choice}`, { tag: "@phone" }, async ({ page }, testInfo) => {
     const writes: DraftRequest[] = [];
     await open(page, (route, request) => { writes.push(request); return route.fulfill(writes.length === 1 ? { status: 409, json: { kind: "conflict", snapshot: { assignmentId, revision: firstRevision, draft: serverDraft } } } : { json: receipt(request, nextRevision) }); });
     await evidence(page).fill("This page’s observations");
@@ -157,7 +157,7 @@ test("failed replacement coverage retains screening observations and permits ano
   expect(actions).toBe(1);
 });
 
-test("screening full error feedback below ratings preserves native pointer-up choice and rating geometry", async ({ page }) => {
+test("screening full error feedback below ratings preserves native pointer-up choice and rating geometry", { tag: "@phone" }, async ({ page }) => {
   let requested = false; let release = () => {}; const gate = new Promise<void>((resolve) => { release = resolve; });
   await open(page, async (route) => { requested = true; await gate; await route.fulfill({ status: 503, json: { error: "Save unavailable" } }); });
   await evidence(page).fill("Observations that start an in-flight draft request"); await expect.poll(() => requested).toBe(true);
@@ -208,7 +208,7 @@ test("a bound receipt with different content remains unknown and retries the exa
   await expect(saved(page)).toBeVisible(); await expect(evidence(page)).toHaveValue("Newer local observations retained");
 });
 
-test("mobile recovery reveals an initially hidden local/server comparison without replacing the application", async ({ page }) => {
+test("mobile recovery reveals an initially hidden local/server comparison without replacing the application", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(({ assignmentId, draft }) => sessionStorage.setItem(`mecg:screening-draft:${assignmentId}`, JSON.stringify({ version: 1, assignmentId, savedAt: Date.now(), draft })), { assignmentId, draft: { ...serverDraft, evidence: "Local session observations recovered while reading" } });
   let release = () => {}; const gate = new Promise<void>((resolve) => { release = resolve; }); let writes = 0; let gets = 0;
@@ -227,7 +227,7 @@ test("mobile recovery reveals an initially hidden local/server comparison withou
   await page.waitForTimeout(800); await expect(toggle).toHaveAttribute("aria-expanded", "false"); expect(writes).toBe(0);
 });
 
-test("mobile review disclosure preserves reading, draft and keyboard focus without a write", async ({ page }) => {
+test("mobile review disclosure preserves reading, draft and keyboard focus without a write", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); let writes = 0;
   await page.route("**/api/member/screening/draft?assignmentId=synthetic-screening", (route) => {
     if (route.request().method() !== "GET") writes += 1;
@@ -246,7 +246,7 @@ test("mobile review disclosure preserves reading, draft and keyboard focus witho
 });
 
 for (const outcome of ["draft-conflict", "final-unknown"] as const) {
-  test(`mobile ${outcome} arriving while reading reveals and focuses visible recovery`, async ({ page }) => {
+  test(`mobile ${outcome} arriving while reading reveals and focuses visible recovery`, { tag: "@phone" }, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 }); let requested = false; let actions = 0;
     let release = () => {}; const gate = new Promise<void>((resolve) => { release = resolve; });
     await open(page, async (route, request) => {

@@ -125,7 +125,7 @@ test("a stalled successful JSON body times out and retries the exact committed r
     let stalled = false;
     window.fetch = async (...args) => {
       const response = await original(...args);
-      if (!stalled && args[1]?.method === "PUT") { stalled = true; response.json = () => new Promise<never>(() => {}); }
+      if (!stalled && args[1]?.method === "PUT") { stalled = true; response.json = () => { document.documentElement.dataset.bodyStalled = ""; return new Promise<never>(() => {}); }; }
       return response;
     };
   });
@@ -133,6 +133,8 @@ test("a stalled successful JSON body times out and retries the exact committed r
   await evidence.fill("Committed earlier copy");
   await page.clock.fastForward(701);
   await expect.poll(() => requests.length).toBe(1);
+  // Time out the stalled body, not a reply that is still on its way.
+  await expect(page.locator("html[data-body-stalled]")).toBeAttached();
   await page.clock.fastForward(15_001);
   await expect(page.getByText(/Retry confirms the exact earlier request/)).toBeVisible();
   await evidence.fill("Newer observations retained");
@@ -145,7 +147,7 @@ test("a stalled successful JSON body times out and retries the exact committed r
   await expect(page.getByText("Draft saved across devices.")).toBeVisible();
 });
 
-test("a save error arriving between pointer down and up does not steal a native rating choice", async ({ page }) => {
+test("a save error arriving between pointer down and up does not steal a native rating choice", { tag: "@phone" }, async ({ page }) => {
   let requested = false; let release = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await open(page, async (route) => { requested = true; await gate; await route.fulfill({ status: 503, json: { error: "Save unavailable" } }); });

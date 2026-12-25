@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 for (const action of ["ADD_USER", "ADD_EXISTING_USER"] as const) {
   for (const outcome of ["lost", "malformed", "stalled"] as const) {
-    test(`${action} ${outcome} acknowledgement preserves details and offers cycle-scoped reconciliation`, async ({ page }) => {
+    test(`${action} ${outcome} acknowledgement preserves details and offers cycle-scoped reconciliation`, { tag: "@phone" }, async ({ page }) => {
       if (outcome === "stalled") await page.clock.install();
       let finish = () => {};
       const gate = new Promise<void>((resolve) => { finish = resolve; });
