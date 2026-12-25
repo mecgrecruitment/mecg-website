@@ -30,7 +30,7 @@ export default function BoardPortraits() {
           <li key={name}>
             <a className="rush-board-profile" href={linkedin} target="_blank" rel="noreferrer">
               <span className="rush-board-portrait" style={{ "--zoom": zoom, "--eye-x": eyeX, "--eye-y": eyeY } as CSSProperties}>
-                <Image src={portrait} alt="" width={800} height={800} unoptimized />
+                <Image src={portrait} alt="" width={800} height={800} sizes="(max-width: 960px) 50vw, 320px" />
               </span>
               <span className="rush-board-caption">
                 <b>{name}</b>
