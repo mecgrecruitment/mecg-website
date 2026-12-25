@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(371);
+select extensions.plan(372);
 
 -- Keep the original validation and role fixtures on the authenticated
 -- settings boundary. These invoker helpers never bypass the cycle guard.
@@ -1027,6 +1027,17 @@ select extensions.is(
   '10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf',
   'an active-cycle recruitment committee member can open a resume'
 );
+
+set local role postgres;
+update rush.profiles set active=false where id='10000000-0000-4000-8000-000000000053';
+set local role authenticated;
+select extensions.throws_ok(
+  $$select rush.authorize_resume_access('10000000-0000-4000-8000-000000000057')$$,
+  '42501','forbidden','an inactive profile cannot open a resume'
+);
+set local role postgres;
+update rush.profiles set active=true where id='10000000-0000-4000-8000-000000000053';
+set local role authenticated;
 
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000054","role":"authenticated"}';
 select extensions.throws_ok(

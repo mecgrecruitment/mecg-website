@@ -2,15 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
-// The votes, ratings and autosave routes check the signed session and leave the
-// actor, active profile and role to the database function they call. Only the
-// session and the database client are stubbed here, so if a route loads the user
-// again, the lookup appears in `calls` as an extra database request.
+// The votes, ratings, autosave, final submission and resume routes check the
+// signed session and leave the actor, active profile and role to the database
+// function they call. Only the session and the database client are stubbed here,
+// so if a route loads the user again, the lookup appears in `calls` as an extra
+// database request.
 
-type Handler = (req: NextRequest, ctx: { params: Promise<{ assignmentId: string }> }) => Promise<Response>;
+type Handler = (req: NextRequest, ctx: { params: Promise<{ assignmentId: string; id: string }> }) => Promise<Response>;
 
 const mutationId = "20000000-0000-4000-8000-000000000002";
 const draft = { ratings: [{ criterionId: "analysis", score: "3", note: "Observed" }], evidence: "Synthetic evidence" };
+const finalRatings = [{ criterionId: "analysis", score: 3, note: "Observed" }];
 
 const ROUTES = [
   { path: "./hash-votes/route.ts", method: "POST", rpc: "cast_hash_vote", body: { applicationId: "app-1", cycleId: "cycle-1", stage: "FINAL", vote: "YES", note: "" } },
@@ -20,13 +22,18 @@ const ROUTES = [
   { path: "./evaluations/[assignmentId]/draft/route.ts", method: "PUT", rpc: "save_evaluation_draft_v2", body: { ...draft, expectedRevision: null, mutationId } },
   { path: "./screening/draft/route.ts", method: "GET", rpc: "get_screening_review_draft_v2" },
   { path: "./screening/draft/route.ts", method: "PUT", rpc: "save_screening_review_draft_v2", body: { ...draft, recommendation: "HOLD", expectedRevision: null, mutationId } },
+  { path: "./evaluations/[assignmentId]/route.ts", method: "POST", rpc: "submit_evaluation_v2", body: { ratings: finalRatings, evidence: "Synthetic evidence", expectedDraftRevision: null } },
+  { path: "./screening/route.ts", method: "POST", rpc: "submit_screening_review_v2", body: { assignmentId: "assignment-1", action: "SUBMIT", ratings: finalRatings, evidence: "Synthetic evidence for the final review.", recommendation: "HOLD", expectedDraftRevision: null } },
+  { path: "./screening/route.ts", method: "POST", rpc: "recuse_screening_assignment_v2", body: { assignmentId: "assignment-1", action: "RECUSE", reason: "Synthetic recusal reason" } },
+  { path: "./screening/[assignmentId]/resume/route.ts", method: "GET", rpc: "authorize_screening_resume" },
+  { path: "../admin/applications/[id]/resume/route.ts", method: "GET", rpc: "authorize_resume_access" },
 ] as const;
 
 // Shared, because the real auth module is loaded once and keeps the first stubs.
 const calls: string[] = [];
 
 for (const row of ROUTES) {
-  test(`${row.path} ${row.method} makes one database call and returns 403 when it refuses the actor`, async (t) => {
+  test(`${row.path} ${row.method} ${row.rpc} makes one database call and returns 403 when it refuses the actor`, async (t) => {
     calls.length = 0;
     t.mock.module("server-only", { namedExports: {} });
     t.mock.module("next/navigation", { namedExports: { redirect: () => { throw new Error("REDIRECT"); } } });
@@ -44,12 +51,12 @@ for (const row of ROUTES) {
       },
     }) } });
     t.mock.method(console, "error", () => undefined);
-    const handler = (await import(`${row.path}?case=session-${row.method}`) as Record<string, Handler>)[row.method]!;
+    const handler = (await import(`${row.path}?case=session-${row.rpc}`) as Record<string, Handler>)[row.method]!;
     const request = new NextRequest("http://localhost/api/member?assignmentId=assignment-1", {
       method: row.method,
       ...("body" in row ? { body: JSON.stringify(row.body), headers: { "content-type": "application/json" } } : {}),
     });
-    const response = await handler(request, { params: Promise.resolve({ assignmentId: "assignment-1" }) });
+    const response = await handler(request, { params: Promise.resolve({ assignmentId: "assignment-1", id: "app-1" }) });
     assert.deepEqual(calls, [row.rpc]);
     assert.equal(response.status, 403);
   });

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { isScreeningRevision, parseScreeningActionResult, parseScreeningDraftWriteResult } from "@/lib/screening-draft-write";
@@ -27,8 +27,7 @@ function parseScreeningRatings(value: unknown) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsedBody = await readJsonBody(request, 128 * 1024);
   if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
   if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
