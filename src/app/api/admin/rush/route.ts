@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { mapRpcError, mapRpcErrorVerbose, readJsonObject } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { isCycleRevision, isSettingsReceipt } from "@/lib/cycle-settings";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { parseRoundCloseSummary } from "@/lib/round-close-summary";
-import { canTransitionRound, canTransitionApplication, isPipelineStatus, PIPELINE_STATUSES } from "@/lib/workflow";
+import { canTransitionRound, canTransitionApplication, isPipelineStatus, DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES } from "@/lib/workflow";
 import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createClerkClient } from "@clerk/backend";
 import { CLERK_PASSWORD_MAX_LENGTH, CLERK_PASSWORD_MIN_LENGTH, hasValidClerkPasswordLength } from "@/lib/clerk-password";
@@ -27,7 +27,6 @@ const CYCLE_STATUSES = new Set<CycleStatus>(["DRAFT", "OPEN", "IN_PROCESS", "DEC
 const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]);
 const APPLICATION_STATUSES = new Set<ApplicationStatus>(PIPELINE_STATUSES);
 const MEMBER_ROLES = ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"] satisfies readonly MemberRole[];
-const COMMITTEE_DENIED_STATUSES = new Set(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
 const ACTION_PERMISSIONS: Record<string, Permission> = {
   ADD_USER: "MANAGE_MEMBERSHIPS",
   ADD_EXISTING_USER: "MANAGE_MEMBERSHIPS",
@@ -69,12 +68,8 @@ function isMemberRole(value: unknown): value is MemberRole {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 64 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 64 * 1024);
+  if (response) return response;
   const cycleId = typeof body.cycleId === "string" ? body.cycleId : "";
   const action = typeof body.action === "string" ? body.action : "";
   const status = typeof body.status === "string" ? body.status : "";
@@ -89,7 +84,7 @@ export async function POST(req: NextRequest) {
   const memberRole = isMemberRole(body.role) ? body.role : null;
   if (action === "SET_MEMBER_ROLE" && (!memberRole || typeof body.userId !== "string" || !body.userId)) return NextResponse.json({ error: "Invalid member role" }, { status: 400 });
   const committeeOnly = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS") && !hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
-  if (action === "SET_APPLICATION_STATUS" && committeeOnly && COMMITTEE_DENIED_STATUSES.has(status)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (action === "SET_APPLICATION_STATUS" && committeeOnly && isPipelineStatus(status) && DECIDED_PIPELINE_STATUSES.has(status)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const supabase = await createClient();
   let data: unknown;
   let error: { code?: string; message: string } | null = null;
@@ -98,7 +93,7 @@ export async function POST(req: NextRequest) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const role = typeof body.role === "string" && ["MEMBER", "BOARD", "PANEL", "RECRUITMENT_COMMITTEE"].includes(body.role) ? body.role as "MEMBER" | "BOARD" | "PANEL" | "RECRUITMENT_COMMITTEE" : "MEMBER";
+    const role = memberRole && memberRole !== "OWNER" ? memberRole : "MEMBER";
     if (!email || !name || !hasValidClerkPasswordLength(password)) return NextResponse.json({ error: `Valid name, email, and a password between ${CLERK_PASSWORD_MIN_LENGTH} and ${CLERK_PASSWORD_MAX_LENGTH} characters are required` }, { status: 400 });
     const admin = createAdminClient();
     const clerkIssuer = requireClerkIssuer();

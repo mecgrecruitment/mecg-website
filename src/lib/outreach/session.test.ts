@@ -6,8 +6,8 @@ import type { CurrentUser } from "../auth.ts";
 function makeUser(overrides: Partial<CurrentUser> = {}): CurrentUser {
   return {
     id: "bfaf4aca-2228-4938-9779-6f0a85ab9349",
-    email: "rbhavan@umich.edu",
-    name: "Rahil Bhavan",
+    email: "member@example.test",
+    name: "Synthetic Member",
     active: true,
     memberships: [
       {

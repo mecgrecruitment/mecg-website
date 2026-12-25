@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(37);
+select extensions.plan(35);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)

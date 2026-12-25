@@ -8,7 +8,7 @@ import {
   followUpExample,
   repeatsExamples,
 } from "./cases.ts";
-import { emailIdea, preview, screenText } from "./mail.ts";
+import { preview, screenText } from "./mail.ts";
 import { initialPolicy, packets, type Line, type Packet } from "./policy.ts";
 import { rank } from "./targeting.ts";
 import {

@@ -1,3 +1,5 @@
+import { isRecord } from "./guards";
+
 export type RosterApplicant = {
   applicationId: string;
   name: string;
@@ -16,10 +18,6 @@ export type SpeedDatingRoster = {
   progress: { scored: number; total: number };
   applicants: RosterApplicant[];
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function isRosterApplicant(value: unknown): value is RosterApplicant {
   return isRecord(value)

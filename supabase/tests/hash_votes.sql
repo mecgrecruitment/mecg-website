@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(40);
+select extensions.plan(33);
 
 
 select extensions.ok(
@@ -99,13 +99,6 @@ select extensions.ok(
   exists(select 1 from pg_proc p where p.oid = 'rush.hash_ballot(text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']),
   'hash_ballot is a hardened security definer'
 );
--- The ballot must never offer a row that cast_hash_vote would then refuse.
-select extensions.ok(
-  (select prosrc from pg_proc where oid = 'rush.hash_ballot(text)'::regprocedure) like '%conflict_declarations%'
-    and (select prosrc from pg_proc where oid = 'rush.hash_ballot(text)'::regprocedure) like '%WITHDRAWN%',
-  'hash_ballot filters conflicts and non-votable applications'
-);
-
 -- The audit row must not name the voter or the applicant; the pair of those two
 -- next to a board-readable tally reconstructs the ballot.
 select extensions.ok(

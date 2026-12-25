@@ -1,6 +1,6 @@
 // All names, evidence, labels, dates, activity and roles here are synthetic.
 // Domain suffixes are reserved fixtures. No recipients are loaded from a file.
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { asJson, fingerprint, initialize, scoped, type Runtime } from "../../../src/lib/outreach/database.ts";
 import {
@@ -244,7 +244,6 @@ export async function fixture() {
         await db`insert into contacts(mecg_id,address,person) values(${c.id},${c.contact.address},${asJson(db, c.contact)})`;
       if (pdf) {
         const packet = initialPolicy.services[c.research.service!].packet;
-        const { createHash } = await import("node:crypto");
         const digest = createHash("sha256").update(pdf).digest("hex");
         const manifest = {
           name: packetName(c.name, packet),

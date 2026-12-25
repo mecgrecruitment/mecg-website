@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findWorkspacePages, workspaceGroups, secondaryDestinationLabel, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
+import { findWorkspacePages, workspaceGroups, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
 
 test("live member tools expose screening, voting, and event tasks with the open count", () => {
   assert.deepEqual(workspaceMemberTools({

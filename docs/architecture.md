@@ -1,13 +1,13 @@
 # MECG architecture
 
-Status: current at commit `c8da18d` plus the active execution-plan changes
-Last reviewed: 2026-09-01
+Status: current application
+Last reviewed: 2026-12-25
 
 ## System boundary
 
 MECG is one Next.js application backed by one Supabase project. The application contains a public marketing site and a private recruitment platform.
 
-Vercel runs the Next.js application. Supabase provides PostgreSQL, Auth, and private resume storage. Resend delivers application and decision email. Vercel Cron calls protected maintenance routes.
+Vercel runs the Next.js application. Clerk handles sign-in and sessions. Supabase provides PostgreSQL and private resume storage. Resend delivers application and decision email. Vercel Cron calls protected maintenance routes.
 
 ## Entry points
 
@@ -19,7 +19,7 @@ Vercel runs the Next.js application. Supabase provides PostgreSQL, Auth, and pri
 | Member portal | `src/app/member` | Assignments, evaluations, screening, impressions, conflicts, and profile |
 | Board portal | `src/app/admin` | Cycle, event, assignment, screening, deliberation, decision, export, and account work |
 | HTTP API | `src/app/api` | Server-side validation and calls into Supabase |
-| Request proxy | `src/proxy.ts` | Session refresh and protected-route handling |
+| Request proxy | `src/proxy.ts` | Clerk session and protected-route handling |
 | Database | `supabase/migrations` | Tables, RLS, functions, triggers, grants, and scheduled database work |
 | Database tests | `supabase/tests/rush_foundation.sql` | Authorization and workflow invariants |
 | Live verification | `scripts/verify-*.mjs` | Project identity, Auth, backend, and full workflow checks |
@@ -42,7 +42,7 @@ The database commits business state before the application attempts email delive
 
 ### Public content release
 
-`src/content/projects.public.ts` is the public case-study boundary. `scripts/export-public-projects.mjs` requires client and MECG approval and emits only allowlisted fields.
+Case studies are published from Admin > Projects into `rush.projects` (see [case studies](content/case-studies.md)). `src/content/projects.public.ts` is only the fallback.
 
 ## Authorization model
 

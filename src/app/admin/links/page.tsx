@@ -36,14 +36,12 @@ export default async function RushLinksPage() {
   const visits = visitsResult.data ?? [];
   const signups = signupsResult.data ?? [];
   const rows = summarizeLinks(visits, signups, new Date());
-  type Person = { pnm_id: string; pnms: { normalized_contact: string | null } | null };
-  const one = <T,>(value: T | T[] | null | undefined) => (Array.isArray(value) ? value[0] ?? null : value ?? null);
   const funnelReady = !checkinsResult.error && !applicationsResult.error;
   const funnel = summarizeFunnel({
     linkVisits: visits.reduce((sum, row) => sum + row.visits, 0),
     signups,
-    checkins: (checkinsResult.data ?? []).map((row) => ({ pnm_id: row.pnm_id, pnms: one(row.pnms as Person["pnms"] | Person["pnms"][]) })),
-    applications: (applicationsResult.data ?? []).map((row) => ({ pnm_id: row.pnm_id, status: row.status, pnms: one(row.pnms as Person["pnms"] | Person["pnms"][]) })),
+    checkins: checkinsResult.data ?? [],
+    applications: applicationsResult.data ?? [],
   });
   const people = funnel.stages.slice(1);
   const peak = Math.max(1, ...people.map((stage) => stage.count));
@@ -86,7 +84,7 @@ export default async function RushLinksPage() {
 
       {visitsResult.error ? (
         <p role="alert" className="rounded-xl bg-mecg-orange/15 p-4 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">
-          Link visit counts could not be loaded. If this is new, the database update for rush links has not been applied yet. Links still work and sign-ups through them are still recorded.
+          Link visit counts could not be loaded. Links still work.
         </p>
       ) : null}
       <LinkMaker siteUrl={SITE_URL} />

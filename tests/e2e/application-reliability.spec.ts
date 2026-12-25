@@ -142,6 +142,7 @@ test("submission locks review edits and recovers controls after a server rejecti
   await page.getByRole("button", { name: "Submit application", exact: true }).click();
   await expect(page.getByRole("checkbox")).toBeDisabled();
   await expect(page.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /^Edit/ })).not.toHaveCount(0);
   for (const edit of await page.getByRole("button", { name: /^Edit/ }).all()) await expect(edit).toBeDisabled();
   releaseSubmit?.();
   await expect(page.locator("#submit-error")).toContainText("Please review your application.");

@@ -12,7 +12,7 @@ import {
   persistSuppression,
   type Context,
 } from "./database.ts";
-import { agent, trustedRecipient } from "./pull.ts";
+import { agent } from "./pull.ts";
 import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
 import {

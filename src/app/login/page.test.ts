@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type AccountLayout from "@/components/account-layout";
-import ts from "typescript";
 
 
 test("configured login renders the Clerk flow with visible provider identity", async (t) => {

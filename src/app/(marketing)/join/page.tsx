@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { MARKETING_METADATA, SITE_URL } from "@/lib/seo";
 import { rushCalendarLinks } from "@/lib/ics";
 import ApplicationCountdown from "@/components/application-countdown";
-import RushCloser from "@/components/rush/rush-closer";
+import RushCloser, { Arrow } from "@/components/rush/rush-closer";
 import RushLineup from "@/components/rush/rush-lineup";
 import LookFor from "@/components/rush/look-for";
 import { EVALUATION_TRAITS, JOIN_FAQS, JOIN_REASONS, MEMBER_EXPECTATIONS, PREPARATION_NOTES, RECRUITMENT_STEPS } from "@/lib/join-content";
@@ -22,20 +22,14 @@ import { rushDateParts } from "@/lib/rush-dates";
 import { publicRushSchedule } from "@/lib/public-rush-schedule";
 import InterestForm from "./interest-form";
 
-// This page reads one public RPC and no session, so it is served from the
-// ISR cache instead of rendering cold on every visit. The Supabase client is
-// built here rather than via lib/supabase/server so it never touches
-// cookies(), which is the only thing that was forcing dynamic rendering.
-// One minute, not five: the cached copy states whether applications are open,
-// so a longer window leaves the page contradicting /apply after the cycle flips.
+// Cached (fetchPublicRecruitment reads no cookies). One minute, not five: the copy states
+// whether applications are open, so a longer window contradicts /apply after the cycle flips.
 export const revalidate = 60;
 
 export const metadata: Metadata = MARKETING_METADATA.join;
 
 /** A time range that never wraps in the middle: word joiners round the dash, a fixed space before PM. */
 function keepTogether(time: string) { return time.replace(/–/g, "\u2060–\u2060").replace(/ /g, "\u00a0"); }
-
-function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
 
 export default async function JoinPage() {
   const recruitment = await fetchPublicRecruitment();

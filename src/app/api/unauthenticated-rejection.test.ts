@@ -7,16 +7,16 @@ import { NextRequest } from "next/server";
 // stubbed to null; cron routes get a CRON_SECRET with no matching
 // Authorization header. Adding a route is one row below.
 //
-// "./" is relative to src/app/api. Four handlers live outside it, under
-// src/app/{admin,member,applicant}, and are reached with "../"; they are as
+// "./" is relative to src/app/api. Handlers that live outside it, under
+// src/app/{admin,member,applicant}, are reached with "../"; they are as
 // privileged as anything in the table, so they belong in it.
 //
 // Deliberately excluded (not guarded, so nothing to assert):
-//   account/password, admin/login, admin/logout, auth/forgot-password,
-//   auth/login, auth/logout, auth/reset-password, auth/signup, contact,
-//   events/[id]/ics, feedback/[token], health, interest
+//   coffee-chats, contact, events/calendar.ics, events/[id]/ics,
+//   feedback/[token], health, insights/collect, interest, links/visit
 //                                      - public or self-authenticating routes
 //   webhooks/clerk                     - signature-verified webhook, no session
+//   auth/callback                      - retired, answers 410 to everyone
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Guard = "session" | "cron";
@@ -58,8 +58,8 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./apply/route.ts", methods: ["POST"], expect: 401 },
   { path: "./apply/status/route.ts", methods: ["GET"], expect: 401 },
   { path: "./checkin/[token]/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./maintenance/notifications/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
-  { path: "./maintenance/prune-resumes/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
+  { path: "./maintenance/notifications/route.ts", methods: ["GET"], expect: 401, guard: "cron" },
+  { path: "./maintenance/prune-resumes/route.ts", methods: ["GET"], expect: 401, guard: "cron" },
   { path: "./maintenance/reminders/route.ts", methods: ["GET", "POST"], expect: 401, guard: "cron" },
   { path: "./projects/closeout/route.ts", methods: ["POST"], expect: 401 },
   { path: "./projects/delivery/route.ts", methods: ["POST"], expect: 401 },
@@ -73,6 +73,25 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./member/referrals/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/screening/draft/route.ts", methods: ["GET", "PUT"], expect: 401 },
   { path: "./member/screening/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./admin/coffee-chats/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./admin/hash/live/private/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./admin/hash/live/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./admin/provisioning/[id]/resolve/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./admin/round-close/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./admin/standing/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./board/decisions/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./board/handoffs/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/alumni/remove/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/alumni/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/budget/actions/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/budget/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/consulting/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/group-case/ratings/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/outreach/route.ts", methods: ["GET", "PATCH"], expect: 401 },
+  { path: "./member/placements/remove/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/placements/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/screening/[assignmentId]/resume/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./member/speed-dating/ratings/route.ts", methods: ["POST"], expect: 401 },
   { path: "../admin/people/onboarding/route.ts", methods: ["POST"], expect: 401 },
   { path: "../applicant/onboarding/route.ts", methods: ["POST"], expect: 401 },
   { path: "../applicant/schedule/route.ts", methods: ["POST"], expect: 401 },
@@ -83,7 +102,8 @@ function request(path: string, method: Method) {
   const pathname = path.replace(/^\.\.\//, "/").replace(/^\.\//, "/api/").replace(/\/route\.ts$/, "");
   return new NextRequest(`http://localhost${pathname}`, {
     method,
-    headers: { "content-type": "application/json" },
+    // The consulting route refuses a cross-origin request before it looks for a session.
+    headers: { "content-type": "application/json", origin: "http://localhost" },
     body: method === "GET" ? undefined : "{}",
   });
 }

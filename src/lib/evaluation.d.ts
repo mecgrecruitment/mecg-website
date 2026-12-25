@@ -8,6 +8,8 @@ export type RoundAggregate = {
   spread: number | null;
 };
 
+export const MIN_COVERAGE: number;
+
 export function scoreEvaluation(
   criteria: CriterionInput[],
   ratings: RatingInput[],

@@ -7,10 +7,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { choicesSchema, researchSchema } from "../../../src/lib/outreach/policy.ts";
 import { mutate, readCompany } from "../../../src/lib/outreach/workspace.ts";
+import { scoped } from "../../../src/lib/outreach/database.ts";
 import { bridgeLink } from "./link/bridge.ts";
 import { saveDraft } from "./link/drafts.ts";
 import { openStore } from "./link/store.ts";
-import { approver, fixture } from "./synthetic.ts";
+import { approver, fixture, synthetic } from "./synthetic.ts";
 
 test("T3 outreach-link bridge imports fits, drafts, and contacts without overwriting human edits", async (t) => {
   const f = await fixture();
@@ -21,6 +22,9 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
   });
 
   await f.reset();
+  // Already on the site under another ID, with a domain the research also lists.
+  const onSite = { ...synthetic(70), contact: null };
+  await f.seed(onSite);
   const folder = join(root, "link");
   const auditPath = join(root, "audit.json");
   const day = "2026-12-21";
@@ -45,6 +49,20 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
             liveOn: day,
             evidence: { url, quote, date: day },
           }),
+          choices: choicesSchema.parse({}),
+          result: { tier: "H", gate: { status: "hold", issues: [] }, reason: "" },
+          provenance: {},
+        },
+        {
+          id: "w27-9002",
+          name: "Synthetic Twin",
+          domain: onSite.domain,
+          parent: onSite.domain,
+          aliases: [],
+          suppressed: false,
+          retainUntil: "2027-12-01",
+          contact: null,
+          research: researchSchema.parse({ website: "https://" + onSite.domain + "/" }),
           choices: choicesSchema.parse({}),
           result: { tier: "H", gate: { status: "hold", issues: [] }, reason: "" },
           provenance: {},
@@ -109,10 +127,13 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
     checked: day,
   });
 
+  store.saveFact("w27-9002", "fit", { kind: "company" });
+
   // Dry run changes nothing.
   const dry = await bridgeLink(f.agentEnv, store, false);
   assert.equal(dry.created, 1);
   assert.equal(dry.contactsAdded, 1);
+  assert.equal(dry.skippedDuplicate, 1);
   assert.equal(dry.committed, false);
 
   // Apply commits company, draft (including GM case), and contact.
@@ -128,6 +149,12 @@ test("T3 outreach-link bridge imports fits, drafts, and contacts without overwri
   assert.equal(detail.preview.cases[0], "gm");
   assert.equal(detail.row.choices.personalAuthor, "");
   assert.equal(detail.row.contact?.address, "morgan@cobalt-data.example");
+  // A person ID is not a contact ID, so no contact is assumed to exist in Apollo.
+  const [contact] = await f.root.begin(async (db) => {
+    await scoped(db);
+    return db`select apollo_contact_id from contacts where mecg_id='w27-9001'`;
+  });
+  assert.equal(contact.apollo_contact_id, null);
 
   // Re-running is idempotent.
   const second = await bridgeLink(f.agentEnv, store, true);

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatCalendarDay } from "../lib/calendar-day.ts";
 import type { BudgetRequest, BudgetRequestList } from "@/lib/budget/model";
 
 
@@ -25,11 +26,11 @@ test("unavailable lists show an alert and no form", async (t) => {
 });
 
 test("a member sees the form, their requests and only their own next steps", async (t) => {
-  const { MyBudgetRequests, formatDay } = await load(t);
+  const { MyBudgetRequests } = await load(t);
   const mine = (request: BudgetRequest) => ({ ...request, isMine: true });
   const list: BudgetRequestList = { requests: [mine(waiting), mine(approved), mine(denied)] };
   const html = renderToStaticMarkup(createElement(MyBudgetRequests, { list }));
-  assert.equal(formatDay("2026-11-10"), "Nov 10, 2026", "calendar day, no time zone shift");
+  assert.equal(formatCalendarDay("2026-11-10"), "Nov 10, 2026", "calendar day, no time zone shift");
   assert.match(html, /\$84\.50/);
   assert.match(html, /Denied<\/span> .* by Bailey: Not in this term&#x27;s budget\./, "the member sees why");
   assert.doesNotMatch(html, /Approve<span/, "members never see approve");

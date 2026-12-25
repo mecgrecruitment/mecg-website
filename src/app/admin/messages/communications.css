@@ -34,7 +34,7 @@
   letter-spacing: var(--tracking-heading);
 }
 .message-panel :is(p, span, time), .message-pages { font-variant-numeric: tabular-nums; }
-.message-panel > header span, .delivery-health dl span, .delivery-person details p, .message-note, .message-buttons > span {
+.message-panel > header span, .delivery-person details p, .message-note, .message-buttons > span {
   font-size: var(--text-sm);
   color: var(--workspace-muted);
 }

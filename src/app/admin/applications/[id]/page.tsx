@@ -1,4 +1,5 @@
 import "./dossier.css";
+import type { ReactNode } from "react";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import Link from "@/components/workspace-link";
 import { notFound, redirect } from "next/navigation";
@@ -157,6 +158,38 @@ function ResumePanel({
   );
 }
 
+// panelOnly is the blind view: class year, major and attendance only.
+function ApplicantFacts({ person, year, linkedinHref, eventsAttended, code, panelOnly = false, className }: {
+  person: ApplicationDossierRow["pnms"];
+  year: string | null;
+  linkedinHref: string | null;
+  eventsAttended: string[];
+  code?: string;
+  panelOnly?: boolean;
+  className: string;
+}) {
+  const fact = (label: string, value: ReactNode, valueClass?: string) => (
+    <div>
+      <dt className="text-sm font-semibold text-muted">{label}</dt>
+      <dd className={valueClass}>{value}</dd>
+    </div>
+  );
+  return (
+    <dl className={className}>
+      {!panelOnly && code && fact("Applicant code", code, "font-mono")}
+      {!panelOnly && person.preferred_name && fact("Preferred name", person.preferred_name)}
+      {!panelOnly && fact("Contact", person.contact)}
+      {!panelOnly && person.phone && fact("Phone", person.phone)}
+      {year && fact("Class year", year)}
+      {person.major && fact("Major", person.major)}
+      {fact("Events attended", eventsAttended.length ? eventsAttended.join(", ") : "None")}
+      {!panelOnly && person.linkedin_url && fact("LinkedIn", linkedinHref
+        ? <a className="underline decoration-mecg-navy/30 underline-offset-2 hover:decoration-mecg-navy" href={linkedinHref} target="_blank" rel="noreferrer">{person.linkedin_url}</a>
+        : person.linkedin_url)}
+    </dl>
+  );
+}
+
 export default async function ApplicantDossier({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ returnTo?: string | string[] }> }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const requestedReturnTo = validateRecruitmentReturnTo(query.returnTo);
@@ -205,7 +238,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const auditEventsFor = (resource: "Application" | "Decision", ids: string[]) => panelOnly
     ? supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", resource).in("resource_id", ids)
     : supabase.from("audit_events").select("id,actor_id,action,created_at,actor:profiles!audit_events_actor_id_fkey(display_name)").eq("resource", resource).in("resource_id", ids);
-  const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
   // One batch, only after the recusal check above. The committee view stops at the
   // resume and attendance, so it never requests evaluations, decisions or audit.
   // The blind panel view never requests the resume record.
@@ -220,7 +252,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         .eq("status", "ATTACHED"),
     supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", pnmId).eq("events.cycle_id", cycleId),
     committeeOnly ? null : Promise.all([
-      supabase.from("applications").select(offerSelect).eq("id", id).single(),
+      supabase.from("applications").select("offer_response,offer_responded_at,offer_expires_at").eq("id", id).single(),
       supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
       supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
       loadDossierEvaluations(supabase, cycleId, id, panelOnly),
@@ -240,7 +272,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const application: ApplicationDossierRow = { ...profile, offer_response: null, offer_responded_at: null, offer_expires_at: null };
   const person = application.pnms;
   const headshotStoragePath = profile.headshot_storage_path;
-  const displayName = person.name;
   const linkedinHref = person.linkedin_url ? httpUrl(person.linkedin_url) : null;
   const year = person.class_year && person.class_year in CLASS_YEAR_LABELS ? CLASS_YEAR_LABELS[person.class_year as ClassYear] : person.class_year;
   const isTerminal = DECIDED_PIPELINE_STATUSES.has(profile.status);
@@ -285,15 +316,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         {canOperate && !isTerminal && <DossierStageControl applicationId={application.id} cycleId={cycleId} status={application.status} canAdvance={canManageCycle} nextHref={nextId ? withWorkspaceCycle(applicantDossierHref(nextId, returnTo), cycleId) : null} />}
         <section className="flex flex-col gap-4 rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
 
-          <dl className="grid gap-3 text-sm leading-6 text-mecg-navy sm:grid-cols-2">
-            {person.preferred_name && <div><dt className="text-sm font-semibold text-muted">Preferred name</dt><dd>{person.preferred_name}</dd></div>}
-            <div><dt className="text-sm font-semibold text-muted">Contact</dt><dd>{person.contact}</dd></div>
-            {person.phone && <div><dt className="text-sm font-semibold text-muted">Phone</dt><dd>{person.phone}</dd></div>}
-            {year && <div><dt className="text-sm font-semibold text-muted">Class year</dt><dd>{year}</dd></div>}
-            {person.major && <div><dt className="text-sm font-semibold text-muted">Major</dt><dd>{person.major}</dd></div>}
-            <div><dt className="text-sm font-semibold text-muted">Events attended</dt><dd>{eventsAttended.length ? eventsAttended.join(", ") : "None"}</dd></div>
-            {person.linkedin_url && <div><dt className="text-sm font-semibold text-muted">LinkedIn</dt><dd>{linkedinHref ? <a className="underline decoration-mecg-navy/30 underline-offset-2 hover:decoration-mecg-navy" href={linkedinHref} target="_blank" rel="noreferrer">{person.linkedin_url}</a> : person.linkedin_url}</dd></div>}
-          </dl>
+          <ApplicantFacts person={person} year={year} linkedinHref={linkedinHref} eventsAttended={eventsAttended} className="grid gap-3 text-sm leading-6 text-mecg-navy sm:grid-cols-2" />
           <ResumePanel
             applicationId={application.id}
             applicantName={person.name}
@@ -310,16 +333,12 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult, applicationAuditResult, messagesResult, priorCyclesResult] = review;
   for (const result of [offerResult, responsesResult, roundsResult, evalAppResult, decisionsResult]) if (result.error) throw result.error;
   if (!offerResult.data) notFound();
-  const offer = offerResult.data as unknown as Pick<ApplicationDossierRow, "offer_response" | "offer_responded_at" | "offer_expires_at">;
-  application.offer_response = offer.offer_response;
-  application.offer_responded_at = offer.offer_responded_at;
-  application.offer_expires_at = offer.offer_expires_at;
+  Object.assign(application, offerResult.data);
 
   const responses = responsesResult.data ?? [];
   const rounds = (roundsResult.data ?? []).map((round) => ({ ...round, rubric: [...round.rubrics].sort((a, b) => b.version - a.version)[0] }));
   const assignments = evalAppResult.data?.evaluation_assignments ?? [];
   const decisions = decisionsResult.data ?? [];
-  const visibleDecisions = decisions;
 
   const evaluationRounds = rounds.map((round) => {
     const criteria = round.rubric?.rubric_criteria ?? [];
@@ -340,6 +359,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   if (decisionAuditResult.error) console.error("decision audit lookup failed", decisionAuditResult.error);
   const auditUnavailable = Boolean(applicationAuditResult.error || decisionAuditResult.error);
   if (messagesResult?.error) console.error("message log lookup failed", messagesResult.error);
+  const messagesUnavailable = Boolean(messagesResult?.error);
   const messages = messagesResult?.data ?? [];
   if (priorCyclesResult?.error) console.error("prior cycle lookup failed", priorCyclesResult.error);
   const priorCycles = Array.isArray(priorCyclesResult?.data)
@@ -367,7 +387,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
           )}
           <div className="min-w-0">
             <div className="file-heading">
-              <h1 className="workspace-title">{displayName}</h1>
+              <h1 className="workspace-title">{person.name}</h1>
               <StatusPill tone={isTerminal ? "navy" : "neutral"}>{applicationStatusLabel(application.status)}</StatusPill>
             </div>
             {(year || person.major || (!panelOnly && person.contact)) && (
@@ -404,64 +424,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
               )}
             </div>
           )}
-          <dl className="flex flex-col gap-3 text-sm leading-6 text-mecg-navy">
-            {!panelOnly && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Applicant code</dt>
-                <dd className="font-mono">{applicantCode(application.id)}</dd>
-              </div>
-            )}
-            {!panelOnly && person.preferred_name && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Preferred name</dt>
-                <dd>{person.preferred_name}</dd>
-              </div>
-            )}
-            {!panelOnly && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Contact</dt>
-                <dd>{person.contact}</dd>
-              </div>
-            )}
-            {!panelOnly && person.phone && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Phone</dt>
-                <dd>{person.phone}</dd>
-              </div>
-            )}
-            {year && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Class year</dt>
-                <dd>{year}</dd>
-              </div>
-            )}
-            {person.major && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">Major</dt>
-                <dd>{person.major}</dd>
-              </div>
-            )}
-            <div>
-              <dt className="text-sm font-semibold text-muted">Events attended</dt>
-              <dd>{eventsAttended.length ? eventsAttended.join(", ") : "None"}</dd>
-            </div>
-            {!panelOnly && person.linkedin_url && (
-              <div>
-                <dt className="text-sm font-semibold text-muted">LinkedIn</dt>
-                <dd>
-                  {linkedinHref ? (
-                    <a className="underline decoration-mecg-navy/30 underline-offset-2 hover:decoration-mecg-navy" href={linkedinHref} target="_blank" rel="noreferrer">
-                      {person.linkedin_url}
-                    </a>
-                  ) : person.linkedin_url}
-                </dd>
-              </div>
-            )}
-          </dl>
+          <ApplicantFacts person={person} year={year} linkedinHref={linkedinHref} eventsAttended={eventsAttended} code={applicantCode(application.id)} panelOnly={panelOnly} className="flex flex-col gap-3 text-sm leading-6 text-mecg-navy" />
 
-          {/* Collected at intake since the first cycle and read by nobody until
-              now. An applicant declaring an access need and never hearing back
-              is an accessibility failure, not a missing feature. */}
+          {/* An applicant declaring an access need and never hearing back is an accessibility failure. */}
           {!panelOnly && person.accessibility_notes && (
             <div className="rounded-xl bg-mecg-blue/10 p-4 inset-ring inset-ring-mecg-blue/20">
               <p className="text-sm font-semibold text-mecg-blue">Accessibility request</p>
@@ -502,7 +467,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                 <summary>Resume <span>{application.resume_storage_path ? "Open document" : "No document on file"}</span></summary>
                 <ResumePanel
                   applicationId={application.id}
-                  applicantName={displayName}
+                  applicantName={person.name}
                   hasResumePath={Boolean(application.resume_storage_path)}
                   document={resumeDocument}
                   heightClass="h-[75vh] min-h-[480px]"
@@ -550,16 +515,16 @@ export default async function ApplicantDossier({ params, searchParams }: { param
           ),
           decision: (
             <div className="flex flex-col gap-4">
-              {visibleDecisions.length === 0 && canDecide && (
+              {decisions.length === 0 && canDecide && (
                 <div className="rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
                   <p className="mb-3 text-sm text-muted">No decision yet.</p>
                   <DecisionForm cycleId={cycleId} applicationId={application.id} />
                 </div>
               )}
-              {visibleDecisions.length === 0 && !canDecide && (
+              {decisions.length === 0 && !canDecide && (
                 <p className="rounded-xl bg-wash p-5 text-sm leading-6 text-muted inset-ring inset-ring-line-strong">Decision controls are available only to authorized Hash panel members.</p>
               )}
-              {visibleDecisions.map((decision) => (
+              {decisions.map((decision) => (
                 <div key={decision.id} className="flex flex-col gap-3 rounded-xl bg-wash p-5 inset-ring inset-ring-line-strong">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-mecg-navy">
@@ -595,7 +560,8 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                   <time dateTime={message.created_at} className="mt-2 block tabular text-sm text-muted">{formatEasternDateTime(message.created_at)}</time>
                 </article>
               ))}
-              {!messages.length && <p className="text-sm text-muted">Nothing has been sent to this applicant yet.</p>}
+              {messagesUnavailable && <p className="text-sm text-mecg-orange-ink">The delivery log could not be loaded. Reload to check what was sent.</p>}
+              {!messagesUnavailable && !messages.length && <p className="text-sm text-muted">Nothing has been sent to this applicant yet.</p>}
             </div>
           ),
           history: (

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { backupRush, buildApplicantsCsv, fetchRows } from "./backup-rush.mjs";
+import { BACKUP_TABLES, backupRush, buildApplicantsCsv, csvEscape, fetchRows, SKIPPED_TABLES } from "./backup-rush.mjs";
 
 /** A client whose table rows come from `tables` and whose resume downloads come from `resumes`. */
 function mockClient(tables, resumes = {}) {
@@ -73,7 +75,7 @@ test("a full run writes every file and records resume failures without throwing"
     const result = await backupRush({ db, root, now: new Date("2026-09-11T14:50:58Z"), headSha: "abc", log: () => {} });
     assert.equal(result.outDir, join(root, "backups", "fall-2026-20260911-145058"));
     const files = await readdir(result.outDir);
-    for (const f of ["pnms", "applications", "application_questions", "application_responses", "application_documents", "screening_batches", "screening_reviewers", "screening_packets", "screening_assignments", "screening_reviews", "screening_ratings", "conflict_declarations", "memberships", "profiles"]) assert.ok(files.includes(`${f}.json`), f);
+    for (const [table] of BACKUP_TABLES) assert.ok(files.includes(`${table}.json`), table);
     assert.ok(files.includes("applicants.csv"));
     assert.deepEqual(await readdir(join(result.outDir, "resumes")), ["ada-lovelace-a1234567.pdf"]);
     const manifest = JSON.parse(await readFile(join(result.outDir, "manifest.json"), "utf8"));
@@ -104,6 +106,43 @@ test("dry-run prints counts and writes nothing", async () => {
 
 test("a failed table fetch throws", async () => {
   const db = mockClient({ rush_cycles: [cycle] });
-  db.from = (table) => (table === "applications" ? { select: () => ({ eq: () => ({ order: () => ({ range: async () => ({ data: null, error: { message: "boom" } }) }) }) }) } : mockClient({ rush_cycles: [cycle] }).from(table));
+  db.from = (table) => (table === "applications" ? { select: () => ({ in: () => ({ order: () => ({ range: async () => ({ data: null, error: { message: "boom" } }) }) }) }) } : mockClient({ rush_cycles: [cycle] }).from(table));
   await assert.rejects(backupRush({ db, root: tmpdir(), dryRun: true, log: () => {} }), /applications: boom/);
+});
+
+test("every rush table the migrations leave in place is backed up or deliberately skipped", () => {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const tables = new Set();
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".sql")).sort()) {
+    const sql = readFileSync(new URL(file, dir), "utf8").replace(/--.*$/gm, "");
+    for (const [, verb, name] of sql.matchAll(/\b(create|drop) table (?:if (?:not )?exists )?"?rush"?\."?(\w+)/gi)) {
+      if (verb.toLowerCase() === "create") tables.add(name);
+      else tables.delete(name);
+    }
+  }
+  const listed = [...BACKUP_TABLES.map(([table]) => table), ...Object.values(SKIPPED_TABLES).flat()];
+  assert.deepEqual(listed.sort(), [...tables].sort());
+});
+
+test("cells that a spreadsheet could read as a formula are neutralized and quoted", () => {
+  assert.equal(csvEscape("x\r=1+1"), '"x\r=1+1"');
+  for (const value of ["\t=1+1", "\r=1+1", "  =1+1"]) assert.ok(csvEscape(value).replace(/^"/, "").startsWith("'"), JSON.stringify(value));
+});
+
+test("the command runs from a checkout path with a space", async () => {
+  const root = await mkdtemp(join(tmpdir(), "backup rush "));
+  try {
+    for (const file of ["scripts/backup-rush.mjs", "scripts/lib/supabase-env.mjs", "src/lib/cycle-records/model.ts", "src/lib/guards.ts", "package.json"]) {
+      await mkdir(join(root, file, ".."), { recursive: true });
+      await copyFile(new URL(`../${file}`, import.meta.url), join(root, file));
+    }
+    await symlink(new URL("../node_modules", import.meta.url).pathname, join(root, "node_modules"));
+    // With no configuration the script must get far enough to say so, not exit 0 silently.
+    assert.throws(
+      () => execFileSync(process.execPath, [join(root, "scripts/backup-rush.mjs"), "--dry-run"], { env: { PATH: process.env.PATH }, stdio: "pipe" }),
+      /Missing required environment variable/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

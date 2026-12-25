@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatCalendarDay } from "../lib/calendar-day.ts";
 import type { Handoff, HandoffBoard } from "@/lib/officer-handoff/model";
 
 
@@ -24,8 +25,8 @@ const people = [{ id: outgoing, name: "Bailey" }, { id: incoming, name: "Morgan"
 
 async function render(t: test.TestContext, board: HandoffBoard | null) {
   t.mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh() {} }) } });
-  const { default: OfficerHandoffs, formatDueDate } = await import(`./officer-handoffs.tsx?${Math.random()}`);
-  return { html: renderToStaticMarkup(createElement(OfficerHandoffs, { board })), formatDueDate };
+  const { default: OfficerHandoffs } = await import(`./officer-handoffs.tsx?${Math.random()}`);
+  return { html: renderToStaticMarkup(createElement(OfficerHandoffs, { board })) };
 }
 
 test("unavailable handoffs show an alert and no form", async (t) => {
@@ -45,8 +46,8 @@ test("with no handoffs, the start form offers the starter checklist", async (t) 
 });
 
 test("handoffs show progress, people, live access and edit history", async (t) => {
-  const { html, formatDueDate } = await render(t, { handoffs: [open, finished], people });
-  assert.equal(formatDueDate("2026-12-01"), "Dec 1, 2026", "calendar day, no time zone shift");
+  const { html } = await render(t, { handoffs: [open, finished], people });
+  assert.equal(formatCalendarDay("2026-12-01"), "Dec 1, 2026", "calendar day, no time zone shift");
   assert.match(html, /<time datetime="2026-12-01">Dec 1, 2026<\/time>/i);
   assert.match(html, /1 of 2 done/);
   assert.match(html, /Owner · Fall 2026/);

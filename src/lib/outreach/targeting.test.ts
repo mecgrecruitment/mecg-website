@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkDays, initialPolicy as p, type Contact } from "./policy.ts";
+import { initialPolicy as p, type Contact } from "./policy.ts";
 import {
   activityWarning,
   assess,
@@ -112,6 +112,10 @@ test("unknown headcount and old activity warn without blocking, and score no sta
   assert.equal(g.status, "pass");
   assert.deepEqual(g.warnings, [headcountWarning, activityWarning]);
   assert.ok(lookupReady(g));
+  assert.ok(!lookupReady(undefined));
+  c.research.priorHold = "Confirm who owns the relationship.";
+  assert.ok(!lookupReady(gate(c, day)));
+  c.research.priorHold = "";
   const result = assess(c, day, p);
   assert.match(result.factors[1].reason, /Headcount unconfirmed/);
   assert.ok(result.factors[1].points <= p.weights.raised);

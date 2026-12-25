@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(51);
+select extensions.plan(49);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('79000000-0000-4000-8000-000000000001','screen-cas-one@example.invalid','{"display_name":"Synthetic reader"}'),
  ('79000000-0000-4000-8000-000000000002','screen-cas-two@example.invalid','{"display_name":"Synthetic replacement"}');
@@ -38,7 +38,6 @@ insert into rush.screening_review_drafts(assignment_id,reviewer_id,rubric_id,rat
 select extensions.ok(has_function_privilege('service_role','rush.submit_screening_review(text,jsonb,text,text)','EXECUTE'),'trusted service keeps legacy submit');
 select extensions.ok((select relforcerowsecurity from pg_class where oid='rush.screening_review_drafts'::regclass),'draft table keeps forced RLS');
 select extensions.ok(not has_function_privilege('authenticated','rush.save_screening_review_draft(text,jsonb,text,text)','EXECUTE'),'legacy unconditional save revoked');
-select extensions.ok(not has_function_privilege('authenticated','rush.get_screening_review_draft(text)','EXECUTE'),'legacy load revoked');
 select extensions.ok(not has_function_privilege('authenticated','rush.submit_screening_review(text,jsonb,text,text)','EXECUTE'),'legacy submit revoked');
 select extensions.ok(not has_function_privilege('authenticated','rush.recuse_screening_assignment(text,text)','EXECUTE'),'legacy void recusal revoked');
 select extensions.ok(not has_function_privilege('anon','rush.get_screening_review_draft_v2(text)','EXECUTE'),'anonymous load denied');

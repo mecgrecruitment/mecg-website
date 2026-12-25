@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
@@ -36,8 +36,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("rate_speed_dating_applicant failed", error);
-    const mapped = mapRpcErrorVerbose(error, "This rating could not be saved");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "This rating could not be saved", { verbose: true });
   }
   return NextResponse.json(data);
 }

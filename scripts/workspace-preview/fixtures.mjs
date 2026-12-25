@@ -63,7 +63,7 @@ const outbox = [
 const tableData = { projects: previewProjects, coffee_chat_requests: coffeeChats, checkins: previewCheckins, link_visits: linkVisits, interest_signups: interestSignups, application_responses: applicationResponses, rush_cycles: [cycle], rounds, applications, memberships: members, profiles: [{ id: 'preview-user', display_name: 'Morgan Member', primary_email: 'preview@example.invalid', grad_term: 'Winter 2028', major: 'Mechanical Engineering', position_title: 'Member', bio: 'Fictional preview profile.' }], evaluation_assignments: assignments, events: [event], event_slots: [{ id: 'preview-slot', event_id: event.id, starts_at: event.starts_at, ends_at: event.ends_at, capacity: 12, slot_rsvps: [{ id: 'rsvp-1' }], events: event }], messages: [{ id: 'preview-message', application_id: 'preview-app-4', cycle_id: cycle.id, kind: 'EMAIL', recipient: 'applicant4@example.invalid', subject: 'Your Group Case invitation', delivered: true, created_at: '2026-10-16T15:00:00Z' }], referrals: [], buddy_slots: [], decisions: [], hash_votes: [], event_impressions: [], conflict_declarations: [], notification_outbox: outbox, mutation_receipts: [{
   actor_id: 'preview-user', operation: 'BULK_MESSAGE', mutation_key: 'message:75d4137a-29f2-4aea-8d9e-677557263cf2',
   created_at: sampleTime(-45), result: { cycleId: cycle.id, total: 2, accepted: 1, recorded: 2 },
-}], calibration_acknowledgements: [] };
+}] };
 const context = { cycleId: cycle.id, isScreeningReviewer: false, openScreeningCount: 3, openEvaluationCount: 2, openCalibrationCount: 0, openLiveEventCount: 0, openTaskCount: 2, hasGradingEvent: false, hasSpeedDatingRound: true, hasGroupCaseWork: true };
 const delivery = (projectId, title, clientLabel, extra) => ({ projectId, title, clientLabel, semester: 'Fall 2026', closedAt: null, status: 'ACTIVE', leadId: 'preview-user', leadName: 'Morgan Member', leadStaffed: true, health: null, healthNote: '', healthSetAt: null, healthSetByName: null, lastContactOn: '', lastContactNote: '', milestones: [], risks: [], revision: 1, updatedAt: '2026-11-10T15:00:00Z', isLead: true, staff: [{ id: 'preview-user', name: 'Morgan Member' }, { id: 'preview-member-1', name: 'Bailey Board' }], ...extra });
 const engagementTracker = { canManage: true, projects: [
@@ -187,8 +187,8 @@ function rpc(name) {
       windowRevision: '1'.repeat(64), questionsRevision: '2'.repeat(64), phaseRevision: '3'.repeat(64),
     };
     case 'is_active_screening_reviewer': return false;
-    case 'my_round_calibrations': case 'my_grading_events': case 'my_calibration_states': case 'calibration_states': case 'hash_notes': case 'cycle_member_onboarding': case 'cycle_application_questions': return [];
-    case 'is_decision_ready': case 'can_start_application': return false;
+    case 'my_round_calibrations': case 'my_grading_events': case 'hash_notes': case 'cycle_member_onboarding': return [];
+    case 'can_start_application': return false;
     case 'member_applicants': return applications.map(a => ({ id: a.id, name: a.pnms.name }));
     case 'cycle_directory': return members.map(m => ({ id: m.user_id, name: m.profiles.display_name, email: m.profiles.primary_email, major: 'Engineering', gradTerm: 'Winter 2028', position: m.role === 'BOARD' ? 'Recruitment' : 'Member', bio: '', roles: [m.role] }));
     case 'my_speed_dating_roster': return { roundId: 'preview-speed', roundName: 'Speed Dating', roundStatus: 'ACTIVE', criterion: { id: 'impression', name: 'Overall impression', description: 'Rate the conversation using observed evidence.' }, rubricReady: true, progress: { scored: 2, total: names.length }, applicants: names.map((name, i) => ({ applicationId: applications[i].id, name, score: i < 2 ? 4 : null, note: i === 0 ? 'Explained their reasoning clearly.' : '', session: i < 3 ? 1 : 2, savedAt: i < 2 ? '2026-10-16T15:00:00Z' : null })) };

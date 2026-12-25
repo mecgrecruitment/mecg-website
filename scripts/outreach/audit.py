@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from assessments import CONTACT, SERVICES
-from bank import verify
+from bank import load_pages, verify
 from campus import campus_context, read_campus
 from evidence import (
     apply_angle,
@@ -23,7 +23,6 @@ from evidence import (
     read_angles,
     read_evidence,
     read_plans,
-    read_secondary,
 )
 from listings import (
     apply_gap,
@@ -158,12 +157,7 @@ def usable_pages(bank, row):
     domain = row["domain"]
     if not DOMAIN.fullmatch(domain):
         raise ValueError("Invalid company domain in source collection")
-    original = bank / "snapshots" / (domain + ".json")
-    pages = (
-        json.loads(original.read_text())["pages"]
-        if original.exists()
-        else json.loads((bank / "directory/pages" / (domain + ".json")).read_text())
-    )
+    pages = load_pages(bank, domain)
     if len(pages) != len(row["audit"]):
         raise ValueError("Snapshot and directory differ in page count")
     verified = []
@@ -447,25 +441,25 @@ def audit(
     engine,
     data,
     questions,
-    casebook=None,
-    previous=None,
-    screens=None,
-    flags=None,
-    observations=None,
-    secondary=None,
-    staff=None,
-    projects=None,
-    publications=None,
-    gaps=None,
-    families=None,
-    archived=None,
-    require_complete=False,
-    plans=None,
-    angles=None,
-    campus=None,
-    checks=None,
-    staffing=None,
-    refresh=None,
+    casebook,
+    previous,
+    screens,
+    flags,
+    observations,
+    secondary,
+    staff,
+    projects,
+    publications,
+    gaps,
+    families,
+    archived,
+    require_complete,
+    plans,
+    angles,
+    campus,
+    checks,
+    staffing,
+    refresh,
 ):
     today = datetime.now(timezone.utc).date()
     screened = set()
@@ -795,7 +789,7 @@ if __name__ == "__main__":
         read_screens(args.screens),
         read_flags(args.flags),
         observations,
-        read_secondary(args.secondary, datetime.now(timezone.utc).date()),
+        read_evidence(args.secondary, datetime.now(timezone.utc).date(), "secondary"),
         read_evidence(args.staff, datetime.now(timezone.utc).date(), "staff"),
         read_evidence(args.projects, datetime.now(timezone.utc).date(), "projects"),
         read_publications(args.publications, datetime.now(timezone.utc).date()),

@@ -2,6 +2,7 @@
 // Previews by default. Never approves or sends. Later runs add new companies,
 // fill in recipients that are still missing and add holds. They change nothing a person set.
 // Usage: node scripts/outreach/v2/hand-batch.ts --data /abs/private/data --audit /abs/audit.json [--apply]
+import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { check } from "../../../src/lib/outreach/contract.ts";
@@ -465,7 +466,7 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
     commit,
   );
 }
-if (import.meta.url === "file://" + process.argv[1]) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const at = process.argv.indexOf("--data");
   const data = at > 0 ? (process.argv[at + 1] ?? "") : "";
   const from = process.argv.indexOf("--audit");

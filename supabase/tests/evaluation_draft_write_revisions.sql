@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(38);
+select extensions.plan(37);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('69000000-0000-4000-8000-000000000001','draft-one@example.invalid','{"display_name":"Draft evaluator"}'),
  ('69000000-0000-4000-8000-000000000002','draft-two@example.invalid','{"display_name":"Other evaluator"}');
@@ -26,7 +26,6 @@ insert into rush.evaluation_assignments(id,round_id,application_id,evaluator_id)
  ('draft-cas-assignment2','draft-cas-round','draft-cas-app2','69000000-0000-4000-8000-000000000001');
 insert into rush.round_calibration_acknowledgements(round_id,rubric_id,evaluator_id) values('draft-cas-round','draft-cas-rubric','69000000-0000-4000-8000-000000000001');
 select extensions.ok(not has_function_privilege('authenticated','rush.save_evaluation_draft(text,jsonb,text)','EXECUTE'),'legacy unconditional save is not a browser bypass');
-select extensions.ok(not has_function_privilege('authenticated','rush.discard_evaluation_draft(text)','EXECUTE'),'legacy unconditional discard is not a browser bypass');
 select extensions.ok(not has_function_privilege('authenticated','rush.get_evaluation_draft(text)','EXECUTE'),'legacy read cannot bypass current access checks');
 select extensions.ok(not has_function_privilege('authenticated','rush.submit_evaluation(text,jsonb,text)','EXECUTE'),'legacy submit cannot bypass revision precondition');
 select extensions.ok(not has_function_privilege('anon','rush.save_evaluation_draft_v2(text,jsonb,text,uuid,uuid)','EXECUTE'),'anonymous save is denied');

@@ -1,5 +1,5 @@
 // Shared with the desk. Keep the validation schemas on the server.
-import type { Actor, Project } from "./policy.ts";
+import type { Actor } from "./policy.ts";
 import type { Approval, Row } from "./contract.ts";
 export const lines = ["product", "data", "automation", "operations", "diligence"] as const;
 export const packets = ["Software & Engineering", "Strategy & Supply Chain"] as const;

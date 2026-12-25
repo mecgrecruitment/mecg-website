@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LARGE_GEAR, SMALL_GEAR, STORY_TRAIN } from "./mecg-gears.ts";
+import { LARGE_GEAR, SMALL_GEAR } from "./mecg-gears.ts";
 
 type Point = readonly [number, number];
 type Gear = typeof SMALL_GEAR;

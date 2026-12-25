@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { canRefreshApplicantStatus, formatLastChecked } from "./status-refresh-state";
+import { canRefreshApplicantStatus } from "./status-refresh-state";
 
 const ACTION_EVENT = "applicant-action-pending";
 
@@ -31,7 +31,6 @@ export default function ApplicantStatusRefresh() {
   const online = useSyncExternalStore(subscribeToOnlineState, () => navigator.onLine, () => true);
   const [pendingActions, setPendingActions] = useState(0);
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
-  const [displayTime, setDisplayTime] = useState(0);
   const pendingActionsRef = useRef(0);
   const refreshInFlightRef = useRef(false);
   const transitionStartedRef = useRef(false);
@@ -95,7 +94,7 @@ export default function ApplicantStatusRefresh() {
     : isRefreshing
       ? "Checking for status updates…"
       : lastCheckedAt !== null
-        ? formatLastChecked(lastCheckedAt, displayTime)
+        ? "Last checked just now."
         : visible
           ? "Status updates automatically while this tab is open."
           : "Status updates are paused while this tab is hidden.";

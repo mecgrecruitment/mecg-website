@@ -3,6 +3,8 @@
 // their responses so a malformed read shows the unavailable state, and build
 // the CSV downloads from the JSON export.
 
+import { isRecord } from "../guards.ts";
+
 export const toolKinds = ["pipeline", "evidence", "lab"] as const;
 export type ToolKind = typeof toolKinds[number];
 export const toolLabels: Record<ToolKind, string> = { pipeline: "Pipeline", evidence: "Evidence library", lab: "AI Lab (retired)" };
@@ -54,19 +56,18 @@ export type RetentionCategoryReport = {
 };
 export type RetentionReport = { generatedAt: string; categories: RetentionCategoryReport[] };
 
-const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isText = (value: unknown): value is string => typeof value === "string";
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
 const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T => typeof value === "string" && (list as readonly string[]).includes(value);
 
 export function parseOverview(raw: unknown): Overview | null {
-  if (!isObject(raw) || !isObject(raw.cycle) || !Array.isArray(raw.tools)) return null;
+  if (!isRecord(raw) || !isRecord(raw.cycle) || !Array.isArray(raw.tools)) return null;
   const { cycle } = raw;
   if (!isText(cycle.id) || !isTextOrNull(cycle.name) || !isOneOf(cycleStatuses, cycle.status) || !isTextOrNull(cycle.archivedAt)) return null;
   const tools: Overview["tools"] = [];
   for (const tool of raw.tools) {
-    if (!isObject(tool) || !isOneOf(toolKinds, tool.kind) || !isCount(tool.records) || typeof tool.full !== "boolean") return null;
+    if (!isRecord(tool) || !isOneOf(toolKinds, tool.kind) || !isCount(tool.records) || typeof tool.full !== "boolean") return null;
     tools.push({ kind: tool.kind, records: tool.records, full: tool.full });
   }
   if (!isCount(raw.projects) || !isTextOrNull(raw.lastExportAt) || !isTextOrNull(raw.exportedSinceClose)) return null;
@@ -78,27 +79,27 @@ export function parseOverview(raw: unknown): Overview | null {
 }
 
 export function parseExport(raw: unknown): CycleExport | null {
-  if (!isObject(raw) || raw.format !== "mecg-cycle-records/1" || !isText(raw.exportedAt) || !isObject(raw.cycle)) return null;
+  if (!isRecord(raw) || raw.format !== "mecg-cycle-records/1" || !isText(raw.exportedAt) || !isRecord(raw.cycle)) return null;
   if (!isText(raw.cycle.id) || !isTextOrNull(raw.cycle.name) || !isText(raw.cycle.status)) return null;
   if (!Array.isArray(raw.fullContentTools) || !raw.fullContentTools.every((kind) => isOneOf(toolKinds, kind))) return null;
   if (!Array.isArray(raw.memberToolRecords) || !Array.isArray(raw.reviewerGrants) || !Array.isArray(raw.projects) || !Array.isArray(raw.projectMembers)) return null;
   const records: ExportRecord[] = [];
   for (const record of raw.memberToolRecords) {
-    if (!isObject(record) || !isText(record.id) || !isOneOf(toolKinds, record.kind) || !isText(record.ownerId) || !isTextOrNull(record.ownerName)) return null;
+    if (!isRecord(record) || !isText(record.id) || !isOneOf(toolKinds, record.kind) || !isText(record.ownerId) || !isTextOrNull(record.ownerName)) return null;
     if (!isCount(record.revision) || !isText(record.createdAt) || !isText(record.updatedAt) || !isTextOrNull(record.verification) || !isTextOrNull(record.sharing)) return null;
     if (typeof record.contentWithheld !== "boolean") return null;
     // A withheld record must carry no content; a full one must carry an object.
-    if (record.contentWithheld ? record.content !== null || record.review !== null : !isObject(record.content) || !isObject(record.review)) return null;
+    if (record.contentWithheld ? record.content !== null || record.review !== null : !isRecord(record.content) || !isRecord(record.review)) return null;
     records.push({
       id: record.id, kind: record.kind, ownerId: record.ownerId, ownerName: record.ownerName, revision: record.revision,
       createdAt: record.createdAt, updatedAt: record.updatedAt, verification: record.verification, sharing: record.sharing,
       contentWithheld: record.contentWithheld, content: record.content as Record<string, unknown> | null, review: record.review as Record<string, unknown> | null,
     });
   }
-  if (!raw.projects.every(isObject)) return null;
+  if (!raw.projects.every(isRecord)) return null;
   const members: CycleExport["projectMembers"] = [];
   for (const member of raw.projectMembers) {
-    if (!isObject(member) || !isText(member.projectId) || !isText(member.userId) || !isTextOrNull(member.name) || !isText(member.roleLabel)) return null;
+    if (!isRecord(member) || !isText(member.projectId) || !isText(member.userId) || !isTextOrNull(member.name) || !isText(member.roleLabel)) return null;
     members.push({ projectId: member.projectId, userId: member.userId, name: member.name, roleLabel: member.roleLabel });
   }
   return {
@@ -109,10 +110,10 @@ export function parseExport(raw: unknown): CycleExport | null {
 }
 
 export function parseRetentionReport(raw: unknown): RetentionReport | null {
-  if (!isObject(raw) || !isText(raw.generatedAt) || !Array.isArray(raw.categories)) return null;
+  if (!isRecord(raw) || !isText(raw.generatedAt) || !Array.isArray(raw.categories)) return null;
   const categories: RetentionCategoryReport[] = [];
   for (const entry of raw.categories) {
-    if (!isObject(entry) || !isOneOf(retentionCategories, entry.category) || !isCount(entry.revision) || !isText(entry.updatedAt)) return null;
+    if (!isRecord(entry) || !isOneOf(retentionCategories, entry.category) || !isCount(entry.revision) || !isText(entry.updatedAt)) return null;
     if (entry.keepMonths !== null && !isCount(entry.keepMonths)) return null;
     if (entry.eligible !== null && !isCount(entry.eligible)) return null;
     let byCycle: RetentionCategoryReport["byCycle"] = null;
@@ -120,7 +121,7 @@ export function parseRetentionReport(raw: unknown): RetentionReport | null {
       if (!Array.isArray(entry.byCycle)) return null;
       byCycle = [];
       for (const row of entry.byCycle) {
-        if (!isObject(row) || !isText(row.cycleId) || !isTextOrNull(row.cycleName) || !isText(row.archivedAt) || !isCount(row.records)) return null;
+        if (!isRecord(row) || !isText(row.cycleId) || !isTextOrNull(row.cycleName) || !isText(row.archivedAt) || !isCount(row.records)) return null;
         byCycle.push({ cycleId: row.cycleId, cycleName: row.cycleName, archivedAt: row.archivedAt, records: row.records });
       }
     }
@@ -131,7 +132,7 @@ export function parseRetentionReport(raw: unknown): RetentionReport | null {
 
 export type RetentionInput = { category: RetentionCategory; keepMonths: number | null; revision: number };
 export function parseRetentionInput(raw: unknown): { ok: true; value: RetentionInput } | { ok: false; error: string } {
-  if (!isObject(raw) || Object.keys(raw).some((key) => !["category", "keepMonths", "revision"].includes(key))) return { ok: false, error: "Invalid form." };
+  if (!isRecord(raw) || Object.keys(raw).some((key) => !["category", "keepMonths", "revision"].includes(key))) return { ok: false, error: "Invalid form." };
   if (!isOneOf(retentionCategories, raw.category)) return { ok: false, error: "Unknown retention category." };
   const { keepMonths, revision } = raw;
   if (keepMonths !== null && (typeof keepMonths !== "number" || !Number.isInteger(keepMonths) || keepMonths < 1 || keepMonths > RETENTION_MAX_MONTHS)) {

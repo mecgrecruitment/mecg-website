@@ -8,6 +8,7 @@ import FormField from "@/components/form-field";
 import OperationNotice from "@/components/operation-notice";
 import { CLERK_PASSWORD_MIN_LENGTH } from "@/lib/clerk-password";
 import { retryClerkRateLimit } from "@/lib/clerk-retry";
+import { validatedRedirect } from "@/lib/safe-redirect";
 
 function readableError(error: unknown) {
   if (error && typeof error === "object" && "longMessage" in error && typeof error.longMessage === "string") {
@@ -32,10 +33,8 @@ export default function ApplicantSignupForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   // Event check-in sends walk-ups here to create an account, so return them to
-  // the scan instead of the application they cannot submit yet. Relative paths
-  // only, and never protocol-relative: this value comes from the query string.
-  const requestedReturn = searchParams.get("redirect_url");
-  const returnTo = requestedReturn?.startsWith("/") && !requestedReturn.startsWith("//") ? requestedReturn : null;
+  // the scan instead of the application they cannot submit yet.
+  const returnTo = validatedRedirect(searchParams.get("redirect_url"));
   const { signUp, fetchStatus } = useSignUp();
   const [stage, setStage] = useState<"details" | "verification">("details");
   const [name, setName] = useState("");

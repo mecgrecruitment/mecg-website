@@ -64,7 +64,7 @@ function parseOnboarding(value: unknown): BoardOnboardingItem[] {
     const row = entry as Record<string, unknown>;
     if (typeof row.applicationId !== "string" || typeof row.applicantName !== "string" || typeof row.key !== "string") return [];
     const optional = (field: unknown) => typeof field === "string" ? field : null;
-    return [{ applicationId: row.applicationId, applicantName: row.applicantName, contact: optional(row.contact) ?? "", key: row.key, ownerId: optional(row.ownerId), ownerName: optional(row.ownerName), completedAt: optional(row.completedAt), completedByName: optional(row.completedByName) }];
+    return [{ applicationId: row.applicationId, applicantName: row.applicantName, key: row.key, ownerId: optional(row.ownerId), ownerName: optional(row.ownerName), completedAt: optional(row.completedAt), completedByName: optional(row.completedByName) }];
   });
 }
 
@@ -108,7 +108,7 @@ export default async function PeoplePage() {
       />
       <WorkspaceNav user={user} cycleId={cycleId} current="/admin/people" />
 
-      {canManage && <Link href={withWorkspaceCycle(`/admin/provisioning?cycleId=${encodeURIComponent(cycleId)}`, cycleId)} className="text-sm font-semibold text-mecg-navy underline underline-offset-4">Review account setup incidents</Link>}
+      {canManage && <Link href={withWorkspaceCycle("/admin/provisioning", cycleId)} className="text-sm font-semibold text-mecg-navy underline underline-offset-4">Review account setup incidents</Link>}
 
       <PeopleWorkspace
         directory={<PeopleDirectory directory={directory} currentUserId={user.id} canManage={canManage} duplicateAccountIds={duplicateAccountIds} />}

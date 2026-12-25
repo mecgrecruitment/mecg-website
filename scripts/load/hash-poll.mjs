@@ -17,7 +17,6 @@ import { parseArgs } from "node:util";
 const { values } = parseArgs({ options: {
   users: { type: "string" }, cycle: { type: "string" }, laptops: { type: "string", default: "1000" },
   seconds: { type: "string", default: "60" }, interval: { type: "string", default: "3000" },
-  // chain: the six requests the route made per poll before member_hash_live; single: one RPC.
   mode: { type: "string", default: "single" },
 } });
 const url = process.env.SUPABASE_URL;
@@ -33,8 +32,8 @@ const users = JSON.parse(readFileSync(values.users, "utf8"));
 const laptops = Number(values.laptops);
 const durationMs = Number(values.seconds) * 1000;
 const intervalMs = Number(values.interval);
-if (!["single", "chain", "burst"].includes(values.mode) || !Number.isInteger(laptops) || laptops < 1 || !users.length) {
-  throw new Error("Expected single, chain or burst mode, a positive laptop count and a populated users file.");
+if (!["single", "burst"].includes(values.mode) || !Number.isInteger(laptops) || laptops < 1 || !users.length) {
+  throw new Error("Expected single or burst mode, a positive laptop count and a populated users file.");
 }
 
 const base64url = (value) => Buffer.from(value).toString("base64url");
@@ -58,7 +57,6 @@ const rpc = (jwt, name, args = {}) => call(jwt, `rpc/${name}`, { method: "POST",
 async function pollSingle(jwt) {
   return rpc(jwt, "member_hash_live", { target_cycle_id: values.cycle, target_application_id: "" });
 }
-
 
 // Keep the preflight outside the timed sample. A stage or a presenter alone
 // now returns an empty waiting room, which would understate the voting load.
@@ -111,7 +109,6 @@ if (values.mode === "burst") {
 }
 
 async function runPollTest() {
-  const poll = values.mode === "chain" ? pollChain : pollSingle;
   const latencies = [];
   const errors = new Map();
   const deadline = Date.now() + durationMs;
@@ -122,7 +119,7 @@ async function runPollTest() {
     while (Date.now() < deadline) {
       const started = performance.now();
       try {
-        await poll(jwt);
+        await pollSingle(jwt);
         latencies.push(performance.now() - started);
       } catch (error) {
         const key = `${error.message} ${error.cause?.code ?? ""}`.slice(0, 80);

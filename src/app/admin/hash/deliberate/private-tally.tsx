@@ -82,7 +82,7 @@ function TallyDialog({ name, quorum, cycleId, applicationId, stage, dismiss }: P
   );
 }
 
-export function PrivateTallySheet({ name, quorum, counts, failure, dismiss }: {
+function PrivateTallySheet({ name, quorum, counts, failure, dismiss }: {
   name: string;
   quorum: number;
   counts: VoteCounts | null;

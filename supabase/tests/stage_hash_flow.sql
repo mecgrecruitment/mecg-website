@@ -172,6 +172,16 @@ select extensions.is(
   array['Alpha Applicant', 'Bravo Applicant', 'Charlie Applicant', 'Delta Applicant'],
   'the ballot lists Group Case applicants only, not the INVITED one'
 );
+set local role postgres;
+update rush.applications set status = 'WITHDRAWN' where id = '40000000-0000-4000-8000-000000000032';
+set local role authenticated;
+select extensions.ok(
+  not exists(select 1 from rush.hash_ballot('40000000-0000-4000-8000-000000000011') where id = '40000000-0000-4000-8000-000000000032'),
+  'a withdrawn applicant leaves the ballot even after voting opened'
+);
+set local role postgres;
+update rush.applications set status = 'GROUP_CASE' where id = '40000000-0000-4000-8000-000000000032';
+set local role authenticated;
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000004';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000004","role":"authenticated"}';
 select extensions.is(

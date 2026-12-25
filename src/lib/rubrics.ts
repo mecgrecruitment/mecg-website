@@ -1,30 +1,3 @@
-export const ROUND_DEFINITIONS = [
-  {
-    kind: "SPEED_DATING",
-    name: "Speed Dating",
-    weight: 40,
-    minimumObservedCriteria: 1,
-    criteria: [
-      ["overall", "Overall Speed Dating assessment", 100, true, "Rate the full interaction: listening, clear communication, reasoning, collaboration, and judgment."],
-    ],
-  },
-  {
-    kind: "GROUP_CASE",
-    name: "Group Case",
-    weight: 60,
-    minimumObservedCriteria: 3,
-    // Fall recruitment guide: Collaboration and Composure weighted 2x (see 20260914140000).
-    criteria: [
-      ["collaboration", "Team Collaboration", 25, true, "Builds on teammates' ideas, pulls in quieter people, resolves disagreement productively, and credits others. Weighted 2x."],
-      ["problem_solving", "Structured Problem-Solving", 13, false, "Breaks the problem into parts, uses the numbers in the data pack to justify the recommendation, and anticipates the counterargument."],
-      ["leadership", "Leadership & Initiative", 12, false, "Steps up without being asked and without dominating; organizes the group's approach and owns a piece of the deliverable."],
-      ["creativity", "Creativity & Business Judgment", 12, false, "Ideas are specific to this client and industry, reflect the stated constraints, and show awareness of trade-offs."],
-      ["composure", "Composure & Time Management", 25, false, "Paces work against the clock, stays calm when plans change, and helps the group land a finished deliverable on time. Weighted 2x."],
-      ["presentation", "Presentation & Communication", 13, false, "Clear, confident delivery; answers follow-up questions by reasoning in real time rather than restating the slide."],
-    ],
-  },
-] as const;
-
 // Round scores live on 0..100 (scoreEvaluation); Speed Dating reads back as 1..5 stars.
 export function starsFromScore(score: number) {
   return score / 25 + 1;
@@ -128,12 +101,3 @@ export const GROUP_CASE_GREEN_FLAGS = [
   "Changed their own position when a teammate made a better point.",
   "Volunteered for the least glamorous task (timekeeping, notes, formatting) without being asked.",
 ] as const;
-
-// Weighted 1..5 stars rescaled to the guide's 6..40 range: 8 x weighted mean. Null until every criterion has a score.
-export function groupCaseTotal(scores: Record<string, number | null>, criteria: Array<{ id: string; weight: number }>): { total: number; band: string } | null {
-  if (criteria.length === 0 || criteria.some((criterion) => scores[criterion.id] == null)) return null;
-  const weightSum = criteria.reduce((sum, criterion) => sum + criterion.weight, 0);
-  const total = Math.round(8 * criteria.reduce((sum, criterion) => sum + criterion.weight * (scores[criterion.id] as number), 0) / weightSum);
-  const band = GROUP_CASE_SCORE_BANDS.find((entry) => total >= entry.min && total <= entry.max) ?? GROUP_CASE_SCORE_BANDS[0];
-  return { total, band: band.label };
-}

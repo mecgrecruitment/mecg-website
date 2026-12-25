@@ -327,7 +327,7 @@
   }
 }
 /* Shared roles also cover the existing settings, review, and scheduling screens. */
-:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light) {
+:is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-light, .button-ghost-light) {
   min-height: var(--workspace-control-height);
   /* Buttons are pills across the site: public pages, applicant pages and the workspace. */
   border-radius: var(--workspace-radius-round);
@@ -368,7 +368,7 @@
   font-size: var(--workspace-text-body);
 }
 @media (max-width: 639px), (pointer: coarse) {
-  :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-dark, .button-light, .button-ghost-light, .operation-control, .field-control, .select-control, .form-field-input, .workspace-search, .application-field, button.rounded-full, a.rounded-full), .workspace-sidebar-link, .workspace-sign-out, .workspace-menu-toggle, .applicant-topbar nav a {
+  :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(.button-primary, .button-secondary, .button-light, .button-ghost-light, .operation-control, .field-control, .select-control, .form-field-input, .workspace-search, .application-field, button.rounded-full, a.rounded-full), .workspace-sidebar-link, .workspace-sign-out, .workspace-menu-toggle, .applicant-topbar nav a {
     min-height: var(--workspace-control-touch);
   }
   :is(.workspace-stack:has(.workspace-sidebar), .workspace-private, .applicant-shell, .application-editor) :is(input, textarea, select) {
@@ -461,7 +461,7 @@ body:has(.workspace-private) { background: var(--workspace-canvas); }
 @media(max-height: 600px), (min-resolution: 2dppx) and (max-width: 767px) {
   .workspace-private [role="tabpanel"] { max-height: none; overflow: visible; position: static; }
 }
-.workspace-private .review-recusal { padding: 0 0 12px; background: transparent; border-radius: 0; border-bottom: 1px solid var(--workspace-border); }
+.workspace-private .review-recusal { padding: 0; background: transparent; border-radius: 0; border-bottom: 1px solid var(--workspace-border); }
 .workspace-private .review-recusal summary { font-size: var(--text-sm); }
 .applicant-shell label.rounded-full:has(input[type="file"]) { border-radius: var(--workspace-radius-control); box-shadow: none; border: 1px solid var(--workspace-control-border); }
 

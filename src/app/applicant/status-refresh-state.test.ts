@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canRefreshApplicantStatus, formatLastChecked } from "./status-refresh-state.ts";
+import { canRefreshApplicantStatus } from "./status-refresh-state.ts";
 
 test("status refresh runs only when the page can safely request it", () => {
   assert.equal(canRefreshApplicantStatus({ hidden: false, online: true, pendingActions: 0, refreshing: false }), true);

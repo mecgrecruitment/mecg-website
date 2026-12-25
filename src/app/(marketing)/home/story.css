@@ -247,8 +247,7 @@
 }
 
 /* Desktop, pinned: one step at a time, with the rail as the instrument. */
-.semester[data-armed] { height: 270svh; }
-.semester[data-armed] { --semester-side: clamp(420px, 36vw, 520px); }
+.semester[data-armed] { height: 270svh; --semester-side: clamp(420px, 36vw, 520px); }
 .semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: hidden; }
 /* One of the club's gears works behind the glass cards. The stage clips it top and bottom only, so it can run off the left edge. */
 .semester[data-armed] .semester-gear { position: absolute; z-index: 0; left: calc(50% - 50vw - 10vw); bottom: -20vw; display: block; width: 52vw; height: auto; fill: color-mix(in srgb, var(--rush-deep) 26%, var(--rush-blue)); pointer-events: none; --gear-turn: 360deg; }

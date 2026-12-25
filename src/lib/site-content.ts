@@ -151,12 +151,12 @@ export const PAST_PROJECTS = [
 // because their engagements are covered by confidentiality agreements; add a name
 // only after that client has agreed in writing to be listed.
 export const SERVICES = [
-  { title: "Strategy", askedBy: "An HR software company", body: "We help clients think through growth, positioning, competitors, customers, pricing, and practical next steps.", question: "How should we price our new product, and who should we sell it to?", approach: "Explore customers, competitors, and positioning to compare possible directions for the business." },
-  { title: "Operations & Management", askedBy: "An automaker", body: "We look at how work gets done and what it costs, and recommend ways to make processes clearer, smoother, or easier to manage.", question: "How do union wages and benefits vary across the country?", approach: "Understand how work gets done, find friction, and identify practical ways to improve the process." },
-  { title: "Data Analytics", askedBy: "An adventure park", body: "We organize information, look for patterns, and turn data into insights that clients can use.", question: "Who are our guests, and is our point-of-sale system good enough?", approach: "Organize the available information, look for patterns, and connect the findings to a decision." },
-  { title: "Product Development", askedBy: "An automotive supplier", body: "We support product decisions through cost modeling, user research, feature ideas, and launch planning.", question: "What should a new part cost a supplier to make?", approach: "Investigate customer needs, model costs, and clarify the next step for a product." },
-  { title: "Marketing", askedBy: "A water filtration company", body: "We help clients understand their audience, refine messaging, and improve how they appear online, on the shelf, or in the market.", question: "What should our packaging look like, and how should it sell?", approach: "Explore the audience, messaging, and market to help shape a clearer marketing direction." },
-  { title: "Technology & AI", askedBy: "A real estate appraiser", body: "We scope and build working tools, from AI assistants that draft reports to systems that track a business end to end.", question: "Can AI draft parts of our appraisal reports?", approach: "Map the workflow and its data, then build and test a tool the client's team can keep using." },
+  { title: "Strategy", askedBy: "An HR software company", question: "How should we price our new product, and who should we sell it to?" },
+  { title: "Operations & Management", askedBy: "An automaker", question: "How do union wages and benefits vary across the country?" },
+  { title: "Data Analytics", askedBy: "An adventure park", question: "Who are our guests, and is our point-of-sale system good enough?" },
+  { title: "Product Development", askedBy: "An automotive supplier", question: "What should a new part cost a supplier to make?" },
+  { title: "Marketing", askedBy: "A water filtration company", question: "What should our packaging look like, and how should it sell?" },
+  { title: "Technology & AI", askedBy: "A real estate appraiser", question: "Can AI draft parts of our appraisal reports?" },
 ] as const;
 
 export const SEMESTER_FACTS = [

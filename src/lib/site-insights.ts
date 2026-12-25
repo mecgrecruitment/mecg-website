@@ -2,11 +2,12 @@
 // Nothing personal is accepted: ids are random UUIDs the browser makes, paths have record ids
 // replaced with ":id" and query strings removed, and labels are short and trimmed.
 
+import { isUuid } from "./officer-handoff/model";
+
 export const SITE_EVENT_KINDS = ["pageview", "engage", "click", "vital", "event", "error"] as const;
 export const MAX_EVENTS_PER_BATCH = 40;
 export const MAX_BATCH_BYTES = 32 * 1024;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d{3,}|[0-9a-f]{16,}|(?=[^/]*\d)[A-Za-z0-9_]{20,})$/i;
 const NAME = /^[a-z0-9][a-z0-9:_.-]{0,79}$/i;
 
@@ -15,14 +16,11 @@ export function normalizePath(value: unknown): string | null {
   if (typeof value !== "string" || !value.startsWith("/")) return null;
   const path = value.split(/[?#]/, 1)[0]!
     .split("/")
-    .map((segment) => (ID_SEGMENT.test(segment) ? ":id" : segment))
+    // The segment after /checkin is the event's secret check-in token, not an id the pattern knows.
+    .map((segment, index, all) => ((index === 2 && all[1] === "checkin" && segment) || ID_SEGMENT.test(segment) ? ":id" : segment))
     .join("/")
     .replace(/\/+$/, "") || "/";
   return path.length <= 300 ? path : path.slice(0, 300);
-}
-
-export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID.test(value);
 }
 
 function text(value: unknown, max: number): string | null {

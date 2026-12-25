@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-
 
 const batch = {
   id: "batch", status: "DRAFT", releasedAt: null,
@@ -158,6 +156,7 @@ test("non-Owners get no release control in open or closed cycles, only the audie
       assert.doesNotMatch(html, /<button[^>]*>[^<]*Releas/);
       assert.match(html, new RegExp(`Closed, not released\\. Only Owners see the internal ranking until one of them releases it to ${audience}\\. Applicant outcomes are unchanged\\.`));
       assert.doesNotMatch(html, /Synthetic ranking slot/);
+      assert.match(html, /Owners only/);
     });
   }
 });
@@ -233,14 +232,6 @@ test("closed review puts the ranking directly under the status band, with histor
     assert.ok(ranking < html.indexOf(later), `${later} follows the ranking`);
   }
   assert.doesNotMatch(html, /<details[^>]*open/);
-});
-
-test("internal release stays owner-only and a non-owner never gets the ranking", async (t) => {
-  const nonOwner = await markup(t, frozen, { canRelease: false });
-  assert.doesNotMatch(nonOwner, /<button[^>]*>[^<]*Releas/);
-  assert.doesNotMatch(nonOwner, /Synthetic ranking slot/);
-  assert.match(nonOwner, /Only Owners see the internal ranking until one of them releases it/);
-  assert.match(nonOwner, /Owners only/);
 });
 
 test("a released ranking shows its visibility without offering release again", async (t) => {

@@ -42,7 +42,7 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/components/portal-shell", { defaultExport: ({ children }: { children: ReactNode }) => createElement("main", null, children) });
   t.mock.module("@/components/logout-button", { defaultExport: empty });
-  t.mock.module("./actions", { namedExports: { BuddyButton: empty, OfferButtons: empty, SlotButton: empty, SurveyForm: empty, WithdrawButton: empty } });
+  t.mock.module("./actions", { namedExports: { BookingButton: empty, OfferButtons: empty, SurveyForm: empty, WithdrawButton: empty } });
   for (const path of ["./status-refresh", "./headshot-upload", "./resume-replace", "./onboarding", "./schedule-action"]) {
     t.mock.module(path, { defaultExport: empty });
   }

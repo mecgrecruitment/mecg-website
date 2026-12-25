@@ -61,7 +61,7 @@
 /* Old global rules set public h1 and h2 in Archivo and form controls in the system face. Inside the rush system, plain headings and controls use the text face. */
 [data-marketing] [data-rush] :is(h1, h2):not(.rush-display) { font-family: var(--rush-text); font-stretch: normal; font-weight: 700; letter-spacing: normal; word-spacing: normal; }
 [data-rush] :is(input, textarea, select, button) { font-family: inherit; }
-[data-marketing] :is(.button-primary, .button-secondary, .button-light, .button-dark, .button-ghost-light) { border-radius: var(--rush-radius-pill); }
+[data-marketing] :is(.button-primary, .button-secondary, .button-light, .button-ghost-light) { border-radius: var(--rush-radius-pill); }
 [data-marketing] [data-rush] :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) { border-radius: var(--rush-radius-control); }
 .rush-button { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 24px; border-radius: var(--rush-radius-pill); background: var(--rush-orange); color: var(--rush-on-orange); font-weight: 700; font-size: var(--text-base); text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -883,11 +883,11 @@
   .rush-contact-form { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rush-frame, .rush-frame img, .rush-step-photo img, .rush-button, .rush-questions svg { transition: none; }
+  .rush-frame, .rush-frame img, .rush-button, .rush-questions svg { transition: none; }
   .rush-frame img { transform: none; }
 }
 @media (forced-colors: active) {
-  .rush-button, .rush-work-brief, .rush-print, .rush-interest, .rush-placement-logo, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list, .rush-dates { border: 1px solid CanvasText; }
+  .rush-button, .rush-print, .rush-interest, .rush-contact-form, .rush-faq-card, .rush-prepare-notice, .rush-faq-list, .rush-dates { border: 1px solid CanvasText; }
   .rush-reel-controls button, .rush-caption { background: Canvas; color: CanvasText; }
   .rush-reel-controls button:focus-visible { outline-color: ButtonText; }
   .rush-reel-controls button svg { filter: none; }

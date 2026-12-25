@@ -103,6 +103,9 @@ export default function OutreachWorkspace({
   const [copiedStep, setCopiedStep] = useState<number | null>(null);
 
   const isFirstRender = useRef(true);
+  // Only the newest list and company requests may update the page.
+  const listRequest = useRef(0);
+  const companyRequest = useRef(0);
 
   const hydrateEditor = useCallback((next: OutreachCompany | null) => {
     setCompany(next);
@@ -139,6 +142,7 @@ export default function OutreachWorkspace({
       const nextQ = opts?.q ?? query;
       const nextPage = opts?.page ?? page;
 
+      const request = ++listRequest.current;
       setLoadingList(true);
       setError("");
       try {
@@ -156,6 +160,7 @@ export default function OutreachWorkspace({
           cache: "no-store",
         });
         const data = await res.json();
+        if (request !== listRequest.current) return;
         if (!res.ok) throw new Error(data.error ?? "Failed to load companies.");
         setItems(data.items);
         setCounts(data.counts);
@@ -163,9 +168,9 @@ export default function OutreachWorkspace({
         setSenders(data.senders);
         if (data.sendCounts) setSendCounts(data.sendCounts);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load companies.");
+        if (request === listRequest.current) setError(e instanceof Error ? e.message : "Failed to load companies.");
       } finally {
-        setLoadingList(false);
+        if (request === listRequest.current) setLoadingList(false);
       }
     },
     [view, stageFilter, serviceFilter, draftFilter, sender, query, page],
@@ -181,6 +186,7 @@ export default function OutreachWorkspace({
 
   const openCompany = useCallback(
     async (item: { id: string; hand: { slot: number } | null }, openOnMobile = true) => {
+      const request = ++companyRequest.current;
       setSelectedId(itemKey(item));
       if (openOnMobile) setMobileDetailOpen(true);
       setLoadingCompany(true);
@@ -191,12 +197,13 @@ export default function OutreachWorkspace({
           cache: "no-store",
         });
         const data = await res.json();
+        if (request !== companyRequest.current) return;
         if (!res.ok) throw new Error(data.error ?? "Failed to load company.");
         hydrateEditor(data.company);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load company.");
+        if (request === companyRequest.current) setError(e instanceof Error ? e.message : "Failed to load company.");
       } finally {
-        setLoadingCompany(false);
+        if (request === companyRequest.current) setLoadingCompany(false);
       }
     },
     [hydrateEditor],
@@ -266,6 +273,11 @@ export default function OutreachWorkspace({
           );
         }
         setItems(nextItems);
+        // Refill from the next page, or step back from an emptied last page.
+        if (!staysInView) {
+          if (!nextItems.length && page > 1) setPage(page - 1);
+          else void fetchList();
+        }
 
         if (advanceNext && !staysInView) {
           const nextCandidate = nextItems[currentIndex] ?? nextItems[currentIndex - 1] ?? null;
@@ -289,7 +301,7 @@ export default function OutreachWorkspace({
         setSaving(false);
       }
     },
-    [company, items, view, stageFilter, hydrateEditor, openCompany],
+    [company, items, view, stageFilter, page, fetchList, hydrateEditor, openCompany],
   );
 
   const sendCommand = useCallback(
@@ -356,51 +368,29 @@ export default function OutreachWorkspace({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setView("send");
-              setStageFilter("all");
-              setPage(1);
-              setMobileDetailOpen(false);
-            }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              view === "send" ? "bg-mecg-navy text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            Emails to send
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setView("review");
-              setPage(1);
-              setMobileDetailOpen(false);
-            }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              view === "review"
-                ? "bg-mecg-navy text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            Review Queue ({counts.review})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setView("pipeline");
-              setStageFilter("all");
-              setPage(1);
-              setMobileDetailOpen(false);
-            }}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-              view === "pipeline"
-                ? "bg-mecg-navy text-white"
-                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-            }`}
-          >
-            All companies
-          </button>
+          {(
+            [
+              ["send", "Emails to send"],
+              ["review", `Review Queue (${counts.review})`],
+              ["pipeline", "All companies"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setView(value);
+                if (value !== "review") setStageFilter("all");
+                setPage(1);
+                setMobileDetailOpen(false);
+              }}
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                view === value ? "bg-mecg-navy text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
@@ -739,6 +729,11 @@ export default function OutreachWorkspace({
                       aria-label="Change stage"
                       className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
                     >
+                      {!EDITABLE_STAGES.includes(company.stage) && (
+                        <option value={company.stage} disabled>
+                          {company.stage}
+                        </option>
+                      )}
                       {EDITABLE_STAGES.map((st) => (
                         <option key={st} value={st}>
                           {st}

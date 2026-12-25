@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+import { degradedRecords } from "../test-helpers.ts";
 
 const SECRET = "s".repeat(40);
 
@@ -22,19 +23,6 @@ function withCronSecret<T>(value: string | undefined, fn: () => T): T {
     else process.env.CRON_SECRET = previous;
   }
 }
-
-// operationalLog writes one JSON line per record through console.error; keep
-// only those so the loop's ad hoc console.error calls do not pollute the check.
-function degradedRecords(t: test.TestContext) {
-  const records: Array<Record<string, unknown>> = [];
-  t.mock.method(console, "error", (value: unknown) => {
-    if (typeof value !== "string" || !value.startsWith("{")) return;
-    const record = JSON.parse(value);
-    if (record.service === "mecg-recruitment" && record.level === "error") records.push(record);
-  });
-  return records;
-}
-
 
 test("GET /api/maintenance/prune-resumes rejects a longer secret without throwing", async (t) => {
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("should not run"); } } });

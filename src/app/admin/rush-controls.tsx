@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type React
 import { useRouter } from "next/navigation";
 import Link from "@/components/workspace-link";
 import RoundStatusControl from "./round-status-control";
+import type { MemberAccount } from "./member-accounts";
 import { AccountProvisioningRecovery, useAccountProvisioning } from "./account-provisioning";
 import type { RoundCloseSummary } from "@/lib/round-close-summary";
 import { requestRoundClose } from "./round-close-request";
@@ -16,8 +17,7 @@ import { clonedCycleDestination, withWorkspaceCycle } from "@/lib/workspace-cycl
 import { authorizedFetch } from "@/lib/client-fetch";
 
 type Option = { id: string; label: string };
-type MemberRole = "MEMBER" | "BOARD" | "PANEL" | "OWNER" | "RECRUITMENT_COMMITTEE";
-type MemberAccount = { id: string; name: string; role: MemberRole; roles: MemberRole[]; active?: boolean };
+type MemberRole = MemberAccount["role"];
 const NO_DUPLICATE_ACCOUNT_IDS: string[] = [];
 
 const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"];

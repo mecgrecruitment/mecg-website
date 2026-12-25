@@ -13,8 +13,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     target_application_id: id,
   });
   if (error || !path) {
-    if (error) console.error("resume access denied", error);
-    return NextResponse.json({ error: error?.code === "P0002" ? "Not found" : "Forbidden" }, { status: error?.code === "P0002" ? 404 : 403 });
+    if (error) console.error("resume authorization failed", error);
+    if (error?.code === "P0002") return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!error || error.code === "42501") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "The resume is temporarily unavailable" }, { status: 503 });
   }
   return streamResume(supabase, path);
 }

@@ -1,15 +1,14 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { authorizedFetch } from "@/lib/client-fetch";
+import { download } from "@/lib/download";
+import { detroitToday } from "@/lib/engagement/model";
 import { analyze, evaluationSummary, exportReport, type Analysis } from "@/lib/consulting-workbench/engine";
 import { assistantInput, parseSuggestions, type Suggestions } from "@/lib/consulting-workbench/assistant";
 import { blankRow, emptyProject, moduleKeys, modules, object, parseProject, tables, validateProject, type Field, type Module, type Project, type Row, type TableKey } from "@/lib/consulting-workbench/schema";
 import { csvTemplate, importCsv } from "@/lib/consulting-workbench/csv";
 import { sampleProject } from "@/lib/consulting-workbench/sample";
 
-function download(name: string, value: string, type = "application/json") {
-  const url = URL.createObjectURL(new Blob([value], { type })); const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 function Cell({ field, value, onChange, id }: { field: Field; value: string; onChange: (value: string) => void; id: string }) {
   return <label htmlFor={id} className={`block text-sm font-semibold ${field.type === "long" ? "sm:col-span-2" : ""}`}>{field.label}
     {field.options ? <select id={id} className="field-control mt-2" value={value} onChange={e => onChange(e.target.value)}>{field.options.map(option => <option key={option}>{option}</option>)}</select> : field.type === "long" ? <textarea id={id} className="field-control mt-2 min-h-24 py-3 font-normal" maxLength={8000} value={value} onChange={e => onChange(e.target.value)} /> : <input id={id} className="field-control mt-2 font-normal" type={field.type === "date" ? "date" : "text"} inputMode={field.type === "number" ? "decimal" : undefined} maxLength={8000} value={value} onChange={e => onChange(e.target.value)} />}
@@ -51,7 +50,7 @@ export default function ConsultingWorkbench({ userId, cycleId }: { userId: strin
   const [suggestions, setSuggestions] = useState<{ revision: number; value: Suggestions; model: string } | null>(null);
   const [busy, setBusy] = useState(false); const requestLock = useRef(false);
   const [consent, setConsent] = useState(false); const [modelConsent, setModelConsent] = useState(false);
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => detroitToday(new Date()));
   const storageKey = `mecg:consulting:v1:${userId}:${cycleId}`;
   const titleId = useId(), questionId = useId(), draftId = useId();
   function update(next: Project) { setHistory(items => [...items.slice(-19), project]); setProject({ ...next, revision: project.revision + 1 }); setNotice(""); setError(""); }

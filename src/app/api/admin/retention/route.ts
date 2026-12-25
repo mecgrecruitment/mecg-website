@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
 import { createClient } from "@/lib/supabase/server";
 import { parseRetentionInput } from "@/lib/cycle-records/model";
 
@@ -22,8 +22,7 @@ export async function POST(request: Request) {
   });
   if (error) {
     if (error.code === "40001") return NextResponse.json({ error: "This period changed since you opened the page. Reload before saving." }, { status: 409 });
-    const mapped = mapRpcErrorVerbose(error, "Could not save. Reload to check the current period.");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not save. Reload to check the current period.", { verbose: true });
   }
   return NextResponse.json({ ok: true, ...(data && typeof data === "object" ? data : {}) });
 }

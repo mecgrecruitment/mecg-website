@@ -34,7 +34,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const empty = () => null;
   t.mock.module("@/components/logout-button", { defaultExport: empty });
-  t.mock.module("./actions", { namedExports: { BuddyButton: empty, OfferButtons: empty, SlotButton: empty, SurveyForm: empty, WithdrawButton: empty } });
+  t.mock.module("./actions", { namedExports: { BookingButton: empty, OfferButtons: empty, SurveyForm: empty, WithdrawButton: empty } });
   for (const path of ["./status-refresh", "./headshot-upload", "./resume-replace", "./onboarding", "./schedule-action"]) t.mock.module(path, { defaultExport: empty });
   t.mock.method(console, "error", () => {});
   const { default: Dashboard } = await import("./page");

@@ -44,6 +44,7 @@ test("records CSV flattens content, marks withheld rows and neutralises formulas
 test("formula guard covers every trigger character and leading whitespace", () => {
   for (const value of ["+1", "-1", "@x", "\tx", " =1", "\n=1"]) assert.ok(csvCell(value).replace(/^"/, "").startsWith("'"), value);
   assert.equal(csvCell("plain"), "plain");
+  assert.equal(csvCell("Ann\r=1+1"), "\"Ann\r=1+1\"");
 });
 
 test("projects CSV lists staffing on each project", () => {

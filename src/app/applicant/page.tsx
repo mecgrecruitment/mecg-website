@@ -7,6 +7,7 @@ import PortalShell from "@/components/portal-shell";
 import LogoutButton from "@/components/logout-button";
 import { OfferButtons, SurveyForm, WithdrawButton } from "./actions";
 import ApplicantStatusRefresh from "./status-refresh";
+import StatusAnnouncer from "./status-announcer";
 import HeadshotUpload from "./headshot-upload";
 import ResumeReplace from "./resume-replace";
 import { formatEasternDateTime, parseDatabaseDateTime } from "@/lib/date-time";
@@ -278,6 +279,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
           : <StatusStepper stage={pipelineStage(heroApplication.display_status, Boolean(heroApplication.released_outcome))} dark />}
     >
       <div className="applicant-dashboard-layout">
+        <StatusAnnouncer status={applicationHeadline(heroApplication)} />
         <div className="applicant-main">
         {submissionConfirmed && (
           <section role="status" className="applicant-submitted">

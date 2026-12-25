@@ -1,7 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
-import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { applicantCode } from "@/lib/applicant-code";
 import { optionalWorkspaceRead, readWorkspaceRows } from "@/lib/workspace-read";
 import { recruitmentAgenda } from "./recruitment-agenda";
@@ -28,7 +27,7 @@ type RecruitmentSummary = {
 };
 
 export async function loadRecruitmentRoster(supabase: Client, cycleId: string, view: "operator" | "navigation" | "panel") {
-  let includeHeadshots = view === "operator";
+  const includeHeadshots = view === "operator";
   const applications = [];
   const page = async (after: string | null, size: number) => {
     const table = supabase.from("applications");
@@ -47,15 +46,7 @@ export async function loadRecruitmentRoster(supabase: Client, cycleId: string, v
     return await query;
   };
   type RosterRow = NonNullable<Awaited<ReturnType<typeof page>>["data"]>[number];
-  const data = await readWorkspaceRows<RosterRow>(async (after, size) => {
-    const result = await page(after, size);
-    if (includeHeadshots && isMissingSchemaObject(result.error)) {
-      // Earlier deploys may not have the optional photo column.
-      includeHeadshots = false;
-      return page(after, size);
-    }
-    return result;
-  });
+  const data = await readWorkspaceRows<RosterRow>(page);
 
   for (const application of data) {
     if (application.submitted_at && isPipelineStatus(application.status)) {
@@ -89,48 +80,17 @@ function isRoundProgress(row: Json): row is RoundProgress {
     && isCount(row.total) && isCount(row.submitted) && isCount(row.open) && row.submitted + row.open <= row.total);
 }
 
-async function loadLegacyRecruitmentSummary(supabase: Client, cycleId: string, nextEventId: string | null): Promise<RecruitmentSummary> {
-  const [rounds, slots, referrals] = await Promise.all([
-    supabase.from("rounds")
-      .select("id,name,kind,status,total:evaluation_assignments(count),submitted:evaluation_assignments(count),open:evaluation_assignments(count)")
-      .eq("cycle_id", cycleId)
-      .in("submitted.status", ["SUBMITTED", "LOCKED"])
-      .in("open.status", ["ASSIGNED", "IN_PROGRESS"])
-      .order("name").order("id"),
-    nextEventId ? supabase.from("event_slots")
-      .select("capacity,slot_rsvps(count)").eq("event_id", nextEventId) : null,
-    supabase.from("referrals").select("id", { count: "exact", head: true }).eq("cycle_id", cycleId),
-  ]);
-  if (rounds.error) throw rounds.error;
-  if (slots?.error) throw slots.error;
-  if (referrals.error) throw referrals.error;
-  return {
-    roundProgress: rounds.data.map(({ total, submitted, open, ...round }) => ({
-      ...round,
-      total: total[0]?.count ?? 0,
-      submitted: submitted[0]?.count ?? 0,
-      open: open[0]?.count ?? 0,
-    })),
-    nextEventId,
-    nextEventCapacity: slots?.data.reduce((sum, slot) => sum + slot.capacity, 0) ?? 0,
-    nextEventRsvps: slots?.data.reduce((sum, slot) => sum + (slot.slot_rsvps[0]?.count ?? 0), 0) ?? 0,
-    referralCount: referrals.count ?? 0,
-  };
-}
-
 export async function loadRecruitmentSummary(
   supabase: Client,
   cycleId: string,
   now: Date,
-  getLegacyNextEventId: () => Promise<string | null>,
+  // Unused; goes once settings/page.tsx stops passing it.
+  _unused?: () => Promise<string | null>,
 ): Promise<RecruitmentSummary> {
   const { data, error } = await supabase.rpc("recruitment_dashboard_summary", {
     target_cycle_id: cycleId,
     upcoming_at: now.toISOString(),
   }).single();
-  if (isMissingSchemaObject(error)) {
-    return loadLegacyRecruitmentSummary(supabase, cycleId, await getLegacyNextEventId());
-  }
   if (error) throw error;
   if (!data || !Array.isArray(data.rounds) || !data.rounds.every(isRoundProgress)
     || !isCount(data.next_event_capacity) || !isCount(data.next_event_rsvps) || !isCount(data.referral_count)
@@ -155,13 +115,11 @@ async function loadAgenda(supabase: Client, cycleId: string, now: Date) {
 }
 
 export async function loadRecruitmentDashboard(supabase: Client, cycleId: string, canOperate: boolean, now: Date) {
-  const agendaRead = optionalWorkspaceRead(cycleId, "events", loadAgenda(supabase, cycleId, now));
   const [cycle, applications, agenda, summary] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage").eq("id", cycleId).single(),
     loadRecruitmentRoster(supabase, cycleId, canOperate ? "operator" : "panel"),
-    agendaRead,
-    optionalWorkspaceRead(cycleId, "progress", loadRecruitmentSummary(supabase, cycleId, now,
-      async () => (await agendaRead)?.upcoming[0]?.id ?? null)),
+    optionalWorkspaceRead(cycleId, "events", loadAgenda(supabase, cycleId, now)),
+    optionalWorkspaceRead(cycleId, "progress", loadRecruitmentSummary(supabase, cycleId, now)),
   ]);
   if (cycle.error) throw cycle.error;
   return { cycle: cycle.data, applications, agenda, summary };

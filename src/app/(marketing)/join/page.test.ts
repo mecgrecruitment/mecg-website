@@ -1,24 +1,8 @@
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as recruitment from "@/lib/public-recruitment";
-
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-const registerHooks: unknown = Reflect.get(nodeModule, "registerHooks");
-if (typeof registerHooks !== "function") throw new Error("Node JSX test loading is unavailable");
-registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) {
-  const pathname = new URL(url).pathname;
-  if (pathname.endsWith(".module.css")) return { format: "module", shortCircuit: true, source: "export default {};" };
-  if (!pathname.endsWith(".tsx")) return nextLoad(url, context);
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText };
-} });
 
 for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"]) {
   const unavailable = scenario === "outage";

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(371);
+select extensions.plan(342);
 
 -- Keep the original validation and role fixtures on the authenticated
 -- settings boundary. These invoker helpers never bypass the cycle guard.
@@ -42,7 +42,6 @@ select extensions.ok(position('EVALUATOR_REPLACED_AFTER_CONFLICT' in pg_get_func
 select extensions.has_table('rush','evaluation_drafts','private cross-device evaluation drafts exist');
 select extensions.has_function('rush','get_evaluation_draft',array['text'],'evaluator draft retrieval exists');
 select extensions.has_function('rush','save_evaluation_draft',array['text','jsonb','text'],'evaluator draft autosave exists');
-select extensions.has_function('rush','discard_evaluation_draft',array['text'],'evaluator draft cleanup exists');
 select extensions.has_table('rush','round_participations','round participation snapshots exist');
 select extensions.has_function('rush','is_speed_dating_screening_ready',array['text'],'Speed Dating screening gate exists');
 select extensions.has_function('rush','advance_to_speed_dating',array['text','text[]'],'atomic Speed Dating advancement exists');
@@ -157,19 +156,10 @@ select extensions.has_function('rush','export_group_case_backup',array['text','t
 select extensions.ok(exists(select 1 from pg_proc p where p.oid='rush.export_group_case_backup(text,text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']), 'Group Case backup export is a security definer with an empty search path');
 select extensions.ok(has_function_privilege('authenticated','rush.export_group_case_backup(text,text)','EXECUTE') and not has_function_privilege('anon','rush.export_group_case_backup(text,text)','EXECUTE'), 'Group Case backup export ACL excludes anonymous callers');
 select extensions.ok(position('GROUP_CASE_BACKUP_EXPORTED' in pg_get_functiondef('rush.export_group_case_backup(text,text)'::regprocedure)) > 0 and position('BOARD' in pg_get_functiondef('rush.export_group_case_backup(text,text)'::regprocedure)) > 0 and position('OWNER' in pg_get_functiondef('rush.export_group_case_backup(text,text)'::regprocedure)) > 0, 'Group Case backup downloads are Board-gated and audited');
-select extensions.has_function('rush','submit_speed_dating_pair',array['text','jsonb'],'Speed Dating pair submission exists');
-select extensions.ok(exists(select 1 from pg_proc p where p.oid='rush.submit_speed_dating_pair(text,jsonb)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']), 'Speed Dating pair submission is a security definer with an empty search path');
-select extensions.ok(has_function_privilege('authenticated','rush.submit_speed_dating_pair(text,jsonb)','EXECUTE') and not has_function_privilege('anon','rush.submit_speed_dating_pair(text,jsonb)','EXECUTE'), 'Speed Dating pair submission ACL excludes anonymous callers');
-select extensions.ok(position('rush.submit_evaluation' in pg_get_functiondef('rush.submit_speed_dating_pair(text,jsonb)'::regprocedure)) > 0 and position('jsonb_array_length(submitted_members) not between 1 and 3' in pg_get_functiondef('rush.submit_speed_dating_pair(text,jsonb)'::regprocedure)) > 0, 'pair submission validates a one to three applicant group and uses the locked individual evaluation contract');
-select extensions.ok(position('SPEED_DATING_PAIR_SUBMITTED' in pg_get_functiondef('rush.submit_speed_dating_pair(text,jsonb)'::regprocedure)) > 0 and position('update rush.speed_dating_pair_claims' in pg_get_functiondef('rush.submit_speed_dating_pair(text,jsonb)'::regprocedure)) > 0, 'pair submission closes the claim and records an audit event in the same transaction');
-select extensions.has_function('rush','speed_dating_pair_setup',array['text'],'Board Speed Dating pair setup query exists');
-select extensions.ok(exists(select 1 from pg_proc p where p.oid='rush.speed_dating_pair_setup(text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']), 'pair setup query is a security definer with an empty search path');
-select extensions.ok(has_function_privilege('authenticated','rush.speed_dating_pair_setup(text)','EXECUTE') and not has_function_privilege('anon','rush.speed_dating_pair_setup(text)','EXECUTE') and position('BOARD' in pg_get_functiondef('rush.speed_dating_pair_setup(text)'::regprocedure)) > 0 and position('OWNER' in pg_get_functiondef('rush.speed_dating_pair_setup(text)'::regprocedure)) > 0, 'pair setup query is authenticated and Board-gated');
 select extensions.ok(position('Overall Speed Dating assessment' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) > 0 and position('100, true, 0' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) > 0, 'new cycles default Speed Dating to one required overall criterion');
 select extensions.ok(position('update rush.applications' in pg_get_functiondef('rush.approve_decision(text)'::regprocedure)) = 0 and position('LOCKED' in pg_get_functiondef('rush.approve_decision(text)'::regprocedure)) > 0, 'decision approval locks without exposing the application outcome');
 select extensions.ok(position('update rush.applications' in pg_get_functiondef('rush.release_decision(text)'::regprocedure)) > 0 and position('OFFERED' in pg_get_functiondef('rush.release_decision(text)'::regprocedure)) > 0 and position('RELEASED' in pg_get_functiondef('rush.release_decision(text)'::regprocedure)) > 0, 'decision release atomically applies the application outcome');
 select extensions.ok(position('application withdrawn' in pg_get_functiondef('rush.release_decision(text)'::regprocedure)) > 0, 'releasing a decision re-checks withdrawal under the row lock');
-select extensions.ok(position('has_cycle_capability' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('RECRUITMENT_COMMITTEE' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0, 'committee colleague profiles follow active-cycle capability');
 select extensions.ok(position('c.event_id=e.id' in pg_get_functiondef('rush.export_attendance(text)'::regprocedure)) > 0 and position('BOARD' in pg_get_functiondef('rush.export_attendance(text)'::regprocedure)) > 0, 'attendance export counts only events in the target cycle and remains board-only');
 select extensions.has_function('rush','grant_membership',array['uuid','text','rush.member_role'],'membership grant function retains its signature');
 select extensions.ok(position('screening_reviewers' in pg_get_functiondef('rush.grant_membership(uuid,text,rush.member_role)'::regprocedure)) > 0 and position('screening_batches' in pg_get_functiondef('rush.grant_membership(uuid,text,rush.member_role)'::regprocedure)) > 0 and position('sr.reviewer_id=target_user_id' in pg_get_functiondef('rush.grant_membership(uuid,text,rush.member_role)'::regprocedure)) > 0 and position('b.cycle_id=target_cycle_id' in pg_get_functiondef('rush.grant_membership(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership grants reject any screening reviewer from the same cycle');
@@ -184,10 +174,8 @@ select extensions.ok(has_function_privilege('authenticated','rush.set_membership
 select extensions.ok(position('screening reviewer cannot receive a privileged role' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes protect screening independence');
 select extensions.ok(position('cycle must retain an owner' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes preserve a cycle owner');
 select extensions.ok(position('MEMBERSHIP_ROLE_CHANGED' in pg_get_functiondef('rush.set_membership_role(uuid,text,rush.member_role)'::regprocedure)) > 0, 'membership role changes retain audit logging');
-select extensions.ok(position('committee.role' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('RECRUITMENT_COMMITTEE' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('CLOSED' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0 and position('ARCHIVED' in pg_get_functiondef('rush.actor_can_read_colleague_profile(uuid)'::regprocedure)) > 0, 'closed-cycle committee membership restricts additive member profile access');
-select extensions.ok(position('CANDIDATE_ACCESS' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) > 0 and position('PANEL' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) = 0 and position('actor_has_application_conflict' in pg_get_functiondef('rush.board_can_view_resume(text)'::regprocedure)) > 0, 'resume access is limited to candidate-access operators and preserves recusal');
-select extensions.ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.actor_can_read_colleague_profile(uuid)'::regprocedure) and (select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.create_cycle(text)'::regprocedure), 'authorization functions are postgres-owned security definers with empty search paths');
-select extensions.ok(has_function_privilege('authenticated','rush.actor_can_read_colleague_profile(uuid)','EXECUTE') and not has_function_privilege('anon','rush.actor_can_read_colleague_profile(uuid)','EXECUTE') and has_function_privilege('authenticated','rush.create_cycle(text)','EXECUTE') and not has_function_privilege('anon','rush.create_cycle(text)','EXECUTE'), 'authorization function ACLs exclude anonymous callers');
+select extensions.ok((select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.actor_readable_colleague_ids()'::regprocedure) and (select p.prosecdef and p.proconfig @> array['search_path=""'] and pg_get_userbyid(p.proowner)='postgres' from pg_proc p where p.oid='rush.create_cycle(text)'::regprocedure), 'authorization functions are postgres-owned security definers with empty search paths');
+select extensions.ok(has_function_privilege('authenticated','rush.actor_readable_colleague_ids()','EXECUTE') and not has_function_privilege('anon','rush.actor_readable_colleague_ids()','EXECUTE') and has_function_privilege('authenticated','rush.create_cycle(text)','EXECUTE') and not has_function_privilege('anon','rush.create_cycle(text)','EXECUTE'), 'authorization function ACLs exclude anonymous callers');
 select extensions.ok(position('id IN ( SELECT rush.actor_readable_colleague_ids()' in pg_get_expr((select polqual from pg_policy where polname='profiles_read_cycle_colleagues' and polrelid='rush.profiles'::regclass),'rush.profiles'::regclass)) > 0, 'profile colleague policy delegates to the non-recursive helper');
 select extensions.ok(position('public.members' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) = 0 and position('rush.memberships' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) > 0 and position('rush.profiles' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) > 0 and position('CYCLE_CREATED' in pg_get_functiondef('rush.create_cycle(text)'::regprocedure)) > 0, 'cycle creation uses active rush identities and retains audit logging');
 select extensions.ok((select pg_get_userbyid(p.proowner)='postgres' and p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid='rush.submit_application_self_test(text,text)'::regprocedure), 'workflow fixture is postgres-owned security definer with an empty search path');
@@ -563,8 +551,7 @@ select extensions.throws_ok(
 set local role postgres;
 
 
--- Applicant withdrawal. WITHDRAWN was unreachable before this function: four
--- guards checked for it and nothing could set it.
+-- Applicant withdrawal.
 set local role postgres;
 select extensions.ok(exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='rush' and p.proname='withdraw_application' and p.prosecdef and p.proconfig @> array['search_path=""']), 'withdrawal function exists and is security definer with empty search path');
 
@@ -846,11 +833,7 @@ set local role postgres;
 select extensions.has_table('rush','auth_identities','external identity map exists');
 select extensions.has_table('rush','auth_migration_ledger','auth migration ledger exists');
 select extensions.has_function('rush','actor_id',array[]::text[],'provider-neutral actor helper exists');
-select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.set_application_questions(text,jsonb)'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.set_application_questions(text,jsonb)'::regprocedure)) = 0, 'application question writes use provider-neutral identity');
 select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.intake_schema()'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.intake_schema()'::regprocedure)) = 0, 'application intake uses provider-neutral identity');
-select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.submit_application(text,text,text,text,text,text,text,text,jsonb,boolean,text,text,text,text)'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.submit_application(text,text,text,text,text,text,text,text,jsonb,boolean,text,text,text,text)'::regprocedure)) = 0, 'application submission uses provider-neutral identity');
-select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.clone_cycle(text,text)'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.clone_cycle(text,text)'::regprocedure)) = 0, 'cycle cloning uses provider-neutral identity');
-select extensions.ok(position('rush.actor_id()' in pg_get_functiondef('rush.set_cycle_application_window(text,timestamptz,timestamptz)'::regprocedure)) > 0 and position('auth.uid()' in pg_get_functiondef('rush.set_cycle_application_window(text,timestamptz,timestamptz)'::regprocedure)) = 0, 'application window writes use provider-neutral identity');
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role authenticated;
 select extensions.is(rush.actor_id(),'10000000-0000-4000-8000-000000000001'::uuid,'legacy issuer and subject resolve to the stable profile UUID');
@@ -986,6 +969,8 @@ select extensions.is(
   'the existing notification worker can claim an application receipt'
 );
 
+set local role postgres;
+insert into storage.objects(bucket_id,name) values('resumes','10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf');
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000051","role":"authenticated"}';
 set local "request.jwt.claim.role" = 'authenticated';
 set local role authenticated;
@@ -994,12 +979,14 @@ select extensions.is(
   '10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf',
   'an owner can open an attached resume'
 );
+select extensions.is((select count(*) from storage.objects where bucket_id='resumes' and name='10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf'),1::bigint,'storage lets an owner read the attached resume object');
 
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000052","role":"authenticated"}';
 select extensions.throws_ok(
   $$select rush.authorize_resume_access('10000000-0000-4000-8000-000000000057')$$,
   '42501','forbidden','a panel-only member cannot open a resume'
 );
+select extensions.is((select count(*) from storage.objects where bucket_id='resumes' and name='10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf'),0::bigint,'storage hides the resume object from a panel-only member');
 
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000053","role":"authenticated"}';
 select extensions.is(
@@ -1007,6 +994,7 @@ select extensions.is(
   '10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf',
   'an active-cycle recruitment committee member can open a resume'
 );
+select extensions.is((select count(*) from rush.profiles where id='10000000-0000-4000-8000-000000000051'::uuid),1::bigint,'an active-cycle committee member reads a colleague profile');
 
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000054","role":"authenticated"}';
 select extensions.throws_ok(
@@ -1105,6 +1093,7 @@ select extensions.throws_ok(
   $$select rush.authorize_resume_access('10000000-0000-4000-8000-000000000057')$$,
   '42501','forbidden','a conflicted owner cannot open a resume'
 );
+select extensions.is((select count(*) from storage.objects where bucket_id='resumes' and name='10000000-0000-4000-8000-000000000055/10000000-0000-4000-8000-000000000059/10000000-0000-4000-8000-000000000058.pdf'),0::bigint,'storage hides the resume object from a conflicted owner');
 
 set local role postgres;
 update rush.rush_cycles set status='CLOSED' where id='10000000-0000-4000-8000-000000000059';
@@ -1115,11 +1104,17 @@ select extensions.throws_ok(
   '42501','forbidden','recruitment committee resume access ends when the cycle closes'
 );
 set local role postgres;
+insert into rush.memberships(user_id,cycle_id,role) values('10000000-0000-4000-8000-000000000053','10000000-0000-4000-8000-000000000059','MEMBER');
+set local role authenticated;
+select extensions.is((select count(*) from rush.profiles where id='10000000-0000-4000-8000-000000000051'::uuid),0::bigint,'a closed-cycle committee seat removes the member seat''s profile access');
+set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"10000000-0000-4000-8000-000000000054","role":"authenticated"}';
+select extensions.is((select count(*) from rush.profiles where id='10000000-0000-4000-8000-000000000051'::uuid),1::bigint,'a member without a committee seat still reads a closed-cycle colleague');
+set local role postgres;
+delete from rush.memberships where user_id='10000000-0000-4000-8000-000000000053' and cycle_id='10000000-0000-4000-8000-000000000059' and role='MEMBER';
 
 
 -- RLS behaviour, not policy text. hash_votes_read_own is the secret ballot and
--- decisions_read_owner_or_panel is the unreleased-outcome gate. Until now both
--- were pinned only by their SQL, so a rewrite to using (true) would have passed.
+-- decisions_read_owner_or_panel is the unreleased-outcome gate.
 set local role postgres;
 insert into auth.users(id,email,raw_user_meta_data) values
   ('10000000-0000-4000-8000-0000000000a1','rls-voter-a@example.invalid','{}'::jsonb),

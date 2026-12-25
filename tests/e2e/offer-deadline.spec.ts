@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { stallResponseBody } from "./stall-response-body";
 
 const deadline = "2030-09-11T20:00:00.000Z";
 test("pending deadline locks its captured date and success names the confirmed value", async ({ page }, testInfo) => {
@@ -41,17 +42,7 @@ for (const failure of ["lost", "malformed", "wrong-application", "wrong-date", "
     let finish = () => {};
     const gate = new Promise<void>((resolve) => { finish = resolve; });
     if (failure === "body-stalled") {
-      await page.addInitScript(() => {
-        const original = window.fetch.bind(window);
-        window.fetch = async (input, init) => {
-          if (String(input).endsWith("/api/admin/decisions") && init?.method === "POST") {
-            const response = new Response("", { status: 200 });
-            response.json = () => new Promise(() => {});
-            return response;
-          }
-          return original(input, init);
-        };
-      });
+      await stallResponseBody(page, "/api/admin/decisions", 200);
     } else {
       await page.route("**/api/admin/decisions", async (route) => {
         writes += 1;

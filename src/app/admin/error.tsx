@@ -5,14 +5,14 @@ import { WorkspaceError } from "@/components/workspace-state";
 
 export default function AdminError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error("admin workspace error", error);
   }, [error]);
 
-  return <WorkspaceError title="This board workspace could not be loaded." retry={reset} backHref="/member" backLabel="My work" />;
+  return <WorkspaceError title="This board workspace could not be loaded." retry={retry} backHref="/member" backLabel="My work" />;
 }

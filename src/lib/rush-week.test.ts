@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isTodayInAnnArbor, mapsUrl, nextRushEvent } from "./rush-week.ts";
+import { isTodayInAnnArbor } from "./rush-week.ts";
 
 test("today is Ann Arbor's date, not UTC's", () => {
   const now = new Date("2027-01-12T20:00:00Z");

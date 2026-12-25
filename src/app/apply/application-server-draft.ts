@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/guards";
 import { APPLICATION_FIELD_LIMITS, CLASS_YEARS, COLLEGES, parseApplicationDraft, type ApplicationDraft } from "@/lib/workflow";
 
 export const APPLICATION_STEPS = ["details", "responses", "materials", "review"] as const;
@@ -6,25 +7,11 @@ export type ApplicationServerDraft = ApplicationDraft & {
   currentStep: ApplicationStep;
 };
 
-const MAX_LENGTHS: Record<Exclude<keyof ApplicationDraft, "answers">, number> = {
-  name: APPLICATION_FIELD_LIMITS.name,
-  preferredName: APPLICATION_FIELD_LIMITS.preferredName,
-  phone: APPLICATION_FIELD_LIMITS.phone,
-  classYear: APPLICATION_FIELD_LIMITS.classYear,
-  major: APPLICATION_FIELD_LIMITS.major,
-  college: APPLICATION_FIELD_LIMITS.college,
-  uniqname: APPLICATION_FIELD_LIMITS.uniqname,
-  gradTerm: APPLICATION_FIELD_LIMITS.gradTerm,
-  accessibilityNotes: APPLICATION_FIELD_LIMITS.accessibilityNotes,
-  linkedinUrl: APPLICATION_FIELD_LIMITS.linkedinUrl,
-  resumeStoragePath: APPLICATION_FIELD_LIMITS.resumeStoragePath,
-};
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- every limit but the per-answer one
+const { answer: _answer, ...draftLimits } = APPLICATION_FIELD_LIMITS;
+const MAX_LENGTHS: Record<Exclude<keyof ApplicationDraft, "answers">, number> = draftLimits;
 const ALLOWED_KEYS = new Set([...Object.keys(MAX_LENGTHS), "answers", "currentStep", "consent"]);
 const ANSWER_KEY = /^[a-z][a-z0-9_]*$/;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 export function parseApplicationServerDraft(value: unknown): ApplicationServerDraft | null {
   if (!isRecord(value) || Object.keys(value).some((key) => !ALLOWED_KEYS.has(key))) return null;

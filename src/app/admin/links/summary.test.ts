@@ -18,3 +18,9 @@ test("visits and sign-ups line up per tag, best links first", () => {
     { source: "ig-story", week: 30, total: 30, signups: 0 },
   ]);
 });
+
+test("the seven-day window follows the Detroit date in the evening", () => {
+  const visits = ["06", "07", "08", "09", "10", "11", "12"].map((day) => ({ source: "a", day: `2027-01-${day}`, visits: 1 }));
+  // 9 p.m. in Detroit is already the 13th in UTC.
+  assert.equal(summarizeLinks(visits, [], new Date("2027-01-13T02:00:00Z"))[0].week, 7);
+});

@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import * as nodeModule from "node:module";
 import test, { type TestContext } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 
 type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
 type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
@@ -17,22 +14,11 @@ const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { lo
 // stubbing them here is what keeps them out of the tree.
 const STUBBED = ["/components/logout-button.tsx", "/apply/application-form.tsx", "/apply/applicant-signup-form.tsx"];
 
-// Same trick as src/components/application-countdown.test.ts: node --test only
-// strips types, so JSX is transpiled with the TypeScript already in
-// devDependencies. ".tsx" resolution of "@/*" lives in scripts/esm-hooks.mjs,
-// which the mock loader also runs through.
-
 registerHooks({
   load(url, context, nextLoad) {
     const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    if (STUBBED.some((stub) => path.endsWith(stub))) {
-      return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
-    }
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
+    if (!STUBBED.some((stub) => path.endsWith(stub))) return nextLoad(url, context);
+    return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
   },
 });
 

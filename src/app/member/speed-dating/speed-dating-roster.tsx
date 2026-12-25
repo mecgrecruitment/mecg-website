@@ -5,6 +5,8 @@ import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
 import TallyStrip from "@/components/tally-strip";
+import RosterSearch from "@/components/roster-search";
+import { grow } from "@/lib/autosize";
 import { authorizedFetch, retryOnNetworkError } from "@/lib/client-fetch";
 import { createRetryBackoff } from "@/lib/retry-backoff";
 import { SPEED_DATING_SCORE_LABELS } from "@/lib/rubrics";
@@ -19,12 +21,6 @@ const NOTE_DEBOUNCE_MS = 800;
 const SESSION = 1;
 
 type RowStatus = { kind: "saving" | "saved" | "retrying" | "error" | "hint"; message?: string };
-
-function grow(node: HTMLTextAreaElement | null) {
-  if (!node) return;
-  node.style.height = "auto";
-  node.style.height = `${node.scrollHeight}px`;
-}
 
 export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRoster }) {
   const [query, setQuery] = useState("");
@@ -191,22 +187,7 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
       <div className="grading-workspace-heading"><h2>Rate your conversations</h2></div>
       <TallyStrip caption={`${scored} of ${initial.progress.total} rated`} items={initial.applicants.map(({ applicationId }) => ({ id: applicationId, state: rows[applicationId].score !== null ? "done" : "empty" }))} />
       {scored > 0 && scored === initial.applicants.length && !readOnly && <p className="ballot-complete">Every conversation is rated. You can still change a rating until the round is frozen.</p>}
-      <div className="relative mt-4">
-        <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={focusFirstRow}
-          placeholder="Search a name"
-          aria-label="Search applicants"
-          autoComplete="off"
-          className="workspace-search min-h-12 w-full rounded-xl border border-line bg-white py-3 pl-12 pr-4 text-base text-mecg-navy outline-none transition focus:border-mecg-blue focus:ring-4 focus:ring-mecg-blue/10"
-        />
-      </div>
+      <RosterSearch inputRef={inputRef} value={query} onChange={setQuery} onKeyDown={focusFirstRow} className="mt-4" inputClassName="workspace-search" />
       <p className="mt-3 text-xs leading-5 text-muted">
         {SCORES.map((score, index) => (
           <span key={score}>{index > 0 && " · "}<span className="font-semibold text-mecg-navy">{score}</span> {SPEED_DATING_SCORE_LABELS[score]}</span>
@@ -227,7 +208,6 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
         {visible.map(({ applicationId }) => {
           const row = rows[applicationId];
           const rowStatus = status[applicationId];
-          const noteId = `speed-note-${applicationId}`;
           const preview = hovered?.id === applicationId ? hovered.score : null;
           const shown = preview ?? row.score;
           const onKeys = (event: ReactKeyboardEvent<HTMLLIElement>) => {
@@ -286,7 +266,6 @@ export default function SpeedDatingRoster({ initial }: { initial: SpeedDatingRos
                 <span className="rating-meaning" data-preview={preview !== null || undefined} aria-hidden="true">{shown !== null ? SPEED_DATING_SCORE_LABELS[shown] : ""}</span>
               </div>
               <textarea
-                id={noteId}
                 rows={1}
                 value={row.note}
                 maxLength={2000}

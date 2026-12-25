@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     mutation_id: request.mutationId, cycle_id: request.cycleId,
   });
   if (error) {
-    // save_application_draft raises 23505 when the applicant's email still
+    // save_application_draft_v2 raises 23505 when the applicant's email still
     // belongs to an account that can sign in. Generic "Could not save draft"
     // gives them nothing to do about it.
     if (error.code === "23505") return respond({ error: "This email is already linked to another account. Email mecg-board@umich.edu and we will merge them." }, 409, "APPLICANT_IDENTITY_CONFLICT");

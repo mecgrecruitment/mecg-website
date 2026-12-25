@@ -3,6 +3,8 @@
 // returns raw counts and the cycle's thresholds; the active/at-risk judgement
 // is made here so the page, tests and docs share one rule.
 
+import { isRecord } from "../guards.ts";
+
 export type StandingReason = "ATTENDANCE" | "PROJECTS" | "ONBOARDING";
 
 export type StandingThresholds = {
@@ -82,8 +84,6 @@ export function summarize(members: StandingMember[], thresholds: StandingThresho
   return { total: members.length, active: members.length - atRisk, atRisk, reasons };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const isPct = (value: unknown): value is number => isCount(value) && value <= 100;
 const isProjectMin = (value: unknown): value is number => isCount(value) && value <= 10;

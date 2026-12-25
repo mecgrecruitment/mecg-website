@@ -19,17 +19,14 @@ import ApplicationForm from "./application-form";
 import { parseApplicationDraftSnapshot } from "./application-server-draft";
 import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { gradTermBaseYear } from "@/lib/grad-term";
+import { isRecord } from "@/lib/guards";
 import { EVALUATED_RECRUITMENT_ROUNDS, EVALUATION_TRAITS } from "@/lib/join-content";
 
 export const metadata: Metadata = { title: "Apply" };
 
 type IntakeQuestion = { key: string; prompt: string; inputType: string; required: boolean; options: string[]; maxWords: number | null };
-type IntakeSchema = { open?: boolean; needsInfo?: boolean; cycleId?: string | null; cycleName?: string | null; questions?: IntakeQuestion[]; draft?: unknown };
+type IntakeSchema = { open: boolean; needsInfo?: boolean; cycleId?: string | null; cycleName?: string | null; questions?: IntakeQuestion[]; draft?: unknown };
 const INPUT_TYPES = new Set(["short_text", "long_text", "url", "select"]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function parseOptions(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length > 50) return null;
@@ -63,7 +60,7 @@ function parseIntakeSchema(value: unknown): IntakeSchema | null {
     }
   }
   return {
-    open: typeof value.open === "boolean" ? value.open : undefined,
+    open: value.open,
     needsInfo: value.needsInfo === true,
     cycleId: typeof value.cycleId === "string" ? value.cycleId : null,
     cycleName: typeof value.cycleName === "string" ? value.cycleName : null,

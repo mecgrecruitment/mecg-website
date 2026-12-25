@@ -3,6 +3,9 @@
 // them so a bad form fails before a round trip, and parse the response so a
 // malformed read shows the unavailable state instead of guesses.
 
+import { isRecord } from "../guards.ts";
+import { hasExactly, includes, isIsoDate, textParsers } from "../model-fields.ts";
+
 export const decisionCategories = ["MEMBERSHIP", "RECRUITMENT", "FINANCE", "CLIENTS", "OPERATIONS", "POLICY", "OTHER"] as const;
 export type DecisionCategory = typeof decisionCategories[number];
 export const categoryLabels: Record<DecisionCategory, string> = {
@@ -44,23 +47,6 @@ const inputKeys = ["decidedOn", "title", "category", "outcome", "summary", "vote
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function hasExactly(value: Record<string, unknown>, keys: readonly string[]) {
-  const own = Object.keys(value);
-  return own.length === keys.length && own.every((key) => keys.includes(key));
-}
-function includes<T extends string>(list: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
-
-export function isIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "0001-01-01") return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 // Same rule as the database: https, no whitespace, at most 500 characters.
 export function isMinutesUrl(value: string): boolean {
   return value.length <= URL_LIMIT && /^https:\/\/\S+$/.test(value);
@@ -68,14 +54,14 @@ export function isMinutesUrl(value: string): boolean {
 
 function parseVotes(value: unknown): Votes | null | undefined {
   if (value === null) return null;
-  if (!isObject(value) || !hasExactly(value, ["for", "against", "abstain"])) return undefined;
+  if (!isRecord(value) || !hasExactly(value, ["for", "against", "abstain"])) return undefined;
   const counts = [value.for, value.against, value.abstain];
   if (!counts.every((count) => typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= VOTE_LIMIT)) return undefined;
   return { for: value.for as number, against: value.against as number, abstain: value.abstain as number };
 }
 
 export function parseDecisionInput(input: unknown): Parsed<DecisionInput> {
-  if (!isObject(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid decision form." };
+  if (!isRecord(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid decision form." };
   if (!isIsoDate(input.decidedOn)) return { ok: false, error: "Give the date of the decision." };
   if (typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > TITLE_LIMIT) return { ok: false, error: `Give the decision a title (up to ${TITLE_LIMIT} characters).` };
   if (!includes(decisionCategories, input.category)) return { ok: false, error: "Choose a category." };
@@ -92,16 +78,10 @@ export function parseDecisionInput(input: unknown): Parsed<DecisionInput> {
   };
 }
 
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new Error("Invalid decision response");
-  return value;
-}
-function nullableText(value: unknown): string | null {
-  return value === null ? null : text(value);
-}
+const { text, nullableText } = textParsers("Invalid decision response");
 
 function parseDecision(value: unknown): Decision {
-  if (!isObject(value)) throw new Error("Invalid decision response");
+  if (!isRecord(value)) throw new Error("Invalid decision response");
   const { id, revision, createdAt, updatedAt, createdByName, updatedByName, ...rest } = value;
   const input = parseDecisionInput(rest);
   if (!input.ok) throw new Error(`Invalid decision response: ${input.error}`);
@@ -113,7 +93,7 @@ function parseDecision(value: unknown): Decision {
 }
 
 export function parseDecisionLog(value: unknown): DecisionLog {
-  if (!isObject(value) || !Array.isArray(value.decisions)) throw new Error("Invalid decision log response");
+  if (!isRecord(value) || !Array.isArray(value.decisions)) throw new Error("Invalid decision log response");
   return { decisions: value.decisions.map(parseDecision) };
 }
 

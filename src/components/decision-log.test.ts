@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { formatCalendarDay } from "../lib/calendar-day.ts";
 import type { Decision, DecisionLog as Log } from "@/lib/decisions/model";
 
 
@@ -10,8 +11,8 @@ const consensus: Decision = { ...entry, id: "d2", title: "Book the union room", 
 
 async function render(t: test.TestContext, log: Log | null) {
   t.mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh() {} }) } });
-  const { default: DecisionLog, formatDecisionDate } = await import(`./decision-log.tsx?${Math.random()}`);
-  return { html: renderToStaticMarkup(createElement(DecisionLog, { log })), formatDecisionDate };
+  const { default: DecisionLog } = await import(`./decision-log.tsx?${Math.random()}`);
+  return { html: renderToStaticMarkup(createElement(DecisionLog, { log })) };
 }
 
 test("an unavailable log shows an alert and no form", async (t) => {
@@ -28,8 +29,8 @@ test("an empty log offers the form and says nothing is recorded", async (t) => {
 });
 
 test("entries show date, outcome, vote, minutes link and edit history", async (t) => {
-  const { html, formatDecisionDate } = await render(t, { decisions: [entry, consensus] });
-  assert.equal(formatDecisionDate("2026-11-01"), "Nov 1, 2026", "calendar day, no time zone shift");
+  const { html } = await render(t, { decisions: [entry, consensus] });
+  assert.equal(formatCalendarDay("2026-11-01"), "Nov 1, 2026", "calendar day, no time zone shift");
   assert.match(html, /<time datetime="2026-11-01">Nov 1, 2026<\/time>/i);
   assert.match(html, /7 for · 1 against · 1 abstained/);
   assert.match(html, /No vote recorded/);

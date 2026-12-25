@@ -12,6 +12,13 @@ def norm(text):
     return " ".join(text.split())
 
 
+def load_pages(root, domain):
+    original = root / "snapshots" / (domain + ".json")
+    if original.exists():
+        return json.loads(original.read_text())["pages"]
+    return json.loads((root / "directory/pages" / (domain + ".json")).read_text())
+
+
 def age(checked, today):
     return (today - dt.date.fromisoformat(checked[:10])).days
 

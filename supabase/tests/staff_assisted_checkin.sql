@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(25);
+select extensions.plan(21);
 
 select extensions.ok(
   exists(select 1 from pg_proc p where p.oid = 'rush.staff_assisted_check_in(text,text,text)'::regprocedure and p.prosecdef and p.proconfig @> array['search_path=""']),

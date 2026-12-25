@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { memberRoleLabel } from "@/lib/labels";
 import {
+  isBoard,
+  ROLE_PRIORITY,
   directoryInitials,
   filterAndSortDirectory,
   isProfileIncomplete,
@@ -28,13 +30,9 @@ const ROLE_STYLE: Record<string, string> = {
   PANEL: "text-mecg-navy inset-ring inset-ring-line-strong",
   MEMBER: "bg-wash text-muted",
 };
-const NO_DUPLICATE_ACCOUNT_IDS: string[] = [];
 
 function RolePills({ roles }: { roles: string[] }) {
-  const ordered = [...roles].sort((a, b) => {
-    const priority = ["OWNER", "BOARD", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
-    return priority.indexOf(a) - priority.indexOf(b);
-  });
+  const ordered = [...roles].sort((a, b) => ROLE_PRIORITY.indexOf(a) - ROLE_PRIORITY.indexOf(b));
   return (
     <div className="flex flex-wrap gap-2">
       {ordered.map((role) => (
@@ -86,7 +84,7 @@ function ProfileDialog({ person, onClose }: { person: DirectoryEntry; onClose: (
   );
 }
 
-export default function PeopleDirectory({ directory, currentUserId, canManage, duplicateAccountIds = NO_DUPLICATE_ACCOUNT_IDS }: { directory: DirectoryEntry[]; currentUserId: string; canManage: boolean; duplicateAccountIds?: string[] }) {
+export default function PeopleDirectory({ directory, currentUserId, canManage, duplicateAccountIds }: { directory: DirectoryEntry[]; currentUserId: string; canManage: boolean; duplicateAccountIds: string[] }) {
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<DirectoryRoleFilter>("ALL");
   const [sort, setSort] = useState<DirectorySort>("NAME");
@@ -94,7 +92,7 @@ export default function PeopleDirectory({ directory, currentUserId, canManage, d
   const [selected, setSelected] = useState<DirectoryEntry | null>(null);
   const duplicateIds = useMemo(() => new Set(duplicateAccountIds), [duplicateAccountIds]);
   const people = useMemo(() => filterAndSortDirectory(directory, query, role, sort), [directory, query, role, sort]);
-  const boardCount = directory.filter((person) => person.roles.some((value) => value === "BOARD" || value === "OWNER")).length;
+  const boardCount = directory.filter(isBoard).length;
   const incompleteCount = directory.filter(isProfileIncomplete).length;
   const clear = () => { setQuery(""); setRole("ALL"); setSort("NAME"); };
 
@@ -123,7 +121,7 @@ export default function PeopleDirectory({ directory, currentUserId, canManage, d
       {people.length > 0 && layout === "CARDS" && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {people.map((person) => {
-            const board = ["BOARD", "OWNER"].includes(primaryDirectoryRole(person.roles));
+            const board = isBoard(person);
             return (
               <button key={person.id} type="button" onClick={() => setSelected(person)} className={`task-row relative min-h-44 overflow-hidden rounded-xl bg-white p-4 text-left inset-ring inset-ring-line ${board ? "before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-mecg-orange" : ""}`}>
                 <div className="flex items-start justify-between gap-3"><PersonAvatar person={person} /><span className="task-row-arrow mt-1 text-lg text-mecg-navy/35" aria-hidden="true">→</span></div>

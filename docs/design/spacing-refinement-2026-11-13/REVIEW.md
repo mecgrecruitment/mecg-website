@@ -29,4 +29,4 @@ Remaining limits: this is author visual review and automated/browser geometry pr
 - Desktop: home-1440.png, work-1440.png, team-1440.png, join-1440.png, contact-1440.png.
 - Phone: the corresponding *-390.png files.
 - Full-site contact sheets: overview-1440.png and overview-390.png.
-- captures.json records original screenshot paths and scroll offsets. assemble.cjs creates the complete PNGs without changing page content.
+- captures.json records original screenshot paths and scroll offsets.

@@ -11,6 +11,7 @@ import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { canonicalMajor } from "@/lib/major";
+import { summarizeImpressions } from "@/lib/impressions";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { readRoomSnapshot, HASH_STAGE_RULES } from "@/lib/hash-tally";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
@@ -69,8 +70,9 @@ export default async function DeliberationPage() {
     stage !== "FINAL" ? createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage) : null,
   ]);
   if (votesResult?.error) throw votesResult.error;
-  if (speedDatingResult?.error) console.error("speed_dating_results failed", speedDatingResult.error);
-  if (groupCaseResult?.error) console.error("group_case_results failed", groupCaseResult.error);
+  // Voters read these scores, so a failed read must not look like "Not graded".
+  if (speedDatingResult?.error) throw new Error(speedDatingResult.error.message);
+  if (groupCaseResult?.error) throw new Error(groupCaseResult.error.message);
   const speedDatingByApplication = new Map((speedDatingResult?.data?.applicants ?? []).map((applicant) => [applicant.applicationId, applicant]));
   const groupCaseByApplication = new Map((groupCaseResult?.data?.applicants ?? []).map((applicant) => [applicant.applicationId, applicant]));
   const groupCaseCriteria = [...(groupCaseResult?.data?.criteria ?? [])].sort((a, b) => a.position - b.position);
@@ -92,14 +94,7 @@ export default async function DeliberationPage() {
   for (const decision of decisionsResult.data ?? []) {
     if (!decisionByApplication.has(decision.application_id)) decisionByApplication.set(decision.application_id, decision);
   }
-  const impressionGroups = new Map<string, { count: number; tagCounts: Map<string, number>; notes: string[] }>();
-  for (const impression of impressionsResult.data ?? []) {
-    const group = impressionGroups.get(impression.application_id) ?? { count: 0, tagCounts: new Map<string, number>(), notes: [] as string[] };
-    group.count += 1;
-    for (const tag of impression.tags) group.tagCounts.set(tag, (group.tagCounts.get(tag) ?? 0) + 1);
-    if (!panelOnly && impression.note.trim()) group.notes.push(impression.note.trim());
-    impressionGroups.set(impression.application_id, group);
-  }
+  const impressionsByApplication = summarizeImpressions(impressionsResult.data ?? [], panelOnly);
   const entries: DeckEntry[] = applications.map((application) => {
     // The weighted final score only means something for the final vote; a stage
     // hash shows the raw round results instead.
@@ -107,7 +102,6 @@ export default async function DeliberationPage() {
       const { aggregate } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments: application.evaluation_assignments });
       return { round, aggregate };
     }) : [];
-    const group = impressionGroups.get(application.id);
     const decision = decisionByApplication.get(application.id);
     const groupCase = groupCaseByApplication.get(application.id);
     const speedDating = speedDatingByApplication.get(application.id);
@@ -135,13 +129,7 @@ export default async function DeliberationPage() {
         : null,
       rounds: byRound.map(({ round, aggregate }) => ({ name: round.name, score: aggregate.score, count: aggregate.count, spread: aggregate.spread, status: aggregate.status })),
       finalScore: stage === "FINAL" ? combineRoundScores(byRound.map(({ round, aggregate }) => ({ score: aggregate.score, weight: round.weight }))) : null,
-      impressions: group
-        ? {
-            count: group.count,
-            topTags: [...group.tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag),
-            notes: group.notes,
-          }
-        : null,
+      impressions: impressionsByApplication.get(application.id) ?? null,
       decision: decision ? { outcome: decision.outcome, status: decision.status } : null,
     };
   }).sort((a, b) => (b.finalScore ?? b.groupCase?.mean ?? -1) - (a.finalScore ?? a.groupCase?.mean ?? -1) || a.name.localeCompare(b.name));

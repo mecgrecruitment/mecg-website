@@ -1,10 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-
-type RpcError = { code?: string; message: string };
-type RpcResponse = { data: unknown; error: RpcError | null };
-type RpcHandlers = Record<string, (args?: Record<string, unknown>) => RpcResponse>;
+import { fakeSupabaseClient } from "../../../lib/rpc-client-fixture.ts";
 
 const VALID_BODY = {
   name: "Ada Lovelace",
@@ -22,31 +19,6 @@ const VALID_BODY = {
 
 const FAKE_USER = { id: "u1", email: "ada@umich.edu", name: "Ada", active: true, memberships: [] };
 
-/** The argument list of rush.submit_application, in declaration order, from
- * supabase/migrations/20260830100000_harden_applicant_workflow.sql:185-199.
- * scripts/check-sql.py:91-95 deliberately compares RPC names only and never
- * argument names, so a call carrying an argument the function does not define
- * passes check:sql, tsc and lint and only fails in production as PGRST202 —
- * a dead portal. Asserting the key set here is what catches that drift. */
-const SUBMIT_APPLICATION_ARGUMENTS = [
-  "expected_revision",
-  "cycle_id",
-  "applicant_name",
-  "applicant_contact",
-  "preferred_name",
-  "phone",
-  "class_year",
-  "major",
-  "linkedin_url",
-  "resume_storage_path",
-  "answers",
-  "consent",
-  "uniqname",
-  "college",
-  "grad_term",
-  "accessibility_notes",
-];
-
 async function importRoute(testCase: string) {
   const specifier = `./route.ts?case=${testCase}`;
   return import(specifier) as Promise<typeof import("./route.ts")>;
@@ -58,21 +30,6 @@ function postRequest(body: unknown, headers: Record<string, string> = {}) {
     headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify({ ...(body && typeof body === "object" ? body : {}), expectedRevision: null, cycleId: "cycle" }),
   });
-}
-
-function fakeSupabaseClient(handlers: RpcHandlers) {
-  const calls: Array<{ name: string; args?: Record<string, unknown> }> = [];
-  return {
-    calls,
-    client: {
-      rpc: async (name: string, args?: Record<string, unknown>): Promise<RpcResponse> => {
-        calls.push({ name, args });
-        const handler = handlers[name];
-        if (!handler) throw new Error(`unexpected rpc call: ${name}`);
-        return handler(args);
-      },
-    },
-  };
 }
 
 function mockCommon(t: test.TestContext, client: unknown, options: {
@@ -230,6 +187,8 @@ test("POST /api/apply submits all fields in one persistence call", async (t) => 
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), { applicationId: "application-1" });
   assert.equal(calls.length, 1);
+  // check:sql compares RPC names only, so this pins the argument names: an extra
+  // or renamed one would only fail in production (PGRST202).
   assert.deepEqual(calls[0], {
     name: "submit_application_v2",
     args: {
@@ -322,5 +281,8 @@ test("POST /api/apply requires the revision contract even for otherwise valid le
   const { POST } = await importRoute("missing-submit-revision");
   const response = await POST(new NextRequest("http://localhost/api/apply", { method: "POST", body: JSON.stringify(VALID_BODY) }));
   assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.code, "DRAFT_PRECONDITION_REQUIRED");
+  assert.equal(body.reference, response.headers.get("x-request-id"));
   assert.deepEqual(calls, []);
 });

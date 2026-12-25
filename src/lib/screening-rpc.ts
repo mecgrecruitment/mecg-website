@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/guards";
 import { isGroupCaseResults } from "@/lib/group-case-results";
 import { isSpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { roomTallyFromRow } from "@/lib/hash-tally";
@@ -7,10 +8,6 @@ type RpcResult<T> = Promise<{ data: T | null; error: RpcError | null }>;
 type RpcClient = { rpc: (name: string, args?: Record<string, unknown>) => RpcResult<unknown> };
 
 type RpcValidator = (value: unknown) => boolean;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function hasString(value: Record<string, unknown>, key: string) {
   return typeof value[key] === "string";
@@ -99,8 +96,7 @@ function objectWith(...fields: Array<[string, "string" | "number"]>): RpcValidat
   };
 }
 
-// Custom rush RPCs are not present in the generated Supabase types. Validate
-// their results here before a caller can treat an assertion as trusted data.
+// Validate RPC JSON results here before a caller treats them as trusted data.
 // Mutation RPCs whose return values are not consumed do not need a validator.
 const RPC_VALIDATORS: Record<string, RpcValidator> = {
   workspace_context: isWorkspaceContext,

@@ -1,7 +1,7 @@
 /* Shared language roles: use proximity for related content and space for new ideas. */
 [data-marketing] { font-size: var(--mecg-type-body); line-height: 1.6; }
 [data-marketing] :where(.max-w-6xl) { max-width: var(--mecg-content); }
-[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { min-height: var(--mecg-space-12); padding: var(--mecg-space-3) var(--mecg-space-6); font-size: var(--mecg-type-control); line-height: 1.5; font-weight: 600; border-radius: var(--mecg-radius-control); }
+[data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-ghost-light) { min-height: var(--mecg-space-12); padding: var(--mecg-space-3) var(--mecg-space-6); font-size: var(--mecg-type-control); line-height: 1.5; font-weight: 600; border-radius: var(--mecg-radius-control); }
 [data-marketing] :is(a,button,input,textarea,select,summary):focus-visible { outline: 2px solid var(--mecg-focus); outline-offset: 4px; }
 [data-marketing] ::selection { color: var(--color-mecg-navy); background: var(--color-mecg-orange); }
 [data-marketing] :is(input,textarea) { caret-color: var(--color-mecg-blue); }

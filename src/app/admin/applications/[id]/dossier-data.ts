@@ -1,7 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { applicantCode } from "@/lib/applicant-code";
-import { isMissingSchemaObject } from "@/lib/schema-availability";
 import { reportWorkspaceReadError } from "@/lib/workspace-read";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -37,7 +36,7 @@ export async function loadDossierProfile(client: Client, cycleId: string, id: st
   ]);
   if (profile.error) throw profile.error;
   if (!profile.data || profile.data.id !== id || profile.data.cycle_id !== cycleId) return null;
-  if (photo?.error && !isMissingSchemaObject(photo.error)) reportWorkspaceReadError(photo.error, cycleId, "dossier_photo");
+  if (photo?.error) reportWorkspaceReadError(photo.error, cycleId, "dossier_photo");
   return { ...profile.data, headshot_storage_path: photo?.data?.headshot_storage_path ?? null };
 }
 

@@ -187,6 +187,9 @@ jobs:
       - run: supabase db reset --local --no-seed
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
+      # Each proof runs in its own throwaway Postgres container.
+      - run: node scripts/verify-sql.mjs
+      - run: node scripts/verify-notification-recovery.mjs
       - name: Stop isolated database
         if: always()
         run: supabase stop --no-backup
@@ -254,8 +257,8 @@ jobs:
         run: |
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
-            const { migrations = [] } = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
-            const drift = migrations.some((migration) => migration.local !== migration.remote);
-            if (drift) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
+            import { ledgerDrift } from "./scripts/lib/migration-ledger.mjs";
+            const output = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
+            if (ledgerDrift(output)) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
             console.log("Migration ledger parity OK");
           '

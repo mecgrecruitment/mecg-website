@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
@@ -25,8 +25,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("rate_group_case_applicant_v2 failed", { code: error.code ?? "unknown" });
-    const mapped = mapRpcErrorVerbose(error, "This rating could not be saved");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "This rating could not be saved", { verbose: true });
   }
   const result = parseGroupCaseWriteResult(data);
   if (!result || (result.kind === "saved" ? result.applicationId !== rating.applicationId || result.mutationId !== rating.mutationId : result.snapshot.applicationId !== rating.applicationId)) return NextResponse.json({ error: "The save result could not be confirmed. It may already be saved; keep your observations and retry the same request." }, { status: 503 });

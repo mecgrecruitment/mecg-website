@@ -168,44 +168,6 @@ export function plainName(name: string) {
     .trim();
   return short || name;
 }
-// Project verbs that may arrive capitalized. Anything else keeps its capital,
-// so acronyms and names ("AI", "SKU", "Salesforce") survive.
-const verbs = new Set(
-  (
-    "add analyze assess audit automate benchmark build check classify clean compare connect create cut " +
-    "define deliver design detect develop document draft estimate evaluate explore extract flag forecast " +
-    "generate identify implement improve integrate investigate link map match measure merge migrate model " +
-    "monitor optimize parse pilot plan predict produce prototype quantify rank reconcile redesign reduce " +
-    "research review route run score segment set simulate size standardize study summarize survey test " +
-    "track trace turn validate visualize write a an the"
-  ).split(" "),
-);
-const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
-// The saved idea, shaped to sit mid-sentence. A long test spec is cut to its
-// first clause here; the saved text stays whole.
-export function emailIdea(saved: string) {
-  const trim = (s: string) => s.trim().replace(/[\s.!?,;:]+$/u, "");
-  // Email 1 already asks for a better idea, so drop endings such as
-  // ", or whatever else on your winter list needs a team".
-  let idea = trim(
-    saved.replace(
-      /,\s+or\s+(?:whatever|whichever|another|a different|some other)\b.*$/iu,
-      "",
-    ),
-  );
-  const cut = (at: RegExp) => {
-    const head = trim(idea.split(at)[0]);
-    if (wordCount(head) >= 4) idea = head;
-  };
-  if (wordCount(idea) > 25)
-    cut(
-      /[;:.]\s|\s[—–]\s|,\s+(?=(?:\w+ing|so|then|while|where|which|without|with|including)\b)/u,
-    );
-  if (wordCount(idea) > 30) cut(/,\s/u);
-  return idea.replace(/^[A-Z][a-z]*(?![\w-])/u, (w) =>
-    verbs.has(w.toLowerCase()) ? w.toLowerCase() : w,
-  );
-}
 // All sentences live in this function so the copy can be swapped in one place.
 // Greetings and signatures are added by templates().
 function wording(v: Record<string, string>, sender: Sender) {

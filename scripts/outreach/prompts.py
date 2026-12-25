@@ -169,8 +169,8 @@ ACTION = re.compile(
     r"\b(?:we|our|can|help|manage|provide|offer|allow|support|enable|automate|handle|monitor|"
     r"connect|track|integrate|combine|bring|let|organize|process|create|deliver|include|build|"
     r"run|measure|match|turn|use|analyze|plan|compare|route|generate|improve|reduce|transfer|"
-    r"optimize|design|serve|identify|simplify|schedule|simplifie|identifie|deliver|join|sync|"
-    r"monitor|make|bring|give|streamline|report|collect|centralize|simplify|coordinate|ship)s?\b",
+    r"optimize|design|serve|identify|simplify|schedule|simplifie|identifie|join|sync|"
+    r"make|give|streamline|report|collect|centralize|coordinate|ship)s?\b",
     re.I,
 )
 

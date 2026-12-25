@@ -5,7 +5,7 @@ body {
   background: var(--color-paper);
 }
 [data-marketing] { color: var(--color-mecg-navy); background: white; }
-:is(.button-primary,.button-secondary,.button-light,.button-dark,.button-ghost-light) { border-radius: var(--identity-radius); padding: 12px 24px; }
+:is(.button-primary,.button-secondary,.button-light,.button-ghost-light) { border-radius: var(--identity-radius); padding: 12px 24px; }
 [data-marketing] .button-primary { font-weight: 600; }
 [data-marketing] :is(.rounded-xl,.rounded-lg) { border-radius: 4px; }
 [data-marketing] .shadow-lift { box-shadow: none; }

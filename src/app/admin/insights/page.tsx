@@ -64,7 +64,7 @@ export default async function SiteInsightsPage({ searchParams }: { searchParams:
 
       {error ? (
         <p role="alert" className="rounded-xl bg-mecg-orange/15 p-4 text-sm text-mecg-orange-ink inset-ring inset-ring-mecg-orange/30">
-          Insights could not be loaded. If this is new, the database update for site insights has not been applied yet. Reload to try again.
+          Insights could not be loaded. Reload to try again.
         </p>
       ) : null}
 

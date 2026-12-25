@@ -30,7 +30,7 @@ export type CurrentUser = {
 
 type RushClient = SupabaseClient<Database, "rush">;
 
-export async function destinationForUser(
+async function destinationForUser(
   supabase: RushClient,
   userId: string,
 ): Promise<AuthDestination> {

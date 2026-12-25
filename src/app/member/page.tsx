@@ -32,10 +32,6 @@ import { gradTermBaseYear } from "@/lib/grad-term";
 
 export const metadata: Metadata = { title: "My work" };
 
-function formatDeadline(closesAt: string) {
-  return formatEasternDateTime(closesAt);
-}
-
 function isSubmitted(assignment: { status: string; evaluations: Array<{ status: string }> }) {
   return ["SUBMITTED", "LOCKED"].includes(assignment.status)
     || assignment.evaluations.some((evaluation) => ["SUBMITTED", "LOCKED"].includes(evaluation.status));
@@ -281,7 +277,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
           {unfinishedAssignments.length > 0 && <section className="member-assigned" aria-labelledby="assigned-evaluations">
             <div className="member-section-heading">
               <h2 id="assigned-evaluations">Assigned evaluations</h2>
-              <span>{unfinishedAssignments.length} records</span>
+              <span>{unfinishedAssignments.length} {unfinishedAssignments.length === 1 ? "record" : "records"}</span>
             </div>
             <div className="member-assigned-list">
               {unfinishedAssignments.map((assignment) => {
@@ -313,7 +309,7 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
                         {statusLabel}
                       </span>
                     </div>
-                    {assignment.rounds.closes_at && <p className="mt-2 text-xs text-muted">Closes {formatDeadline(assignment.rounds.closes_at)}</p>}
+                    {assignment.rounds.closes_at && <p className="mt-2 text-xs text-muted">Closes {formatEasternDateTime(assignment.rounds.closes_at)}</p>}
                     {ready && roundPosition !== undefined && (
                       <p className="mt-2 text-xs font-semibold text-muted">Applicant {roundPosition} of {roundTotals.get(assignment.rounds.id)} in this round</p>
                     )}

@@ -94,7 +94,7 @@ function extract({ companies, review, summary }: VerifiedBatch) {
     };
   });
   rows.sort((a, b) => (a.order || Infinity) - (b.order || Infinity) || a.name.localeCompare(b.name, "en"));
-  return { date: summary.asOf, total: summary.inputRows, absorbed: summary.absorbed, rows };
+  return { date: summary.asOf, total: summary.inputRows, rows };
 }
 const asset = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)));
 export function privateReport(batch: VerifiedBatch) {

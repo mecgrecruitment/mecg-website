@@ -25,7 +25,7 @@ const typeToken = (px) => `text-${TYPE_STEPS[Math.ceil(px / 2) * 2]}`;
 
 // Each rule: a utility pattern (variants excluded) and the token it becomes.
 // `to` receives the regex match and the variant prefix; returning null keeps the class.
-export const RULES = [
+const RULES = [
   { why: 'secondary text is one token; navy under 60% fails 4.5:1', re: /^text-mecg-navy\/([\d.[\]]+)$/,
     to: (m, v) => { const a = alpha(m[1]); if (a < 45) return null; if (a >= 80) return 'text-mecg-navy'; return INTERACTIVE.test(v) ? 'text-mecg-navy' : 'text-muted'; } },
   { why: 'public-muted and workspace muted were the same colour', re: /^text-public-muted$/, to: () => 'text-muted' },
@@ -81,7 +81,7 @@ function trackingToken(em) {
 }
 
 // Classes that have no token equivalent yet and should not grow. Reported, never rewritten.
-export const FLAGS = [
+const FLAGS = [
   { why: 'raw colour in an arbitrary value; add a token in globals.css', re: /^(?:bg|text|border|ring|fill|stroke|outline)-\[(?:#|rgb|hsl|oklch)/ },
   { why: 'raw rgba box-shadow; use inset-ring-line, inset-ring-line-strong or shadow-lift/pop', re: /^shadow-\[[^\]]*rgba?\(/ },
   { why: 'off-scale tracking; use tracking-display, tracking-heading or tracking-label', re: /^tracking-\[/ },

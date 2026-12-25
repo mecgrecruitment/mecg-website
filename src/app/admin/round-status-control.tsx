@@ -24,7 +24,7 @@ const UNKNOWN_CLOSE = "The close outcome is unknown. Grading may already be clos
 export default function RoundStatusControl({ round, act, closeRound, pending, error }: {
   round: { id: string; label: string; status: string };
   act: (payload: Record<string, unknown>) => Promise<boolean>;
-  closeRound?: (roundId: string, review: RoundCloseSummary) => Promise<RoundCloseOutcome>;
+  closeRound: (roundId: string, review: RoundCloseSummary) => Promise<RoundCloseOutcome>;
   pending: boolean;
   error: string;
 }) {
@@ -129,8 +129,7 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
       setNotice("");
       let outcome: RoundCloseOutcome;
       try {
-        // Legacy boolean adapters cannot distinguish a rejection from lost acknowledgement.
-        outcome = closeRound ? await closeRound(round.id, review.summary) : (await act({ action: "SET_ROUND_STATUS", roundId: round.id, expectedStatus: round.status, status: nextStatus, review: review.summary }) ? { kind: "acknowledged" } : { kind: "unknown" });
+        outcome = await closeRound(round.id, review.summary);
       } catch { outcome = { kind: "unknown" }; }
       rejectedRef.current = outcome.kind === "rejected" ? outcome.message : null;
       await reconcileClose();
@@ -158,7 +157,6 @@ export default function RoundStatusControl({ round, act, closeRound, pending, er
       </div>
     </form>
     {closeState === "closed" && <Link href={`/admin/rounds/${encodeURIComponent(round.id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-mecg-blue underline underline-offset-4">Review round results</Link>}
-    {!confirming && error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
     {confirming && <dialog ref={dialogRef} aria-labelledby={`close-grading-${round.id}`} aria-describedby={`close-grading-description-${round.id}`}
       onCancel={(event) => { event.preventDefault(); if (!pending && !submitLock.current && closeState !== "checking") setConfirming(false); }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl bg-white p-5 text-mecg-navy shadow-2xl backdrop:bg-mecg-navy/50 sm:p-6">

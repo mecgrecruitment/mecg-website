@@ -17,7 +17,7 @@ import { memberAccountsFor } from "./member-accounts";
 import RubricEditor, { type Criterion, type RoundRubric } from "./rounds/rubric-editor";
 import GroupForms from "./groups/group-forms";
 import { assignmentStatusLabel, cycleStatusLabel, roundStatusLabel } from "@/lib/labels";
-import { countsTowardCoverage, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel } from "./group-case-coverage";
+import { countsTowardCoverage, REQUIRED_GROUP_CASE_EVALUATORS, groupCaseCoverageRank, groupCaseCoverageState, groupCaseEvidenceState, groupCaseStaffingLabel } from "./group-case-coverage";
 import { screeningRpc } from "@/lib/screening-rpc";
 import SpeedDatingResultsTable, { type SpeedDatingResults } from "./speed-dating-results";
 import GroupCaseResultsTable, { type GroupCaseResults } from "./group-case-results";
@@ -121,42 +121,54 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   const accounts = memberAccountsFor(membersResult.data ?? []);
   const memberNameById = new Map(accounts.map((account) => [account.id, account.name]));
   const untouchedAssignments = assignments
-    .filter((assignment) => assignment.evaluations.length === 0)
+    // Row security hides other graders' evaluations, so status has to rule out their submitted work.
+    .filter((assignment) => assignment.status === "ASSIGNED" && assignment.evaluations.length === 0)
     .map((assignment) => {
-      const application = Array.isArray(assignment.applications) ? assignment.applications[0] : assignment.applications;
-      const person = application?.pnms && (Array.isArray(application.pnms) ? application.pnms[0] : application.pnms);
       return {
         id: assignment.id,
         label: round.name,
         evaluatorId: assignment.evaluator_id,
         evaluatorName: memberNameById.get(assignment.evaluator_id) ?? "Unknown evaluator",
-        applicationName: person?.name ?? "Applicant",
+        applicationName: assignment.applications?.pnms?.name ?? "Applicant",
       };
     });
   const groupByApplication = new Map((groupMembersResult.data ?? []).map((member) => [
     member.application_id,
-    Array.isArray(member.case_groups) ? member.case_groups[0]?.name : member.case_groups.name,
+    member.case_groups.name,
   ]));
   const assignmentsByApplication = new Map<string, typeof assignments>();
   for (const assignment of assignments) {
-    const application = Array.isArray(assignment.applications) ? assignment.applications[0] : assignment.applications;
+    const application = assignment.applications;
     if (!application) continue;
     const applicationAssignments = assignmentsByApplication.get(application.id) ?? [];
     applicationAssignments.push(assignment);
     assignmentsByApplication.set(application.id, applicationAssignments);
   }
+  const assignmentRows = assignments.map((assignment) => {
+    const submitted = ["SUBMITTED", "LOCKED"].includes(assignment.status);
+    return {
+      assignment,
+      applicantName: assignment.applications?.pnms?.name ?? "Applicant",
+      submitted,
+      evaluationState: submitted
+        ? "Submitted"
+        : ["RECUSED", "MISSED"].includes(assignment.status)
+          ? assignmentStatusLabel(assignment.status)
+          : "Open",
+    };
+  });
   const coverageByApplication = new Map(activeApplications.map((application) => [
     application.id,
     groupCaseCoverageState((assignmentsByApplication.get(application.id) ?? []).map((assignment) => assignment.status)),
   ]));
-  const coveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) >= 2).length;
+  const coveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) >= REQUIRED_GROUP_CASE_EVALUATORS).length;
   const submittedAssignments = assignments.filter((assignment) => ["SUBMITTED", "LOCKED"].includes(assignment.status)).length;
   const openAssignments = assignments.filter((assignment) => ["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)).length;
-  const undercoveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) < 2);
+  const undercoveredApplicants = activeApplications.filter((application) => (coverageByApplication.get(application.id)?.assigned ?? 0) < REQUIRED_GROUP_CASE_EVALUATORS);
   const evaluatorLoad = new Map<string, { name: string; open: number; total: number }>();
   for (const assignment of assignments) {
     if (!countsTowardCoverage(assignment.status)) continue;
-    const evaluatorName = Array.isArray(assignment.evaluator) ? assignment.evaluator[0]?.display_name : assignment.evaluator?.display_name;
+    const evaluatorName = assignment.evaluator?.display_name;
     const entry = evaluatorLoad.get(assignment.evaluator_id) ?? { name: evaluatorName ?? "Unassigned", open: 0, total: 0 };
     entry.total += 1;
     if (["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)) entry.open += 1;
@@ -195,8 +207,8 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
   const gradersByGroup = groupCaseResults
     ? Object.fromEntries([...graderSetsByGroup].map(([groupId, set]) => [groupId, set.size]))
     : undefined;
-  const speedDatingGraded = speedDatingResults?.summary.graded ?? 0;
-  const speedDatingGraders = speedDatingResults?.summary.graders ?? 0;
+  // Only cycle managers can read Speed Dating results; show no counts rather than zeros to everyone else.
+  const speedDatingSummary = speedDatingResults?.summary;
 
   return (
     <main className="workspace-stack mx-auto flex w-full max-w-7xl flex-col">
@@ -235,10 +247,11 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
             <dl className="workspace-metrics" aria-label="Round workload">
                 {[
                   [String(activeApplications.length), "applicants"],
-                  speedDating
-                    ? [`${speedDatingGraded}/${activeApplications.length}`, "graded"]
-                    : [`${coveredApplicants}/${activeApplications.length}`, "with 2+ assigned"],
-                  speedDating ? [String(speedDatingGraders), "graders"] : [String(openAssignments), "open forms"],
+                  ...(!speedDating
+                    ? [[`${coveredApplicants}/${activeApplications.length}`, `with ${REQUIRED_GROUP_CASE_EVALUATORS}+ assigned`], [String(openAssignments), "open forms"]]
+                    : speedDatingSummary
+                      ? [[`${speedDatingSummary.graded}/${activeApplications.length}`, "graded"], [String(speedDatingSummary.graders), "graders"]]
+                      : []),
                   [String(submittedAssignments), "forms submitted"],
                 ].map(([value, label]) => (
                   <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
@@ -257,7 +270,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                             href={withWorkspaceCycle(`/admin/applications/${application.id}`, cycleId)}
                             className="inline-flex min-h-8 items-center rounded-[2px] bg-white px-3 py-1 text-xs font-medium text-mecg-navy inset-ring inset-ring-line-strong hover:bg-mecg-blue/10"
                           >
-                            {application.label} · {coverageByApplication.get(application.id)?.assigned ?? 0}/2
+                            {application.label} · {coverageByApplication.get(application.id)?.assigned ?? 0}/{REQUIRED_GROUP_CASE_EVALUATORS}
                           </Link>
                         ))}
                       </div>
@@ -323,7 +336,6 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
             </div>
             <div className="divide-y divide-line">
               {groupCaseCoverageRows.map((row) => {
-                const stateLabel = row.evidence.label;
                 return (
                   <article key={row.id} className="grid gap-3 bg-white px-4 py-4 md:grid-cols-[minmax(10rem,1fr)_minmax(8rem,0.8fr)_minmax(12rem,1fr)_minmax(12rem,1fr)] md:items-center md:py-3">
                     <div className="flex items-center gap-3">
@@ -333,7 +345,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                     <p className="text-xs text-muted"><span className="mr-1 font-semibold md:hidden">Group:</span>{row.groupName}</p>
                     <div className="flex flex-wrap gap-2">
                       {row.assignments.map((assignment) => {
-                        const evaluator = Array.isArray(assignment.evaluator) ? assignment.evaluator[0]?.display_name : assignment.evaluator?.display_name;
+                        const evaluator = assignment.evaluator?.display_name;
                         return (
                           <span key={assignment.id} className="inline-flex items-center gap-2 rounded-full bg-wash px-3 py-1 text-xs text-muted">
                             <span className="font-semibold">{evaluator ?? "Unknown judge"}</span>
@@ -345,7 +357,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                       {!row.assignments.length && <span className="text-xs font-semibold text-danger">No grader yet</span>}
                     </div>
                     <div className="min-w-0 text-xs leading-5">
-                      <StatusPill tone={row.evidence.state === "complete" ? "navy" : "orange"}>{stateLabel}</StatusPill>
+                      <StatusPill tone={row.evidence.state === "complete" ? "navy" : "orange"}>{row.evidence.label}</StatusPill>
                       <p className="mt-2 text-muted">{row.evidence.detail}</p>
                       <p className="mt-2 text-muted">Staffing: {groupCaseStaffingLabel(row.coverage)}</p>
                     </div>
@@ -383,7 +395,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
               cycleId={cycleId}
               groups={groupsResult.data ?? []}
               applications={allApplications
-                .filter((application) => ["GROUP_CASE", "IN_PROCESS", "FINAL_REVIEW"].includes(application.status))
+                .filter((application) => isInRoundCohort("GROUP_CASE", application.status))
                 .map((application) => ({ id: application.id, name: application.name }))}
               members={(groupMembersResult.data ?? []).map((member) => ({ group_id: member.group_id, application_id: member.application_id }))}
               gradersByGroup={gradersByGroup}
@@ -412,7 +424,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
           <SectionLabel>Results</SectionLabel>
           <p className="mt-1 text-sm text-muted">Every member present grades every applicant they meet. Adjusted corrects for lenient and harsh graders; stars are the raw mean.</p>
           <div className="mt-4">
-            <SpeedDatingResultsTable results={speedDatingResults} canViewNotes={canOperate || canManage} canExport={canExport} />
+            <SpeedDatingResultsTable results={speedDatingResults} cycleId={cycleId} canViewNotes={canOperate || canManage} canExport={canExport} />
           </div>
         </section>
       )}
@@ -429,17 +441,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
           ) : (
             <>
               <div className="mt-4 flex flex-col gap-3 md:hidden">
-                {assignments.map((assignment) => {
-                  const application = Array.isArray(assignment.applications) ? assignment.applications[0] : assignment.applications;
-                  const person = application?.pnms && (Array.isArray(application.pnms) ? application.pnms[0] : application.pnms);
-                  const applicantName = person?.name ?? "Applicant";
-                  const submitted = ["SUBMITTED", "LOCKED"].includes(assignment.status);
-                  const evaluationState = submitted
-                    ? "Submitted"
-                    : ["RECUSED", "MISSED"].includes(assignment.status)
-                      ? assignmentStatusLabel(assignment.status)
-                      : "Open";
-                  const evaluator = Array.isArray(assignment.evaluator) ? assignment.evaluator[0]?.display_name : assignment.evaluator?.display_name;
+                {assignmentRows.map(({ assignment, applicantName, submitted, evaluationState }) => {
                   return (
                     <article key={assignment.id} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
                       <div className="flex items-center justify-between gap-3">
@@ -452,7 +454,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                       <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
                         <div>
                           <dt className="text-sm text-muted">Evaluator</dt>
-                          <dd className="mt-1 text-muted">{evaluator ?? "Unassigned"}</dd>
+                          <dd className="mt-1 text-muted">{assignment.evaluator?.display_name ?? "Unassigned"}</dd>
                         </div>
                         <div>
                           <dt className="text-sm text-muted">Assignment</dt>
@@ -461,7 +463,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                         {round.kind === "GROUP_CASE" && (
                           <div className="col-span-2">
                             <dt className="text-sm text-muted">Group interview</dt>
-                            <dd className="mt-1 text-muted">{groupByApplication.get(application?.id ?? "") ?? "Unassigned"}</dd>
+                            <dd className="mt-1 text-muted">{groupByApplication.get(assignment.applications?.id ?? "") ?? "Unassigned"}</dd>
                           </div>
                         )}
                       </dl>
@@ -482,16 +484,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {assignments.map((assignment) => {
-                  const application = Array.isArray(assignment.applications) ? assignment.applications[0] : assignment.applications;
-                  const person = application?.pnms && (Array.isArray(application.pnms) ? application.pnms[0] : application.pnms);
-                  const applicantName = person?.name ?? "Applicant";
-                  const submitted = ["SUBMITTED", "LOCKED"].includes(assignment.status);
-                  const evaluationState = submitted
-                    ? "Submitted"
-                    : ["RECUSED", "MISSED"].includes(assignment.status)
-                      ? assignmentStatusLabel(assignment.status)
-                      : "Open";
+                {assignmentRows.map(({ assignment, applicantName, submitted, evaluationState }) => {
                   return (
                     <tr key={assignment.id} className="border-b border-line">
                       <td className="px-4 py-3">
@@ -502,8 +495,8 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
                           <span className="text-sm font-semibold text-mecg-navy">{applicantName}</span>
                         </div>
                       </td>
-                      {round.kind === "GROUP_CASE" && <td className="px-4 py-3 text-sm text-muted">{groupByApplication.get(application?.id ?? "") ?? "Unassigned"}</td>}
-                      <td className="px-4 py-3 text-sm text-muted">{Array.isArray(assignment.evaluator) ? assignment.evaluator[0]?.display_name : assignment.evaluator?.display_name}</td>
+                      {round.kind === "GROUP_CASE" && <td className="px-4 py-3 text-sm text-muted">{groupByApplication.get(assignment.applications?.id ?? "") ?? "Unassigned"}</td>}
+                      <td className="px-4 py-3 text-sm text-muted">{assignment.evaluator?.display_name}</td>
                       <td className="px-4 py-3 text-sm text-muted">{assignmentStatusLabel(assignment.status)}</td>
                       <td className="px-4 py-3">
                         <StatusPill tone={submitted ? "navy" : "neutral"}>{evaluationState}</StatusPill>
@@ -520,6 +513,7 @@ export default async function RoundBoardPage({ roundId }: { roundId: string }) {
         </section>
       )}
 
+      {canOperate && rubricsResult.error && <p role="status" className="text-sm text-mecg-orange-ink">The scoring guide is unavailable right now. Reload to try again.</p>}
       {canOperate && rubric && <details id="round-settings" className="workspace-panel"><summary className="min-h-11 cursor-pointer text-base font-semibold">Scoring guide and rubric settings</summary><p className="my-3 text-sm text-muted">Review the current criteria here. Editing remains limited by the round’s existing lifecycle rules.</p><RubricEditor round={rubric} /></details>}
     </main>
   );

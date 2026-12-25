@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { filterReleaseItems, RELEASE_REASONS, labelReleaseItems, parseReleasePreflight, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
+import { filterReleaseItems, labelReleaseItems, parseReleasePreflight, parseReleaseReport, parseReleaseSnapshot, releaseSnapshot } from "./decision-release";
 const eligible = { decisionId: "d1", applicationId: "a1", outcome: "OFFER", reasonCode: null };
 const blocked = { decisionId: "d2", applicationId: "a2", outcome: "REJECT", reasonCode: "ACTOR_CONFLICT" };
 test("preflight distinguishes locked eligibility and preserves exact outcomes/reasons in snapshot", () => {
@@ -36,8 +36,8 @@ test("client release display consumes server pseudonyms and rejects missing/untr
 test("release client boundary never imports Node crypto or the server hashing helper", async () => {
   const component = await readFile(new URL("../app/admin/decision-form.tsx", import.meta.url), "utf8");
   const helper = await readFile(new URL("./decision-release.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(component, /from ["'](?:node:|@\/lib\/applicant-code)/);
-  assert.doesNotMatch(helper, /from ["'](?:node:|@\/lib\/applicant-code)/);
+  assert.doesNotMatch(component, /from ["'](?:node:|[^"']*applicant-code)/);
+  assert.doesNotMatch(helper, /from ["'](?:node:|[^"']*applicant-code)/);
 });
 
 

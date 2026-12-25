@@ -26,12 +26,12 @@ function Reveal({ text, from, to }: { text: string; from: number; to: number }) 
 }
 
 /** A count that runs once (pinned: with the scroll; phones: on arrival). The final value is server-rendered. */
-function Count({ value, from = 0, start, end, beats }: { value: string; from?: number; start: number; end: number; beats?: readonly string[] }) {
+function Count({ value, from = 0, beats }: { value: string; from?: number; beats?: readonly string[] }) {
   const number = Number.parseInt(value, 10);
   const suffix = value.replace(/^\d+/, "");
   return (
     <>
-      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-start={start} data-count-end={end} data-count-beats={beats?.join(",")}>{value}</span>
+      <span aria-hidden="true" className="story-count" data-count-from={from} data-count-to={number} data-count-suffix={suffix} data-count-beats={beats?.join(",")}>{value}</span>
       <span className="sr-only">{value}</span>
     </>
   );
@@ -156,7 +156,7 @@ function Beat({ index, children }: { index: 0 | 1 | 2 | 3; children: ReactNode }
         {TALLIES.filter(([key]) => beat[key]).map(([key, name]) => (
           <div key={key}>
             <dt>{name}</dt>
-            <dd><Count value={beat[key]} from={Number.parseInt(previous?.[key] ?? "0", 10) || 0} start={0} end={1} /></dd>
+            <dd><Count value={beat[key]} from={Number.parseInt(previous?.[key] ?? "0", 10) || 0} /></dd>
           </div>
         ))}
       </dl>
@@ -217,7 +217,7 @@ export function StoryStage() {
           {TALLIES.map(([key, name]) => (
             <div key={key} data-tally={key}>
               <dt>{name}</dt>
-              <dd><Count value={BEATS[3][key]} start={0} end={1} beats={[...BEATS.map(beat => beat[key]), BEATS[3][key]]} /></dd>
+              <dd><Count value={BEATS[3][key]} beats={[...BEATS.map(beat => beat[key]), BEATS[3][key]]} /></dd>
             </div>
           ))}
         </dl>
@@ -243,7 +243,7 @@ export function SemesterStage({ project }: { project: FeaturedProject }) {
   return (
     <ScrollStage className="semester" labelledBy="semester-title" phases={[0.36, 0.68]}>
       <div className="semester-sticky">
-        <SoloGear size={3} className="semester-gear" />
+        <SoloGear className="semester-gear" />
         <header className="semester-head">
           <h2 id="semester-title" className="rush-display">A semester on one client’s question.</h2>
           <ol className="semester-rail" aria-label="Project steps">

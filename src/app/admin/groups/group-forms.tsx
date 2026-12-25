@@ -6,23 +6,6 @@ import FormField from "@/components/form-field";
 import StatTile from "@/components/stat-tile";
 import { initials } from "@/lib/initials";
 
-function ChevronSelect({ id, name, label, children }: { id: string; name: string; label: string; children: ReactNode }) {
-  return (
-    <div className="flex-1">
-      <label className="sr-only" htmlFor={id}>
-        {label}
-      </label>
-      <select
-        id={id}
-        name={name}
-        className="select-control text-sm"
-      >
-        {children}
-      </select>
-    </div>
-  );
-}
-
 function AssignForm({ cycleId, group, applications, memberIds }: { cycleId: string; group: { id: string; name: string }; applications: { id: string; name: string }[]; memberIds: string[] }) {
   const { pending, error, run } = useAction("/api/admin/rush", "Could not assign applicant");
 
@@ -35,9 +18,14 @@ function AssignForm({ cycleId, group, applications, memberIds }: { cycleId: stri
   return (
     <form className="mt-4 flex flex-col gap-2" onSubmit={submit}>
       <div className="flex gap-2">
-        <ChevronSelect id={`application-${group.id}`} name="applicationId" label={`Assign applicant to ${group.name}`}>
-          {applications.filter((application) => !memberIds.includes(application.id)).map((application) => <option key={application.id} value={application.id}>{application.name}</option>)}
-        </ChevronSelect>
+        <div className="flex-1">
+          <label className="sr-only" htmlFor={`application-${group.id}`}>
+            Assign applicant to {group.name}
+          </label>
+          <select id={`application-${group.id}`} name="applicationId" className="select-control text-sm">
+            {applications.filter((application) => !memberIds.includes(application.id)).map((application) => <option key={application.id} value={application.id}>{application.name}</option>)}
+          </select>
+        </div>
         <button type="submit" disabled={pending} className="button-secondary text-sm disabled:opacity-50">
           {pending ? "Assigning…" : "Assign"}
         </button>

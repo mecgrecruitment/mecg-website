@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(32);
+select extensions.plan(31);
 
 -- member votes; stranger has no membership; resting has an inactive profile;
 -- committee sits on a CLOSED cycle's Recruitment Committee only.
