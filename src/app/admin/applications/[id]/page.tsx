@@ -55,6 +55,8 @@ function resumeSize(size: number | null) {
     : `${Math.max(1, Math.round(size / 1024))} KB`;
 }
 
+type AuditEventRow = { id: number; actor_id: string | null; action: string; created_at: string; actor?: { display_name: string } | null };
+
 type QueuePosition = { previousId: string | null; nextId: string | null; index: number; total: number; label: string };
 
 function DossierStageControl({ applicationId, cycleId, status, canAdvance, nextHref }: { applicationId: string; cycleId: string; status: string; canAdvance: boolean; nextHref: string | null }) {
@@ -220,6 +222,10 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;
   const queuePosition: QueuePosition = { previousId, nextId, index: navigationIndex, total: filteredNavigationRows.length, label: dossierQueueLabel(returnTo) };
+  // Actor names arrive with the activity rows. The blind panel view never requests them.
+  const auditEventsFor = (resource: "Application" | "Decision", ids: string[]) => panelOnly
+    ? supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", resource).in("resource_id", ids)
+    : supabase.from("audit_events").select("id,actor_id,action,created_at,actor:profiles!audit_events_actor_id_fkey(display_name)").eq("resource", resource).in("resource_id", ids);
   const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
   // One batch once the applicant is confirmed. The committee view stops at the
   // resume and attendance, so it never requests evaluations, decisions or audit.
@@ -245,7 +251,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
         .eq("cycle_id", cycleId)
         .eq("application_id", id)
         .order("created_at", { ascending: false }),
-      supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Application").eq("resource_id", id),
+      auditEventsFor("Application", [id]),
       panelOnly ? null
         : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
       panelOnly ? null : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
@@ -318,9 +324,9 @@ export default async function ApplicantDossier({ params, searchParams }: { param
 
   const decisionIds = decisions.map((decision) => decision.id);
   const decisionAuditResult = decisionIds.length
-    ? await supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", "Decision").in("resource_id", decisionIds)
+    ? await auditEventsFor("Decision", decisionIds)
     : { data: [], error: null };
-  const auditEvents = [...(applicationAuditResult.data ?? []), ...(decisionAuditResult.data ?? [])].sort(
+  const auditEvents: AuditEventRow[] = [...(applicationAuditResult.data ?? []), ...(decisionAuditResult.data ?? [])].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   );
   if (applicationAuditResult.error) console.error("application audit lookup failed", applicationAuditResult.error);
@@ -337,10 +343,6 @@ export default async function ApplicantDossier({ params, searchParams }: { param
       return [{ cycleName: row.cycleName, status: row.status, submittedAt: typeof row.submittedAt === "string" ? row.submittedAt : null }];
     })
     : [];
-  const actorIds = panelOnly ? [] : [...new Set(auditEvents.map((event) => event.actor_id).filter((actorId): actorId is string => Boolean(actorId)))];
-  const { data: actorProfiles, error: actorProfilesError } = actorIds.length ? await supabase.from("profiles").select("id,display_name").in("id", actorIds) : { data: [], error: null };
-  if (actorProfilesError) console.error("audit actor lookup failed", actorProfilesError);
-  const actorNameById = new Map((actorProfiles ?? []).map((profile) => [profile.id, profile.display_name]));
 
   return (
     <main className="workspace-private workspace-stack applicant-dossier mx-auto flex max-w-7xl flex-col">
@@ -613,7 +615,7 @@ export default async function ApplicantDossier({ params, searchParams }: { param
                 <div key={event.id} className="flex items-start justify-between gap-3 rounded-xl bg-wash px-4 py-3 text-sm inset-ring inset-ring-line">
                   <div>
                     <p className="font-medium text-mecg-navy">{statusLabel(event.action)}</p>
-                    <p className="text-sm text-muted">{event.actor_id ? panelOnly ? "Staff" : (actorNameById.get(event.actor_id) ?? "Unknown board member") : "System"}</p>
+                    <p className="text-sm text-muted">{event.actor_id ? panelOnly ? "Staff" : (event.actor?.display_name ?? "Unknown board member") : "System"}</p>
                   </div>
                   <time className="shrink-0 tabular text-sm text-muted">{formatEasternDateTime(event.created_at)}</time>
                 </div>
