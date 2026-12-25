@@ -13,7 +13,7 @@ import {
 import { digest } from "../../../src/lib/outreach/database.ts";
 import { variableNames } from "../../../src/lib/outreach/mail.ts";
 import { humanStages, type Lead } from "../../../src/lib/outreach/policy.ts";
-import { plannedDates, localClock, allowedTime } from "../../../src/lib/outreach/schedule.ts";
+import { allowedTime } from "../../../src/lib/outreach/schedule.ts";
 import { sender } from "./synthetic.ts";
 export function testSettings(): ApolloSettings {
   return {
@@ -33,8 +33,7 @@ export function testSettings(): ApolloSettings {
     accountReplyStopCode: "stop",
     threadUrl: "https://app.apollo.io/#/test/{thread}",
     test: true,
-    dateMode: "verified-pause",
-    firstStep: "manual_email",
+    firstStep: "auto_email",
     casesPerTemplate: 2,
     templateHash: digest(0),
     contractHash: digest(1),
@@ -46,7 +45,7 @@ export function testSettings(): ApolloSettings {
     proof: {
       apiEntitlement: digest(2),
       mailbox: digest(3),
-      manualAttachment: digest(4),
+      packetLink: digest(4),
       holidaySchedule: digest(5),
       replyAndStop: digest(6),
       noTracking: digest(7),
@@ -71,7 +70,7 @@ export function simulator() {
     archived: false,
     emailer_schedule_id: s.schedule,
     sequence_ruleset_id: s.ruleset,
-    num_steps: 3,
+    num_steps: 1,
     mark_finished_if_reply: true,
     mark_paused_if_ooo: true,
     mark_finished_if_click: false,
@@ -222,15 +221,6 @@ export function simulator() {
             auto_unpause_at: params.auto_unpause_at ?? null,
           },
         ];
-        tasks.push({
-          id: "task-" + id,
-          type: "outreach_manual_email",
-          contact_id: id,
-          emailer_campaign_id: s.sequence,
-          status: "scheduled",
-          completed_at: null,
-          skipped_at: null,
-        });
         return { contacts: [c], skipped_contact_ids: [] };
       }
       case "/contacts": {
@@ -309,10 +299,9 @@ export function simulator() {
   }
   function deliver(at: string) {
     const instant = new Date(at),
-      zone = "America/Detroit",
-      day = localClock(instant, zone).day;
-    const step = plannedDates("2026-12-23").indexOf(day) + 1;
-    if (!sequence.active || !step || !allowedTime(instant, zone)) return;
+      zone = "America/Detroit";
+    // One automatic email in the first open window after enrollment.
+    if (!sequence.active || !allowedTime(instant, zone)) return;
     for (const c of contacts) {
       const enrollment = status(c);
       if (
@@ -322,7 +311,9 @@ export function simulator() {
       )
         enrollment.status = "active";
       if (enrollment?.status !== "active") continue;
-      if (messages.filter((m) => m.contact_id === c.id).length !== step - 1) continue;
+      const sent = messages.filter((m) => m.contact_id === c.id && m.campaign_position);
+      if (sent.length) continue;
+      const step = sent.length + 1;
       messages.push({
         id: "msg-" + c.id + "-" + step,
         status: "delivered",
@@ -332,7 +323,7 @@ export function simulator() {
         provider_thread_id: "thread-" + c.id,
         contact_id: c.id,
         account_id: c.account_id,
-        attachment_ids: step === 1 ? ["synthetic-pdf"] : [],
+        attachment_ids: [],
         enable_tracking: false,
       });
       enrollment.current_step_position = step;

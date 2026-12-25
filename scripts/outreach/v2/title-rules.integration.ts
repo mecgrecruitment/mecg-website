@@ -71,7 +71,7 @@ test("Title rules move to the current defaults and leave edited rules alone", as
   await f.reset();
   await f.seed(company, "Review", loadPdf().bytes);
   const { digest: seen } = await readCompany(f.env, approver, id);
-  const confirm = { facts: true, copy: true, attachment: true, schedule: true };
+  const confirm = { facts: true, copy: true, schedule: true };
   await mutate(f.env, approver, { op: "review", id, version: 1, confirm, digest: seen });
   const { receipt } = await readCompany(f.env, approver, id);
   await mutate(f.env, approver, { op: "approve", items: [{ id, version: 1, receipt }] });

@@ -14,7 +14,7 @@ import {
   type Line,
   type Stage,
 } from "../../../src/lib/outreach/policy.ts";
-import { packetName, type Sender } from "../../../src/lib/outreach/mail.ts";
+import { generalPacketName, type Sender } from "../../../src/lib/outreach/mail.ts";
 
 export const fixtureDay = "2026-12-22";
 export const clockStart = fixtureDay + "T16:00:00.000Z";
@@ -38,7 +38,7 @@ function testUser(seq: number, role: "admin" | "vp" | "pm", name: string) {
 }
 export const approver = testUser(1, "admin", "Test approver");
 export const owner = testUser(2, "admin", "Test admin");
-export const vp = testUser(3, "vp", "Test VP");
+export const vp = testUser(3, "vp", sender.name);
 export const pm = testUser(4, "pm", "Project lead 1");
 export const other = testUser(5, "pm", "Project lead 2");
 export const team = [approver, owner, vp, pm, other];
@@ -209,7 +209,20 @@ export function testConnection(username: string) {
     onnotice: () => {},
   });
 }
+// Every fixture gets the link and footer settings a configured instance has.
+export const linkSettings = {
+  MECG_OUTREACH_LINK_KEY: "l".repeat(48),
+  MECG_OUTREACH_LINK_ORIGIN: "https://mecg.example.test",
+  MECG_OUTREACH_POSTAL_ADDRESS: "100 Example Street, Testville, MI 00000",
+};
+// Stand-in for Rahil approving an exact file.
+export function approvePdf(digest: string) {
+  const listed = process.env.MECG_OUTREACH_PACKET_HASHES;
+  process.env.MECG_OUTREACH_PACKET_HASHES = listed ? listed + "," + digest : digest;
+}
 export async function fixture() {
+  Object.assign(process.env, linkSettings);
+  for (const kind of ["Software", "Strategy"]) approvePdf(loadPdf(kind).manifest.digest);
   const root = testConnection("postgres"),
     web = testConnection("mecg_outreach_web"),
     worker = testConnection("mecg_outreach_worker");
@@ -226,7 +239,7 @@ export async function fixture() {
   async function reset(approverName = approver.name) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`truncate table users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log restart identity cascade`;
+      await db`truncate table packet_parts,users,settings,companies,case_library,suppression,company_register,provider_evidence,sync_runs,jobs,alerts,audit_log,cron_leases,apollo_requests restart identity cascade`;
       await initialize(db);
       await db`update settings set sender=${asJson(db, sender)}`;
       for (const u of team)
@@ -238,19 +251,19 @@ export async function fixture() {
   async function seed(c: Lead, stage: Stage = "Review", pdf?: Uint8Array) {
     await root.begin(async (db) => {
       await scoped(db);
-      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at)
-        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now})`;
+      await db`insert into companies(mecg_id,name,domain,parent_domain,aliases,origin,retain_until,research,choices,stage,created_at,updated_at,automatic_at,automatic_address,automatic_signer)
+        values(${c.id},${c.name},${c.domain},${c.parent},${c.aliases},'synthetic',${c.retainUntil},${asJson(db, c.research)},${asJson(db, c.choices)},${stage},${now},${now},${now},${c.contact?.address.toLowerCase() ?? null},(select id from users where id=${vp.id}))`;
       if (c.contact)
         await db`insert into contacts(mecg_id,address,person) values(${c.id},${c.contact.address},${asJson(db, c.contact)})`;
       if (pdf) {
         const packet = initialPolicy.services[c.research.service!].packet;
         const { createHash } = await import("node:crypto");
         const digest = createHash("sha256").update(pdf).digest("hex");
+        approvePdf(digest);
         const manifest = {
-          name: packetName(c.name, packet),
+          name: generalPacketName(packet, vp.name),
           packet,
-          company: c.name,
-          sender,
+          signer: { name: vp.name, title: sender.title, email: vp.email },
           digest,
           sourceHash: digest,
           pages: 2,
@@ -279,7 +292,7 @@ export async function fixture() {
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-export function loadPdf(condition = "Juniper") {
+export function loadPdf(condition = "Software") {
   const path = process.env.MECG_FIXTURES!;
   const name = readdirSync(path).find((s) => s.includes(condition) && s.endsWith(".pdf"))!;
   return {

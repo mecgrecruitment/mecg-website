@@ -26,8 +26,8 @@ The right column identifies the minimum evidence surface allowed by the import g
 | T7 | Insert prohibited pricing, compensation phrases and invented numbers in editable copy. Confirm each block. | Isolated database |
 | T8 | Blank the Tier A opening or edit it under a different author. Both fail review. | Isolated database |
 | T9 | Withhold approval, then alter an approved record. No contact creation, update or enrollment for either. Check the verified sender and delegated paths separately. Reject a mismatched sender or missing delegation evidence. A protected account requires both separate confirmations. | Controlled Apollo |
-| T10 | Check actual same-thread delivery Dec 23, Jan 5 and Jan 14 in each tested local time zone, including the PDF on step 1 only. | Controlled Apollo |
-| T11 | Inspect provider activity and controlled inboxes from Dec 24 through Jan 4 inclusive. No sends in that window. | Controlled Apollo |
+| T10 | Approve on one day and check actual delivery on the next business day, in each tested time zone. The link opens the exact approved PDF, there is no attachment, and no second email arrives in the following week. | Controlled Apollo |
+| T11 | List a weekday as a holiday in Apollo and in the settings. Inspect provider activity and controlled inboxes. No sends that day, and a company approved before it is emailed the next business day. | Controlled Apollo |
 | T12 | Reply after step 1. The dashboard shows Replied, Ayaan receives the alert within 15 minutes and later steps never arrive. | Controlled Apollo |
 | T13 | Have a controlled colleague at the account reply instead. Confirm the account stop and the same alert deadline. | Controlled Apollo |
 | T14 | Send a controlled automatic absence response. The contact remains paused with no automatic resume or later sends. | Controlled Apollo |
@@ -45,19 +45,21 @@ The right column identifies the minimum evidence surface allowed by the import g
 
 Also verify stop and unsubscribe requests survive retention cleanup and repeated imports. Run a delivery where the recipient or company has an older archived contact. Check subscription usage before and after, relay outage recovery and behavior when the mailbox has already committed the next day's capacity.
 
-**Date constraint.** A Dec 22 check can exercise a virtual clock, dates and a shorter controlled rehearsal. It cannot establish that the later calendar events actually happened. Do not certify T10 or T11 solely from a simulation. Keep delivery blocked until the evidence is sufficient. If the board revises the dates, update the templates, schedule, tests and approval basis together.
+**Date constraint.** A virtual clock cannot establish real delivery days. Do not certify T10 or T11 solely from a simulation. Keep delivery blocked until the evidence is sufficient.
 
 
-## Check the Send button in the test account
+## Check automatic sending in the test account
 
-These behaviors come from Apollo's documentation or are assumed. None has been observed in an account. Confirm each one with controlled inboxes before the first wave.
+These behaviors come from Apollo's documentation or are assumed. None has been observed in an account. Confirm each one with controlled inboxes before the first live company.
 
-1. Creating a message with `outreach_task_id` returns a draft tied to the manual first step. Repeating the call returns the same draft.
-2. A PDF attached in Apollo appears in `attachment_ids` for that draft, and the recipient gets that exact file.
-3. `send_now` completes the first step, and email 2 is then scheduled in the same thread. If the step stays open, stop. The follow-ups would never start.
-4. The stored draft keeps the recipient, mailbox, subject, body and tracking values that the worker compares. Added markup or a signature must appear as a mismatch.
-5. The holiday pause still applies to a contact whose first email went out through `send_now`.
-6. An undo within 20 seconds, a click before 8 am and an emergency stop each leave the controlled inbox empty.
+1. Enrolling a contact makes Apollo send email 1 by itself inside the schedule, with no manual task.
+2. The packet link arrives unchanged. A rewritten domain means click tracking is on. Turn it off.
+3. The sequence finishes after its one email. Nothing else arrives, including after a reply, bounce or opt-out.
+4. The delivered subject, body, footer address and sender match the approved copy. An added signature must appear as a mismatch.
+5. The From name recipients see is the neutral club name, for companies signed by each VP. The body and the PDF name the right VP. Check on a phone and a computer.
+6. A reply to a hand-sent email in the same mailbox changes nothing in the automatic sequence or its contacts.
+7. Withdrawing the approval makes the packet link return Not found.
+8. **Stop all emails** deactivates the sequence, and every controlled inbox stays empty afterward.
 
 ## Read the test account without sending
 

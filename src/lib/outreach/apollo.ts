@@ -4,8 +4,8 @@ import { check } from "./contract.ts";
 import { humanStages } from "./policy.ts";
 import { digest } from "./database.ts";
 
-// This client can send only a draft it created for an approved company. It has
-// no reply, browser, or arbitrary URL operation.
+// This client can enroll an approved contact, stop it and read status. It
+// has no one-off send, reply, browser, or arbitrary URL operation.
 // The worker is provisioned with its own restricted key. No response body,
 // recipient, raw URL, token, or generated request is put into an error message.
 const key = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
@@ -33,8 +33,8 @@ export const manifestSchema = z
       }
     }),
     test: z.boolean(),
-    dateMode: z.enum(["verified-pause", "verified-exact"]),
-    firstStep: z.literal("manual_email"),
+    // The one step sends automatically. Board approval is the permission to send.
+    firstStep: z.literal("auto_email"),
     // Only the private account binding can designate the actual sender as
     // the approver. An unbound or delegated sender retains both confirmations.
     senderApproverId: z.uuid().optional(),
@@ -50,7 +50,7 @@ export const manifestSchema = z
       apiEntitlement: sha,
       mailbox: sha,
       approverMailbox: sha.optional(),
-      manualAttachment: sha,
+      packetLink: sha,
       holidaySchedule: sha,
       replyAndStop: sha,
       noTracking: sha,
@@ -111,11 +111,16 @@ export type Transport = (
   options?: Options,
 ) => Promise<ApiObject>;
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+// Reserves one request against the shared hourly allowance before each call.
+// Serverless invocations do not share memory, so the count lives in the
+// database. It throws ApolloFailure(429) when the hour is spent.
+export type Budget = () => Promise<void>;
 export function transport(
   apiKey: string,
   hourly: number,
   fetcher: typeof fetch = fetch,
   wait = delay,
+  budget?: Budget,
 ): Transport {
   check(
     apiKey.length > 10 && hourly > 0 && hourly <= 600,
@@ -128,9 +133,12 @@ export function transport(
     for (const [k, v] of Object.entries(options.params ?? {}))
       for (const val of Array.isArray(v) ? v : [v]) url.searchParams.append(k, String(val));
     for (let attempt = 0; attempt < 4; attempt++) {
-      const remaining = next - Date.now();
-      if (remaining > 0) await wait(remaining);
-      next = Date.now() + Math.ceil(3600000 / hourly);
+      if (budget) await budget();
+      else {
+        const remaining = next - Date.now();
+        if (remaining > 0) await wait(remaining);
+        next = Date.now() + Math.ceil(3600000 / hourly);
+      }
       let response: Response;
       try {
         response = await fetcher(url, {
@@ -240,7 +248,7 @@ export function apollo(settings: ApolloSettings, request: Transport) {
           campaign.user_id === s.user &&
           campaign.emailer_schedule_id === s.schedule &&
           campaign.sequence_ruleset_id === s.ruleset &&
-          campaign.num_steps === 3 &&
+          campaign.num_steps === 1 &&
           campaign.mark_finished_if_reply === true &&
           campaign.mark_paused_if_ooo === true &&
           campaign.mark_finished_if_click === false &&
@@ -249,7 +257,7 @@ export function apollo(settings: ApolloSettings, request: Transport) {
           (campaign.cc_emails == null || (Array.isArray(campaign.cc_emails) && !campaign.cc_emails.length)) &&
           (campaign.bcc_emails == null ||
             (Array.isArray(campaign.bcc_emails) && !campaign.bcc_emails.length)) &&
-          campaign.sequence_by_exact_daytime === (s.dateMode === "verified-exact"),
+          campaign.sequence_by_exact_daytime === false,
         "Apollo sequence rules differ from the verified settings.",
       );
       const { emailer_schedules } = await request("GET", "/emailer_schedules");
@@ -313,83 +321,6 @@ export function apollo(settings: ApolloSettings, request: Transport) {
       });
       check(res.contact_id === contact && Array.isArray(res.events), "Incomplete Apollo activity feed.");
       return list(res.events);
-    },
-    // Draft, send and status are Apollo's documented one-off email endpoints.
-    // Linking the sequence task makes a repeated draft request return the same
-    // message, and Apollo refuses to send one message twice.
-    async draft(input: { contact: string; task: string; to: string; subject: string; html: string }) {
-      const result = await request("POST", "/emailer_messages", {
-        data: {
-          contact_id: pathId(input.contact),
-          outreach_task_id: pathId(input.task),
-          subject: input.subject,
-          body_html: input.html,
-          recipients: [
-            {
-              email: input.to,
-              contact_id: input.contact,
-              recipient_type_cd: "to",
-            },
-          ],
-          enable_tracking: false,
-        },
-        write: true,
-      });
-      const message = object(result.emailer_message);
-      check(!!str(message.id), "Apollo did not return the email draft.");
-      return message;
-    },
-    async draftFollowUp(input: {
-      contact: string;
-      to: string;
-      subject: string;
-      html: string;
-      threadId?: string | null;
-      inReplyTo?: string | null;
-    }) {
-      const data: ApiObject = {
-        contact_id: pathId(input.contact),
-        subject: input.subject,
-        body_html: input.html,
-        recipients: [
-          {
-            email: input.to,
-            contact_id: input.contact,
-            recipient_type_cd: "to",
-          },
-        ],
-        enable_tracking: false,
-      };
-      if (input.threadId) data.provider_thread_id = input.threadId;
-      if (input.inReplyTo) data.in_reply_to_emailer_message_id = input.inReplyTo;
-      const result = await request("POST", "/emailer_messages", { data, write: true });
-      const message = object(result.emailer_message);
-      check(!!str(message.id), "Apollo did not return the follow-up draft.");
-      return message;
-    },
-    drafts: () =>
-      providerPages("emailer_messages", (page) =>
-        request("GET", "/emailer_messages/search", {
-          params: {
-            "emailer_message_stats[]": ["drafted"],
-            page,
-            per_page: 100,
-          },
-        }),
-      ),
-    async sendNow(id: string) {
-      const result = await request("POST", "/emailer_messages/" + pathId(id) + "/send_now", {
-        data: {},
-        write: true,
-      });
-      check(object(result.emailer_message).id === id, "Apollo did not acknowledge this email.");
-    },
-    async sendStatus(id: string) {
-      const result = await request("POST", "/emailer_messages/email_send_status", {
-        data: { id: pathId(id) },
-      });
-      check(result.id === id, "Apollo returned the status of a different email.");
-      return result;
     },
     async contact(id: string) {
       return object((await request("GET", "/contacts/" + pathId(id))).contact);

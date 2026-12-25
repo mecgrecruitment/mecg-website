@@ -8,7 +8,7 @@ import {
   followUpExample,
   repeatsExamples,
 } from "./cases.ts";
-import { emailIdea, preview, screenText } from "./mail.ts";
+import { emailIdea, preview, screenText, templates } from "./mail.ts";
 import { initialPolicy, packets, type Line, type Packet } from "./policy.ts";
 import { rank } from "./targeting.ts";
 import {
@@ -133,16 +133,30 @@ test("the idea is shaped to sit mid-sentence", () => {
   );
 });
 
-function render(idea: string, start = "2027-01-04") {
+const link = "https://mecg.test/p/" + "B".repeat(43);
+function render(idea: string, packetLink = link, approved = ["0".repeat(64)]) {
   const c = synthetic();
   c.research.projectIdea = idea;
+  const packet = initialPolicy.services[c.research.service!].packet;
   return preview(c, rank([c], day, initialPolicy)[0], {
     policy: initialPolicy,
     sender,
     approverId: approver.id,
     asOf: day,
-    start,
-    packet: null,
+    packet: {
+      id: "synthetic",
+      name: "MECG overview - " + packet + " - " + sender.name + ".pdf",
+      digest: "0".repeat(64),
+      packet,
+      signer: { name: sender.name, title: sender.title, email: "vp@umich.edu" },
+      pages: 4,
+      sourceHash: "1".repeat(64),
+      checked: true,
+      synthetic: true,
+    },
+    approvedPdfs: new Set(approved),
+    packetLink,
+    postalAddress: "100 Example Street, Testville, MI 00000",
     test: true,
     duplicate: false,
   });
@@ -158,17 +172,33 @@ test("emails follow the spec and never suggest a project", () => {
     mail.messages[0].body,
     /A couple of things we've done:\n- /,
   );
-  assert.match(
-    mail.messages[1].body,
-    /^Hi Test,\n\nBumping this in case it got buried/,
-  );
-  assert.match(mail.messages[2].body, /Last note from me/);
 });
-test("any weekday of the winter window can start a sequence", () => {
-  const winter = "Replace the date-specific winter copy before a later wave";
-  for (const start of ["2027-01-04", "2027-01-12", "2027-01-22"])
-    assert.ok(!render(long, start).problems.includes(winter), start);
-  assert.ok(render(long, "2027-01-25").problems.includes(winter));
+test("one email: the packet is a link, nothing is attached", () => {
+  const mail = render(long);
+  assert.equal(mail.messages.length, 1);
+  assert.deepEqual(
+    mail.messages.map((m) => [m.wait, m.thread, m.attachments.length]),
+    [[0, false, 0]],
+  );
+  assert.equal(mail.variables.packet_link, link);
+  assert.ok(mail.messages[0].body.includes(link));
+  // One email, so it never talks about following up.
+  assert.doesNotMatch(mail.messages[0].body, /follow up/i);
+  assert.doesNotMatch(mail.messages[0].body, /attached/i);
+  // No PDF can go out until its exact file is approved.
+  assert.ok(render(long, link, []).problems.some((p) => /approved list/.test(p)));
+  assert.deepEqual(render(long).problems, []);
+  // Without the link key or origin the email cannot be approved.
+  assert.ok(render(long, "").problems.some((p) => /packet link/.test(p)));
+});
+test("no copy names a date, a semester or a season", () => {
+  const all = render(long)
+    .messages.map((m) => m.subject + "\n" + m.body)
+    .join("\n");
+  assert.doesNotMatch(
+    all,
+    /winter|spring|summer|fall semester|january|february|december|christmas|holiday|\b20\d\d\b/i,
+  );
 });
 
 test("a saved idea loses the closing question that email 1 already asks", () => {
@@ -182,4 +212,92 @@ test("a saved idea loses the closing question that email 1 already asks", () => 
     emailIdea("a report on repair times, or both plants"),
     "a report on repair times, or both plants",
   );
+});
+
+test("the three hand-sent emails keep the exact approved wording", () => {
+  const v = {
+    prospect_name: "Juniper Robotics",
+    service_line_phrase: "[phrase]",
+    service_line_area: "[area]",
+    case_line_1: "Example one.",
+    case_line_2: "Example two.",
+  };
+  const who = { ...sender, name: "Sample Sender", title: "VP of Consulting" };
+  const emails = templates(v, who, "Test", "attached");
+  assert.deepEqual(emails, [
+    {
+      subject: "Juniper Robotics and a Michigan student team",
+      body: `Hi Test,
+
+I'm Sample Sender, VP of Consulting at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.
+
+I think we could help Juniper Robotics with [phrase]. A couple of things we've done:
+- Example one.
+- Example two.
+
+I've attached a short overview with more of our work and how a project usually runs.
+
+Would you have 20 minutes in the next couple of weeks to talk it through? If it's not relevant, just tell me and I won't follow up.
+
+Thanks,
+Sample Sender
+VP of Consulting, Michigan Engineering Consulting Group
+mecgmichigan.com`,
+    },
+    {
+      subject: "",
+      body: `Hi Test,
+
+Bumping this in case it got buried. We're putting project teams together for the winter semester now, so this is a good time to talk.
+
+Happy to find a time if a quick call makes sense.
+
+Sample Sender`,
+    },
+    {
+      subject: "",
+      body: `Hi Test,
+
+Last note from me, I don't want to clutter your inbox. If this isn't a fit this winter, is there someone on your team who handles [area] I should talk to instead?
+
+Thanks either way,
+Sample Sender`,
+    },
+  ]);
+});
+
+// Rahil approved this wording on December 22, 2026. Changing it needs a new yes.
+test("the automatic email keeps the exact approved wording", () => {
+  const v = {
+    prospect_name: "Juniper Robotics",
+    service_line_phrase: "[phrase]",
+    case_line_1: "Example one.",
+    case_line_2: "Example two.",
+    packet_link: "[link]",
+  };
+  const who = { ...sender, name: "Sample Sender", title: "VP of Consulting" };
+  assert.deepEqual(templates(v, who, "Test", "link", "[address]"), [
+    {
+      subject: "Juniper Robotics and a Michigan student team",
+      body: `Hi Test,
+
+I'm Sample Sender, VP of Consulting at the Michigan Engineering Consulting Group (MECG). We're a student-run group of 80+ engineering and data students at the University of Michigan, and we take on technical projects for companies, anywhere from a few weeks to a full semester.
+
+I think we could help Juniper Robotics with [phrase]. A couple of things we've done:
+- Example one.
+- Example two.
+
+Here's a short overview with more of our work and how a project usually runs: [link]
+
+Would you have 20 minutes in the next couple of weeks to talk it through?
+
+Thanks,
+Sample Sender
+VP of Consulting, Michigan Engineering Consulting Group
+mecgmichigan.com
+
+Michigan Engineering Consulting Group, [address]
+Reply "stop" and we won't email you again.`,
+    },
+  ]);
 });

@@ -11,6 +11,34 @@
     {
       "path": "/api/maintenance/notifications",
       "schedule": "5 14 * * *"
+    },
+    {
+      "path": "/api/outreach/cron/control",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/outreach/cron/plan",
+      "schedule": "0 10 * * 1-5"
+    },
+    {
+      "path": "/api/outreach/cron/enroll?slot=east",
+      "schedule": "0 13 * * 1-5"
+    },
+    {
+      "path": "/api/outreach/cron/enroll?slot=central",
+      "schedule": "0 14 * * 1-5"
+    },
+    {
+      "path": "/api/outreach/cron/enroll?slot=west",
+      "schedule": "0 16 * * 1-5"
+    },
+    {
+      "path": "/api/outreach/cron/sync?slot=midday",
+      "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/outreach/cron/sync?slot=evening",
+      "schedule": "0 23 * * *"
     }
   ],
   "buildCommand": "node --import ./scripts/esm-loader.mjs scripts/verify-consulting-provider.mjs && npm run build"

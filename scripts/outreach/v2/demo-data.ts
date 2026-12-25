@@ -5,15 +5,15 @@ import { asJson, scoped } from "../../../src/lib/outreach/database.ts";
 import { mutate, readCompany } from "../../../src/lib/outreach/workspace.ts";
 import { type Stage } from "../../../src/lib/outreach/policy.ts";
 
-// Approved emails for the Send view, one per state a person can act on.
+// Approved companies, one per delivery state.
 const outbox: Record<number, string> = {
-  3: "ready",
-  5: "ready",
-  12: "accept",
-  16: "attach",
-  17: "ready",
+  3: "queued",
+  5: "queued",
+  12: "queued",
+  16: "enrolled",
+  17: "enrolled",
   19: "sent",
-  23: "blocked",
+  23: "enrolled",
 };
 // Wave day, 8:30 am in Detroit, so the send window is open.
 export const demoNow = "2026-12-23T13:30:00.000Z";
@@ -69,7 +69,7 @@ export async function demoData() {
       row.choices.personalLine = "";
       row.choices.personalAuthor = "";
     }
-    await f.seed(row, stage, i < 2 || outbox[i] ? loadPdf(row.name).bytes : undefined);
+    await f.seed(row, stage, i < 2 || outbox[i] ? loadPdf(row.research.service === "operations" || row.research.service === "diligence" ? "Strategy" : "Software").bytes : undefined);
     if (stage === "Review" || stage === "Cut") continue;
     const replied = ["Replied", "Scoped", "Won", "Lost", "Call booked"].includes(stage);
     // Show both completed and still-open observation windows in the rehearsal.
@@ -116,12 +116,12 @@ export async function demoData() {
   f.setNow(demoNow);
   return f;
 }
-// Goes through the real review, approval and acceptance commands. Only the
-// Apollo side (enrollment, draft and delivery) is written directly.
+// Goes through the real review and approval commands. Only the Apollo side
+// (enrollment and delivery) is written directly.
 async function approve(f: Awaited<ReturnType<typeof fixture>>, id: string, state: string) {
   const { env } = f;
   const { row, digest } = await readCompany(env, approver, id);
-  const checks = { facts: true, copy: true, attachment: true, schedule: true };
+  const checks = { facts: true, copy: true, schedule: true };
   const reviewed = (await mutate(env, approver, {
     op: "review",
     id,
@@ -133,32 +133,19 @@ async function approve(f: Awaited<ReturnType<typeof fixture>>, id: string, state
     op: "approve",
     items: [{ id, version: row.version, receipt: reviewed.value.receipt }],
   });
-  if (state === "accept") return;
+  if (state === "queued") return;
   const { row: approved } = await readCompany(env, approver, id);
-  const approval = approved.approval!;
-  await mutate(env, owner, {
-    op: "confirm",
-    id,
-    version: approved.version,
-    approval: approval.id,
-    digest: approval.digest,
-    step: 1,
-  });
   await f.root.begin(async (db) => {
     await scoped(db);
-    await simulateEnrollment(db, id, approval.id, "seeded-");
-    const sent = state === "sent" ? "2026-12-23T13:12:00Z" : null;
-    const problem = state === "blocked" ? "The draft in Apollo differs from the approved email." : null;
-    await db`update dispatches set state=${state},problem=${problem},sent_at=${sent} where approval_id=${approval.id}`;
-    if (sent) await simulateDelivery(db, id, sent);
+    await simulateEnrollment(db, id, approved.approval!.id);
+    if (state === "sent") await simulateDelivery(db, id, "2026-12-23T13:12:00Z");
   });
 }
 type Db = Parameters<typeof scoped>[0];
-export async function simulateEnrollment(db: Db, id: string, approval: string, prefix: string) {
+export async function simulateEnrollment(db: Db, id: string, approval: string) {
   await db`update companies set stage='Enrolled',version=version+1 where mecg_id=${id}`;
-  await db`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status)
-    select mecg_id,id,'simulated',${approval},'active' from contacts where mecg_id=${id} and closed_at is null`;
-  await db`insert into dispatches(approval_id,mecg_id,state,message_id) values(${approval},${id},'attach',${prefix + approval})`;
+  await db`insert into enrollments(mecg_id,contact_id,sequence_id,approval_id,status,planned_day)
+    select mecg_id,id,'simulated',${approval},'active','2026-12-23' from contacts where mecg_id=${id} and closed_at is null`;
   await db`update jobs set state='done' where mecg_id=${id} and kind='enroll'`;
 }
 export async function simulateDelivery(db: Db, id: string, at: string) {

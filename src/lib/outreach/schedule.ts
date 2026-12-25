@@ -1,18 +1,16 @@
-export const earliestWaveDay = "2026-12-21";
-export const waveDay = "2026-12-23";
-export const returnDay = "2027-01-04";
-export const restartDay = "2027-01-05";
-export const lastStartDay = "2027-01-22";
-// Weekdays with no first emails or follow-ups: Martin Luther King Jr. Day.
-const holidays = ["2027-01-18"];
-export function isWinterStart(day: string): boolean {
-  return day >= returnDay && day <= lastStartDay && isBusinessDay(day);
-}
-export function isBusinessDay(day: string) {
-  return isWeekday(day) && !holidays.includes(day);
-}
+// Rolling delivery calendar. Every company gets one email, on the business day
+// its enrollment is planned, which is always after the day it was approved.
+// The automatic list reads its holidays from settings. Hand-sent emails use
+// knownHolidays, which is also the settings default. Add next year's here.
+export const knownHolidays: readonly string[] = ["2027-01-18"]; // Martin Luther King Jr. Day
 export const dailyLimit = 50;
-export type ReturnOffset = "same_day" | "next_business_day";
+export const planningZone = "America/New_York";
+export const windowOpens = 8;
+export const windowCloses = 11;
+// Enrollment stops 30 minutes before the window closes so Apollo has time to
+// send step 1 the same morning. A later job waits for the next plan.
+export const enrollCutoffMinute = 10 * 60 + 30;
+
 export function localClock(instant: Date, zone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,
@@ -36,90 +34,103 @@ export function isWeekday(day: string) {
   const dow = new Date(day + "T12:00:00Z").getUTCDay();
   return dow !== 0 && dow !== 6;
 }
-// The first day on or after `day` that is a weekday and not a holiday.
-export function nextWeekday(day: string) {
+export function isBusinessDay(day: string, holidays: readonly string[] = knownHolidays) {
+  return isWeekday(day) && !holidays.includes(day);
+}
+export function addDays(day: string, count: number) {
   const date = new Date(day + "T12:00:00Z");
-  while (!isBusinessDay(date.toISOString().slice(0, 10))) date.setUTCDate(date.getUTCDate() + 1);
+  date.setUTCDate(date.getUTCDate() + count);
   return date.toISOString().slice(0, 10);
 }
-export function inBreak(day: string, resumeDay: string = restartDay) {
-  return day > waveDay && day < resumeDay;
+// The first business day on or after `day`.
+export function nextBusinessDay(day: string, holidays: readonly string[] = knownHolidays) {
+  let current = day;
+  while (!isBusinessDay(current, holidays)) current = addDays(current, 1);
+  return current;
 }
-export function isPreChristmasWave(day: string) {
-  return day >= earliestWaveDay && day <= waveDay && isWeekday(day);
+export function businessDay(day: string, advance: number, holidays: readonly string[] = knownHolidays) {
+  let current = day;
+  for (let i = 0; i < advance; ) {
+    current = addDays(current, 1);
+    if (isBusinessDay(current, holidays)) i++;
+  }
+  return current;
 }
-export function allowedTime(instant: Date, zone: string, resumeDay: string = restartDay) {
+// Business days, 8 to 11 am in the recipient's time zone.
+export function allowedTime(instant: Date, zone: string, holidays: readonly string[] = knownHolidays) {
   const t = localClock(instant, zone);
-  return (
-    isBusinessDay(t.day) &&
-    t.hour >= 8 &&
-    t.hour < 11 &&
-    !inBreak(t.day, resumeDay) &&
-    ((t.day >= earliestWaveDay && t.day <= waveDay) || t.day >= resumeDay)
-  );
+  return isBusinessDay(t.day, holidays) && t.hour >= windowOpens && t.hour < windowCloses;
 }
-// When a queued email may leave. "wait" keeps it queued for the morning.
-export function sendWindow(
+// Whether a job planned for `day` may enroll now. "wait" keeps it queued for
+// later this morning; "closed" means the plan for that day has passed.
+export function enrollWindow(
   instant: Date,
   zone: string,
-  targetDay: string,
-  resumeDay: string = targetDay >= returnDay && targetDay < restartDay ? targetDay : restartDay,
+  day: string,
+  holidays: readonly string[] = knownHolidays,
 ): "wait" | "open" | "closed" {
   const t = localClock(instant, zone);
-  if (t.day < targetDay || (t.day === targetDay && t.hour < 8)) return "wait";
-  return t.day === targetDay && allowedTime(instant, zone, resumeDay) ? "open" : "closed";
+  if (t.day < day || (t.day === day && t.hour < windowOpens)) return "wait";
+  return t.day === day && allowedTime(instant, zone, holidays) && t.hour * 60 + t.minute < enrollCutoffMinute
+    ? "open"
+    : "closed";
 }
-export function businessDay(day: string, advance: number) {
-  const date = new Date(day + "T12:00:00Z");
-  for (let i = 0; i < advance;) {
-    date.setUTCDate(date.getUTCDate() + 1);
-    if (isBusinessDay(date.toISOString().slice(0, 10))) i++;
-  }
-  return date.toISOString().slice(0, 10);
-}
-// Compute the follow-up date for a contact returning to work on `returnDate`.
-// Defaults to the next business day so the email lands after their return-day inbox flood.
-export function followUpDateForReturn(returnDate: string, offset: ReturnOffset = "next_business_day") {
-  const firstBack = nextWeekday(returnDate);
-  return offset === "same_day" ? firstBack : businessDay(firstBack, 1);
-}
-// Pre-Christmas waves (Dec 21-23) anchor Email 2 to the configured return-to-work
-// follow-up day (Mon Jan 4 return day, Tue Jan 5 day-after default, or custom weekday).
-// January waves ignore that setting: email 2 is five business days after email 1.
-export function plannedDates(start: string, followUpDay?: string) {
-  const resolvedFollowUp =
-    followUpDay && followUpDay >= returnDay && isBusinessDay(followUpDay) ? followUpDay : restartDay;
-  const second = isPreChristmasWave(start) ? resolvedFollowUp : businessDay(start, 5);
-  return [start, second, businessDay(second, 7)];
+// The day the planner fills: today in Eastern time when it is a business day.
+export function planningDay(instant: Date, holidays: readonly string[] = knownHolidays) {
+  return nextBusinessDay(localClock(instant, planningZone).day, holidays);
 }
 export function due(now: Date, lastFull: string | null, lastEvents: string | null) {
-  const eastern = localClock(now, "America/New_York");
+  const eastern = localClock(now, planningZone);
   const elapsed = (value: string | null) => (value ? (now.getTime() - Date.parse(value)) / 60000 : Infinity);
   const isDay = eastern.hour >= 7 && eastern.hour < 23;
   const full = elapsed(lastFull) >= (isDay ? 15 : 60);
   return full ? "full" : elapsed(lastEvents) >= 5 ? "events" : "idle";
 }
 
-// Count the whole sequence, including follow-ups from earlier cohorts. The
-// provider remains the final cap on actual messages in any one mailbox day.
-export type Commitment = { id: string; day: string };
-export function deliveryPlan(
-  start: string,
-  committed: Commitment[],
-  other = 0,
-  limit: number = dailyLimit,
-  followUpDay?: string,
-) {
-  const ceiling = Math.min(dailyLimit, limit);
-  const days = plannedDates(start, followUpDay).map((day) => {
-    const booked = new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
-    return { day, booked, other, remaining: ceiling - booked - other };
-  });
-  return { limit: ceiling, days, available: Math.min(...days.map((d) => d.remaining)) };
+// One planned or sent email, keyed by approval, so an email that already went
+// out is not counted twice.
+// `queued` is planned but not yet handed to Apollo.
+export type Commitment = { id: string; day: string; queued?: boolean };
+function booked(day: string, committed: Commitment[]) {
+  return new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
 }
 export function dayCapacity(day: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
   const ceiling = Math.min(dailyLimit, limit);
-  const booked = new Set(committed.filter((c) => c.day === day).map((c) => c.id)).size;
-  return { day, booked, other, remaining: ceiling - booked - other, limit: ceiling };
+  const count = booked(day, committed);
+  const queued = booked(day, committed.filter((c) => c.queued));
+  return { day, booked: count, queued, other, remaining: ceiling - count - other, limit: ceiling };
+}
+// Capacity for new emails on `day` after scheduled traffic and earlier plans.
+export function deliveryPlan(day: string, committed: Commitment[], other = 0, limit: number = dailyLimit) {
+  const capacity = dayCapacity(day, committed, other, limit);
+  return { ...capacity, available: Math.max(0, capacity.remaining) };
 }
 export type DeliveryPlan = ReturnType<typeof deliveryPlan>;
+// Why waiting companies aren't all going out, in words for the page and the
+// plan report. Empty when everyone fits.
+export function roomMessage(plan: DeliveryPlan, waiting: number, today: string) {
+  const room = plan.limit - plan.other;
+  const when = plan.day === today ? "today" : "on " + plan.day;
+  if (waiting <= 0 || !plan.other || plan.booked + waiting <= room) return "";
+  if (room <= 0)
+    return `No automatic emails ${when}. Hand-sent emails are using all ${plan.limit}. Waiting companies move to the next business day.`;
+  return `Room for ${room} automatic ${room === 1 ? "email" : "emails"} ${when}. ${plan.other} are kept for hand-sent ones. Waiting companies move to the next business day.`;
+}
+// Approved emails go out on a later business day, never the day of approval,
+// so a board member has the rest of that day to withdraw one.
+export function approvedBefore(approvedAt: string, day: string) {
+  return localClock(new Date(approvedAt), planningZone).day < day;
+}
+// Pick the day's companies: highest score first, never more than capacity.
+export type Candidate = { id: string; approval: string; score: number; rank: number | null; name: string };
+export function chooseForDay(candidates: Candidate[], capacity: number) {
+  return [...candidates]
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+        a.name.localeCompare(b.name) ||
+        a.id.localeCompare(b.id),
+    )
+    .slice(0, Math.max(0, capacity));
+}

@@ -19,8 +19,8 @@ import {
   type Runtime,
 } from "../../../src/lib/outreach/database.ts";
 import { identity, isoDay, roles } from "../../../src/lib/outreach/policy.ts";
-import { manifestSchema, type ApolloSettings } from "../../../src/lib/outreach/apollo.ts";
-import { checkContract, contractSchema, type SequenceContract } from "../../../src/lib/outreach/sequence.ts";
+import { type ApolloSettings } from "../../../src/lib/outreach/apollo.ts";
+import { checkContract } from "../../../src/lib/outreach/sequence.ts";
 
 export function location(file: string) {
   check(isAbsolute(file) && !file.includes("\0"), "Use an absolute path outside the checkout.");
@@ -106,8 +106,8 @@ export async function bootstrap(ctx: Context, input: unknown) {
 }
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const basename = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,150}$/);
-export const boundSettings = z.strictObject({ manifest: manifestSchema, contract: contractSchema });
-export type Binding = { manifest: ApolloSettings; contract: SequenceContract };
+export { boundSettings, type Binding } from "../../../src/lib/outreach/worker.ts";
+import type { Binding } from "../../../src/lib/outreach/worker.ts";
 export function proofDirectory(dir: string, settings: ApolloSettings) {
   check(isAbsolute(dir), "Use a private proof folder.");
   for (const [name, sum] of Object.entries(settings.proof)) {
@@ -134,7 +134,7 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
     !!contract.verifiedSequenceUpdatedAt,
     "Pin the sequence revision confirmed during the provider test.",
   );
-  for (const zone of contract.zones) checkContract(manifest, contract, cfg.sender, zone, cfg.wave);
+  for (const zone of contract.zones) checkContract(manifest, contract, cfg.sender, zone);
   if (manifest.senderApproverId) {
     // A shared mailbox also needs explicit evidence that this sequence
     // is sent by the approver personally. It cannot be another user's account.
@@ -152,6 +152,8 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
     );
   }
   if (binding !== cfg.providerManifest) {
+    await db`update packet_links set revoked_at=${ctx.now} where revoked_at is null and approval_id in
+      (select a.id from approvals a join companies c using(mecg_id) where a.revoked_at is null and c.stage='Approved')`;
     await db`update approvals set revoked_at=${ctx.now},revocation_reason='Provider changed' where revoked_at is null and mecg_id in
       (select mecg_id from companies where stage='Approved')`;
     await db`update companies set stage='Review',version=version+1,updated_at=${ctx.now} where stage='Approved'`;
@@ -165,7 +167,6 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
         limit: manifest.contactLimit,
         other: contract.scheduledTraffic,
         zones: contract.zones,
-        exact: manifest.dateMode === "verified-exact",
       },
     })},revision=revision+1,frozen=true,release=null,updated_at=${ctx.now} where id`;
     await audit(ctx, null, "Provider binding", cfg.providerManifest, binding);

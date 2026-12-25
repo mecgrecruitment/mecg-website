@@ -18,6 +18,7 @@ import {
   unconfirmedAction,
 } from "./hand.ts";
 import { secret } from "./runtime.ts";
+import { stopAutomatic } from "./stop.ts";
 import { initialPolicy, lines, packets, type Line, type Packet } from "./policy.ts";
 
 export const ALLOWED_STAGES = [
@@ -289,6 +290,7 @@ function renderEmails(
     },
     sender,
     first,
+    "attached",
   );
   return rendered.map((m, idx) => ({
     step: idx + 1,
@@ -345,7 +347,7 @@ const handJoin = (db: Fragment, slot: number | null = 1) => db`
       where a.mecg_id = h.mecg_id and a.action = ${backupAction} and a.actor_id is null
       order by a.id desc limit 1
     ) spare on true
-    where h.mecg_id = c.mecg_id and (${slot}::int is null or h.slot = ${slot}::int)
+    where h.mecg_id = c.mecg_id and h.moved_at is null and (${slot}::int is null or h.slot = ${slot}::int)
   ) hs on true
 `;
 
@@ -744,7 +746,7 @@ export async function updateOutreachCompany(
   actorId: string,
   actorName: string,
   rawInput: UpdateCompanyInput,
-): Promise<{ company: OutreachCompany; counts: OutreachCounts }> {
+): Promise<{ company: OutreachCompany; counts: OutreachCounts; stopQueued: boolean }> {
   const input = updateCompanySchema.parse(rawInput);
 
   if (input.stage !== "Cut") {
@@ -832,6 +834,8 @@ export async function updateOutreachCompany(
       returning *
     `;
 
+    const stopQueued = nextStage !== existing.stage && (await stopAutomatic(db, input.id, nextStage));
+
     // An opt-out is permanent however it is recorded.
     if (nextStage === "Opted out" && existing.stage !== "Opted out") {
       await neverContact(db, existing, "Marked as opted out");
@@ -864,6 +868,7 @@ export async function updateOutreachCompany(
     `.catch(() => {});
 
     return {
+      stopQueued,
       company: mapCompanyDetail(
         { ...updated, person: existing.person, contact_address: existing.contact_address, hand: existing.hand },
         actorId,

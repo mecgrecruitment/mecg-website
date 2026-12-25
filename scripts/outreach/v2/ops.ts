@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { humanStages } from "../../../src/lib/outreach/vocabulary.ts";
 import { variableNames, senderSchema } from "../../../src/lib/outreach/mail.ts";
@@ -7,7 +9,6 @@ import { agent } from "../../../src/lib/outreach/pull.ts";
 import { observationPlan, observe } from "./observe.ts";
 import { secret, runtimeFor } from "../../../src/lib/outreach/runtime.ts";
 import { manifestSchema, transport } from "../../../src/lib/outreach/apollo.ts";
-import { localClock } from "../../../src/lib/outreach/schedule.ts";
 import { checkContract, contractSchema, sequenceDraft } from "../../../src/lib/outreach/sequence.ts";
 import { publicFailure } from "../../../src/lib/outreach/sync.ts";
 import { applyAudit, verifyAudit } from "./intake.ts";
@@ -24,6 +25,8 @@ import {
 } from "./provision.ts";
 import { applyRegister } from "./register.ts";
 import { applyTitleRules } from "./title-rules.ts";
+import { loadPackets, readPackets } from "./load-packets.ts";
+import { moveToAutomatic } from "./move.ts";
 import { runWorker } from "./runner.ts";
 
 const help = `MECG W27 private operations · use Node 24 and absolute paths
@@ -37,15 +40,17 @@ const help = `MECG W27 private operations · use Node 24 and absolute paths
   import AUDIT [--apply]          plan or apply a private research refresh while paused
   register INPUT [--apply]        screen parent domains against private client and campaign lists
   titles [--apply]                preview or apply the current job title rules while paused
+  move FOLDER [--apply]           hand "auto" companies from the VP lists to the automatic list
+  load-packets FOLDER [--apply]   check and store the PDFs packet.py built
   suppress INPUT [--apply]        import permanent block fingerprints
   bind BINDING PROOF_DIR          pin account, schedule, mailbox and artifacts while paused
   evidence BINDING BUNDLE DIR     attach T1–T25 results and require new sign-off
   observe TEST_PLAN OUTPUT        read controlled Apollo test activity, never certify or enroll
   preflight BINDING               read-only verification of the pinned Apollo setup
-  watch BINDING                   run the foreground sync worker
-  due BINDING                     run if the private sync is due
-  once BINDING                    request one full sync
-  control BINDING                 process existing safety requests
+  once BINDING                    run one full sync now (the sync cron, by hand)
+  control BINDING                 process existing safety requests (the control cron)
+  plan BINDING                    plan today's emails (the plan cron)
+  enroll BINDING                  enroll today's planned companies in their window
   retention [--apply]             list or remove expired local records without live sequences`;
 const blank = (keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, ""]));
 function starter() {
@@ -65,8 +70,7 @@ function starter() {
       accountReplyStopCode: "",
       threadUrl: "",
       test: true,
-      dateMode: "verified-pause",
-      firstStep: "manual_email",
+      firstStep: "auto_email",
       casesPerTemplate: 2,
       templateHash: "",
       contractHash: "",
@@ -78,7 +82,7 @@ function starter() {
       proof: blank([
         "apiEntitlement",
         "mailbox",
-        "manualAttachment",
+        "packetLink",
         "holidaySchedule",
         "replyAndStop",
         "noTracking",
@@ -94,10 +98,9 @@ function starter() {
         "personal_line",
         "case_line_1",
         "case_line_2",
-        "case_line_3",
         "project_idea",
         "service_line_phrase",
-        "service_line_area",
+        "packet_link",
       ]),
       zones: [],
       approvalDate: "",
@@ -123,14 +126,13 @@ export async function main(args: string[]) {
         user: z.string().min(1),
         labelNames: z.array(z.string().min(1)),
         casesPerTemplate: z.union([z.literal(1), z.literal(2)]),
-        dateMode: z.enum(["verified-exact", "verified-pause"]),
       }),
       contract: contractSchema,
       sender: senderSchema,
     });
     const spec = schema.parse(jsonFile(path));
     check(spec.sender.monitored, "Confirm the monitored mailbox before preparing the sequence.");
-    const draft = sequenceDraft(spec.manifest, spec.sender, spec.contract.tokens, spec.contract.times);
+    const draft = sequenceDraft(spec.manifest, spec.sender, spec.contract.tokens);
     saveFile(other, draft);
     return { active: false, templateHash: digest(draft), contractHash: digest(spec.contract) };
   }
@@ -143,16 +145,9 @@ export async function main(args: string[]) {
       sender.monitored && contract.verifiedSequenceUpdatedAt,
       "Confirm the monitored mailbox and check the sequence revision.",
     );
-    check(manifest.dateMode === "verified-pause" || !!contract.times, "Check the exact local send times.");
     for (const zone of contract.zones) {
       new Intl.DateTimeFormat("en-US", { timeZone: zone });
-      checkContract(
-        manifest,
-        contract,
-        sender,
-        zone,
-        contract.times ? localClock(new Date(contract.times[0]), zone).day : "2026-12-23",
-      );
+      checkContract(manifest, contract, sender, zone);
     }
     saveFile(other, boundSettings.parse({ manifest, contract }));
     return { test: manifest.test, manifestDigest: digest(manifest), externalCalls: 0 };
@@ -177,8 +172,8 @@ export async function main(args: string[]) {
   }
   if (op === "hash") return { sha256: hashFile(path) };
   if (op === "verify") return verifyAudit(jsonFile(path)).summary;
-  const owner = ["bootstrap", "bind", "evidence", "register", "titles"].includes(op);
-  const run = ["preflight", "once", "control", "due", "watch"] as const;
+  const owner = ["bootstrap", "bind", "evidence", "register", "titles", "move", "load-packets"].includes(op);
+  const run = ["preflight", "once", "control", "plan", "enroll"] as const;
   const worker = run.find((k) => k === op);
   check(
     owner || worker || ["import", "inspect", "suppress", "retention"].includes(op),
@@ -196,6 +191,20 @@ export async function main(args: string[]) {
       );
     if (op === "titles")
       return await ownerTransaction(env.sql, env, (ctx) => applyTitleRules(ctx, path === "--apply"));
+    if (op === "load-packets")
+      return await loadPackets(env.sql, env, readPackets(path), other === "--apply");
+    if (op === "move")
+      return await ownerTransaction(env.sql, env, (ctx) =>
+        moveToAutomatic(
+          ctx,
+          {
+            owners: jsonFile(join(path, "list-owner.json")),
+            contacts: jsonFile(join(path, "auto-contacts.json")),
+            renames: existsSync(join(path, "renames.json")) ? jsonFile(join(path, "renames.json")) : [],
+          },
+          other === "--apply",
+        ),
+      );
     if (op === "bootstrap")
       return await ownerTransaction(env.sql, env, (ctx) => bootstrap(ctx, jsonFile(path)));
     if (op === "inspect")

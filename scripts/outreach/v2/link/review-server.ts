@@ -86,7 +86,7 @@ const server = http.createServer(async (req, res) => {
       if (url.pathname === "/file" && url.searchParams.get("kind") === "packet") {
         const id = url.searchParams.get("id");
         const packet = await withActor(env, actor, false, async ({ db }) => {
-          const [pdf] = await db`select pdf,digest from packets_sent where id=${id}`;
+          const [pdf] = await db`select mecg_outreach.packet_bytes(id) as pdf,digest from packets_sent where id=${id}`;
           return pdf;
         });
         if (packet && createHash("sha256").update(packet.pdf).digest("hex") === packet.digest)

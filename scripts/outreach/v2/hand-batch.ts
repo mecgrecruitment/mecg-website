@@ -306,7 +306,16 @@ export async function loadHandBatch(env: Runtime, entries: Entry[], commit = fal
           ct.address contact_address,ct.person
         from hand_sends h join companies c using(mecg_id)
         left join contacts ct on ct.mecg_id=h.mecg_id and ct.closed_at is null and ct.person->>'status'='verified'
-        where h.slot=1 and h.approved_at is null and c.stage='Review'`;
+        where h.slot=1 and h.approved_at is null and h.moved_at is null and c.stage='Review'`;
+      // A company on the automatic list still gets new holds, which block it there.
+      const moved = await db`select h.mecg_id,c.name from hand_sends h join companies c using(mecg_id)
+        where h.slot=1 and h.moved_at is not null and not h.hold`;
+      for (const r of moved) {
+        if (!wanted.get(String(r.mecg_id))?.hold) continue;
+        report.holdsAdded.push(String(r.name));
+        if (commit)
+          await db`update hand_sends set hold=true,version=version+1,updated_at=${now} where mecg_id=${r.mecg_id} and slot=1`;
+      }
       const used = new Set(
         (await db`select address from hand_sends where address<>''`).map((r) => String(r.address)),
       );

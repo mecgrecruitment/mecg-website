@@ -17,13 +17,7 @@ import {
   replyKind,
   statusCode,
 } from "../../../src/lib/outreach/events.ts";
-import {
-  inBreak,
-  isBusinessDay,
-  localClock,
-  plannedDates,
-  waveDay,
-} from "../../../src/lib/outreach/schedule.ts";
+import { isBusinessDay, localClock } from "../../../src/lib/outreach/schedule.ts";
 
 const key = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 const address = z.email().transform((v) => v.toLowerCase());
@@ -43,6 +37,11 @@ const target = z.strictObject({
       }
     }),
   subject: z.string().trim().min(1).max(320),
+  // The day the test contact was enrolled; email 1 may not go out earlier.
+  plannedDay: z.iso.date(),
+  // The exact packet URL expected in email 1. The report says whether Apollo
+  // delivered it unchanged (not rewritten for click tracking).
+  packetLink: z.url().optional(),
   scenario: z.enum([
     "calendar",
     "negative",
@@ -73,6 +72,7 @@ export const observationPlan = z
     controlledInboxes: z.literal(true),
     test: z.literal(true),
     hourlyRequests: z.number().int().min(6).max(600),
+    holidays: z.array(z.iso.date()).max(40).default([]),
     targets: z.array(target).min(1).max(100),
   })
   .superRefine((plan, ctx) => {
@@ -98,12 +98,11 @@ function reviewTarget(
   contact: ApiObject | undefined,
   events: ApiObject[],
 ) {
-  const dates = plannedDates(waveDay);
   const expected = {
     to: t.recipient,
     from: plan.sender,
     zone: t.zone,
-    messages: dates.map((day) => ({ day, subject: t.subject })),
+    messages: [{ subject: t.subject }, { subject: "" }],
   };
   const state = contact && campaignStatus(contact, plan);
   const completed = events.filter(
@@ -129,7 +128,7 @@ function reviewTarget(
         at,
         localDay: local.day,
         localHour: local.hour,
-        holiday: inBreak(local.day) || (local.weekday && !isBusinessDay(local.day)),
+        holiday: local.weekday && !isBusinessDay(local.day, plan.holidays),
         attachments: Array.isArray(m.attachment_ids) ? m.attachment_ids.length : null,
         threadPresent: !!m.provider_thread_id,
       };
@@ -138,7 +137,7 @@ function reviewTarget(
   const replies = events
     .filter((m) => m.replied === true)
     .map((m) => ({ at: moment(m.replied_at), kind: replyKind(m.reply_class, m.reply_body) }));
-  const mismatch = dispatchMismatch(events, plan, expected);
+  const mismatch = dispatchMismatch(events, plan, expected, t.plannedDay, plan.holidays);
   const conflicts: string[] = [];
   if (mismatch) conflicts.push(mismatch);
   if (t.scenario === "negative" && (state || scheduled.length || delivered.length))
@@ -162,6 +161,13 @@ function reviewTarget(
     )
   )
     conflicts.push("Tracking or extra recipients appeared.");
+  const linkIntact = t.packetLink
+    ? completed.some(
+        (e) =>
+          e.campaign_position === 1 && str(e.body_html).replaceAll("&amp;", "&").includes(t.packetLink!),
+      )
+    : null;
+  if (linkIntact === false) conflicts.push("Email 1 is missing the packet link or Apollo rewrote it.");
   const status = state ? statusCode(state.status) : "absent";
   if (t.scenario === "out-of-office" && state?.auto_unpause_at)
     conflicts.push("An automatic return is set on an out-of-office contact.");
@@ -180,9 +186,10 @@ function reviewTarget(
     optedOut: contact?.email_unsubscribed === true || replies.some((r) => r.kind === "opt_out"),
     sameThread:
       completed.length > 1 && completed.every((e) => !!e.provider_thread_id) ? threads.size === 1 : null,
-    attachmentConfirmed: completed.some(
-      (e) => e.campaign_position === 1 && Array.isArray(e.attachment_ids) && e.attachment_ids.length === 1,
-    ),
+    noAttachments:
+      completed.length > 0 &&
+      completed.every((e) => !Array.isArray(e.attachment_ids) || e.attachment_ids.length === 0),
+    linkIntact,
     trackingConfirmedOff: completed.length > 0 && completed.every((e) => e.enable_tracking === false),
     conflicts,
   };

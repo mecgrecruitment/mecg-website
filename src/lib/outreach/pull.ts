@@ -1,9 +1,8 @@
 import { object, str, type ApiObject, type Apollo } from "./apollo.ts";
-import { check, deliveryConfirmed, preparationConfirmed, type Row } from "./contract.ts";
+import { approvalLive, check, type Row } from "./contract.ts";
 import {
   asJson,
   audit,
-  book,
   digest,
   getRows,
   getSettings,
@@ -25,7 +24,6 @@ import {
   statusCode,
 } from "./events.ts";
 import { isoDay } from "./policy.ts";
-import { inBreak, localClock, plannedDates, restartDay, returnDay, waveDay } from "./schedule.ts";
 
 export async function agent<T>(
   env: Runtime,
@@ -82,7 +80,6 @@ export async function pull(env: Runtime, api: Apollo) {
     async (ctx) => {
       const { db } = ctx;
       const cfg = await getSettings(db);
-      const resumeDay = cfg.followUpDay || restartDay;
       const fresh = await getRows(ctx);
       const byId = new Map(fresh.map((r) => [r.id, r]));
       for (const remote of contacts) {
@@ -156,26 +153,12 @@ export async function pull(env: Runtime, api: Apollo) {
           events.push(eventFor(row, "completed", str(state.id), moment(state.finished_at)));
         if (status === "paused" && row.stage === "Enrolled")
           events.push(eventFor(row, "paused", str(state.id), moment(state.paused_at)));
-        if (
-          status === "active" &&
-          row.stage === "Paused" &&
-          !row.enrollment.outOfOffice &&
-          !row.respondedAt &&
-          row.contact &&
-          localClock(ctx.now, row.contact.zone).day >= resumeDay &&
-          row.reason === "Holiday pause"
-        ) {
-          await db`update companies set stage='Enrolled',reason='',updated_at=${ctx.now},version=version+1 where mecg_id=${row.id}`;
-        }
         if (row.approval) {
           const [signed] = await db`select snapshot from approvals where id=${row.approval.id}`;
           const variables = object(signed?.snapshot?.variables);
           if (
             ["active", "paused"].includes(status) &&
-            (!preparationConfirmed(row.approval, s.senderApproverId) ||
-              // A delivered email always needs its recorded Send permission.
-              (messages.some((m) => m.contact_id === row.apolloId && m.completed_at) &&
-                !deliveryConfirmed(row.approval, s.senderApproverId)) ||
+            (!approvalLive(row.approval, s.senderApproverId) ||
               Object.entries(variables).some(([k, v]) => v !== summary.custom[k]))
           )
             events.push(
@@ -188,7 +171,8 @@ export async function pull(env: Runtime, api: Apollo) {
                 messages.filter((m) => m.contact_id === row.apolloId),
                 s,
                 signed.snapshot,
-                row.followUp?.sendDay,
+                row.enrollment.plannedDay,
+                cfg.holidays,
               )
             : "Missing approved snapshot.";
           if (reason)
@@ -284,75 +268,6 @@ export async function pull(env: Runtime, api: Apollo) {
     return count;
   }
   return { pulled, unexpected, details };
-}
-
-// Unknown dates stay protected.
-function startedAfterBreak(committed: { id: string; day: string }[], approval?: string) {
-  const days = committed.filter((c) => c.id === approval).map((c) => c.day);
-  return days.length > 0 && days.every((day) => day >= returnDay);
-}
-
-export async function protectHolidays(env: Runtime, api: Apollo) {
-  const s = api.settings;
-  const b = await agent(env, (ctx) => book(ctx));
-  // A date-only cohort change must never turn off earlier holiday checks.
-  const targetResume = b.config.followUpDay || restartDay;
-  const scheduled = plannedDates(waveDay, targetResume);
-  let count = 0;
-  const rows = b.rows.filter(
-    (c) =>
-      c.contact &&
-      c.apolloId &&
-      c.enrollment &&
-      !c.enrollment.outOfOffice &&
-      !c.suppressed &&
-      !c.respondedAt &&
-      ["active", "paused"].includes(c.enrollment.status) &&
-      // January waves start after the break and never carry a holiday pause. Read
-      // the cohort from the approved dates, not from the configured wave.
-      !startedAfterBreak(b.commitments, c.approval?.id),
-  );
-  for (const row of rows) {
-    const clock = localClock(env.now(), row.contact!.zone);
-    if (!inBreak(clock.day, targetResume) && !(clock.day === waveDay && clock.hour >= 11)) continue;
-    if (row.reason === "Holiday pause" && row.enrollment?.status === "paused") continue;
-    const provider = await api.contact(row.apolloId!);
-    const state = campaignStatus(provider, s);
-    const unpause = moment(state?.auto_unpause_at);
-    const resume = unpause ? localClock(new Date(unpause), row.contact!.zone) : null;
-    if (
-      statusCode(state?.status) === "paused" &&
-      resume?.day === scheduled[1] &&
-      resume.hour === 8 &&
-      resume.minute === 0
-    ) {
-      await agent(
-        env,
-        async ({ db, now }) => {
-          await db`update companies set stage='Paused',reason='Holiday pause',version=version+1,updated_at=${now} where mecg_id=${row.id} and stage in ('Enrolled','Paused')`;
-          await db`update enrollments set status='paused',next_at=null where id=${row.enrollment!.id}`;
-        },
-        true,
-      );
-      continue;
-    }
-    // The documented existing-contact status endpoint exposes stop, not a
-    // scheduled resume. Fail closed if the tested native pause is absent.
-    await agent(
-      env,
-      async (ctx) => {
-        await ctx.db`update settings set frozen=true,updated_at=${ctx.now} where id`;
-        await job(ctx.db, "holiday", row.id, "holiday:" + row.enrollment!.id, {
-          contact: row.apolloId,
-          reason: "holiday",
-        });
-        await audit(ctx, row.id, "Holiday schedule unconfirmed", null, { required: targetResume });
-      },
-      true,
-    );
-    count++;
-  }
-  return count;
 }
 
 export function trustedRecipient(row: Row, allowed: Set<string> | null) {
