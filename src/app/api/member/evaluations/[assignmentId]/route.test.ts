@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
-const USER = { id: "member-1", email: "m@umich.edu", name: "Member", active: true, memberships: [] };
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
@@ -21,7 +21,7 @@ function params() {
 }
 
 test("POST /api/member/evaluations/[assignmentId] rejects payloads over the 128 KiB cap before parsing", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
   });
@@ -37,7 +37,7 @@ for (const scenario of ["missing-revision", "conflict", "bound-receipt", "wrong-
   test(`evaluation final submit v2 ${scenario}`, async (t) => {
     const revision = "10000000-0000-4000-8000-000000000001";
     const calls: { name: string; args: unknown }[] = [];
-    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+    t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
     t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc: async (name: string, args: unknown) => {
       calls.push({ name, args });
       return { error: null, data: scenario === "conflict" ? { kind: "conflict", snapshot: { assignmentId: "assignment-1", revision, draft: null } } : { kind: "submitted", assignmentId: scenario === "wrong-assignment" ? "another-assignment" : "assignment-1", evaluationId: "evaluation-1", score: 60 } };

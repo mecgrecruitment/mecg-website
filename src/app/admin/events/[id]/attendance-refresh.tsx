@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { startAttendanceRefresh } from "@/lib/admin-refresh";
 
-const REFRESH_INTERVAL_MS = 8_000;
-
-export default function AttendanceRefresh() {
+export default function AttendanceRefresh({ status, checkinClosesAt }: { status: string; checkinClosesAt: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Remembers which schedule stopped, so an extended event starts again.
+  const schedule = `${status} ${checkinClosesAt}`;
+  const [stoppedSchedule, setStoppedSchedule] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     startTransition(() => {
@@ -15,12 +17,10 @@ export default function AttendanceRefresh() {
     });
   }, [router]);
 
-  useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(interval);
-  }, [refresh]);
+  useEffect(
+    () => startAttendanceRefresh({ status, checkinClosesAt, refresh, onStop: () => setStoppedSchedule(`${status} ${checkinClosesAt}`) }),
+    [status, checkinClosesAt, refresh],
+  );
 
   return (
     <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -28,7 +28,7 @@ export default function AttendanceRefresh() {
         {pending ? "Refreshing…" : "Refresh now"}
       </button>
       <span aria-live="polite">
-        {pending ? "Updating attendance…" : "Updates every 8 seconds"}
+        {pending ? "Updating attendance…" : stoppedSchedule === schedule ? "Automatic updates are off" : "Updates every 8 seconds"}
       </span>
     </div>
   );

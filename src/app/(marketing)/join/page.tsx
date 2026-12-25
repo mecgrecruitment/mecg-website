@@ -169,7 +169,7 @@ export default async function JoinPage() {
               ) : null}
               {index === 1 && (applyWhen || upcomingCycle?.opensAt) ? (
                 <div className="rush-route-when">
-                  {upcomingCycle?.opensAt ? <ApplicationCountdown opensAt={upcomingCycle.opensAt} /> : null}
+                  {upcomingCycle?.opensAt ? <ApplicationCountdown opensAt={upcomingCycle.opensAt} applyHref="/apply" /> : null}
                   {applyWhen ? <p>{applyWhen}</p> : null}
                 </div>
               ) : null}

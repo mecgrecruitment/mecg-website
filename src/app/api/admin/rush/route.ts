@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { isCycleRevision, isSettingsReceipt } from "@/lib/cycle-settings";
 import { parseOffsetDateTime } from "@/lib/date-time";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
@@ -259,6 +260,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: reason }, { status: 409 });
     }
     if (!error) {
+      // Before the receipt check: an unconfirmed change may still have been saved.
+      if (action !== "SET_APPLICATION_QUESTIONS") refreshPublicPages();
       if (!isSettingsReceipt(data, cycleId, action, body.expectedRevision, action === "SET_CYCLE_STATUS" ? status : undefined)) {
         return NextResponse.json({ error: "Couldn’t confirm the change. Reload the saved settings." }, { status: 502 });
       }
@@ -393,6 +396,7 @@ export async function POST(req: NextRequest) {
       : mapRpcError(error);
     return NextResponse.json(errorBody, { status });
   }
+  if (action === "CLONE_CYCLE") refreshPublicPages();
   if (action === "SET_RUBRIC_CRITERIA") {
     if (typeof data !== "string" || !data.trim()) return NextResponse.json({ error: "Scoring guide save could not be confirmed. It may already be saved; reload the current guide before another save." }, { status: 500 });
     return NextResponse.json({ id: data, roundId: body.roundId }, { status: 201 });
