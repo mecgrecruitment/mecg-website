@@ -77,9 +77,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const canReadHistory = canManage || hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS");
   const view = params.view === "history" || params.view === "delivery" ? params.view : "compose";
   if (view === "delivery" && !canManage) redirect(withWorkspaceCycle("/admin/messages", cycleId));
-  const supabase = await createClient();
-  const { data: cycle, error } = await supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single();
-  if (error) throw error;
+  const cycle = user.memberships.find((membership) => membership.active && membership.cycleId === cycleId)?.cycle;
   if (!cycle) redirect("/admin");
 
   const page = messagePage(params.page);
