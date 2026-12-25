@@ -85,7 +85,7 @@
 /* Each beat's own year and figures stay for screen readers; the odometer and the climbing row stand in on screen. */
 .story[data-armed] :is(.story-year, .story-stats) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; }
 
-.story[data-armed] .story-text { position: absolute; z-index: 3; top: var(--story-top); left: var(--rush-gutter); display: block; pointer-events: none; }
+.story[data-armed] .story-text { position: absolute; z-index: 3; top: var(--story-top); left: var(--rush-gutter); display: block; pointer-events: none; transition: transform 900ms var(--rush-sweep); }
 .story[data-armed] .story-odometer { display: flex; width: max-content; transform-origin: 0 0; transition: transform 900ms var(--rush-sweep); }
 .story-odometer-window { display: inline-block; height: 0.82em; overflow: hidden; }
 .story-odometer-reel { display: flex; flex-direction: column; color: var(--rush-orange); transition: transform 0.9s cubic-bezier(0.65, 0, 0.2, 1); }
@@ -248,7 +248,7 @@
 
 /* Desktop, pinned: one step at a time, with the rail as the instrument. */
 .semester[data-armed] { height: 270svh; --semester-side: clamp(420px, 36vw, 520px); }
-.semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: hidden; }
+.semester[data-armed] .semester-sticky { position: sticky; top: 0; height: 100svh; min-height: 560px; grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.5svh, 32px); padding: calc(var(--site-header-height) + 12px) var(--rush-gutter) clamp(24px, 4svh, 48px); overflow: visible; clip-path: inset(0 -100vw); }
 /* One of the club's gears works behind the glass cards. The stage clips it top and bottom only, so it can run off the left edge. */
 .semester[data-armed] .semester-gear { position: absolute; z-index: 0; left: calc(50% - 50vw - 10vw); bottom: -20vw; display: block; width: 52vw; height: auto; fill: color-mix(in srgb, var(--rush-deep) 26%, var(--rush-blue)); pointer-events: none; --gear-turn: 360deg; }
 .semester[data-armed] :is(.semester-head, .semester-panels) { position: relative; z-index: 1; }

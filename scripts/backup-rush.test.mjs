@@ -132,7 +132,7 @@ test("cells that a spreadsheet could read as a formula are neutralized and quote
 test("the command runs from a checkout path with a space", async () => {
   const root = await mkdtemp(join(tmpdir(), "backup rush "));
   try {
-    for (const file of ["scripts/backup-rush.mjs", "scripts/lib/supabase-env.mjs", "src/lib/cycle-records/model.ts", "src/lib/guards.ts", "package.json"]) {
+    for (const file of ["scripts/backup-rush.mjs", "scripts/lib/supabase-env.mjs", "src/lib/cycle-records/model.ts", "src/lib/guards.ts", "src/lib/workflow.ts", "package.json"]) {
       await mkdir(join(root, file, ".."), { recursive: true });
       await copyFile(new URL(`../${file}`, import.meta.url), join(root, file));
     }

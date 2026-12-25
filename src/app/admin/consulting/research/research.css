@@ -620,7 +620,7 @@
   }
   .directory .research-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1.4fr 0.8fr 1fr 1fr;
     gap: 0;
   }
   .directory .research-nav button {

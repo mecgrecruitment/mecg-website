@@ -331,7 +331,6 @@ begin
     on conflict (id) do update
     set display_name = excluded.display_name,
         primary_email = excluded.primary_email,
-        active = true,
         updated_at = now();
 
     insert into rush.auth_identities (issuer, subject, app_user_id)

@@ -566,7 +566,7 @@
 .rush-footer a:not(.rush-button) { color: inherit; text-decoration: none; }
 .rush-footer a:not(.rush-button):hover { color: var(--rush-orange); }
 .rush-footer a:focus-visible { outline: 3px solid var(--rush-white); outline-offset: 3px; border-radius: var(--rush-radius-print); }
-.rush-footer-invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 24px; max-width: 1320px; margin: 0 auto 56px; padding-bottom: 56px; border-bottom: 1px solid var(--rush-on-dark-line); }
+.rush-footer-invite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; max-width: 1320px; margin: 0 auto 40px; padding-bottom: 32px; border-bottom: 1px solid var(--rush-on-dark-line); }
 /* Home's client path: one quiet row under the student ending, so the page ends once. */
 .rush-footer-invite p { margin: 0; font-size: clamp(28px, 2.6vw, 40px); }
 /* The student action above keeps the one orange button; the client path is outlined. */
@@ -798,7 +798,7 @@
 .rush-case-row-wash { max-width: none; padding-inline: max(var(--rush-gutter), calc((100% - 1320px) / 2)); background: var(--rush-white); }
 
 /* Contact: one deep page. The form sits on a white card; the next step comes before the secondary details. */
-.rush-contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "details form"; gap: 40px 72px; align-items: start; padding: 160px max(var(--rush-gutter), calc((100% - 1320px) / 2)) 96px; background: radial-gradient(ellipse 62% 78% at 78% 38%, color-mix(in srgb, var(--rush-blue) 62%, transparent), transparent 100%), var(--rush-deep); color: var(--rush-white); }
+.rush-contact { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-areas: "head form" "details form" "details links"; gap: 40px 72px; align-items: start; padding: 160px max(var(--rush-gutter), calc((100% - 1320px) / 2)) 96px; background: radial-gradient(ellipse 62% 78% at 78% 38%, color-mix(in srgb, var(--rush-blue) 62%, transparent), transparent 100%), var(--rush-deep); color: var(--rush-white); }
 .rush-contact-head { grid-area: head; }
 .rush-contact-head h1 { margin: 0 0 0 -0.045em; font-size: clamp(64px, 9vw, 148px); line-height: 0.88; }
 .rush-contact-head h1 > span { display: block; }
