@@ -27,11 +27,20 @@ function formatStart(startsAt: string) {
   return formatEasternDateTime(startsAt);
 }
 
-export default async function EventGradingPage({ searchParams }: { searchParams: Promise<{ event?: string }> }) {
+function loadRoster(client: unknown, eventId: string) {
+  return screeningRpc<ObservationRow[]>(client, "event_observation_roster", { target_event_id: eventId });
+}
+
+export default async function EventGradingPage({ searchParams }: { searchParams: Promise<{ event?: string | string[] }> }) {
   const [user, { event: eventParam }] = await Promise.all([requireMember(), searchParams]);
   const membership = await selectWorkspaceMembership(user);
   const cycleId = membership?.cycleId ?? null;
   const supabase = await createClient();
+  // The URL usually names the event that will be selected, so its roster is read
+  // beside the lists. Until selection confirms the id this is only a guess: hold
+  // even a thrown failure, so an unused read can never affect the page.
+  const earlyEventId = typeof eventParam === "string" && eventParam ? eventParam : null;
+  const earlyRoster = earlyEventId ? Promise.allSettled([loadRoster(supabase, earlyEventId)]) : null;
   const [{ data: events, error: eventsError }, { data: cycleEvents, error: cycleEventsError }] = await Promise.all([
     supabase.rpc("my_grading_events"),
     cycleId ? supabase.from("events").select("id").eq("cycle_id", cycleId) : { data: [], error: null },
@@ -43,9 +52,14 @@ export default async function EventGradingPage({ searchParams }: { searchParams:
   const selected = eventRows.find((row) => row.event_id === eventParam)
     ?? eventRows.find((row) => row.grading_open)
     ?? eventRows[0];
-  const roster = selected
-    ? await screeningRpc<ObservationRow[]>(supabase, "event_observation_roster", { target_event_id: selected.event_id })
-    : null;
+  let roster: Awaited<ReturnType<typeof loadRoster>> | null = null;
+  if (selected && earlyRoster && selected.event_id === earlyEventId) {
+    const [early] = await earlyRoster;
+    if (early.status === "rejected") throw early.reason;
+    roster = early.value;
+  } else if (selected) {
+    roster = await loadRoster(supabase, selected.event_id);
+  }
   const rosterRows = roster?.data ?? [];
   const observedCount = rosterRows.filter((row) => row.observation_id).length;
   const failure = roster?.error ? observationFailure(roster.error) : null;
