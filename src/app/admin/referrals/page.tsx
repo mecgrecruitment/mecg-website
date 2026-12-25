@@ -19,9 +19,11 @@ export default async function ReferralsPage() {
   const supabase = await createClient();
   const [cycleResult, referralsResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status").eq("id", cycleId).single(),
+    // Not an inner embed: a referrer whose profile the reader cannot see must
+    // not drop the referral out of the board's list.
     supabase
       .from("referrals")
-      .select("id,name,email,year_major,reason,status,created_at,referrer_id")
+      .select("id,name,email,year_major,reason,status,created_at,referrer:profiles!referrals_referrer_id_fkey(display_name)")
       .eq("cycle_id", cycleId)
       .order("created_at", { ascending: false }),
   ]);
@@ -30,16 +32,6 @@ export default async function ReferralsPage() {
   const cycle = cycleResult.data;
   if (!cycle) redirect("/member");
   const referrals = referralsResult.data ?? [];
-
-  // Second query rather than an embed: the referrer name is the only thing
-  // needed from profiles and this keeps one referrer's missing profile row from
-  // dropping the referral out of the board's list.
-  const referrerIds = [...new Set(referrals.map((referral) => referral.referrer_id))];
-  const { data: referrers, error: referrersError } = referrerIds.length
-    ? await supabase.from("profiles").select("id,display_name").in("id", referrerIds)
-    : { data: [], error: null };
-  if (referrersError) throw referrersError;
-  const referrerName = new Map((referrers ?? []).map((profile) => [profile.id, profile.display_name]));
 
   const countOf = (status: string) => referrals.filter((referral) => referral.status === status).length;
   const stats = [
@@ -81,7 +73,7 @@ export default async function ReferralsPage() {
                   <p className="text-xs text-muted">Submitted {formatEasternDateTime(referral.created_at)}</p>
                 </div>
                 <p className="mt-2 text-xs text-muted">
-                  {[referral.year_major, `Referred by ${referrerName.get(referral.referrer_id) ?? "a member"}`].filter(Boolean).join(" · ")}
+                  {[referral.year_major, `Referred by ${referral.referrer?.display_name ?? "a member"}`].filter(Boolean).join(" · ")}
                 </p>
                 <div className="mt-3 rounded-xl bg-wash px-3 py-3">
                   <p className="text-xs font-semibold uppercase tracking-label text-muted">Why they may fit</p>
