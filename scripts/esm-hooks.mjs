@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 // "next/server" subpath export, and the "@/*" -> "./src/*" tsconfig path
 // alias. This resolve hook teaches Node's own ESM loader both mappings so
 // route handlers can be imported (and t.mock.module'd) directly in tests.
-export async function resolve(specifier, context, nextResolve) {
+export function resolve(specifier, context, nextResolve) {
   // Next ships extensionless subpaths ("next/server", "next/image", ...) that
   // only a bundler resolves; fall back to the ".js" file Node can find.
   if (specifier.startsWith("next/") && !specifier.endsWith(".js")) {
     try {
-      return await nextResolve(specifier, context);
+      return nextResolve(specifier, context);
     } catch {
       return nextResolve(`${specifier}.js`, context);
     }

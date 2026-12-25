@@ -1,3 +1,6 @@
 // Registered via `node --import ./scripts/esm-loader.mjs`.
-import { register } from "node:module";
-register("./esm-hooks.mjs", import.meta.url);
+// registerHooks runs in the main thread. module.register() would start a second
+// loader thread in every test process, and the suite starts about 250 of them.
+import { registerHooks } from "node:module";
+import { resolve } from "./esm-hooks.mjs";
+registerHooks({ resolve });
