@@ -35,8 +35,8 @@ export default async function DeliberationPage() {
   const supabase = await createClient();
   const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
     supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
-    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,weight,required))").eq("cycle_id", cycleId).order("name"),
+    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score)))").eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
@@ -61,10 +61,14 @@ export default async function DeliberationPage() {
   );
   const speedDatingRound = rounds.find((round) => round.kind === "SPEED_DATING");
   const groupCaseRound = rounds.find((round) => round.kind === "GROUP_CASE");
-  const [speedDatingResult, groupCaseResult] = await Promise.all([
+  const [speedDatingResult, groupCaseResult, votesResult] = await Promise.all([
     speedDatingRound ? screeningRpc<SpeedDatingResults>(supabase, "speed_dating_results", { target_round_id: speedDatingRound.id }) : null,
     groupCaseRound ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: groupCaseRound.id }) : null,
+    // hash_votes is voter-only under RLS; the admin client reads application ids
+    // alone, nothing that could attribute a ballot.
+    stage !== "FINAL" ? createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage) : null,
   ]);
+  if (votesResult?.error) throw votesResult.error;
   if (speedDatingResult?.error) console.error("speed_dating_results failed", speedDatingResult.error);
   if (groupCaseResult?.error) console.error("group_case_results failed", groupCaseResult.error);
   const speedDatingByApplication = new Map((speedDatingResult?.data?.applicants ?? []).map((applicant) => [applicant.applicationId, applicant]));
@@ -74,16 +78,10 @@ export default async function DeliberationPage() {
 
   // An applied stage result moves the status off the ballot, but the board goes
   // through the deck more than once, so anyone this stage voted on stays in it.
-  // hash_votes is voter-only under RLS; the admin client reads application ids
-  // alone, nothing that could attribute a ballot.
   // Include every sealed result from this snapshot even in a large room
   // with more individual votes than fit in one PostgREST response.
   const voted = new Set(snapshot.tally.filter((row) => row.total > 0).map((row) => row.applicationId));
-  if (stage !== "FINAL") {
-    const { data, error } = await createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage);
-    if (error) throw error;
-    for (const vote of data ?? []) voted.add(vote.application_id);
-  }
+  for (const vote of votesResult?.data ?? []) voted.add(vote.application_id);
   const resultOf = (status: string) =>
     stage !== "FINAL" && [HASH_STAGE_RULES[stage].pass, "REJECTED"].includes(status) ? status : null;
   const applications = (appsResult.data ?? []).filter((application) =>

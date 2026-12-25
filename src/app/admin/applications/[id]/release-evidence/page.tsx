@@ -7,6 +7,7 @@ import { applicantCode } from "@/lib/applicant-code";
 import { createClient } from "@/lib/supabase/server";
 import { parseReleaseEvidence, releaseEvidenceHref } from "@/lib/release-evidence";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
+import { preloadWorkspaceNav } from "@/lib/workspace-nav-preload";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
 import ReleaseEvidenceView from "./evidence-view";
@@ -23,6 +24,7 @@ export default async function ReleaseEvidencePage({ params }: { params: Promise<
   if (!application.data) notFound();
   const cycleId = application.data.cycle_id;
   if (!hasPermission(user.memberships, cycleId, "RELEASE")) redirect("/access-denied");
+  preloadWorkspaceNav(cycleId);
   let result;
   try { result = await supabase.rpc("decision_evidence_diagnostics", { target_application_id: id }); }
   catch { result = { data: null, error: { code: "unavailable" } }; }
