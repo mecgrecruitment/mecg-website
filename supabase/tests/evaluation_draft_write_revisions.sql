@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(38);
+select extensions.plan(40);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('69000000-0000-4000-8000-000000000001','draft-one@example.invalid','{"display_name":"Draft evaluator"}'),
  ('69000000-0000-4000-8000-000000000002','draft-two@example.invalid','{"display_name":"Other evaluator"}');
@@ -53,6 +53,12 @@ select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-ass
 select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment','[{"criterionId":"draft-cas-criterion","score":"4","note":"Observed"}]','Newer',(current_setting('test.draft_first')::jsonb->>'revision')::uuid,'30000000-0000-4000-8000-000000000003')$$,'42501','role revoked','revoked member cannot replay receipt');
 set local role postgres;
 update rush.memberships set active=true where user_id='69000000-0000-4000-8000-000000000001';
+update rush.profiles set active=false where id='69000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-assignment')$$,'42501','role revoked','inactive profile cannot load private draft');
+select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment','[{"criterionId":"draft-cas-criterion","score":"4","note":"Observed"}]','Inactive',(current_setting('test.draft_second')::jsonb->>'revision')::uuid,'30000000-0000-4000-8000-000000000009')$$,'42501','role revoked','inactive profile cannot save a draft');
+set local role postgres;
+update rush.profiles set active=true where id='69000000-0000-4000-8000-000000000001';
 insert into rush.conflict_declarations(application_id,declarer_id,reason) values('draft-cas-app','69000000-0000-4000-8000-000000000001','Synthetic conflict');
 set local role authenticated;
 select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-assignment')$$,'42501','conflict declared','recused evaluator cannot load draft');
