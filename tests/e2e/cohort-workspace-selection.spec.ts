@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("explicit synthetic draft survives navigation targets without losing filters or anchors", async ({ page }, testInfo) => {
+test("explicit synthetic draft survives navigation targets without losing filters or anchors", { tag: "@phone" }, async ({ page }, testInfo) => {
   await page.goto("/apply/test-harness/cohort?cycleId=draft-cycle");
   await expect(page.getByRole("combobox", { name: "Cohort", exact: true })).toHaveValue("draft-cycle");
   await expect(page.getByRole("link", { name: "Recruitment", exact: true })).toHaveAttribute("href", "/admin?filter=pending&cycleId=draft-cycle#applicants");

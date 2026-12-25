@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("blocked evidence identifies each round, counts and a safe authorized repair destination", async ({ page }, testInfo) => {
+test("blocked evidence identifies each round, counts and a safe authorized repair destination", { tag: "@phone" }, async ({ page }, testInfo) => {
   await page.goto("/apply/test-harness/release-evidence");
   await expect(page.getByRole("heading", { name: "Evidence requirements are not met", exact: true })).toBeVisible();
   const closed = page.getByRole("region", { name: "Group Case — synthetic closed round", exact: true });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("on a phone, the tapped logo grows and pushes the others aside", async ({ page }) => {
+test("on a phone, the tapped logo grows and pushes the others aside", { tag: "@phone" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/work");

@@ -57,7 +57,7 @@ for (const stall of ["headers", "body"] as const) {
   });
 }
 for (const choice of ["local", "server"] as const) {
-  test(`a conflict preserves both private copies and requires explicit ${choice} choice`, async ({ page }, testInfo) => {
+  test(`a conflict preserves both private copies and requires explicit ${choice} choice`, { tag: "@phone" }, async ({ page }, testInfo) => {
     const bodies: Write[] = [];
     await page.route("**/api/member/group-case/ratings", async (route) => {
       const body: Write = route.request().postDataJSON(); bodies.push(body);
@@ -123,7 +123,7 @@ test("clearing all local observations after an unknown first save still permits 
   await expect(page.getByText("Evidence saved · review incomplete", { exact: true })).toBeVisible();
 });
 
-test("a note receipt arriving between star pointer-down and pointer-up preserves the rating click", async ({ page }) => {
+test("a note receipt arriving between star pointer-down and pointer-up preserves the rating click", { tag: "@phone" }, async ({ page }) => {
   const bodies: Write[] = [];
   let finish = () => {};
   const gate = new Promise<void>((resolve) => { finish = resolve; });

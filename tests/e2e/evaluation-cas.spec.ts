@@ -145,7 +145,7 @@ test("a stalled successful JSON body times out and retries the exact committed r
   await expect(page.getByText("Draft saved across devices.")).toBeVisible();
 });
 
-test("a save error arriving between pointer down and up does not steal a native rating choice", async ({ page }) => {
+test("a save error arriving between pointer down and up does not steal a native rating choice", { tag: "@phone" }, async ({ page }) => {
   let requested = false; let release = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   await open(page, async (route) => { requested = true; await gate; await route.fulfill({ status: 503, json: { error: "Save unavailable" } }); });

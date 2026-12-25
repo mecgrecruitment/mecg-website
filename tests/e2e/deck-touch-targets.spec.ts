@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const width of [320, 390]) {
-  test(`discussion controls retain 44px targets without overflow at ${width}px`, async ({ page }, testInfo) => {
+  test(`discussion controls retain 44px targets without overflow at ${width}px`, { tag: "@phone" }, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/api/admin/hash/live?cycleId=synthetic-deck-cycle", (route) => route.fulfill({ json: { stage: "GROUP_CASE", presentingId: null, tally: [] } }));
@@ -29,7 +29,7 @@ for (const width of [320, 390]) {
 }
 
 for (const viewport of [{ width: 320, height: 900 }, { width: 390, height: 844 }, { width: 1280, height: 900 }]) {
-  test(`discussion identity keeps the ready voting action accessible at ${viewport.width}px`, async ({ page }, testInfo) => {
+  test(`discussion identity keeps the ready voting action accessible at ${viewport.width}px`, { tag: "@phone" }, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     let applied = 0;

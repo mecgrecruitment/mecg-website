@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("a 500-outcome review filters the view, preserves the full cohort and restores keyboard focus", async ({ page }) => {
+test("a 500-outcome review filters the view, preserves the full cohort and restores keyboard focus", { tag: "@phone" }, async ({ page }) => {
   const outcomes = ["OFFER", "WAITLIST", "REJECT", "PROCEDURAL_REVIEW"];
   const items = Array.from({ length: 500 }, (_, index) => ({ decisionId: `decision-${index}`, applicationId: `app-${index}`, outcome: outcomes[index % 4], reasonCode: index % 3 === 0 ? "EVIDENCE_NOT_READY" : null }));
   const applicantLabels = Object.fromEntries(items.map((item, index) => [item.applicationId, `Applicant ${index.toString(16).toUpperCase().padStart(6, "0")}`]));

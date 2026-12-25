@@ -85,7 +85,7 @@ test("profile fields cannot drift from the pending save", async ({ page }) => {
   await expect(page.getByLabel("Display name", { exact: true })).toBeEnabled();
 });
 
-test("mobile cohort changes close navigation and Escape returns focus", async ({ page }) => {
+test("mobile cohort changes close navigation and Escape returns focus", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
@@ -102,7 +102,7 @@ test("mobile cohort changes close navigation and Escape returns focus", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("selected section scrolls the strip without moving the page", async ({ page }) => {
+test("selected section scrolls the strip without moving the page", { tag: "@phone" }, async ({ page }) => {
   await open(page);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   const selected = page.getByRole("link", { name: "Section 12", exact: true });
@@ -128,7 +128,7 @@ test("an unconfirmed profile save keeps changes available for a deliberate retry
   expect(attempts).toBe(2);
 });
 
-test("shared navigation and applicant refresh provide 44px touch targets", async ({ page }) => {
+test("shared navigation and applicant refresh provide 44px touch targets", { tag: "@phone" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const menu = page.getByRole("button", { name: "Menu", exact: true });
