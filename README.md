@@ -57,6 +57,13 @@ npm run supabase:verify-project
 npm run verify:backend
 ```
 
+`npm run check` runs the type check, lint and unit tests as one command and skips any
+that already passed on the same files. On a shared machine, queue that one command
+rather than each check. Add `-- --build` for a production build.
+
+In a new worktree, copy `node_modules` (`cp -a --reflink=auto`) or run `npm ci`. Do not
+symlink it: Turbopack rejects a `node_modules` that points outside the project.
+
 Run the gates in order. MECG project precedence comes first: `supabase:verify-project`
 fails unless both `.env.local` and the Supabase CLI link point to the healthy MECG
 Recruitment project. Run `npm run supabase:link` to repair a missing or incorrect

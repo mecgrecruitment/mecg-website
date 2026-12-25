@@ -1,0 +1,8 @@
+{
+  // Source only, like a clean CI checkout. tsconfig.json also reads the route types that
+  // next dev and next build leave in .next, which go stale and fail unrelated checks.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "tsBuildInfoFile": ".cache/check.tsbuildinfo" },
+  "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
+  "exclude": ["node_modules", "coverage", "test-results", ".next", "next-env.d.ts"]
+}
