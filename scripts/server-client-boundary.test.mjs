@@ -21,7 +21,16 @@ test("App Router server modules do not call client exports", () => {
   const entryPoints = ts.sys.readDirectory(app, [".ts", ".tsx", ".js", ".jsx"])
     .filter((file) => /[/\\](page|layout|template|default|loading|not-found|route)\.[jt]sx?$/.test(file));
   assert.ok(entryPoints.length > 0, "Expected App Router entry points");
-  const program = ts.createProgram(entryPoints, options);
+  // Only src files matter here. Leaving packages and the standard library unresolved
+  // skips parsing about 1,000 declaration files on every build.
+  const checkOptions = { ...options, noLib: true, types: [], incremental: false };
+  const host = ts.createCompilerHost(checkOptions);
+  const cache = ts.createModuleResolutionCache(process.cwd(), (name) => name, checkOptions);
+  host.resolveModuleNameLiterals = (literals, containingFile) => literals.map(({ text }) =>
+    /^(\.|@\/)/.test(text)
+      ? ts.resolveModuleName(text, containingFile, checkOptions, ts.sys, cache)
+      : { resolvedModule: undefined });
+  const program = ts.createProgram(entryPoints, checkOptions, host);
   const checker = program.getTypeChecker();
   const visited = new Set();
   const invalidCalls = [];
