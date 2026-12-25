@@ -3,7 +3,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(89);
+select extensions.plan(90);
 
 insert into auth.users(id, email, raw_user_meta_data) values
   ('40000000-0000-4000-8000-000000000001', 'sh-owner@example.invalid', '{"display_name":"Stage hash owner"}'::jsonb),
@@ -260,6 +260,16 @@ select extensions.throws_ok(
   $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', 'NO', '', '40000000-0000-4000-8000-000000000011', 'SPEED_DATING')$$,
   '55000', 'the Hash stage changed. Reload before voting', 'a stale member ballot cannot write into another stage'
 );
+set local role postgres;
+update rush.profiles set active = false where id = '40000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select extensions.throws_ok(
+  $$select rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', 'NO', '', '40000000-0000-4000-8000-000000000011', 'GROUP_CASE')$$,
+  '42501', 'membership required', 'an inactive profile cannot vote'
+);
+set local role postgres;
+update rush.profiles set active = true where id = '40000000-0000-4000-8000-000000000002';
+set local role authenticated;
 select extensions.ok(rush.cast_hash_vote('40000000-0000-4000-8000-000000000034', null, ''), 'a member can withdraw their vote before sealing');
 set local "request.jwt.claim.sub" = '40000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"http://127.0.0.1:54321/auth/v1","sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}';

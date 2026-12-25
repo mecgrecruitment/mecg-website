@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { isEvaluationDraftRevision, parseEvaluationDraftWriteResult } from "@/lib/evaluation-draft-write";
@@ -24,7 +24,7 @@ function parseRatings(value: unknown) {
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { assignmentId } = await params;
   const { body, response } = await readJsonObject(req, 128 * 1024);
   if (response) return response;

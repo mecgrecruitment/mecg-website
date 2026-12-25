@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { HASH_STAGES, type HashStage } from "@/lib/hash-tally";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
 
 const HASH_VOTES = new Set(["YES", "NO", "UNSURE"]);
 
 export async function POST(req: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { body, response } = await readJsonObject(req, 8 * 1024);
   if (response) return response;
   const applicationId = typeof body.applicationId === "string" ? body.applicationId : "";

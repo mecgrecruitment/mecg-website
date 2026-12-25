@@ -1,10 +1,11 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(49);
+select extensions.plan(57);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('79000000-0000-4000-8000-000000000001','screen-cas-one@example.invalid','{"display_name":"Synthetic reader"}'),
- ('79000000-0000-4000-8000-000000000002','screen-cas-two@example.invalid','{"display_name":"Synthetic replacement"}');
+ ('79000000-0000-4000-8000-000000000002','screen-cas-two@example.invalid','{"display_name":"Synthetic replacement"}'),
+ ('79000000-0000-4000-8000-000000000003','screen-cas-applicant@example.invalid','{"display_name":"Synthetic applicant"}');
 insert into rush.auth_identities(issuer,subject,app_user_id)
  select 'https://screen-cas.example.invalid',id::text,id from rush.profiles where id::text like '79000000-%';
 update rush.rush_cycles set status='CLOSED' where status in ('DRAFT','OPEN','IN_PROCESS','DECISION_LOCK');
@@ -65,6 +66,24 @@ select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-
 select extensions.throws_ok($$select rush.save_screening_review_draft_v2('screen-cas-assignment','[{"criterionId":"screen-cas-criterion","score":"4","note":"Observed"}]','Newer','ADVANCE',(current_setting('test.screen_first')::jsonb->>'revision')::uuid,'50000000-0000-4000-8000-000000000003')$$,'42501','reviewer access revoked','revoked role cannot replay receipt');
 set local role postgres;
 update rush.memberships set active=true where user_id='79000000-0000-4000-8000-000000000001';
+update rush.pnms set auth_user_id='79000000-0000-4000-8000-000000000003' where id='screen-cas-pnm';
+insert into rush.application_documents(id,application_id,owner_user_id,cycle_id,object_path,original_filename,declared_size,verified_size,sha256,page_count,status,ready_at)
+ values('screen-cas-document','screen-cas-app','79000000-0000-4000-8000-000000000003','screen-cas-cycle','79000000-0000-4000-8000-000000000003/screen-cas-cycle/79000000-0000-4000-8000-0000000000d1.pdf','resume.pdf',100,100,repeat('0',64),1,'READY',now());
+update rush.applications set resume_storage_path='79000000-0000-4000-8000-000000000003/screen-cas-cycle/79000000-0000-4000-8000-0000000000d1.pdf' where id='screen-cas-app';
+update rush.profiles set active=false where id='79000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-cas-assignment')$$,'42501','reviewer access revoked','inactive profile cannot load');
+select extensions.throws_ok($$select rush.save_screening_review_draft_v2('screen-cas-assignment','[{"criterionId":"screen-cas-criterion","score":"4","note":"Observed"}]','Inactive','ADVANCE',(current_setting('test.screen_second')::jsonb->>'revision')::uuid,'50000000-0000-4000-8000-000000000009')$$,'42501','reviewer access revoked','inactive profile cannot save a draft');
+select extensions.throws_ok($$select rush.submit_screening_review_v2('screen-cas-assignment','[{"criterionId":"screen-cas-criterion","score":4,"note":"Observed"}]','Sufficient synthetic evidence for final review.','ADVANCE',(current_setting('test.screen_second')::jsonb->>'revision')::uuid)$$,'42501','reviewer access revoked','inactive profile cannot submit a review');
+select extensions.throws_ok($$select rush.recuse_screening_assignment_v2('screen-cas-assignment','Synthetic recusal reason')$$,'P0002','assignment not found','inactive profile cannot recuse');
+select extensions.is(rush.next_screening_assignment('screen-cas-assignment'),null,'inactive profile gets no next assignment');
+select extensions.throws_ok($$select rush.authorize_screening_resume('screen-cas-assignment')$$,'P0002','assignment not found','inactive profile cannot open the resume');
+set local role postgres;
+update rush.profiles set active=true where id='79000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select extensions.is(rush.next_screening_assignment('screen-cas-assignment'),'screen-cas-assignment','active reviewer gets the next open assignment');
+select extensions.is(rush.authorize_screening_resume('screen-cas-assignment'),'79000000-0000-4000-8000-000000000003/screen-cas-cycle/79000000-0000-4000-8000-0000000000d1.pdf','active reviewer can open the resume');
+set local role postgres;
 insert into rush.conflict_declarations(application_id,declarer_id,reason) values('screen-cas-app','79000000-0000-4000-8000-000000000001','Synthetic conflict');
 set local role authenticated;
 select extensions.throws_ok($$select rush.get_screening_review_draft_v2('screen-cas-assignment')$$,'42501','conflict declared','conflict blocks draft access');

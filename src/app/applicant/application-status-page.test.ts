@@ -30,7 +30,7 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
     },
   };
   t.mock.module("next/image", { defaultExport: ({ src, alt, width, height, className, style }: { src: string; alt: string; width: number; height: number; className?: string; style?: CSSProperties }) => createElement("img", { src, alt, width, height, className, style }) });
-  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({}), currentDestination: async () => "/apply" } });
+  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({ id: "applicant-user" }), destinationForUser: async () => "/apply" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const empty = () => null;
   t.mock.module("@/components/logout-button", { defaultExport: empty });

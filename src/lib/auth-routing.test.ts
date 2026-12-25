@@ -22,7 +22,7 @@ test("current auth routing preserves a repeat applicant's editable intake lifecy
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => null, resolveCurrentIdentity: async () => ({ appUserId: "returning-applicant" }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-  const { currentDestination } = await import("./auth.ts");
+  const { currentDestination, destinationForUser } = await import("./auth.ts");
 
   assert.equal(await currentDestination(), "/apply");
   assert.equal(intakeReads, 0);
@@ -41,4 +41,18 @@ test("current auth routing preserves a repeat applicant's editable intake lifecy
   const before = intakeReads;
   assert.equal(await currentDestination(), "/member");
   assert.equal(intakeReads, before);
+
+  // A caller can share an intake read it already started.
+  type Client = Parameters<typeof destinationForUser>[0];
+  const route = (shared?: Parameters<typeof destinationForUser>[2]) => destinationForUser(client as unknown as Client, "returning-applicant", shared);
+  const failed = () => Promise.resolve({ data: null, error: { message: "shared intake unavailable" } });
+  assert.equal(await route(failed()), "/member"); // not read for internal roles
+  internal = false;
+  await assert.rejects(route(failed()), { message: "shared intake unavailable" });
+  assert.equal(await route(Promise.resolve({ data: { open: true, cycleId: "later-cycle", draft: {} }, error: null })), "/apply");
+  assert.equal(await route(Promise.resolve({ data: { open: false, cycleId: null, draft: null }, error: null })), "/applicant");
+  assert.equal(intakeReads, before);
+  intakeError = null;
+  assert.equal(await route(), "/applicant"); // without it, the read still happens here
+  assert.equal(intakeReads, before + 1);
 });

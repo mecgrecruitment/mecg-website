@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { isScreeningRevision, parseScreeningActionResult, parseScreeningDraftWriteResult } from "@/lib/screening-draft-write";
@@ -26,8 +26,7 @@ function parseScreeningRatings(value: unknown) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { body, response } = await readJsonObject(request, 128 * 1024);
   if (response) return response;
   const assignmentId = typeof body.assignmentId === "string" ? body.assignmentId : "";

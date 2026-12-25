@@ -14,3 +14,4 @@ export const requireMember = currentUser;
 export const requireAdmin = currentUser;
 export const requireBoard = currentUser;
 export async function currentDestination() { return (await cookies()).get('preview-role')?.value === 'applicant' ? '/applicant' : '/member'; }
+export const destinationForUser = currentDestination;

@@ -78,6 +78,8 @@ export default async function ApplyPage() {
   const isEmailUnverified = (error: unknown) =>
     typeof error === "object" && error !== null && (error as { code?: unknown }).code === "EMAIL_UNVERIFIED";
   let destination: Awaited<ReturnType<typeof currentDestination>> = null;
+  // Head start only: the await below shares this promise through React cache, and routing never reads it.
+  void currentUser().catch(() => {});
   try { destination = await currentDestination(); } catch (error) {
     if (isEmailUnverified(error)) emailUnverified = true;
     else authUnavailable = true;

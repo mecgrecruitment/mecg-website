@@ -6,6 +6,12 @@ import { NextRequest } from "next/server";
 // reject before it touches Supabase. Session routes get `currentUser()`
 // stubbed to null; cron routes get a CRON_SECRET with no matching
 // Authorization header. Adding a route is one row below.
+// One exception: the admin headshot route starts its read-only access check
+// beside the session lookup. It must still answer 401 when that check throws.
+//
+// "signed-session" routes check only the verified session and leave the actor,
+// active profile and role to their database function. Their `currentUser()` stub
+// throws, so a user lookup fails the test instead of looking like a rejection.
 //
 // "./" is relative to src/app/api. Handlers that live outside it, under
 // src/app/{admin,member,applicant}, are reached with "../"; they are as
@@ -19,13 +25,13 @@ import { NextRequest } from "next/server";
 //   auth/callback                      - retired, answers 410 to everyone
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-type Guard = "session" | "cron";
+type Guard = "session" | "signed-session" | "cron";
 type Handler = (req: NextRequest, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
 const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: Guard }> = [
   { path: "../admin/consulting/file/[id]/[name]/route.ts", methods: ["GET"], expect: 401 },
   { path: "./admin/applications/[id]/headshot/route.ts", methods: ["GET"], expect: 401 },
-  { path: "./admin/applications/[id]/resume/route.ts", methods: ["GET"], expect: 401 },
+  { path: "./admin/applications/[id]/resume/route.ts", methods: ["GET"], expect: 401, guard: "signed-session" },
   { path: "./admin/decisions/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/events/[id]/assisted-checkin/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/events/[id]/rotate/route.ts", methods: ["POST"], expect: 401 },
@@ -65,14 +71,13 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./projects/delivery/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/buddy/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/conflicts/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./member/evaluations/[assignmentId]/draft/route.ts", methods: ["GET", "PUT", "DELETE"], expect: 401 },
-  { path: "./member/evaluations/[assignmentId]/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./member/hash-votes/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/evaluations/[assignmentId]/draft/route.ts", methods: ["GET", "PUT", "DELETE"], expect: 401, guard: "signed-session" },
+  { path: "./member/evaluations/[assignmentId]/route.ts", methods: ["POST"], expect: 401, guard: "signed-session" },
+  { path: "./member/group-case/ratings/route.ts", methods: ["POST"], expect: 401, guard: "signed-session" },
+  { path: "./member/hash-votes/route.ts", methods: ["POST"], expect: 401, guard: "signed-session" },
   { path: "./member/impressions/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/profile/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/referrals/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./member/screening/draft/route.ts", methods: ["GET", "PUT"], expect: 401 },
-  { path: "./member/screening/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/coffee-chats/route.ts", methods: ["POST"], expect: 401 },
   { path: "./admin/hash/live/private/route.ts", methods: ["GET"], expect: 401 },
   { path: "./admin/hash/live/route.ts", methods: ["GET"], expect: 401 },
@@ -86,12 +91,13 @@ const ROUTES: Array<{ path: string; methods: Method[]; expect: number; guard?: G
   { path: "./member/budget/actions/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/budget/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/consulting/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./member/group-case/ratings/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/outreach/route.ts", methods: ["GET", "PATCH"], expect: 401 },
   { path: "./member/placements/remove/route.ts", methods: ["POST"], expect: 401 },
   { path: "./member/placements/route.ts", methods: ["POST"], expect: 401 },
-  { path: "./member/screening/[assignmentId]/resume/route.ts", methods: ["GET"], expect: 401 },
-  { path: "./member/speed-dating/ratings/route.ts", methods: ["POST"], expect: 401 },
+  { path: "./member/screening/draft/route.ts", methods: ["GET", "PUT"], expect: 401, guard: "signed-session" },
+  { path: "./member/screening/[assignmentId]/resume/route.ts", methods: ["GET"], expect: 401, guard: "signed-session" },
+  { path: "./member/screening/route.ts", methods: ["POST"], expect: 401, guard: "signed-session" },
+  { path: "./member/speed-dating/ratings/route.ts", methods: ["POST"], expect: 401, guard: "signed-session" },
   { path: "../admin/people/onboarding/route.ts", methods: ["POST"], expect: 401 },
   { path: "../applicant/onboarding/route.ts", methods: ["POST"], expect: 401 },
   { path: "../applicant/schedule/route.ts", methods: ["POST"], expect: 401 },
@@ -113,7 +119,14 @@ for (const row of ROUTES) {
     test(`${row.path} ${method} -> ${row.expect}`, async (t) => {
       // Node loads these handlers outside Next's server module environment.
       t.mock.module("server-only", { namedExports: {} });
-      t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+      t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => {
+        if (row.guard === "signed-session") throw new Error("user lookup not allowed");
+        return null;
+      } } });
+      t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => {
+        if (row.guard !== "signed-session") throw new Error("not the guard this route declares");
+        return null;
+      } } });
       t.mock.module("@/lib/rate-limit", {
         namedExports: {
           checkRateLimit: async () => true,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/workspace-link";
 import { redirect } from "next/navigation";
-import { currentDestination, requireUser } from "@/lib/auth";
+import { destinationForUser, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import PortalShell from "@/components/portal-shell";
 import LogoutButton from "@/components/logout-button";
@@ -116,20 +116,27 @@ function OutcomeCard({ outcome }: { outcome: string }) {
 
 export default async function ApplicantDashboard({ searchParams }: { searchParams: Promise<{ submitted?: string; action?: string; slot?: string }> }) {
   const { submitted, action, slot } = await searchParams;
-  await requireUser();
-  const destination = await currentDestination();
-  // /apply is allowed through. A past applicant with a newly open cycle is now
-  // routed there on login, but must still be able to open their own history.
-  if (destination !== "/applicant" && destination !== "/apply") redirect(destination ?? "/login");
+  const user = await requireUser();
   const supabase = await createClient();
-  const [dashboard, schedule, intake, deadlinesResult, recruitment, onboardingResult] = await Promise.all([
+  // The routing check and this page both need the intake. A Supabase query sends
+  // again on every await, so start it once as a real promise and share that.
+  const intakeRead = Promise.resolve(supabase.rpc("intake_schema"));
+  // Every read here returns only the caller's own rows or public dates, so it
+  // can run beside the routing check. Nothing is used until that check passes.
+  const [destination, dashboard, schedule, intake, deadlinesResult, recruitment, onboardingResult, intakeResult] = await Promise.all([
+    destinationForUser(supabase, user.id, intakeRead),
     supabase.rpc("applicant_dashboard"),
     supabase.rpc("applicant_schedule"),
     supabase.rpc("can_start_application"),
     supabase.rpc("my_offer_deadlines"),
     supabase.rpc("public_recruitment"),
     onboardingRpc<unknown>(supabase, "my_member_onboarding"),
+    intakeRead,
   ]);
+  // /apply is allowed through. A past applicant with a newly open cycle is now
+  // routed there on login, but must still be able to open their own history.
+  // This stays ahead of the dashboard checks: staff have no dashboard rows.
+  if (destination !== "/applicant" && destination !== "/apply") redirect(destination);
   if (dashboard.error) throw dashboard.error;
   const dashboardApplications = dashboard.data;
   if (!dashboardApplications?.length) redirect("/apply");
@@ -138,16 +145,15 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
   const needsReceipt = !heroEditable && heroApplication.display_status !== "WITHDRAWN";
   const editableIds = dashboardApplications.filter((item) => editableApplicationStatus(item)).map((item) => item.application_id);
   // Scope every follow-up lookup to the authenticated dashboard, never to a URL.
-  const [messagesResult, receiptResult, intakeResult, ownedResult] = await Promise.all([
+  const [messagesResult, receiptResult, ownedResult] = await Promise.all([
     supabase.from("messages").select("id,kind,subject,created_at,application_id")
       .in("application_id", dashboardApplications.map((item) => item.application_id))
       .order("created_at", { ascending: false }),
     needsReceipt ? supabase.from("applications").select("id,status,submitted_at")
       .eq("id", heroApplication.application_id).maybeSingle() : null,
-    editableIds.length ? supabase.rpc("intake_schema") : null,
     editableIds.length ? supabase.from("applications").select("id,cycle_id,status").in("id", editableIds) : null,
   ]);
-  const editableIntake = intakeResult?.error ? null : intakeResult?.data;
+  const editableIntake = intakeResult.error ? null : intakeResult.data;
   const ownedEditableApplications = ownedResult?.error ? null : ownedResult?.data;
   const receipt = !receiptResult?.error && needsReceipt
     ? submissionReceipt(receiptResult?.data, heroApplication.application_id) : null;
@@ -159,7 +165,7 @@ export default async function ApplicantDashboard({ searchParams }: { searchParam
   const timeline = recruitment.error ? [] : recruitmentDates(recruitment.data);
   for (const [resource, problem] of [
     ["applicant schedule", scheduleState.kind === "unavailable"],
-    ["applicant editing access", intakeResult?.error], ["applicant application identity", ownedResult?.error],
+    ["applicant editing access", editableIds.length && intakeResult.error], ["applicant application identity", ownedResult?.error],
     ["member onboarding", onboardingResult.error], ["applicant message", messagesResult.error],
     ["applicant receipt", needsReceipt && !receipt], ["offer deadline", deadlinesResult.error],
     ["recruitment schedule", recruitment.error], ["current application availability", intake.error],

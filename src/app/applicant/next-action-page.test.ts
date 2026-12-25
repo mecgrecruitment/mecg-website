@@ -38,7 +38,7 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
       return { select() { return { in(column: string, ids: string[]) { assert.equal(column, "application_id"); assert.deepEqual(ids, ["app-1"]); return this; }, async order() { return { data: [], error: null }; } }; } }; },
   };
   const empty = () => null;
-  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({}), currentDestination: async () => "/applicant" } });
+  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({ id: "applicant-user" }), destinationForUser: async () => "/applicant" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/components/portal-shell", { defaultExport: ({ children }: { children: ReactNode }) => createElement("main", null, children) });
   t.mock.module("@/components/logout-button", { defaultExport: empty });

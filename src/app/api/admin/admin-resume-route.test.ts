@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 const APPLICATION_ID = "11111111-1111-1111-1111-111111111111";
 const PATH = `22222222-2222-2222-2222-222222222222/cycle/${APPLICATION_ID}.pdf`;
 const SIGNED_URL = `https://storage.example/object/sign/resumes/${PATH}?token=read-token`;
-const USER = { id: "user-1", memberships: [] };
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 
 function request() {
   return new NextRequest(`http://localhost/api/admin/applications/${APPLICATION_ID}/resume`);
@@ -20,7 +20,7 @@ function importRoute(testCase: string) {
 }
 
 test("admin resume route requires authentication", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => null } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
   const { GET } = await importRoute("unauthorized");
 
@@ -31,7 +31,7 @@ test("admin resume route requires authentication", async (t) => {
 
 test("admin resume route returns forbidden when the access RPC denies the user", async (t) => {
   const client = { rpc: async () => ({ data: null, error: { code: "42501", message: "forbidden" } }) };
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const { GET } = await importRoute("forbidden");
 
@@ -42,7 +42,7 @@ test("admin resume route returns forbidden when the access RPC denies the user",
 
 test("admin resume route returns not found for an application without an attached resume", async (t) => {
   const client = { rpc: async () => ({ data: null, error: { code: "P0002", message: "resume not found" } }) };
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const { GET } = await importRoute("not-found");
 
@@ -67,7 +67,7 @@ test("admin resume route streams an authorized PDF without exposing the storage 
       },
     }) },
   };
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
     assert.equal(String(input), SIGNED_URL);
@@ -91,7 +91,7 @@ test("admin resume route reports a signed URL failure as unavailable", async (t)
     rpc: async () => ({ data: PATH, error: null }),
     storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: { message: "storage failed" } }) }) },
   };
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const { GET } = await importRoute("storage-failure");
 
@@ -102,7 +102,8 @@ test("admin resume route reports a signed URL failure as unavailable", async (t)
 
 test("admin resume route reports a failed lookup as an outage, not a denial", async (t) => {
   const client = { rpc: async () => ({ data: null, error: { code: "", message: "fetch failed" } }) };
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "user-1" }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
   t.mock.method(console, "error", () => undefined);

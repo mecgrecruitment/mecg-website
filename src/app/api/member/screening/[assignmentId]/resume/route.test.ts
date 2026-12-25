@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
-const USER = { id: "member-1", email: "m@umich.edu", name: "Member", active: true, memberships: [] };
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 const SIGNED_URL = "https://storage.example/resumes/signed.pdf";
 
 async function importRoute(testCase: string) {
@@ -27,7 +27,7 @@ function client(rpcResult: { data: unknown; error: unknown }) {
 }
 
 test("GET screening resume returns 401 when signed out", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => null } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
   });
@@ -37,7 +37,7 @@ test("GET screening resume returns 401 when signed out", async (t) => {
 });
 
 test("GET screening resume returns 404 when the RPC reports P0002", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: null, error: { code: "P0002", message: "not found" } }) },
   });
@@ -49,7 +49,7 @@ test("GET screening resume returns 404 when the RPC reports P0002", async (t) =>
 });
 
 test("GET screening resume reports a failed authorization check as 503, not Forbidden", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: null, error: { code: "XX000", message: "failed" } }) },
   });
@@ -59,7 +59,7 @@ test("GET screening resume reports a failed authorization check as 503, not Forb
 });
 
 test("GET screening resume proxies the signed URL's bytes as an inline PDF", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: "cycle-1/app-1/resume.pdf", error: null }) },
   });
@@ -77,7 +77,7 @@ test("GET screening resume proxies the signed URL's bytes as an inline PDF", asy
 });
 
 test("GET screening resume returns 502 when storage refuses the signed URL", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => client({ data: "cycle-1/app-1/resume.pdf", error: null }) },
   });

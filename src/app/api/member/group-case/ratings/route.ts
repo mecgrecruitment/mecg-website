@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 
 import { parseGroupCaseWriteRequest, parseGroupCaseWriteResult } from "@/lib/group-case-write";
 
 export async function POST(req: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const parsedBody = await readJsonBody(req, 16 * 1024);
   if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });

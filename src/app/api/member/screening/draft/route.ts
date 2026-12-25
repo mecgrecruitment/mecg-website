@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { parseScreeningDraftSnapshot, parseScreeningDraftWrite, parseScreeningDraftWriteResult, sameScreeningDraft } from "@/lib/screening-draft-write";
@@ -11,7 +11,7 @@ function assignmentIdFrom(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const assignmentId = assignmentIdFrom(request);
   if (!assignmentId) return NextResponse.json({ error: "Assignment required" }, { status: 400 });
   const supabase = await createClient();
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const assignmentId = assignmentIdFrom(request);
   if (!assignmentId) return NextResponse.json({ error: "Assignment required" }, { status: 400 });
   const parsedBody = await readJsonBody(request, 96 * 1024);
