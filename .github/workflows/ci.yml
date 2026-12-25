@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # ready_for_review starts the browser jobs that draft pull requests skip.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -105,8 +107,10 @@ jobs:
 
   # The 480-odd browser tests split across four machines, each serving the
   # same build.
+  # Draft pull requests skip this and workbench-ui; mark one ready to run them.
   e2e:
     needs: build
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -152,7 +156,7 @@ jobs:
   # wait for the build.
   workbench-ui:
     needs: changes
-    if: needs.changes.outputs.workbench == 'true'
+    if: needs.changes.outputs.workbench == 'true' && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
