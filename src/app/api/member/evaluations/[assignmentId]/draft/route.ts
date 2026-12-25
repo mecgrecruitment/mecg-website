@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { parseEvaluationDraftSnapshot, parseEvaluationDraftWrite, parseEvaluationDraftWriteResult } from "@/lib/evaluation-draft-write";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { assignmentId } = await params;
   const { data, error } = await screeningRpc<unknown>(await createClient(), "get_evaluation_draft_v2", { target_assignment_id: assignmentId });
   if (error) { const mapped = mapRpcError(error, "Could not load evaluation draft"); return NextResponse.json(mapped.body, { status: mapped.status }); }
@@ -16,7 +16,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ass
 }
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { assignmentId } = await params;
   const parsedBody = await readJsonBody(req, 96 * 1024);
   if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
@@ -34,6 +34,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ assi
 
 // No browser consumer uses deletion. Unconditional deletion would bypass CAS.
 export async function DELETE() {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   return NextResponse.json({ error: "Draft deletion is unavailable. Use the evaluation workspace to resolve saved copies." }, { status: 405, headers: { Allow: "GET, PUT" } });
 }
