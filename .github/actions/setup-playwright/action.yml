@@ -1,0 +1,26 @@
+name: Playwright Chromium
+description: Headless Chromium for the installed Playwright version, with the download cached.
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+    - id: browsers
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.playwright }}-chromium-shell
+    # Every run is headless and uses chrome-headless-shell, so the full browser
+    # is not downloaded.
+    - if: steps.browsers.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --only-shell chromium
+    # The Ubuntu runner image ships Google Chrome, so the shared libraries are
+    # already there. Run apt only if a future image drops one.
+    - name: Install missing Chromium system libraries
+      shell: bash
+      run: |
+        browser=$(find "$HOME/.cache/ms-playwright" -name chrome-headless-shell -type f -print -quit)
+        test -n "$browser" || { echo "chrome-headless-shell was not installed"; exit 1; }
+        if ldd "$browser" | grep 'not found'; then npx playwright install-deps chromium; fi
