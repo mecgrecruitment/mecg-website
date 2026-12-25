@@ -163,12 +163,12 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const user = await requireAdmin();
   const supabase = await createClient();
   const [scope, { data: conflict, error: conflictError }] = await Promise.all([
-    supabase.from("applications").select("id,cycle_id").eq("id", id).neq("status", "DRAFT").maybeSingle(),
+    supabase.from("applications").select("id,cycle_id,pnm_id").eq("id", id).neq("status", "DRAFT").maybeSingle(),
     supabase.from("conflict_declarations").select("id").eq("application_id", id).eq("declarer_id", user.id).maybeSingle(),
   ]);
   if (scope.error) throw scope.error;
   if (!scope.data || scope.data.id !== id) notFound();
-  const cycleId = scope.data.cycle_id;
+  const { cycle_id: cycleId, pnm_id: pnmId } = scope.data;
   const returnTo = withWorkspaceCycle(requestedReturnTo, cycleId);
   const canManageCycle = hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
   const canOperate = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS");
@@ -201,9 +201,40 @@ export default async function ApplicantDossier({ params, searchParams }: { param
     );
   }
 
-  const [profile, roster] = await Promise.all([
+  // Actor names arrive with the activity rows. The blind panel view never requests them.
+  const auditEventsFor = (resource: "Application" | "Decision", ids: string[]) => panelOnly
+    ? supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", resource).in("resource_id", ids)
+    : supabase.from("audit_events").select("id,actor_id,action,created_at,actor:profiles!audit_events_actor_id_fkey(display_name)").eq("resource", resource).in("resource_id", ids);
+  const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
+  // One batch, only after the recusal check above. The committee view stops at the
+  // resume and attendance, so it never requests evaluations, decisions or audit.
+  // The blind panel view never requests the resume record.
+  const [profile, roster, documentResult, checkinsResult, review] = await Promise.all([
     loadDossierProfile(supabase, cycleId, id, panelOnly ? "panel" : committeeOnly ? "committee" : "operator"),
     optionalWorkspaceRead(cycleId, "dossier_navigation", loadRecruitmentRoster(supabase, cycleId, panelOnly ? "panel" : "navigation")),
+    panelOnly ? null
+      : supabase
+        .from("application_documents")
+        .select("object_path,original_filename,verified_size,page_count,ready_at")
+        .eq("application_id", id)
+        .eq("status", "ATTACHED"),
+    supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", pnmId).eq("events.cycle_id", cycleId),
+    committeeOnly ? null : Promise.all([
+      supabase.from("applications").select(offerSelect).eq("id", id).single(),
+      supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
+      supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
+      loadDossierEvaluations(supabase, cycleId, id, panelOnly),
+      supabase
+        .from("decisions")
+        .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
+        .eq("cycle_id", cycleId)
+        .eq("application_id", id)
+        .order("created_at", { ascending: false }),
+      auditEventsFor("Application", [id]),
+      panelOnly ? null
+        : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
+      panelOnly ? null : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
+    ]),
   ]);
   if (!profile || !isPipelineStatus(profile.status)) notFound();
   const application: ApplicationDossierRow = { ...profile, offer_response: null, offer_responded_at: null, offer_expires_at: null };
@@ -222,43 +253,19 @@ export default async function ApplicantDossier({ params, searchParams }: { param
   const previousId = navigationIndex > 0 ? filteredNavigationRows[navigationIndex - 1]?.id ?? null : null;
   const nextId = navigationIndex >= 0 ? filteredNavigationRows[navigationIndex + 1]?.id ?? null : null;
   const queuePosition: QueuePosition = { previousId, nextId, index: navigationIndex, total: filteredNavigationRows.length, label: dossierQueueLabel(returnTo) };
-  // Actor names arrive with the activity rows. The blind panel view never requests them.
-  const auditEventsFor = (resource: "Application" | "Decision", ids: string[]) => panelOnly
-    ? supabase.from("audit_events").select("id,actor_id,action,created_at").eq("resource", resource).in("resource_id", ids)
-    : supabase.from("audit_events").select("id,actor_id,action,created_at,actor:profiles!audit_events_actor_id_fkey(display_name)").eq("resource", resource).in("resource_id", ids);
-  const offerSelect: string = "offer_response,offer_responded_at,offer_expires_at";
-  // One batch once the applicant is confirmed. The committee view stops at the
-  // resume and attendance, so it never requests evaluations, decisions or audit.
-  const [documentResult, checkinsResult, review] = await Promise.all([
-    !panelOnly && application.resume_storage_path
-      ? supabase
-        .from("application_documents")
-        .select("original_filename,verified_size,page_count,ready_at")
-        .eq("application_id", application.id)
-        .eq("object_path", application.resume_storage_path)
-        .eq("status", "ATTACHED")
-        .maybeSingle()
-      : null,
-    supabase.from("checkins").select("checked_in_at,events!inner(name,starts_at,cycle_id)").eq("pnm_id", application.pnm_id).eq("events.cycle_id", cycleId),
-    committeeOnly ? null : Promise.all([
-      supabase.from("applications").select(offerSelect).eq("id", id).single(),
-      supabase.from("application_responses").select("question_key,question_text,question_word_limit,response_text").eq("application_id", id),
-      supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-      loadDossierEvaluations(supabase, cycleId, id, panelOnly),
-      supabase
-        .from("decisions")
-        .select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)")
-        .eq("cycle_id", cycleId)
-        .eq("application_id", id)
-        .order("created_at", { ascending: false }),
-      auditEventsFor("Application", [id]),
-      panelOnly ? null
-        : supabase.from("messages").select("id,kind,recipient,subject,delivered,created_at").eq("application_id", id).order("created_at", { ascending: false }),
-      panelOnly ? null : supabase.rpc("applicant_prior_cycles", { target_application_id: id }),
-    ]),
-  ]);
   if (documentResult?.error) console.error("resume metadata lookup failed", documentResult.error);
-  const resumeDocument: ResumeDocumentRow | null = documentResult?.data ?? null;
+  // The profile names the current resume, so only the attached row for that path is shown.
+  const attachedDocument = application.resume_storage_path
+    ? documentResult?.data?.find((row) => row.object_path === application.resume_storage_path)
+    : undefined;
+  const resumeDocument: ResumeDocumentRow | null = attachedDocument
+    ? {
+      original_filename: attachedDocument.original_filename,
+      verified_size: attachedDocument.verified_size,
+      page_count: attachedDocument.page_count,
+      ready_at: attachedDocument.ready_at,
+    }
+    : null;
   if (checkinsResult.error) throw checkinsResult.error;
   const eventsAttended = checkinsResult.data.map((checkin) => checkin.events).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((event) => event.name);
 
