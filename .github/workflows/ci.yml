@@ -14,20 +14,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Static checks run beside the build instead of in front of it.
+  # Static checks run beside the build and beside each other.
   checks:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, unit, types]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
-      - run: npm run lint
-      - run: npm test
-      - run: npx tsc --noEmit
+      - if: matrix.check == 'lint'
+        run: npm run lint
+      - if: matrix.check == 'unit'
+        run: npm test
+      - if: matrix.check == 'types'
+        run: npx tsc --noEmit
+      # The SQL check takes a few seconds, so it shares the shortest job. It
+      # still runs when the type check fails, so one push reports both.
+      #
       # check-sql.py parses every migration with libpg_query and exits 2 without it.
       # Keep libpg_query behavior deterministic. Newer pglast releases can
       # reject valid legacy PL/pgSQL bodies that PostgreSQL itself accepts.
-      - run: pip3 install --quiet pglast==7.21
-      - run: npm run check:sql
+      - if: matrix.check == 'types' && !cancelled()
+        run: pip3 install --quiet pglast==7.21
+      - if: matrix.check == 'types' && !cancelled()
+        run: npm run check:sql
 
   build:
     runs-on: ubuntu-latest
