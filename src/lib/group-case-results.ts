@@ -1,3 +1,6 @@
+import { MIN_COVERAGE } from "./evaluation.js";
+import { isRecord } from "./guards";
+
 export type GroupCaseResults = {
   roundId: string;
   roundName: string;
@@ -39,7 +42,7 @@ export function evaluationPrerequisites(evaluation: Evaluation) {
   if (evaluation.valid) return `${facts[0]} · Valid evaluation`;
   if (evaluation.missingRequired.length) facts.push(`Required: ${evaluation.missingRequired.join(", ")}`);
   if (evaluation.scoredCount < evaluation.minimumObserved) facts.push(`Needs ${evaluation.minimumObserved} observed criteria`);
-  if (evaluation.coverage < 0.75) facts.push("Needs 75% weighted coverage");
+  if (evaluation.coverage < MIN_COVERAGE) facts.push("Needs 75% weighted coverage");
   return facts.join(" · ");
 }
 
@@ -50,15 +53,12 @@ export function roundPrerequisites(applicant: GroupCaseResults["applicants"][num
   const invalid = applicant.evaluations.filter((evaluation) => !evaluation.valid);
   const missingRequired = [...new Set(invalid.flatMap((evaluation) => evaluation.missingRequired))];
   const facts = [`${applicant.count}/2 valid independent evaluators`];
-  if (invalid.some((evaluation) => evaluation.coverage < 0.75)) facts.push("Incomplete weighted coverage");
+  if (invalid.some((evaluation) => evaluation.coverage < MIN_COVERAGE)) facts.push("Incomplete weighted coverage");
   if (missingRequired.length) facts.push(`Missing required: ${missingRequired.join(", ")}`);
   if (invalid.some((evaluation) => evaluation.scoredCount < evaluation.minimumObserved)) facts.push("Too few observed criteria");
   return facts.join(" · ");
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -76,7 +76,7 @@ function isEvaluation(value: unknown): value is Evaluation {
     && typeof value.coverage === "number" && value.coverage >= 0 && value.coverage <= 1
     && isCount(value.minimumObserved) && isCount(value.scoredCount) && isCount(value.criteriaCount)
     && Array.isArray(value.missingRequired) && value.missingRequired.every((name: unknown) => typeof name === "string")
-    && (!value.valid || (value.coverage >= 0.75 && value.scoredCount >= value.minimumObserved && value.missingRequired.length === 0))
+    && (!value.valid || (value.coverage >= MIN_COVERAGE && value.scoredCount >= value.minimumObserved && value.missingRequired.length === 0))
     && isNumberMap(value.scores) && typeof value.note === "string"
     && (value.submittedAt === null || typeof value.submittedAt === "string");
 }
@@ -90,7 +90,7 @@ function isApplicant(value: unknown): value is GroupCaseResults["applicants"][nu
     && (value.groupName === null || typeof value.groupName === "string")
     && isCount(value.savedCount) && value.savedCount >= value.count
     && (complete ? value.count >= 2 && value.mean !== null : value.completionStatus === "PENDING" && value.count < 2 && value.mean === null)
-    && isNumberMap(value.criterionMeans) && Array.isArray(value.evaluations) && value.evaluations.every(isEvaluation);
+    && isNumberMap(value.criterionMeans);
 }
 
 /** Validate RPC evidence at the boundary; a shallow shape must not label partial evidence complete. */

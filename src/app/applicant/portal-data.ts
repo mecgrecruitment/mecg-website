@@ -25,7 +25,6 @@ function memberChat(value: unknown) {
 }
 
 // Keep a missing or damaged schedule distinct from a successful empty lookup.
-// In older cohorts a single chat is returned in buddy instead of buddies.
 export function readSchedule(value: unknown, failed: boolean): ApplicantScheduleState {
   const unavailable = { kind: "unavailable" } as const;
   if (failed || !record(value)) return unavailable;
@@ -36,7 +35,6 @@ export function readSchedule(value: unknown, failed: boolean): ApplicantSchedule
   if (!Array.isArray(value.openBuddy) || !value.openBuddy.every((item: unknown) =>
     timeRange(item) && text(item.id) && text(item.cycleId))) return unavailable;
   if (value.buddies !== undefined && (!Array.isArray(value.buddies) || !value.buddies.every(memberChat))) return unavailable;
-  if (value.buddy != null && !memberChat(value.buddy)) return unavailable;
   const group = value.group;
   if (group != null && (!record(group) || !text(group.name) || (group.prompt != null && typeof group.prompt !== "string"))) return unavailable;
   return { kind: "loaded", plan: value as ApplicantSchedule };
@@ -44,7 +42,7 @@ export function readSchedule(value: unknown, failed: boolean): ApplicantSchedule
 
 export function scheduleForDisplay(plan: ApplicantSchedule, now: number) {
   const booked = plan.rsvps ?? [];
-  const chats = plan.buddies ?? (plan.buddy ? [plan.buddy] : []);
+  const chats = plan.buddies ?? [];
   const bookedIds = new Set([...booked, ...chats].map((item) => item.slotId));
   const active = (item: { endsAt: string }) => Date.parse(item.endsAt) > now;
   const available = (item: { startsAt: string; id: string }) => Date.parse(item.startsAt) > now && !bookedIds.has(item.id);

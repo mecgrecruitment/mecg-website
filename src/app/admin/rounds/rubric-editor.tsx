@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { roundStatusLabel } from "@/lib/labels";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import OperationNotice from "@/components/operation-notice";
+import { ANSWER_KEY } from "@/lib/workflow";
 
 export type Criterion = {
   key: string;
@@ -25,7 +26,6 @@ export type RoundRubric = {
   criteria: Criterion[];
 };
 
-const KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
 const EDITABLE_STATUSES = new Set(["DRAFT", "PUBLISHED"]);
 
 export default function RubricEditor({ round }: { round: RoundRubric }) {
@@ -54,7 +54,7 @@ export default function RubricEditor({ round }: { round: RoundRubric }) {
   const duplicates = criteria.map((item) => item.key).filter((key, index, all) => all.indexOf(key) !== index);
   const invalid = !criteria.length
     || duplicates.length > 0
-    || criteria.some((item) => !KEY_PATTERN.test(item.key) || item.key.length > 80 || !item.name.trim() || !Number.isInteger(item.weight) || item.weight < 1 || item.weight > 100);
+    || criteria.some((item) => !ANSWER_KEY.test(item.key) || item.key.length > 80 || !item.name.trim() || !Number.isInteger(item.weight) || item.weight < 1 || item.weight > 100);
   // Scoring normalises by the total observed weight, so these do not have to
   // reach 100. Showing the share each criterion carries is more honest than
   // demanding a total.
@@ -115,7 +115,7 @@ export default function RubricEditor({ round }: { round: RoundRubric }) {
             {criteria.map((item, index) => {
               const id = `${fieldPrefix}-${index}`;
               const nameError = !item.name.trim() ? "Enter a name for this criterion." : null;
-              const keyError = !KEY_PATTERN.test(item.key) || item.key.length > 80 ? "Use up to 80 lowercase letters, digits, and underscores, starting with a letter." : duplicates.includes(item.key) ? "Each criterion needs a different key." : null;
+              const keyError = !ANSWER_KEY.test(item.key) || item.key.length > 80 ? "Use up to 80 lowercase letters, digits, and underscores, starting with a letter." : duplicates.includes(item.key) ? "Each criterion needs a different key." : null;
               const weightError = !Number.isInteger(item.weight) || item.weight < 1 || item.weight > 100 ? "Enter a whole-number weight from 1 to 100." : null;
               return (
               <li key={index} className="rounded-xl bg-white p-4 inset-ring inset-ring-line">

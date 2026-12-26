@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 // Plain `node --test` has no bundler, so it can't resolve two things this
 // repo's app code relies on webpack/turbopack for: Next's extensionless
@@ -26,6 +28,16 @@ export async function resolve(specifier, context, nextResolve) {
     return nextResolve(sourceFile(new URL(specifier, context.parentURL)), context);
   }
   return nextResolve(specifier, context);
+}
+
+// Node strips types but does not compile JSX.
+export async function load(url, context, nextLoad) {
+  const file = new URL(url);
+  if (file.protocol !== "file:" || !file.pathname.endsWith(".tsx")) return nextLoad(url, context);
+  const { outputText } = ts.transpileModule(await readFile(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  });
+  return { format: "module", source: outputText, shortCircuit: true };
 }
 
 function sourceFile(base) {

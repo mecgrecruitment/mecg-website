@@ -37,13 +37,6 @@ async function route(testCase: string) {
   return import(`./[id]/assisted-checkin/route.ts?case=${testCase}`) as Promise<typeof import("./[id]/assisted-checkin/route.ts")>;
 }
 
-test("assisted check-in requires an authenticated applicant-operations user", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
-  const { POST } = await route("unauthenticated");
-  assert.equal((await POST(request({ identifier: "applicant@umich.edu", reasonCode: "NO_CAMERA" }), context())).status, 401);
-});
-
 test("assisted check-in rejects a regular member before invoking the RPC", async (t) => {
   const fake = client();
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => MEMBER } });

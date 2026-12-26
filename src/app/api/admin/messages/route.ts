@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { readJsonBody } from "@/lib/api-route";
+import { readJsonObject } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
@@ -35,12 +35,11 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return reject("Unauthorized", 401);
-  const parsed = await readJsonBody(req, 32 * 1024);
-  if (parsed.error === "too_large") return reject("Payload is too large", 413);
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
-    return reject("Invalid payload", 400);
+  const { body, response } = await readJsonObject(req, 32 * 1024);
+  if (response) {
+    response.headers.set("Cache-Control", privateHeaders["Cache-Control"]);
+    return response;
   }
-  const body = parsed.data as Record<string, unknown>;
   const { cycleId, action } = body;
   if (typeof cycleId !== "string" || !hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS")) return reject("Forbidden", 403);
   if (action !== "review" && action !== "send") return reject("Review the recipients before sending.", 400);

@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { badRequest, readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { createClient } from "@/lib/supabase/server";
 import { parseThresholdInput } from "@/lib/standing/model";
 
-const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
+const FORM_ERRORS = { unreadable: "Invalid or oversized form.", notObject: "Invalid form." };
 
 // Saves one cycle's member-standing thresholds. The database re-checks that the
 // caller is active Board or Owner of that cycle; this route refuses obvious
@@ -13,16 +13,14 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
 export async function POST(request: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const body = await readJsonBody(request, 8 * 1024);
-  if (body.error) return NextResponse.json({ error: "Invalid or oversized form." }, { status: body.error === "too_large" ? 413 : 400 });
-  const input = body.data;
-  if (!input || typeof input !== "object" || Array.isArray(input)) return bad("Invalid form.");
-  const { cycleId, revision, thresholds } = input as Record<string, unknown>;
-  if (typeof cycleId !== "string" || !cycleId || cycleId.length > 100) return bad("Choose a cycle.");
+  const { body: fields, response } = await readJsonObject(request, 8 * 1024, FORM_ERRORS);
+  if (response) return response;
+  const { cycleId, revision, thresholds } = fields;
+  if (typeof cycleId !== "string" || !cycleId || cycleId.length > 100) return badRequest("Choose a cycle.");
   if (!hasPermission(user.memberships, cycleId, "MANAGE_CYCLE")) return NextResponse.json({ error: "Board access required." }, { status: 403 });
-  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return bad("Invalid settings revision.");
+  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return badRequest("Invalid settings revision.");
   const parsed = parseThresholdInput(thresholds);
-  if (!parsed.ok) return bad(parsed.error);
+  if (!parsed.ok) return badRequest(parsed.error);
 
   const client = await createClient();
   const { data, error } = await client.rpc("save_member_standing_thresholds", {
@@ -33,8 +31,7 @@ export async function POST(request: Request) {
     require_onboarding: parsed.value.requireOnboarding,
   });
   if (error) {
-    const mapped = mapRpcErrorVerbose(error, "Could not save. Reload to check the current thresholds before retrying.");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not save. Reload to check the current thresholds before retrying.", { verbose: true });
   }
   return NextResponse.json({ ok: true, thresholds: data });
 }

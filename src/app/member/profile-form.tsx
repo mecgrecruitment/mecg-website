@@ -14,9 +14,6 @@ export type MemberProfile = {
   bio: string;
 };
 
-// Everything except the name is optional. A member who fills in nothing keeps
-// working exactly as before; this only exists so the directory has something to
-// show and so the roster stops being a hand-edited content file.
 export default function ProfileForm({ initial, gradBaseYear }: { initial: MemberProfile; gradBaseYear: number }) {
   const router = useRouter();
   const inFlight = useRef(false);

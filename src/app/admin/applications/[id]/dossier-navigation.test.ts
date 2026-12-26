@@ -3,11 +3,11 @@ import test from "node:test";
 import { applicantDossierHref, dossierQueueLabel, filterDossierNavigationRows, sortDossierNavigationRows, validateRecruitmentReturnTo, type DossierNavigationRow } from "./dossier-navigation";
 
 test("keeps Recruitment filters, search, view, and hash in a same-origin return path", () => {
-  const value = "/admin?view=ALL&filter=ELIGIBLE&search=ada#applicants";
+  const value = "/admin?view=ALL&filter=ELIGIBLE&query=ada#applicants";
   assert.equal(validateRecruitmentReturnTo(value), value);
   assert.equal(
     applicantDossierHref("application/1", value),
-    "/admin/applications/application%2F1?returnTo=%2Fadmin%3Fview%3DALL%26filter%3DELIGIBLE%26search%3Dada%23applicants",
+    "/admin/applications/application%2F1?returnTo=%2Fadmin%3Fview%3DALL%26filter%3DELIGIBLE%26query%3Dada%23applicants",
   );
 });
 

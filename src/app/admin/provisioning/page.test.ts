@@ -1,21 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
 import test, { type TestContext } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-const registerHooks: unknown = Reflect.get(nodeModule, "registerHooks");
-if (typeof registerHooks !== "function") throw new Error("Node JSX test loading is unavailable");
-registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) {
-  if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText };
-} });
 const owner = { id: "owner", active: true, email: "owner@example.invalid", name: "Owner", memberships: [
   { id: "membership", cycleId: "actual-cycle", role: "OWNER", active: true,
     cycle: { id: "actual-cycle", name: "Actual", status: "OPEN", createdAt: new Date() } },

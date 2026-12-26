@@ -15,10 +15,12 @@ export const metadata: Metadata = { title: "Activity" };
 
 const PAGE_SIZE = 100;
 
-// rush.audit_events has been written since the first migration and never read
-// by a human. Which meant "who moved this applicant to REJECTED, and when?"
-// was unanswerable without database access.
-//
+// Applicants have no membership, so RLS hides their profile from staff.
+const APPLICANT_ACTIONS = new Set([
+  "APPLICATION_SUBMITTED", "APPLICATION_WITHDRAWN", "OFFER_RESPONSE", "RESUME_UPLOAD_READY", "RESUME_REPLACED", "HEADSHOT_ATTACHED",
+  "APPLICANT_CHECKED_IN", "APPLICANT_RSVP_CANCELLED", "APPLICANT_RSVP_RESCHEDULED", "APPLICANT_BUDDY_CANCELLED", "APPLICANT_BUDDY_RESCHEDULED",
+]);
+
 // Row visibility is already enforced by the audit_events_read_internal policy:
 // BOARD and OWNER see everything in their cycle, AUDIT_READ holders see only
 // operational resources. This page adds no filtering of its own beyond the
@@ -34,9 +36,11 @@ export default async function AuditPage({
   const pageIndex = Math.max(0, Number.parseInt(page ?? "0", 10) || 0);
   const supabase = await createClient();
 
+  // Not an inner embed: an actor profile the reader cannot see must not drop
+  // the event. actor_id stays so "System" and a hidden profile stay distinct.
   let query = supabase
     .from("audit_events")
-    .select("id,actor_id,action,resource,resource_id,metadata,created_at")
+    .select("id,actor_id,action,resource,resource_id,created_at,actor:profiles!audit_events_actor_id_fkey(display_name)")
     .eq("cycle_id", cycleId)
     .order("created_at", { ascending: false })
     .range(pageIndex * PAGE_SIZE, pageIndex * PAGE_SIZE + PAGE_SIZE);
@@ -44,16 +48,8 @@ export default async function AuditPage({
   const { data: rows, error } = await query;
   if (error) throw error;
 
-  // audit_events.actor_id points at auth.users, not rush.profiles, so there is
-  // no foreign key for PostgREST to embed across. Resolve names separately and
-  // tolerate misses: a profile the reader cannot see must not drop the event.
   const events = (rows ?? []).slice(0, PAGE_SIZE);
   const hasNextPage = (rows ?? []).length > PAGE_SIZE;
-  const actorIds = Array.from(new Set(events.map((event) => event.actor_id).filter((id): id is string => Boolean(id))));
-  const { data: profiles } = actorIds.length
-    ? await supabase.from("profiles").select("id,display_name").in("id", actorIds)
-    : { data: [] };
-  const actorNames = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
 
   const resources = Array.from(new Set(events.map((event) => event.resource))).sort();
   const pageHref = (index: number) => {
@@ -102,7 +98,7 @@ export default async function AuditPage({
                 <span className="ml-2 text-sm font-semibold text-muted">{event.resource}</span>
               </p>
               <p className="mt-0.5 truncate text-xs text-muted">
-                {event.actor_id ? actorNames.get(event.actor_id) ?? "Account removed" : "System"}
+                {event.actor_id ? event.actor?.display_name ?? (APPLICANT_ACTIONS.has(event.action) ? "Applicant" : "Name unavailable") : "System"}
                 {event.resource_id ? ` · ${event.resource_id}` : ""}
               </p>
             </div>

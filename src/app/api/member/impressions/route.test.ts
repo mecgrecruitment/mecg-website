@@ -23,18 +23,6 @@ function validBody() {
   };
 }
 
-test("event observations reject the retired numeric score contract", async (t) => {
-  let rpcCalls = 0;
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "member-1" }) } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({}) } });
-  t.mock.module("@/lib/screening-rpc", { namedExports: { screeningRpc: async () => { rpcCalls += 1; return { data: "id", error: null }; } } });
-  const { POST } = await route("numeric-rejected");
-  const response = await POST(request({ ...validBody(), score: 5 }));
-  assert.equal(response.status, 400);
-  assert.equal((await response.json()).error, "Numeric event scores are no longer accepted");
-  assert.equal(rpcCalls, 0);
-});
-
 test("event observations accept only the neutral tag vocabulary", async (t) => {
   let rpcCalls = 0;
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "member-1" }) } });
@@ -57,7 +45,8 @@ test("event observations call the qualitative RPC without scoring fields", async
     },
   } });
   const { POST } = await route("qualitative-success");
-  const response = await POST(request(validBody()));
+  // A stray score from an old tab is ignored and never reaches the database.
+  const response = await POST(request({ ...validBody(), score: 5 }));
   assert.equal(response.status, 201);
   assert.deepEqual(calls, [{
     name: "submit_event_observation",
@@ -68,5 +57,4 @@ test("event observations call the qualitative RPC without scoring fields", async
       observation_note: "Described their role and the project context.",
     },
   }]);
-  assert.equal("score" in (calls[0]?.args ?? {}), false);
 });

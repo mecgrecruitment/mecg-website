@@ -6,40 +6,46 @@ on:
     branches: [main]
 
 # A newer push to the same pull request cancels the run it replaces. Pushes to
-# main always finish, because live-migration-parity only runs there.
+# main each get their own group, because live-migration-parity only runs there.
+# In a shared group GitHub keeps one waiting run and cancels any older one, even
+# with cancel-in-progress off, so quick merges left commits with no CI at all.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Static checks run beside the build instead of in front of it.
+  # Static checks run beside the build and beside each other.
   checks:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, unit, types]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npx tsc --noEmit
+      - uses: ./.github/actions/setup-node-deps
+      - if: matrix.check == 'lint'
+        run: npm run lint
+      - if: matrix.check == 'unit'
+        run: npm test
+      - if: matrix.check == 'types'
+        run: npx tsc --noEmit
+      # The SQL check takes a few seconds, so it shares the shortest job. It
+      # still runs when the type check fails, so one push reports both.
+      #
       # check-sql.py parses every migration with libpg_query and exits 2 without it.
       # Keep libpg_query behavior deterministic. Newer pglast releases can
       # reject valid legacy PL/pgSQL bodies that PostgreSQL itself accepts.
-      - run: pip3 install --quiet pglast==7.21
-      - run: npm run check:sql
+      - if: matrix.check == 'types' && !cancelled()
+        run: pip3 install --quiet pglast==7.21
+      - if: matrix.check == 'types' && !cancelled()
+        run: npm run check:sql
 
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-deps
       - name: Restore Next.js build cache
         uses: actions/cache@v4
         with:
@@ -86,22 +92,8 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        id: browsers
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-      - if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+      - uses: ./.github/actions/setup-node-deps
+      - uses: ./.github/actions/setup-playwright
       - uses: actions/download-artifact@v4
         with:
           name: next-build
@@ -140,12 +132,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-node-deps
+      - uses: ./.github/actions/setup-playwright
       - name: Exercise consulting workbench at desktop and phone widths
         run: node scripts/verify-consulting-workbench.mjs
       - name: Retain consulting browser evidence
@@ -170,7 +158,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0
-      - name: Disable remote Clerk discovery for isolated database
+      # Realtime is off because no migration or test uses it, and the CLI would
+      # still download its image to set up a schema. A migration that starts to
+      # use it fails here: remove that line then.
+      - name: Disable remote Clerk discovery and realtime for isolated database
         run: |
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
@@ -178,15 +169,20 @@ jobs:
             const config = readFileSync(path, "utf8");
             const clerk = /\[auth\.third_party\.clerk\]\nenabled = true\ndomain = "env\(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN\)"/;
             if (!clerk.test(config)) throw new Error("Expected Clerk configuration was not found");
-            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`));
+            if (/^\[realtime\]/m.test(config)) throw new Error("supabase/config.toml now configures realtime; update this step");
+            writeFileSync(path, config.replace(clerk, `[auth.third_party.clerk]\nenabled = false\ndomain = "env(SUPABASE_AUTH_THIRD_PARTY_CLERK_DOMAIN)"`) + "\n[realtime]\nenabled = false\n");
           '
+      # A fresh runner has no database volume, so this applies every migration to
+      # an empty database. A db reset here would only apply them a second time.
       - name: Start isolated database and apply every migration
         run: >-
           supabase start
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - run: supabase db reset --local --no-seed
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
+      # Each proof runs in its own throwaway Postgres container.
+      - run: node scripts/verify-sql.mjs
+      - run: node scripts/verify-notification-recovery.mjs
       - name: Stop isolated database
         if: always()
         run: supabase stop --no-backup
@@ -254,8 +250,8 @@ jobs:
         run: |
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
-            const { migrations = [] } = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
-            const drift = migrations.some((migration) => migration.local !== migration.remote);
-            if (drift) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
+            import { ledgerDrift } from "./scripts/lib/migration-ledger.mjs";
+            const output = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
+            if (ledgerDrift(output)) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
             console.log("Migration ledger parity OK");
           '

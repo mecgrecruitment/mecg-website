@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path=extensions,public;
-select extensions.plan(38);
+select extensions.plan(40);
 insert into auth.users(id,email,raw_user_meta_data) values
  ('69000000-0000-4000-8000-000000000001','draft-one@example.invalid','{"display_name":"Draft evaluator"}'),
  ('69000000-0000-4000-8000-000000000002','draft-two@example.invalid','{"display_name":"Other evaluator"}');
@@ -26,7 +26,6 @@ insert into rush.evaluation_assignments(id,round_id,application_id,evaluator_id)
  ('draft-cas-assignment2','draft-cas-round','draft-cas-app2','69000000-0000-4000-8000-000000000001');
 insert into rush.round_calibration_acknowledgements(round_id,rubric_id,evaluator_id) values('draft-cas-round','draft-cas-rubric','69000000-0000-4000-8000-000000000001');
 select extensions.ok(not has_function_privilege('authenticated','rush.save_evaluation_draft(text,jsonb,text)','EXECUTE'),'legacy unconditional save is not a browser bypass');
-select extensions.ok(not has_function_privilege('authenticated','rush.discard_evaluation_draft(text)','EXECUTE'),'legacy unconditional discard is not a browser bypass');
 select extensions.ok(not has_function_privilege('authenticated','rush.get_evaluation_draft(text)','EXECUTE'),'legacy read cannot bypass current access checks');
 select extensions.ok(not has_function_privilege('authenticated','rush.submit_evaluation(text,jsonb,text)','EXECUTE'),'legacy submit cannot bypass revision precondition');
 select extensions.ok(not has_function_privilege('anon','rush.save_evaluation_draft_v2(text,jsonb,text,uuid,uuid)','EXECUTE'),'anonymous save is denied');
@@ -53,6 +52,13 @@ select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-ass
 select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment','[{"criterionId":"draft-cas-criterion","score":"4","note":"Observed"}]','Newer',(current_setting('test.draft_first')::jsonb->>'revision')::uuid,'30000000-0000-4000-8000-000000000003')$$,'42501','role revoked','revoked member cannot replay receipt');
 set local role postgres;
 update rush.memberships set active=true where user_id='69000000-0000-4000-8000-000000000001';
+update rush.profiles set active=false where id='69000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-assignment')$$,'42501','role revoked','inactive profile cannot load private draft');
+select extensions.throws_ok($$select rush.save_evaluation_draft_v2('draft-cas-assignment','[{"criterionId":"draft-cas-criterion","score":"4","note":"Observed"}]','Inactive',(current_setting('test.draft_second')::jsonb->>'revision')::uuid,'30000000-0000-4000-8000-000000000009')$$,'42501','role revoked','inactive profile cannot save a draft');
+select extensions.throws_ok($$select rush.submit_evaluation_v2('draft-cas-assignment','[{"criterionId":"draft-cas-criterion","score":4,"note":"Observed"}]','Inactive',(current_setting('test.draft_second')::jsonb->>'revision')::uuid)$$,'42501','role revoked','inactive profile cannot submit an evaluation');
+set local role postgres;
+update rush.profiles set active=true where id='69000000-0000-4000-8000-000000000001';
 insert into rush.conflict_declarations(application_id,declarer_id,reason) values('draft-cas-app','69000000-0000-4000-8000-000000000001','Synthetic conflict');
 set local role authenticated;
 select extensions.throws_ok($$select rush.get_evaluation_draft_v2('draft-cas-assignment')$$,'42501','conflict declared','recused evaluator cannot load draft');

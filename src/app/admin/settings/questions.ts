@@ -13,6 +13,13 @@ const INPUT_TYPES = new Set(["short_text", "long_text", "url", "select"]);
 
 // A malformed row must not silently render as an empty editor, which would then
 // save an empty question set over a good one.
+export function nextQuestionKey(questions: ReadonlyArray<{ key: string }>) {
+  const used = new Set(questions.map((question) => question.key));
+  let number = 1;
+  while (used.has(`question_${number}`)) number += 1;
+  return `question_${number}`;
+}
+
 export function parseQuestions(value: unknown): IntakeQuestion[] | null {
   if (!Array.isArray(value) || value.length > 25) return null;
   const questions: IntakeQuestion[] = [];

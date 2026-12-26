@@ -205,8 +205,7 @@ export async function providerPages(field: string, call: (page: number) => Promi
   }
   throw new ApolloFailure(413);
 }
-export function apollo(settings: ApolloSettings, request: Transport) {
-  const s = settings;
+export function apollo(s: ApolloSettings, request: Transport) {
   const api = {
     settings: s,
     async identity() {

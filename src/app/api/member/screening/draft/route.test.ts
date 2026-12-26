@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 const assignmentId = "assignment-1";
 const revision = "10000000-0000-4000-8000-000000000001";
 const mutationId = "20000000-0000-4000-8000-000000000002";
@@ -12,7 +13,7 @@ const req = (method: string, body?: unknown) => new NextRequest(`http://localhos
 for (const scenario of ["load", "old-rubric", "missing-revision", "malformed-content", "wrong-load-target", "write", "conflict", "wrong-write-target", "wrong-mutation", "wrong-content", "wrong-conflict-target", "legacy-write", "malformed-receipt"] as const) {
   test(`screening draft route ${scenario}`, async (t) => {
     const calls: { name: string; args: unknown }[] = [];
-    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "reader" }) } });
+    t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
     const data = {
       load: snapshot, "old-rubric": { ...snapshot, draft: null }, "missing-revision": { assignmentId, draft: null },
       "malformed-content": { ...snapshot, draft: { ...draft, ratings: [{ criterionId: "analysis", score: 2, note: "" }] } },

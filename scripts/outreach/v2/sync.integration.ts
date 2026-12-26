@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readWorkspace, mutate, readCompany } from "../../../src/lib/outreach/workspace.ts";
 import { digest, scoped } from "../../../src/lib/outreach/database.ts";
 import { synchronize, type AlertNotice } from "../../../src/lib/outreach/sync.ts";
-import { pipelineGroups } from "../../../src/app/member/outreach/grid-data.ts";
 import { simulator } from "./simulator.ts";
 import { fixture, synthetic, approver, owner, vp, loadPdf, manual } from "./synthetic.ts";
 
@@ -376,11 +375,7 @@ test("Apollo contract simulation · network disabled", async (t) => {
     f.setNow("2027-02-01T16:00:00Z");
     const late = await readWorkspace(env, owner);
     assert.notEqual(late.rows[0].tier, "A");
-    for (const dimension of ["tier", "service", "packet"] as const)
-      assert.deepEqual(
-        pipelineGroups(late.rows, dimension, late),
-        pipelineGroups(original.rows, dimension, original),
-      );
+    assert.deepEqual(late.rows[0].sentGroup, original.rows[0].sentGroup);
     await f.root.begin(async (db) => {
       await scoped(db);
       await db`update companies set stage='Lost' where mecg_id=${a.id}`;
@@ -395,15 +390,12 @@ test("Apollo contract simulation · network disabled", async (t) => {
     await run(m);
     const early = await readWorkspace(env, owner);
     assert.equal(early.rows[0].response, "pending");
-    assert.deepEqual(pipelineGroups(early.rows, "tier", early, true), []);
     f.setNow("2027-01-21T16:00:00Z");
     assert.equal((await readWorkspace(env, owner)).rows[0].response, "pending");
     await run(m, "events");
     const late = await readWorkspace(env, owner);
     assert.equal(late.rows[0].response, "reply");
-    assert.deepEqual(pipelineGroups(late.rows, "tier", late, true), [
-      ["A", { sent: 1, replied: 1, calls: 0, delivery: 1 }],
-    ]);
+    assert.equal(late.rows[0].sentGroup?.tier, "A");
     await f.root.begin(async (db) => {
       await scoped(db);
       await db`update activities set occurred_at=null where kind='reply'`;

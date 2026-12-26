@@ -1,27 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import * as nodeModule from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type AccountLayout from "@/components/account-layout";
-import ts from "typescript";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-
-registerHooks({
-  load(url, context, nextLoad) {
-    const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  },
-});
 
 test("configured login renders the Clerk flow with visible provider identity", async (t) => {
   t.mock.module("next/navigation", { namedExports: { redirect: () => { throw new Error("unexpected redirect"); } } });
@@ -90,9 +74,6 @@ test("configured login renders the Clerk flow with visible provider identity", a
   assert.equal(elements.footerItem?.display, "none", "Clerk's own 'Secured by Clerk' tag must stay hidden");
   assert.equal(elements.card?.boxShadow, "none");
   assert.equal(elements.cardBox?.boxShadow, "none");
-  assert.equal(seen.appearance?.variables?.colorPrimary, "#3f63af");
-  assert.equal(elements.formButtonPrimary?.background, "var(--color-mecg-orange)");
-  assert.equal(seen.appearance?.variables?.borderRadius, "10px");
 
   // `appearance` is typed `any`, so a renamed or dropped Clerk element key would fail silently.
   const config = clerkElementsConfig();

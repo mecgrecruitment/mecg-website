@@ -15,18 +15,30 @@ registerHooks({ load(url, context, next) {
   if (path.endsWith(".css")) return { format: "module", shortCircuit: true, source: "" };
   if (!path.endsWith(".tsx")) return next(url, context);
   const source = readFileSync(fileURLToPath(path), "utf8");
-  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function AssignmentControls(){return null;} export function RoundControls(){return null;} export function CaseGroupAssignmentForm(){return null;} export function AdvanceRoundForm(){return null;} export function CreateCaseGroupForm(){return null;}" };
+  if (source.startsWith('"use client"') || path.endsWith("/workspace-nav.tsx")) return { format: "module", shortCircuit: true, source: "export default function Stub() {return null;} export function AddApplicantForm() {return null;} export function CloneCycleForm(){return null;} export function CycleControls(){return null;} export function RoundControls(){return null;}" };
   return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
 } });
 
 let requestSelection: string[] = [];
 type Filter = { table: string; key: string; value: unknown };
-function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; memberOnlyDraft?: boolean } = {}) {
+function setup(t: test.TestContext, selection: string[] = [], options: { roundCycle?: string; roundKind?: string; oldCycleRole?: "PANEL"; memberOnlyDraft?: boolean } = {}) {
   requestSelection = selection;
   const filters: Filter[] = [];
   const reads: { table: string; fields: string }[] = [];
   const rpcCalls: { name: string; args: unknown }[] = [];
-  const user = options.memberOnlyDraft ? { ...workspaceCycleFixture, memberships: workspaceCycleFixture.memberships.map((membership) => membership.cycleId === "draft-cycle" ? { ...membership, role: "MEMBER" as const } : membership) } : workspaceCycleFixture;
+  // Everything asked for before the previous answers arrive shares one wait, so
+  // waits[n] lists the calls made during the nth sequential database wait.
+  const waits: string[][] = [];
+  let pending: (() => void)[] = [];
+  const answer = <T,>(name: string, value: T) => new Promise<T>((resolve) => {
+    if (!pending.length) {
+      waits.push([]);
+      setImmediate(() => { const ready = pending; pending = []; for (const release of ready) release(); });
+    }
+    waits.at(-1)!.push(name);
+    pending.push(() => resolve(value));
+  });
+  const user = options.oldCycleRole ? { ...workspaceCycleFixture, memberships: workspaceCycleFixture.memberships.map((membership) => membership.cycleId === "old-cycle" ? { ...membership, role: options.oldCycleRole! } : membership) } : options.memberOnlyDraft ? { ...workspaceCycleFixture, memberships: workspaceCycleFixture.memberships.map((membership) => membership.cycleId === "draft-cycle" ? { ...membership, role: "MEMBER" as const } : membership) } : workspaceCycleFixture;
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/headers", { namedExports: { headers: async () => new Headers({ "x-mecg-workspace-cycle": JSON.stringify(requestSelection) }) } });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("NOT_FOUND"); }, redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } } });
@@ -36,16 +48,16 @@ function setup(t: test.TestContext, selection: string[] = [], options: { roundCy
     const result = () => {
       const cycleId = conditions.get("id");
       const cycle = user.memberships.find((membership) => membership.cycleId === cycleId)?.cycle;
-      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: "GROUP_CASE", weight: 40, evaluation_assignments: [] };
-      const data = table === "rush_cycles" ? cycle ?? [] : table === "rounds" && conditions.has("id") ? fields === "cycle_id" ? { cycle_id: oldRound.cycle_id } : oldRound : [];
+      const oldRound = { id: "old-round", name: "Previous cohort round", cycle_id: options.roundCycle ?? "old-cycle", status: "FROZEN", kind: options.roundKind ?? "GROUP_CASE", weight: 40 };
+      const data = table === "rush_cycles" ? cycle ?? [] : table === "rounds" && conditions.has("id") ? oldRound : [];
       return { data, count: table === "rush_cycles" ? 3 : 0, error: null };
     };
     const query = {
       select(value: string) { fields = value; reads.push({ table, fields }); return query; },
       eq(key: string, value: unknown) { conditions.set(key, value); filters.push({ table, key, value }); return query; },
       neq() {return query;}, not() {return query;}, order() {return query;}, limit() {return query;},
-      single: async () => result(), maybeSingle: async () => result(),
-      get then() { const promise = Promise.resolve(result()); return promise.then.bind(promise); },
+      single: () => answer(table, result()), maybeSingle: () => answer(table, result()),
+      get then() { const promise = answer(table, result()); return promise.then.bind(promise); },
     };
     return query;
   }, rpc(name: string, args: unknown) {
@@ -62,14 +74,20 @@ function setup(t: test.TestContext, selection: string[] = [], options: { roundCy
         error: null,
       }) };
     }
-    return Promise.resolve({ data: [], error: null });
+    return answer(name, { data: [], error: null });
   } };
+  // The real module is cached with the first test's client, so record its calls here instead.
+  const preloads: string[] = [];
+  t.mock.module("@/lib/workspace-nav-preload", { namedExports: { preloadWorkspaceNav: (cycleId: string) => {
+    preloads.push(cycleId);
+    void answer("workspace navigation", null);
+  } } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/screening-rpc", { namedExports: { screeningRpc: async (_client: unknown, name: string, args: unknown) => {
     rpcCalls.push({ name, args });
-    return { data: name === "recruitment_analytics" ? { available: false, minimumCohort: 5 } : name === "group_case_results" ? { roundId: "old-round", roundName: "Previous cohort round", roundStatus: "FROZEN", criteria: [], applicants: [], graders: [], summary: { applicants: 0, graded: 0, graders: 0, evaluations: 0, saved: 0, savedEvaluations: 0 } } : [], error: null };
+    return answer(name, { data: name === "recruitment_analytics" ? { available: false, minimumCohort: 5 } : name === "group_case_results" ? { roundId: "old-round", roundName: "Previous cohort round", roundStatus: "FROZEN", criteria: [], applicants: [], graders: [], summary: { applicants: 0, graded: 0, graders: 0, evaluations: 0, saved: 0, savedEvaluations: 0 } } : [], error: null });
   } } });
-  return { filters, reads, rpcCalls };
+  return { filters, reads, rpcCalls, preloads, waits };
 }
 
 async function pageMarkup(path: string, key: string) {
@@ -117,11 +135,45 @@ test("an explicit older round derives its own authorized context despite a diffe
 });
 
 test("a foreign round cannot turn a valid default membership into access", async (t) => {
-  const { reads } = setup(t, [], { roundCycle: "foreign-cycle" });
+  const { reads, rpcCalls, preloads } = setup(t, [], { roundCycle: "foreign-cycle" });
   const specifier = "./round-board.tsx?case=foreign-round";
   const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
   await assert.rejects(RoundBoard({ roundId: "foreign-round" }), /NOT_FOUND/);
-  assert.deepEqual(reads, [{ table: "rounds", fields: "cycle_id" }]);
+  // One read, of the round row alone: no applicant, evaluator or assignment fields, and no navigation preload.
+  assert.deepEqual(reads, [{ table: "rounds", fields: "id,cycle_id,name,status,kind,weight" }]);
+  assert.deepEqual(rpcCalls, []);
+  assert.deepEqual(preloads, []);
+});
+
+test("an authorized round board needs two database waits after sign-in, with navigation inside the second", async (t) => {
+  const { reads, preloads, waits } = setup(t);
+  const specifier = "./round-board.tsx?case=round-waits";
+  const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
+  await RoundBoard({ roundId: "old-round" });
+  assert.deepEqual(preloads, ["old-cycle"]);
+  assert.equal(waits.length, 2);
+  assert.deepEqual(waits[0], ["rounds"]);
+  assert.deepEqual(waits[1]!.toSorted(), ["applications", "case_group_members", "case_groups", "cycle_rubrics",
+    "evaluation_assignments", "group_case_results", "memberships", "rush_cycles", "workspace navigation"]);
+  assert.ok(reads.filter((read) => read.table === "rounds").every((read) => !read.fields.includes("evaluation_assignments")));
+});
+
+test("a panel viewer without recruitment operations never requests assignments", async (t) => {
+  const { reads } = setup(t, [], { oldCycleRole: "PANEL" });
+  const specifier = "./round-board.tsx?case=round-panel";
+  const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
+  await RoundBoard({ roundId: "old-round" });
+  assert.ok(reads.some((read) => read.table === "applications"));
+  assert.ok(reads.every((read) => !`${read.table} ${read.fields}`.includes("evaluation_assignments")));
+});
+
+test("an application screening round redirects before any other read", async (t) => {
+  const { reads, rpcCalls } = setup(t, [], { roundKind: "APPLICATION_SCREEN" });
+  const specifier = "./round-board.tsx?case=round-screening";
+  const { default: RoundBoard } = await import(specifier) as typeof import("./round-board");
+  await assert.rejects(RoundBoard({ roundId: "old-round" }), /REDIRECT:\/admin\/screening\?cycleId=old-cycle/);
+  assert.deepEqual(reads.map((read) => read.table), ["rounds"]);
+  assert.deepEqual(rpcCalls, []);
 });
 
 test("explicit unauthorized cohort and insufficient selected-cohort capabilities never fall back", async (t) => {

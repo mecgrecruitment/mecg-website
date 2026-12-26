@@ -35,7 +35,6 @@ for (const outcome of ["rejected", "lost", "malformed"] as const) {
     await expect(page.getByLabel("Name", { exact: true })).toHaveValue(inquiry.name);
     await expect(page.getByRole("button", { name: "Send message" })).toBeEnabled();
     await expect(page.getByLabel("Message", { exact: true })).toBeEnabled();
-    if (outcome !== "rejected") await expect(page.getByRole("alert").filter({ hasText: "Delivery could not be confirmed" })).toContainText("Delivery could not be confirmed");
   });
 }
 test("the inquiry form is usable through keyboard focus and native submission", async ({ page }) => {

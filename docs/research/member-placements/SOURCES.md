@@ -89,9 +89,10 @@ DACLab, and Turner were omitted at the owner’s request.
 - Vertiv — [source asset](https://d1.awsstatic.com/onedam/marketing-channels/website/aws/en_US/product-categories/ai-ml/artificial-intelligence/approved/images/Vertiv-Logo-600x400.c8ede99f144aece9fe55ca0138b3300a8e76d152.png)
 - Wexford Capital Partners — [source asset](https://ztjukvoqayopizaulnlv.supabase.co/storage/v1/object/public/logos/wexfordcp.com/sm-light.webp)
 
-The Join wall uses white-on-transparent WebP versions in
-`public/images/employers/mono/`, derived from the local source marks above.
-Original assets are retained for provenance.
+A few marks on the Join wall use white-on-transparent WebP versions in
+`public/images/employers/mono/`, derived from the local source marks above
+(`src/lib/placement-content.ts` names each file). Original assets are retained for
+provenance.
 
 ## MECG Network slide
 

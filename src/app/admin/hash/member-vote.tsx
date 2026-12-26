@@ -1,13 +1,11 @@
 import StatusPill from "@/components/status-pill";
 import { hashYesPercent, revealedHashOutcome, type HashRoomTally } from "@/lib/hash-tally";
 
-export type HashTallyRow = HashRoomTally;
-
 // The counts and the rule that reads them belong together, and every layout
 // (decision queue, stage panel) shows the same cell, so the rule is written
 // once here. A stage vote passes people forward rather than offering, so the
 // pill labels are a prop.
-export function MemberVote({ tally, labels = { pass: "Offer", fail: "No offer" } }: { tally: HashTallyRow | undefined; labels?: { pass: string; fail: string } }) {
+export function MemberVote({ tally, labels = { pass: "Offer", fail: "No offer" } }: { tally: HashRoomTally | undefined; labels?: { pass: string; fail: string } }) {
   if (!tally) return <span className="text-xs text-muted">—</span>;
   const outcome = revealedHashOutcome(tally);
   if (tally.outcome === "WAITING") return <p className="text-xs text-muted">Waiting for the facilitator to open voting</p>;
@@ -35,7 +33,7 @@ export function MemberVote({ tally, labels = { pass: "Offer", fail: "No offer" }
 
 // All three shares use the same denominator. Unsure counts toward turnout,
 // but only the Yes segment is compared with the 60% threshold.
-function VoteBar({ tally }: { tally: HashTallyRow }) {
+function VoteBar({ tally }: { tally: HashRoomTally }) {
   const share = (count: number) => `${(count / tally.total_votes) * 100}%`;
   return (
     <span className="vote-bar max-w-full" aria-hidden="true">

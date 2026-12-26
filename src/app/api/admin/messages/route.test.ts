@@ -16,7 +16,7 @@ const applicant = (id: number) => ({
 });
 
 async function setup(t: test.TestContext, name: string, options: {
-  count?: number; stale?: boolean; rejected?: boolean; role?: string; badLog?: boolean; overreported?: boolean; shortResponse?: boolean;
+  count?: number; stale?: boolean; rejected?: boolean; badLog?: boolean; overreported?: boolean; shortResponse?: boolean;
 } = {}) {
   const rows = Array.from({ length: options.count ?? 1 }, (_, i) => applicant(i));
   const batches: string[][] = [];
@@ -44,7 +44,7 @@ async function setup(t: test.TestContext, name: string, options: {
   };
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({
-    id: "actor", memberships: [{ active: true, role: options.role ?? "BOARD", cycleId: "selected" }],
+    id: "actor", memberships: [{ active: true, role: "BOARD", cycleId: "selected" }],
   }) } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/lib/batch-email", { namedExports: {

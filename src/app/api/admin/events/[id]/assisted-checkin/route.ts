@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
@@ -31,11 +31,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const parsed = await readJsonBody(req, 4 * 1024);
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
-    return NextResponse.json({ error: parsed.error === "too_large" ? "Payload is too large" : "Invalid payload" }, { status: parsed.error === "too_large" ? 413 : 400 });
-  }
-  const body = parsed.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 4 * 1024);
+  if (response) return response;
   const identifier = typeof body.identifier === "string" ? body.identifier.trim() : "";
   const reasonCode = typeof body.reasonCode === "string" ? body.reasonCode : "";
   if (identifier.length < 2 || identifier.length > 254 || !REASON_CODES.has(reasonCode)) {
@@ -49,8 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   });
   if (error) {
     console.error("staff-assisted check-in failed", error);
-    const mapped = mapRpcError(error);
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error);
   }
 
   return NextResponse.json(data, { status: 200 });

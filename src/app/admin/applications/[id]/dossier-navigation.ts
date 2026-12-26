@@ -32,7 +32,7 @@ export function applicantDossierHref(applicationId: string, returnTo: string) {
 
 export function filterDossierNavigationRows(rows: DossierNavigationRow[], returnTo: string) {
   const url = new URL(validateRecruitmentReturnTo(returnTo), RETURN_ORIGIN);
-  const query = (url.searchParams.get("query") ?? url.searchParams.get("search") ?? "").trim().toLowerCase();
+  const query = (url.searchParams.get("query") ?? "").trim().toLowerCase();
   const status = url.searchParams.get("filter");
   const resume = url.searchParams.get("resume") ?? (status === "MISSING_RESUME" ? "MISSING" : null);
   const pipelineView = url.searchParams.get("view") === "PIPELINE";
@@ -80,7 +80,7 @@ export function sortDossierNavigationRows(rows: DossierNavigationRow[], returnTo
 export function dossierQueueLabel(returnTo: string) {
   const url = new URL(validateRecruitmentReturnTo(returnTo), RETURN_ORIGIN);
   const params = url.searchParams;
-  const searched = Boolean((params.get("query") ?? params.get("search") ?? "").trim());
+  const searched = Boolean((params.get("query") ?? "").trim());
   let label: string;
   if (params.get("view") === "PIPELINE") {
     const stage = params.get("stage");

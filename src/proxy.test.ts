@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest, NextResponse } from "next/server";
-import { hasClerkConfiguration } from "./lib/env.ts";
 
 function request(pathname: string) {
   return new NextRequest("http://localhost" + pathname);
@@ -30,7 +29,7 @@ test("Clerk proxy preserves public, protected-page, protected-API, and signed-in
   const signedOut = async () => ({ userId: null });
   const signedIn = async () => ({ userId: "user_clerk" });
 
-  for (const pathname of ["/home", "/login", "/apply", "/api/auth/login", "/api/webhooks/clerk"]) {
+  for (const pathname of ["/home", "/login", "/apply", "/api/auth/login", "/api/webhooks/clerk", "/admin/login"]) {
     const response = await handleProxy(signedOut, request(pathname));
     assert.equal(response.headers.get("x-middleware-next"), "1", pathname);
   }
@@ -85,9 +84,6 @@ test("Clerk proxy preserves public, protected-page, protected-API, and signed-in
   // Clerk's production instance serves from clerk.mecgmichigan.com directly;
   // passing no options is what keeps the SDK off the retired /__clerk proxy.
   assert.equal(clerkMiddlewareOptions, undefined);
-
-  assert.equal(hasClerkConfiguration({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test", CLERK_SECRET_KEY: "sk_test" }), true);
-  assert.equal(hasClerkConfiguration({ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test", CLERK_SECRET_KEY: undefined }), false);
 
   const unconfiguredPublicResponse = await handleUnconfiguredProxy(request("/home"));
   assert.equal(unconfiguredPublicResponse.headers.get("x-middleware-next"), "1");

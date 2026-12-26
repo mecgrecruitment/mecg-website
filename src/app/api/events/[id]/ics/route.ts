@@ -26,6 +26,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const event = bookedEvent
     ? { id, name: bookedEvent.eventName, startsAt: bookedEvent.startsAt, endsAt: bookedEvent.endsAt, location: bookedEvent.location }
     : publicEvent ?? announcedEvent;
+  // 42501 means signed out: there are no booked events to miss.
+  if (!event && scheduleResult.error && scheduleResult.error.code !== "42501") {
+    console.error("applicant_schedule failed", scheduleResult.error);
+    return NextResponse.json({ error: "Calendar is unavailable, try again" }, { status: 503 });
+  }
   if (!event) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const ics = buildCalendar([event]);
   return new NextResponse(ics, { headers: { "Content-Type": "text/calendar", "Content-Disposition": `attachment; filename="mecg-event.ics"` } });

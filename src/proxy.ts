@@ -5,36 +5,6 @@ import { WORKSPACE_CYCLE_HEADER } from "@/lib/workspace-cycle-url";
 import { hasClerkConfiguration } from "@/lib/env";
 
 
-const isPublicRoute = createRouteMatcher([
-  "/",
-  "/home",
-  "/contact",
-  "/join",
-  "/team",
-  "/work(.*)",
-  "/checkin(.*)",
-  "/feedback(.*)",
-  "/login(.*)",
-  "/admin/login",
-  "/sign-up(.*)",
-  "/apply(.*)",
-  "/forgot-password",
-  "/reset-password",
-  "/auth/callback(.*)",
-  "/api/auth(.*)",
-  "/api/admin/login",
-  "/api/webhooks/clerk",
-  "/api/checkin(.*)",
-  "/api/feedback(.*)",
-  "/api/contact",
-  "/api/events(.*)",
-  "/api/health",
-  "/api/insights/collect",
-  "/api/interest",
-  "/api/links/visit",
-  "/api/maintenance(.*)",
-]);
-
 function isProtectedApi(pathname: string) {
   return ["/api/admin", "/api/member", "/api/account", "/api/applicant", "/api/apply"]
     .some((prefix) => pathname.startsWith(prefix));
@@ -49,9 +19,9 @@ export async function handleProxy(
   session: () => Promise<{ userId: string | null }>,
   request: NextRequest,
 ) {
-  if (isPublicRoute(request)) return NextResponse.next();
   const pathname = request.nextUrl.pathname;
-  if (!isProtectedApi(pathname) && !isProtectedPage(pathname)) {
+  // The admin sign-in page is the one public page under a protected prefix.
+  if (pathname === "/admin/login" || (!isProtectedApi(pathname) && !isProtectedPage(pathname))) {
     return NextResponse.next();
   }
   const { userId } = await session();

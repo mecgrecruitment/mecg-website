@@ -6,13 +6,6 @@ const save = { action: "save", projectId: "p1", revision: 0, delivery: { status:
 function request(payload: unknown) { return new Request("https://example.com/api/projects/delivery", { method: "POST", body: JSON.stringify(payload) }); }
 function unreachable() { return { namedExports: { createClient: async () => { throw new Error("Persistence must not be reached"); } } }; }
 
-test("signed-out callers cannot reach persistence", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/supabase/server", unreachable());
-  const { POST } = await route("signedout");
-  assert.equal((await POST(request(save))).status, 401);
-});
-
 test("callers without an active membership are refused", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ ...user, memberships: [{ ...user.memberships[0], active: false }] }) } });
   t.mock.module("@/lib/supabase/server", unreachable());

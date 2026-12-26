@@ -5,7 +5,6 @@ import { safeHumanLocation } from "./safe-location";
 export type ApplicantSchedule = {
   rsvps?: { slotId: string; eventId: string; eventName: string; startsAt: string; endsAt: string; location: string | null }[];
   group?: { name: string; prompt: string | null } | null;
-  buddy?: { slotId: string; cycleId: string; startsAt: string; endsAt: string } | null;
   buddies?: { slotId: string; cycleId: string; startsAt: string; endsAt: string }[];
   openSlots?: { id: string; eventId: string; eventName: string; startsAt: string; endsAt: string; remaining: number }[];
   openBuddy?: { id: string; cycleId: string; startsAt: string; endsAt: string }[];

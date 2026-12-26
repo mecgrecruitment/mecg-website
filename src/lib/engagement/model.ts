@@ -3,6 +3,9 @@
 // checks mirror them so a bad form fails before a round trip, and parse the
 // response so a malformed read shows the unavailable state instead of guesses.
 
+import { isRecord } from "../guards.ts";
+import { includes, isIsoDate, textParsers } from "../model-fields.ts";
+
 export const deliveryStatuses = ["SCOPING", "ACTIVE", "FINAL", "CLOSED"] as const;
 export type DeliveryStatus = typeof deliveryStatuses[number];
 export const statusLabels: Record<DeliveryStatus, string> = { SCOPING: "Scoping", ACTIVE: "Active", FINAL: "Final", CLOSED: "Closed" };
@@ -52,24 +55,12 @@ const itemId = /^[A-Za-z0-9-]{1,64}$/;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 function onlyKeys(value: Record<string, unknown>, keys: readonly string[]) {
   return Object.keys(value).every((key) => keys.includes(key));
 }
-function includes<T extends string>(list: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
-
-export function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "0001-01-01") return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
 
 function parseMilestone(value: unknown): Milestone | null {
-  if (!isObject(value) || !onlyKeys(value, ["id", "title", "due", "done"])) return null;
+  if (!isRecord(value) || !onlyKeys(value, ["id", "title", "due", "done"])) return null;
   const { id, title, due, done } = value;
   if (typeof id !== "string" || !itemId.test(id) || typeof title !== "string" || typeof due !== "string" || typeof done !== "string") return null;
   const text = title.trim();
@@ -78,7 +69,7 @@ function parseMilestone(value: unknown): Milestone | null {
 }
 
 function parseRisk(value: unknown): Risk | null {
-  if (!isObject(value) || !onlyKeys(value, ["id", "kind", "text", "status"])) return null;
+  if (!isRecord(value) || !onlyKeys(value, ["id", "kind", "text", "status"])) return null;
   const { id, kind, text, status } = value;
   if (typeof id !== "string" || !itemId.test(id) || !includes(riskKinds, kind) || !includes(riskStatuses, status) || typeof text !== "string") return null;
   const trimmed = text.trim();
@@ -94,7 +85,7 @@ function parseList<T extends { id: string }>(value: unknown, parse: (item: unkno
 }
 
 export function parseDeliveryInput(input: unknown): Parsed<DeliveryInput> {
-  if (!isObject(input) || !onlyKeys(input, ["status", "milestones", "risks", "lastContactOn", "lastContactNote"])) {
+  if (!isRecord(input) || !onlyKeys(input, ["status", "milestones", "risks", "lastContactOn", "lastContactNote"])) {
     return { ok: false, error: "Invalid delivery form." };
   }
   if (!includes(deliveryStatuses, input.status)) return { ok: false, error: "Choose a delivery status." };
@@ -109,7 +100,7 @@ export function parseDeliveryInput(input: unknown): Parsed<DeliveryInput> {
 }
 
 export function parseHealthInput(input: unknown): Parsed<{ health: HealthFlag; note: string }> {
-  if (!isObject(input) || !onlyKeys(input, ["health", "note"]) || !includes(healthFlags, input.health) || typeof input.note !== "string") {
+  if (!isRecord(input) || !onlyKeys(input, ["health", "note"]) || !includes(healthFlags, input.health) || typeof input.note !== "string") {
     return { ok: false, error: "Choose a health flag." };
   }
   const note = input.note.trim();
@@ -132,16 +123,10 @@ export function openBlockers(risks: readonly Risk[]): Risk[] {
   return risks.filter((risk) => risk.kind === "BLOCKER" && risk.status === "OPEN");
 }
 
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new Error("Invalid delivery response");
-  return value;
-}
-function nullableText(value: unknown): string | null {
-  return value === null ? null : text(value);
-}
+const { text, nullableText } = textParsers("Invalid delivery response");
 
 function parseProject(value: unknown): ProjectDelivery {
-  if (!isObject(value)) throw new Error("Invalid delivery response");
+  if (!isRecord(value)) throw new Error("Invalid delivery response");
   if (!includes(deliveryStatuses, value.status)) throw new Error("Invalid delivery status");
   if (value.health !== null && !includes(healthFlags, value.health)) throw new Error("Invalid health flag");
   const milestones = parseList(value.milestones, parseMilestone);
@@ -171,14 +156,14 @@ function parseProject(value: unknown): ProjectDelivery {
     updatedAt: nullableText(value.updatedAt),
     isLead: value.isLead,
     staff: value.staff.map((member) => {
-      if (!isObject(member)) throw new Error("Invalid staff");
+      if (!isRecord(member)) throw new Error("Invalid staff");
       return { id: text(member.id), name: text(member.name) };
     }),
   };
 }
 
 export function parseTracker(value: unknown): Tracker {
-  if (!isObject(value) || typeof value.canManage !== "boolean" || !Array.isArray(value.projects)) throw new Error("Invalid tracker response");
+  if (!isRecord(value) || typeof value.canManage !== "boolean" || !Array.isArray(value.projects)) throw new Error("Invalid tracker response");
   return { canManage: value.canManage, projects: value.projects.map(parseProject) };
 }
 

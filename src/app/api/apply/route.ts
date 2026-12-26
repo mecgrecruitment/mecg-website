@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)
     || !("expectedRevision" in envelope) || !(envelope.expectedRevision === null || isDraftRevision(envelope.expectedRevision))
     || !("cycleId" in envelope) || typeof envelope.cycleId !== "string" || !envelope.cycleId || envelope.cycleId.length > 240) {
-    return respond({ error: "Reload the application before submitting; your answers have been kept.", code: "DRAFT_PRECONDITION_REQUIRED" }, 400);
+    return respond({ error: "Reload the application before submitting; your answers have been kept." }, 400, "DRAFT_PRECONDITION_REQUIRED");
   }
   const { expectedRevision, cycleId, ...payload } = envelope;
   const intake = parseApplicationIntake(payload, user.email);
@@ -107,9 +107,6 @@ export async function POST(req: NextRequest) {
   const { submittedNow } = result;
   if (submittedNow) scheduleApplicationReceiptDelivery({
     applicationId,
-    applicantName: intake.name,
-    recipient: user.email,
-    durableOutbox: true,
   });
   return respond({ applicationId }, submittedNow ? 201 : 200);
 }

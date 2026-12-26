@@ -9,8 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
+import { summarizeImpressions } from "@/lib/impressions";
 import { screeningRpc } from "@/lib/screening-rpc";
-import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, type HashStage } from "@/lib/hash-tally";
+import { currentHashStage, HASH_STAGE_RULES, HASH_STAGES, revealedHashOutcome, type HashRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createAdminClient } from "@/lib/supabase/admin";
 import StatusPill from "@/components/status-pill";
 import WorkspaceHeader from "@/components/workspace-header";
@@ -18,7 +19,7 @@ import WorkspaceNav from "@/components/workspace-nav";
 import DecisionForm, { ApprovalButton, PreviewForm, ReleaseAllButton, ReleaseButton } from "../decision-form";
 import ApplyResultForm, { ApplyAllFinalButton } from "./apply-result-form";
 import { finalApplyPlan } from "./final-apply";
-import { MemberNotes, MemberVote, type HashTallyRow } from "./member-vote";
+import { MemberNotes, MemberVote } from "./member-vote";
 import StageHashPanel from "./stage-hash-panel";
 import HashRoomLaunch from "./room-launch";
 import { applicantReadinessIssues, cycleReadinessIssues } from "./decision-readiness";
@@ -53,7 +54,7 @@ function PendingDecisionPanel({
 }: {
   cycleId: string;
   applicationId: string;
-  tally: HashTallyRow | undefined;
+  tally: HashRoomTally | undefined;
   notes: string[];
   canDecide: boolean;
 }) {
@@ -100,11 +101,11 @@ export default async function HashBoard() {
   const supabase = await createClient();
   const [cycleResult, roundsResult, appsResult, decisionsResult, impressionsResult, tallyResult, notesResult, ownConflictsResult] = await Promise.all([
     supabase.from("rush_cycles").select("id,name,status,hash_stage,hash_quorum").eq("id", cycleId).single(),
-    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,weight,required))").eq("cycle_id", cycleId).order("name"),
+    supabase.from("applications").select("id,status,pnms!inner(id,name),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score)))").eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status,reason,communication_preview,decision_approvals(id)").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
-    screeningRpc<HashTallyRow[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
+    screeningRpc<HashRoomTally[]>(supabase, "hash_tally", { target_cycle_id: cycleId }),
     supabase.rpc("hash_notes", { target_cycle_id: cycleId }),
     canDecide ? supabase.from("conflict_declarations").select("application_id").eq("declarer_id", user.id) : null,
   ]);
@@ -129,7 +130,7 @@ export default async function HashBoard() {
   const openStage: HashStage | null = stage && stage !== "FINAL" ? stage : null;
   // Readiness is deliberately checked through the service-only database
   // function after the normal page authorization gate. The function returns
-  // one boolean and cannot expose evaluation or applicant identity data.
+  // applicationId to boolean and cannot expose evaluation or applicant identity data.
   const admin = createAdminClient();
   // Everything that depends on the first batch, read together.
   const [speedDatingResult, groupCaseResult, votersResult, readinessResult, conflictsResult] = await Promise.all([
@@ -145,6 +146,7 @@ export default async function HashBoard() {
   ]);
   if (votersResult?.error) throw votersResult.error;
   if (conflictsResult?.error) throw conflictsResult.error;
+  if (readinessResult?.error) throw readinessResult.error;
   if (speedDatingResult?.error) console.error("speed_dating_results failed", speedDatingResult.error);
   if (groupCaseResult?.error) console.error("group_case_results failed", groupCaseResult.error);
   const speedDatingByApplication = new Map<string, SpeedDatingSummary>();
@@ -202,30 +204,9 @@ export default async function HashBoard() {
       .filter((application) => HASH_STAGE_RULES[openStage].ballot.includes(application.status))
       .map((application) => ({ id: application.id, displayName: application.displayName, tally: tallyByApplication.get(application.id), notes: notesByApplication.get(application.id) ?? [], scores: stageScores(application.id) }))
     : [];
-  const cycleIssues = cycleReadinessIssues(cycle.status, rounds.map((round) => ({
-    id: round.id,
-    name: round.name,
-    status: round.status,
-    weight: round.weight,
-    lockedEvaluations: 0,
-  })));
+  const cycleIssues = cycleReadinessIssues(cycle.status, rounds);
   const hashOpen = canPanel && cycleIssues.length === 0;
-  const impressionGroups = new Map<string, { count: number; tagCounts: Map<string, number>; notes: string[] }>();
-  for (const impression of impressionsResult.data ?? []) {
-    const group = impressionGroups.get(impression.application_id) ?? { count: 0, tagCounts: new Map<string, number>(), notes: [] as string[] };
-    group.count += 1;
-    for (const tag of impression.tags) group.tagCounts.set(tag, (group.tagCounts.get(tag) ?? 0) + 1);
-    if (!panelOnly && impression.note.trim()) group.notes.push(impression.note.trim());
-    impressionGroups.set(impression.application_id, group);
-  }
-  const impressionsByApplication = new Map<string, { count: number; topTags: string[]; notes: string[] }>();
-  for (const [applicationId, group] of impressionGroups) {
-    impressionsByApplication.set(applicationId, {
-      count: group.count,
-      topTags: [...group.tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag),
-      notes: group.notes,
-    });
-  }
+  const impressionsByApplication = summarizeImpressions(impressionsResult.data ?? [], panelOnly);
   const rankings = applications.map((application) => {
     const byRound = rounds.map((round) => {
       const { aggregate, lockedEvaluations } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments: application.evaluation_assignments });
@@ -310,7 +291,7 @@ export default async function HashBoard() {
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">Every weighted round must be frozen and every applicant needs two locked evaluations in each round.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill tone={hashOpen ? "navy" : "neutral"}>{hashOpen ? "Queue open" : `${cycleIssues.length} blocker${cycleIssues.length === 1 ? "" : "s"}`}</StatusPill>
+            <StatusPill tone={hashOpen ? "navy" : "neutral"}>{hashOpen ? "Queue open" : !canPanel && !cycleIssues.length ? "Decision panel only" : `${cycleIssues.length} blocker${cycleIssues.length === 1 ? "" : "s"}`}</StatusPill>
           </div>
         </div>
         {canRelease && <div className="mt-4"><ReleaseAllButton cycleId={cycleId} lockedCount={lockedDecisionCount} /></div>}
@@ -460,7 +441,7 @@ export default async function HashBoard() {
           </section>
         </>
       ) : (
-        <p className="border-l-2 border-line pl-4 text-sm leading-6 text-muted">Scores and decision controls stay hidden until the cycle-level blockers above are cleared.</p>
+        <p className="border-l-2 border-line pl-4 text-sm leading-6 text-muted">{canPanel ? "Scores and decision controls stay hidden until the cycle-level blockers above are cleared." : "Only the decision panel can see scores and decision controls."}</p>
       )}
     </main>
   );

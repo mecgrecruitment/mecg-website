@@ -1,23 +1,8 @@
 import assert from "node:assert/strict";
-import { register } from "node:module";
 import test from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// Compile the real page's JSX in the loader worker, including mock.module's
-// inspection of component dependencies. Node's native TS loader cannot read TSX.
-register(`data:text/javascript,${encodeURIComponent(`
-  import { readFileSync } from "node:fs";
-  import { fileURLToPath } from "node:url";
-  import ts from ${JSON.stringify(import.meta.resolve("typescript"))};
-  export async function load(url, context, nextLoad) {
-    if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  }
-`)}`, import.meta.url);
 
 test("dashboard next action and schedule recover from an isolated schedule RPC failure", async (t) => {
   let scheduleFailed = true;
@@ -53,11 +38,11 @@ test("dashboard next action and schedule recover from an isolated schedule RPC f
       return { select() { return { in(column: string, ids: string[]) { assert.equal(column, "application_id"); assert.deepEqual(ids, ["app-1"]); return this; }, async order() { return { data: [], error: null }; } }; } }; },
   };
   const empty = () => null;
-  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({}), currentDestination: async () => "/applicant" } });
+  t.mock.module("@/lib/auth", { namedExports: { requireUser: async () => ({ id: "applicant-user" }), destinationForUser: async () => "/applicant" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/components/portal-shell", { defaultExport: ({ children }: { children: ReactNode }) => createElement("main", null, children) });
   t.mock.module("@/components/logout-button", { defaultExport: empty });
-  t.mock.module("./actions", { namedExports: { BuddyButton: empty, OfferButtons: empty, SlotButton: empty, SurveyForm: empty, WithdrawButton: empty } });
+  t.mock.module("./actions", { namedExports: { BookingButton: empty, OfferButtons: empty, SurveyForm: empty, WithdrawButton: empty } });
   for (const path of ["./status-refresh", "./headshot-upload", "./resume-replace", "./onboarding", "./schedule-action"]) {
     t.mock.module(path, { defaultExport: empty });
   }

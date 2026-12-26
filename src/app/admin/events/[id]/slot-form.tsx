@@ -20,7 +20,7 @@ export default function SlotForm({ cycleId, eventId }: { cycleId: string; eventI
           eventId,
           startsAt: detroitDateTimeToIso(String(data.get("startsAt"))),
           endsAt: detroitDateTimeToIso(String(data.get("endsAt"))),
-          capacity: Number(data.get("capacity") ?? 8),
+          capacity: Number(data.get("capacity")),
         },
         { successMessage: "RSVP slot saved.", fallbackError: "Could not create slot" },
       );

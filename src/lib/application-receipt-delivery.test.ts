@@ -25,7 +25,7 @@ test("durable application receipts get an immediate post-response delivery attem
   } });
   const durableSpecifier = "./application-receipt-delivery.ts?case=durable";
   const { scheduleApplicationReceiptDelivery } = await import(durableSpecifier) as typeof import("./application-receipt-delivery.ts");
-  scheduleApplicationReceiptDelivery({ applicationId: "application-1", applicantName: "Ada", recipient: "ada@example.com", durableOutbox: true });
+  scheduleApplicationReceiptDelivery({ applicationId: "application-1" });
   assert.ok(callback);
   await (callback as () => Promise<void>)();
   assert.deepEqual(delivered, ["receipt-1", "stale-2"]);
@@ -52,35 +52,8 @@ test("a sweep lookup failure does not block the receipt", async (t) => {
   } });
   const sweepFailureSpecifier = "./application-receipt-delivery.ts?case=sweep-failure";
   const { scheduleApplicationReceiptDelivery } = await import(sweepFailureSpecifier) as typeof import("./application-receipt-delivery.ts");
-  scheduleApplicationReceiptDelivery({ applicationId: "application-1", applicantName: "Ada", recipient: "ada@example.com", durableOutbox: true });
+  scheduleApplicationReceiptDelivery({ applicationId: "application-1" });
   assert.ok(callback);
   await (callback as () => Promise<void>)();
   assert.deepEqual(delivered, ["receipt-1"]);
-});
-
-test("old-database compatibility sends and logs one idempotent direct receipt", async (t) => {
-  let callback: (() => Promise<void>) | null = null;
-  const sent: Array<Record<string, unknown>> = [];
-  const rpcCalls: Array<{ name: string; args?: Record<string, unknown> }> = [];
-  const client = {
-    from: () => { throw new Error("old database path must not query the outbox"); },
-    rpc: async (name: string, args?: Record<string, unknown>) => { rpcCalls.push({ name, args }); return { data: null, error: null }; },
-  };
-  t.mock.module("next/server", { namedExports: { after: (work: () => Promise<void>) => { callback = work; } } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => client } });
-  t.mock.module("@/lib/email", { namedExports: {
-    escapeHtml: (value: string) => value,
-    wrapEmail: (value: string) => value,
-    sendEmailDetailed: async (input: Record<string, unknown>) => {
-      sent.push(input);
-      return { delivered: true, providerMessageId: "email-1", errorCategory: null, retryable: false };
-    },
-  } });
-  const legacySpecifier = "./application-receipt-delivery.ts?case=legacy";
-  const { scheduleApplicationReceiptDelivery } = await import(legacySpecifier) as typeof import("./application-receipt-delivery.ts");
-  scheduleApplicationReceiptDelivery({ applicationId: "application-1", applicantName: "Ada", recipient: "ada@example.com", durableOutbox: false });
-  assert.ok(callback);
-  await (callback as () => Promise<void>)();
-  assert.equal(sent[0]?.idempotencyKey, "application-received:application-1");
-  assert.equal(rpcCalls[0]?.name, "log_message");
 });

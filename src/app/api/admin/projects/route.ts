@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 32 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 32 * 1024);
+  if (response) return response;
   const supabase = await createClient();
 
   // Projects are org-wide rather than cycle-scoped, so there is no cycle to
@@ -24,6 +21,17 @@ export async function POST(req: NextRequest) {
   if (body.action === "SAVE") {
     if (!body.project || typeof body.project !== "object" || Array.isArray(body.project)) {
       return NextResponse.json({ error: "A project is required" }, { status: 400 });
+    }
+    // upsert_project matches on slug alone, so a taken or changed slug would
+    // overwrite another project or copy this one.
+    const { id, slug } = body.project as { id?: unknown; slug?: unknown };
+    const holder = await supabase.from("projects").select("id").eq("slug", String(slug ?? "").trim().toLowerCase()).maybeSingle();
+    if (holder.error) {
+      console.error("project slug lookup failed", holder.error);
+      return NextResponse.json({ error: "Could not save the project" }, { status: 500 });
+    }
+    if ((holder.data?.id ?? "") !== (id || "")) {
+      return NextResponse.json({ error: id ? "A saved project's URL slug can't be changed" : "Another project already uses that URL slug" }, { status: 409 });
     }
     ({ data, error } = await supabase.rpc("upsert_project", { project: body.project as Json }));
   } else if (body.action === "STAFF") {
@@ -40,8 +48,8 @@ export async function POST(req: NextRequest) {
 
   if (error) {
     console.error("project action failed", error);
-    const { body: errorBody, status } = mapRpcError(error, "Could not save the project");
-    return NextResponse.json(errorBody, { status });
+    return rpcErrorResponse(error, "Could not save the project");
   }
+  if (body.action === "SAVE") refreshPublicPages();
   return NextResponse.json({ ok: true, result: data ?? null });
 }

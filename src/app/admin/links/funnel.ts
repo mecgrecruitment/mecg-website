@@ -21,7 +21,6 @@ export function summarizeFunnel(input: {
 }): { stages: FunnelStage[]; sources: SourceFunnel[] } {
   const checkedIn = new Set(input.checkins.map((row) => row.pnm_id));
   const checkedInEmails = new Set(input.checkins.map((row) => normal(row.pnms?.normalized_contact)).filter(Boolean));
-  const started = input.applications;
   const submitted = input.applications.filter((row) => row.status !== "DRAFT");
   const appliedEmails = new Set(submitted.map((row) => normal(row.pnms?.normalized_contact)).filter(Boolean));
 
@@ -44,7 +43,7 @@ export function summarizeFunnel(input: {
       { key: "visits", label: "Visits from rush links", count: input.linkVisits },
       { key: "signups", label: "Joined the interest list", count: seen.size + input.signups.filter((row) => !normal(row.email)).length },
       { key: "checkins", label: "Checked in at an event", count: checkedIn.size },
-      { key: "started", label: "Started an application", count: new Set(started.map((row) => row.pnm_id)).size },
+      { key: "started", label: "Started an application", count: new Set(input.applications.map((row) => row.pnm_id)).size },
       { key: "submitted", label: "Submitted an application", count: new Set(submitted.map((row) => row.pnm_id)).size },
     ],
     sources: [...bySource.values()].sort((a, b) => (a.source === NO_LINK ? 1 : 0) - (b.source === NO_LINK ? 1 : 0) || b.applied - a.applied || b.signups - a.signups || a.source.localeCompare(b.source)),

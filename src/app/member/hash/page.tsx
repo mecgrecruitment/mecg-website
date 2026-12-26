@@ -16,12 +16,7 @@ export default async function MemberHashPage() {
   const cycleMembership = await selectWorkspaceMembership(user, ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"]);
   if (!cycleMembership) return null;
   const { cycleId, cycle } = cycleMembership;
-  const supabase = await createClient();
-  // The ballot payload never includes counts. Approved observers can request
-  // them separately for an open ballot, with a fresh check on each request.
-  const { data: cycleRow, error: cycleError } = await supabase.from("rush_cycles").select("hash_stage,hash_quorum,status").eq("id", cycleId).single();
-  if (cycleError) throw cycleError;
-  const stage = currentHashStage(cycleRow);
+  const stage = currentHashStage(cycle);
   const stageName = stage ? `${hashStageLabel(stage)} hash` : "Hash";
 
   const header = (
@@ -50,11 +45,16 @@ export default async function MemberHashPage() {
     );
   }
 
-  const [{ live }, { data: votes, error: votesError }, observer] = await Promise.all([
+  const supabase = await createClient();
+  // The ballot payload never includes counts. Approved observers can request
+  // them separately for an open ballot, with a fresh check on each request.
+  const [{ live }, { data: votes, error: votesError }, observer, { data: cycleRow, error: cycleError }] = await Promise.all([
     pollHashLive(supabase, cycleId),
     supabase.from("hash_votes").select("application_id,vote,note").eq("cycle_id", cycleId).eq("voter_id", user.id).eq("stage", stage),
     supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }),
+    supabase.from("rush_cycles").select("hash_quorum").eq("id", cycleId).single(),
   ]);
+  if (cycleError) throw cycleError;
   if (!live) throw new Error("Could not load this Hash ballot.");
   if (votesError) throw votesError;
   const quorum = cycleRow.hash_quorum ?? 0;

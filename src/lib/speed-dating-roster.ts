@@ -1,3 +1,6 @@
+import { isRecord } from "./guards";
+import { ROUND_STATUSES } from "./workflow";
+
 export type RosterApplicant = {
   applicationId: string;
   name: string;
@@ -17,10 +20,6 @@ export type SpeedDatingRoster = {
   applicants: RosterApplicant[];
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function isRosterApplicant(value: unknown): value is RosterApplicant {
   return isRecord(value)
     && typeof value.applicationId === "string"
@@ -34,7 +33,7 @@ function isRosterApplicant(value: unknown): value is RosterApplicant {
 export function isSpeedDatingRoster(value: unknown): value is SpeedDatingRoster {
   if (!isRecord(value)) return false;
   if (typeof value.roundId !== "string" || typeof value.roundName !== "string") return false;
-  if (!["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"].includes(String(value.roundStatus))) return false;
+  if (!ROUND_STATUSES.some((status) => status === value.roundStatus)) return false;
   if (typeof value.rubricReady !== "boolean") return false;
   if (!isRecord(value.progress) || typeof value.progress.scored !== "number" || typeof value.progress.total !== "number") return false;
   if (value.criterion !== null && !(isRecord(value.criterion)
