@@ -1,5 +1,5 @@
 // Writes src/lib/placement-map/geometry.ts: the dot-matrix land, state
-// borders and every city's position on the United States and world views.
+// borders and every city's position on each map view.
 // Everything is projected here, once, so the page ships plain SVG path strings
 // and numbers and no map runtime. Rerun after editing cities.ts:
 //   npm run placement-map:generate

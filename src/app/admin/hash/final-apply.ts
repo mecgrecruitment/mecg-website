@@ -13,7 +13,7 @@ export type FinalApplyRow = {
 export type FinalApplyItem = { id: string; displayName: string; outcome: "OFFER" | "REJECT" };
 export type FinalApplyPlan = { items: FinalApplyItem[]; conflictSkipped: number };
 export type FinalApplyFailure = { id: string; displayName: string; error: string };
-export type FinalApplyChange = { id: string; displayName: string; planned: FinalApplyItem["outcome"]; applied: string };
+export type FinalApplyChange = { id: string; displayName: string; applied: string };
 export type FinalApplyReport = { applied: number; failures: FinalApplyFailure[]; changes: FinalApplyChange[] };
 
 // Only evidence-ready applicants with a revealed vote and no decision qualify.
@@ -59,7 +59,7 @@ export async function applyFinalPlan(
   for (const [index, item] of items.entries()) {
     const result = await applyOne(item.id);
     if (!result.ok) failures.push({ id: item.id, displayName: item.displayName, error: result.error });
-    else if (result.outcome && result.outcome !== item.outcome) changes.push({ id: item.id, displayName: item.displayName, planned: item.outcome, applied: result.outcome });
+    else if (result.outcome && result.outcome !== item.outcome) changes.push({ id: item.id, displayName: item.displayName, applied: result.outcome });
     onProgress(index + 1);
   }
   return { applied: items.length - failures.length, failures, changes };

@@ -22,7 +22,7 @@ def main(engine, destination, remaining=False):
         if kind=="yc":
             if domain in {"linkedin.com","facebook.com","instagram.com","x.com","twitter.com","youtube.com","github.com","ycombinator.com","apollo.io"}:continue
             link="https://"+domain+"/"
-        if '/' not in domain and not (destination.parent.parent/'snapshots'/(domain+'.json')).exists():
+        if not (destination.parent.parent/'snapshots'/(domain+'.json')).exists():
             targets.setdefault(domain,[]).append(link)
     def process(entry):
         domain, links=entry

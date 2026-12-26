@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { isEvaluationDraftRevision, parseEvaluationDraftWriteResult } from "@/lib/evaluation-draft-write";
-
-const MAX_RATINGS = 50;
-const MAX_NOTE_LENGTH = 2000;
+import { MAX_RATINGS } from "../evaluation-draft-payload";
+import { MAX_NOTE_LENGTH } from "@/lib/evaluation-limits";
 
 // Mirrors what submit_evaluation enforces: a 1-5 score or an explicit null per criterion, notes capped.
 function parseRatings(value: unknown) {
@@ -25,14 +24,10 @@ function parseRatings(value: unknown) {
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ assignmentId: string }> }) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { assignmentId } = await params;
-  const parsedBody = await readJsonBody(req, 128 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 128 * 1024);
+  if (response) return response;
   const ratings = parseRatings(body.ratings);
   if (!ratings) return NextResponse.json({ error: "Every criterion needs a score from 1 to 5, or an explicit skip" }, { status: 400 });
   if (!(body.expectedDraftRevision === null || isEvaluationDraftRevision(body.expectedDraftRevision))) return NextResponse.json({ error: "Confirm your saved draft before submitting." }, { status: 400 });
@@ -45,8 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ass
   });
   if (error) {
     console.error("submit_evaluation_v2 failed", { code: error.code ?? "unknown" });
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
   const conflict = parseEvaluationDraftWriteResult(data);
   if (conflict?.kind === "conflict" && conflict.snapshot.assignmentId === assignmentId) return NextResponse.json(conflict, { status: 409 });

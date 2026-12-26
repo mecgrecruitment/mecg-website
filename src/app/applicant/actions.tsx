@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckSavedChange, useApplicantChange } from "./use-applicant-change";
 
-function BookingButton({ id, action }: { id: string; action: "rsvp" | "buddy" }) {
+export function BookingButton({ id, action }: { id: string; action: "rsvp" | "buddy" }) {
   const router = useRouter();
   const confirmationRef = useRef<HTMLParagraphElement>(null);
   const { save, pending, error, unknown } = useApplicantChange();
@@ -35,14 +35,6 @@ function BookingButton({ id, action }: { id: string; action: "rsvp" | "buddy" })
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </div>
   );
-}
-
-export function SlotButton({ id }: { id: string }) {
-  return <BookingButton id={id} action="rsvp" />;
-}
-
-export function BuddyButton({ id }: { id: string }) {
-  return <BookingButton id={id} action="buddy" />;
 }
 
 function initialOfferResponse(initialResponse: "ACCEPTED" | "DECLINED" | null): "accept" | "decline" | null {
@@ -195,9 +187,7 @@ export function SurveyForm({ applicationId }: { applicationId: string }) {
   );
 }
 
-// WITHDRAWN was unreachable before rush.withdraw_application existed, so an
-// applicant who wanted out had to email the board. Two steps rather than one,
-// because this is not undoable and there is no way back into the cycle.
+// Two steps because withdrawal cannot be undone.
 export function WithdrawButton({ applicationId }: { applicationId: string }) {
   const router = useRouter();
   const confirmRef = useRef<HTMLParagraphElement>(null);

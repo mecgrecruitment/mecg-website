@@ -1,20 +1,20 @@
 // Small server-rendered charts for /admin/insights. One series each, in the brand blue, with a
 // native hover title on every mark and the exact number printed beside it.
 
-export type Ranked = { name: string; value: number; detail?: string };
+type Ranked = { name: string; value: number; detail?: string };
 
-export function BarList({ rows, empty = "Nothing recorded yet.", unit = "" }: { rows: Ranked[]; empty?: string; unit?: string }) {
+export function BarList({ rows, empty = "Nothing recorded yet." }: { rows: Ranked[]; empty?: string }) {
   if (!rows.length) return <p className="mt-4 text-sm text-muted">{empty}</p>;
   const peak = Math.max(1, ...rows.map((row) => row.value));
   return (
     <ol className="mt-4 flex flex-col gap-2">
       {rows.map((row) => (
-        <li key={row.name} title={`${row.name}: ${row.value.toLocaleString()}${unit}${row.detail ? ` · ${row.detail}` : ""}`}
+        <li key={row.name} title={`${row.name}: ${row.value.toLocaleString()}${row.detail ? ` · ${row.detail}` : ""}`}
           className="relative grid grid-cols-[1fr_auto] items-center gap-3 overflow-hidden rounded-md px-2 py-1 text-sm">
           <span aria-hidden="true" className="absolute inset-y-0 left-0 rounded-md bg-mecg-blue/15" style={{ width: `${(row.value / peak) * 100}%` }} />
           <span className="relative truncate text-mecg-navy">{row.name}</span>
           <span className="relative tabular-nums font-semibold text-mecg-navy">
-            {row.value.toLocaleString()}{unit}
+            {row.value.toLocaleString()}
             {row.detail ? <span className="ml-2 font-normal text-muted">{row.detail}</span> : null}
           </span>
         </li>

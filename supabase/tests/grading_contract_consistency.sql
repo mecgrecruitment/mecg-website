@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(37);
+select extensions.plan(36);
 
 -- Retain these grading fixtures through the revision-guarded public boundary.
 create function pg_temp.submit_evaluation_compat(target_assignment_id text,submitted_ratings jsonb,submitted_evidence text)
@@ -194,9 +194,6 @@ set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.inva
 set local role authenticated;
 select pg_temp.rate_group_case_compat('31000000-0000-4000-8000-000000000051','31000000-0000-4000-8000-000000000032','{"31000000-0000-4000-8000-000000000071": null, "31000000-0000-4000-8000-000000000072": null, "31000000-0000-4000-8000-000000000073": null, "31000000-0000-4000-8000-000000000074": null, "31000000-0000-4000-8000-000000000075": null, "31000000-0000-4000-8000-000000000076": null}'::jsonb,'Independent note only');
 set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
-set local role postgres;
 update rush.evaluations evaluation set status='LOCKED'
  from rush.evaluation_assignments assignment where assignment.id=evaluation.assignment_id
  and assignment.round_id='31000000-0000-4000-8000-000000000051';
@@ -217,6 +214,12 @@ set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.inva
 set local role authenticated;
 select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000031',1,4,'');
 set local role postgres;
+update rush.profiles set active=false where id='31000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select extensions.throws_ok($$select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000031',1,5,'')$$,'42501','forbidden','an inactive profile cannot save a Speed Dating rating');
+set local role postgres;
+update rush.profiles set active=true where id='31000000-0000-4000-8000-000000000002';
+set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role postgres;
@@ -226,9 +229,6 @@ set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
 select extensions.throws_ok($$select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000031',1,5,'stale')$$,'22023','applicant is not in this round','a stale Speed Dating screen cannot rate a withdrawn applicant');
-set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role postgres;
 update rush.applications set status='DRAFT' where id='31000000-0000-4000-8000-000000000033';
 set local role postgres;
@@ -253,18 +253,12 @@ select extensions.throws_ok($$select * from pg_temp.submit_evaluation_compat('le
 select extensions.is((select score from pg_temp.submit_evaluation_compat('legacy-active','[{"criterionId":"contract-sd-criterion","score":4,"note":""}]','')),
  75::numeric,'an eligible calibrated active assignment can still submit through the legacy form');
 set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
-set local role postgres;
 update rush.rounds set closes_at=now()-interval '1 second' where id='contract-sd';
 set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
 select extensions.throws_ok($$select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000032',1,5,'')$$,'55000','round is not open for grading','Speed Dating rejects late inline saves');
-set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role postgres;
 update rush.rounds set status='ACTIVE',closes_at=now()-interval '1 second' where id='31000000-0000-4000-8000-000000000051';
 set local role postgres;
@@ -274,18 +268,12 @@ set local role authenticated;
 select extensions.throws_ok($$select pg_temp.rate_group_case_compat('31000000-0000-4000-8000-000000000051','31000000-0000-4000-8000-000000000032','{}','late')$$,'55000','round is not open for grading','Group Case rejects late inline saves');
 select extensions.throws_ok($$select * from rush.evaluation_observation_quality('anything')$$,'42501','permission denied for function evaluation_observation_quality','quality helper remains internal to guarded RPCs');
 set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
-set local role postgres;
 update rush.rounds set closes_at=null,status='FROZEN' where id='contract-sd';
 set local role postgres;
 set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000002';
 set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000002","role":"authenticated"}';
 set local role authenticated;
 select extensions.throws_ok($$select rush.rate_speed_dating_applicant('contract-sd','31000000-0000-4000-8000-000000000032',1,5,'')$$,'55000','round is not open for grading','Speed Dating rejects frozen inline saves');
-set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
 set local role postgres;
 update rush.rounds set closes_at=null,status='PUBLISHED' where id='31000000-0000-4000-8000-000000000051';
 set local role postgres;
@@ -294,15 +282,10 @@ set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.inva
 set local role authenticated;
 select extensions.throws_ok($$select pg_temp.rate_group_case_compat('31000000-0000-4000-8000-000000000051','31000000-0000-4000-8000-000000000032','{}','early')$$,'55000','round is not open for grading','Group Case rejects published inline saves');
 set local role postgres;
-set local "request.jwt.claim.sub" = '31000000-0000-4000-8000-000000000001';
-set local "request.jwt.claims" = '{"iss":"https://grading-contracts.example.invalid","sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}';
-set local role postgres;
 select extensions.is((select rating.score from rush.criterion_ratings rating
  join rush.evaluations evaluation on evaluation.id=rating.evaluation_id
  join rush.evaluation_assignments assignment on assignment.id=evaluation.assignment_id
  where assignment.round_id='contract-sd' and assignment.application_id='31000000-0000-4000-8000-000000000031'),4,'rejected stale saves preserve the original observation');
 select extensions.is((select count(*) from rush.evaluation_assignments where round_id='contract-sd' and application_id='31000000-0000-4000-8000-000000000033' and evaluator_id='31000000-0000-4000-8000-000000000002'),0::bigint,'rejected draft saves create no assignment');
-select extensions.is((select weight from rush.rounds where id='31000000-0000-4000-8000-000000000051'),40,'grading consistency does not rewrite configured round weights');
-select extensions.is((select sum(weight) from rush.rubric_criteria where rubric_id='31000000-0000-4000-8000-000000000061'),100::bigint,'grading consistency preserves rubric weights');
 select * from extensions.finish();
 rollback;

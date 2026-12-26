@@ -4,6 +4,9 @@
 // malformed read shows the unavailable state instead of guesses.
 // Listing is opt-in, every detail is optional, and empty means not shared.
 
+import { isRecord } from "../guards.ts";
+import { hasExactly } from "../model-fields.ts";
+
 export const listingFields = ["gradTerm", "major", "employer", "jobTitle", "location", "linkedinUrl", "contactEmail", "note"] as const;
 export type ListingField = typeof listingFields[number];
 export type ListingInput = Record<ListingField, string>;
@@ -32,14 +35,6 @@ export type AlumniDirectory = {
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function hasExactly(value: Record<string, unknown>, keys: readonly string[]) {
-  const own = Object.keys(value);
-  return own.length === keys.length && own.every((key) => keys.includes(key));
-}
-
 // Same rules as the database: https on linkedin.com or one of its subdomains.
 const linkedin = /^https:\/\/([a-z0-9-]+\.)?linkedin\.com\/\S*$/i;
 // No character that changes a mailto: link (?, &, comma, ;, %, quotes,
@@ -53,7 +48,7 @@ export function isContactEmail(value: string): boolean {
 }
 
 export function parseListingInput(input: unknown): Parsed<ListingInput> {
-  if (!isObject(input) || !hasExactly(input, listingFields)) return { ok: false, error: "Invalid listing form." };
+  if (!isRecord(input) || !hasExactly(input, listingFields)) return { ok: false, error: "Invalid listing form." };
   const value = {} as ListingInput;
   for (const field of listingFields) {
     const raw = input[field];
@@ -83,7 +78,7 @@ function text(value: unknown): string {
 // else it holds, and the email must pass the mailto-safe rule; anything else
 // is dropped rather than linked.
 function parseListing(value: unknown): AlumniListing {
-  if (!isObject(value)) throw new Error("Invalid alumni response");
+  if (!isRecord(value)) throw new Error("Invalid alumni response");
   const { id, isMine, name, revision, updatedAt } = value;
   if (typeof isMine !== "boolean") throw new Error("Invalid alumni response");
   if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) throw new Error("Invalid revision");
@@ -97,9 +92,9 @@ function parseListing(value: unknown): AlumniListing {
 }
 
 export function parseAlumniDirectory(value: unknown): AlumniDirectory {
-  if (!isObject(value) || typeof value.canRemoveOthers !== "boolean" || !Array.isArray(value.entries)) throw new Error("Invalid alumni response");
+  if (!isRecord(value) || typeof value.canRemoveOthers !== "boolean" || !Array.isArray(value.entries)) throw new Error("Invalid alumni response");
   // The caller's profile may be missing, so defaults fall back to empty.
-  const defaults = isObject(value.defaults) ? value.defaults : {};
+  const defaults = isRecord(value.defaults) ? value.defaults : {};
   return {
     canRemoveOthers: value.canRemoveOthers,
     mine: value.mine === null || value.mine === undefined ? null : parseListing(value.mine),

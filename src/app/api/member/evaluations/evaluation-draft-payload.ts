@@ -1,7 +1,7 @@
+import { MAX_EVIDENCE_LENGTH, MAX_NOTE_LENGTH } from "@/lib/evaluation-limits";
+
 const VALID_DRAFT_SCORES = new Set(["", "1", "2", "3", "4", "5", "NO"]);
-const MAX_RATINGS = 50;
-const MAX_NOTE_LENGTH = 2000;
-const MAX_EVIDENCE_LENGTH = 4000;
+export const MAX_RATINGS = 50;
 
 export type EvaluationDraftPayload = {
   ratings: Array<{ criterionId: string; score: string; note: string }>;

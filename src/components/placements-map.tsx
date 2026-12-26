@@ -2,8 +2,7 @@
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { useRouter } from "next/navigation";
-import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { SavedNotice, useSavedNotice, useSubmit, type Announce } from "@/components/save-action";
 import { CITIES, cityByKey } from "@/lib/placement-map/cities";
 import {
   FIRST_YEAR, OWN_ENTRY_LIMIT, buildFilters, groupByCity, kindLabels, lastYear, pinMatches, placementKinds, textLimit, toPins, topEmployers,
@@ -15,36 +14,6 @@ export type ViewFrame = { width: number; height: number; positions: Record<strin
 const viewLabels: Record<ViewKey, string> = { us: "United States", michigan: "Michigan", world: "World" };
 
 const field = "field-control mt-2 min-h-11";
-const UNCONFIRMED = "Save could not be confirmed. Reload to check before retrying.";
-
-async function post(url: string, payload: unknown): Promise<string | null> {
-  try {
-    const { response, body } = await fetchJsonWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, 15_000, authorizedFetch);
-    if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) return null;
-    return body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : UNCONFIRMED;
-  } catch {
-    return `${UNCONFIRMED} Your entry is still here.`;
-  }
-}
-
-type Announce = (message: string) => void;
-function useSubmit(onSuccess: () => void) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const locked = useRef(false);
-  async function run(url: string, payload: unknown) {
-    if (locked.current) return;
-    locked.current = true; setPending(true); setError("");
-    try {
-      const failure = await post(url, payload);
-      if (failure) { setError(failure); return; }
-      onSuccess();
-      router.refresh();
-    } finally { locked.current = false; setPending(false); }
-  }
-  return { pending, error, run };
-}
 
 // ---- Map --------------------------------------------------------------------
 
@@ -198,11 +167,11 @@ function defaultYear(now = new Date()) {
 
 const sortedCities = [...CITIES].sort((a, b) => a.label.localeCompare(b.label));
 
-function PlacementForm({ entry, board, employers, announce, onDone }: {
-  entry: Placement | null; board: boolean; employers: string[]; announce: Announce; onDone?: () => void;
+function PlacementForm({ entry, board, employers, announce }: {
+  entry: Placement | null; board: boolean; employers: string[]; announce: Announce;
 }) {
   const id = useId();
-  const submit = useSubmit(() => { announce(entry ? "Entry saved." : board ? "Added to the map." : "You’re on the map."); onDone?.(); });
+  const submit = useSubmit(() => { announce(entry ? "Entry saved." : board ? "Added to the map." : "You’re on the map."); });
   const years = useMemo(() => Array.from({ length: lastYear() - FIRST_YEAR + 1 }, (_, i) => lastYear() - i), []);
   function send(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -244,7 +213,7 @@ function PlacementForm({ entry, board, employers, announce, onDone }: {
       </label>
     </div>
     <button type="submit" className="button-primary" aria-disabled={submit.pending}>{submit.pending ? "Saving…" : entry ? "Save entry" : board ? "Add to the map" : "Add me to the map"}</button>
-    <p role="alert" className="text-sm leading-6 text-danger">{submit.error || ""}</p>
+    <p role="alert" className="text-sm leading-6 text-danger">{submit.error}</p>
   </form>;
 }
 
@@ -276,10 +245,6 @@ function Unavailable() {
   </section>;
 }
 
-function Notice({ text, focusRef }: { text: string; focusRef: RefObject<HTMLParagraphElement | null> }) {
-  return <p ref={focusRef} tabIndex={-1} role="status" aria-live="polite" className={text ? "text-sm leading-6 text-success" : "sr-only"}>{text}</p>;
-}
-
 // ---- Page -------------------------------------------------------------------
 
 export function PlacementsExplorer({ data, frames, homeKey, baseMaps }: {
@@ -292,9 +257,7 @@ export function PlacementsExplorer({ data, frames, homeKey, baseMaps }: {
   const [selected, setSelected] = useState<Selection | null>(null);
   const [allCities, setAllCities] = useState(false);
   const [replays, setReplays] = useState(0);
-  const [notice, setNotice] = useState("");
-  const noticeRef = useRef<HTMLParagraphElement>(null);
-  const announce: Announce = (message) => { setNotice(message); requestAnimationFrame(() => noticeRef.current?.focus()); };
+  const { text: notice, ref: noticeRef, announce } = useSavedNotice();
 
   const activeFilter = filters.some((option) => option.key === filter) ? filter : filters[0]?.key ?? "all";
   const shown = useMemo(() => pins.filter((pin) => pinMatches(pin, activeFilter)), [pins, activeFilter]);
@@ -381,7 +344,7 @@ export function PlacementsExplorer({ data, frames, homeKey, baseMaps }: {
       {unplaced.length > 0 && <p className="text-xs leading-5 text-muted">{unplaced.length} alumni directory {unplaced.length === 1 ? "listing has" : "listings have"} a city the map doesn’t recognise, so {unplaced.length === 1 ? "it isn’t" : "they aren’t"} shown.</p>}
     </section>
 
-    <Notice text={notice} focusRef={noticeRef} />
+    <SavedNotice text={notice} focusRef={noticeRef} />
 
     <section aria-labelledby="mine-heading" className="space-y-4 rounded-xl bg-white p-5 inset-ring inset-ring-line">
       <div>

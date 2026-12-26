@@ -321,7 +321,6 @@ export function Goals({
             .map((key) => (
               <button
                 key={key}
-                disabled={!queues[key].length}
                 onClick={() => open(key)}
               >
                 {queueNames[key]} <strong>{count(queues[key].length)}</strong>

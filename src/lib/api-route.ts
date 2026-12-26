@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { isRecord } from "@/lib/guards";
 import { operationalLog } from "@/lib/operational-log";
+
+export { isUuid } from "@/lib/officer-handoff/model";
+
+export const badRequest = (error: string) => Response.json({ error }, { status: 400 });
 
 type RpcError = { code?: string; message?: string };
 
@@ -58,6 +63,25 @@ export async function readJsonBody(
   }
 }
 
+/**
+ * The request's JSON object, or the 413/400 reply to send instead.
+ * `messages` replaces the default wording: `unreadable` covers a body that is
+ * too large or not JSON, `notObject` JSON that is not an object.
+ */
+export async function readJsonObject(
+  request: Request,
+  maxBytes: number,
+  messages?: { unreadable: string; notObject: string },
+): Promise<{ body: Record<string, unknown>; response?: never } | { body?: never; response: Response }> {
+  const { data, error } = await readJsonBody(request, maxBytes);
+  if (error === "too_large") {
+    return { response: Response.json({ error: messages?.unreadable ?? "Payload is too large" }, { status: 413 }) };
+  }
+  if (error && messages) return { response: badRequest(messages.unreadable) };
+  if (!isRecord(data)) return { response: badRequest(messages?.notObject ?? "Invalid payload") };
+  return { body: data };
+}
+
 const RPC_ERROR_STATUSES: Record<string, number> = {
   "22023": 400,
   "22P02": 400,
@@ -92,6 +116,11 @@ export function mapRpcErrorVerbose(
   const message = error.message?.trim();
   if (error.code && VERBOSE_RPC_CODES.has(error.code) && message) return { ...mapped, body: { error: message } };
   return mapped;
+}
+
+export function rpcErrorResponse(error: RpcError, fallback?: string, { verbose = false } = {}): Response {
+  const { body, status } = (verbose ? mapRpcErrorVerbose : mapRpcError)(error, fallback);
+  return Response.json(body, { status });
 }
 
 export function requestReference(request: { headers: Headers }): string {
@@ -135,11 +164,12 @@ export function rateLimitRouteResponse(
   requestId: string,
   startedAt: number,
   status: "limited" | "unavailable",
-  limitedMessage = "Too many requests. Wait a minute and try again.",
+  limitedMessage?: string,
   retryAfterSeconds = 60,
 ) {
+  const wait = retryAfterSeconds <= 60 ? "a minute" : retryAfterSeconds < 3600 ? "a few minutes" : "an hour";
   return status === "limited"
-    ? routeJsonResponse(event, requestId, startedAt, { error: limitedMessage }, 429, {
+    ? routeJsonResponse(event, requestId, startedAt, { error: limitedMessage ?? `Too many requests. Wait ${wait} and try again.` }, 429, {
         code: "RATE_LIMITED",
         retryAfterSeconds,
       })

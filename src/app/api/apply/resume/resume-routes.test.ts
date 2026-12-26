@@ -1,30 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NextRequest } from "next/server";
+import { pdf as validPdf } from "../../../../lib/pdf-fixture.ts";
 
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "ada@umich.edu", name: "Ada", active: true, memberships: [] };
 const DOCUMENT_ID = "22222222-2222-2222-2222-222222222222";
 const PATH = `${USER.id}/cycle/${DOCUMENT_ID}.pdf`;
-
-function validPdf() {
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>",
-    "<< /Length 0 >>\nstream\n\nendstream",
-  ];
-  let source = "%PDF-1.7\n";
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(new TextEncoder().encode(source).byteLength);
-    source += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const xrefOffset = new TextEncoder().encode(source).byteLength;
-  source += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  source += offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
-  source += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  return new TextEncoder().encode(source);
-}
 
 function request(path: string, body: unknown) {
   return new NextRequest(`http://localhost${path}`, {

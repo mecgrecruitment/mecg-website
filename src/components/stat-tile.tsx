@@ -1,18 +1,14 @@
 export default function StatTile({
   label,
   value,
-  tone = "dark",
 }: {
   label: string;
   value: string | number;
-  tone?: "light" | "dark";
 }) {
-  const valueClass = tone === "dark" ? "text-white" : "text-mecg-navy";
-  const labelClass = tone === "dark" ? "text-white/70" : "text-muted";
   return (
     <div>
-      <p className={`tabular text-2xl font-semibold ${valueClass}`}>{value}</p>
-      <p className={`mt-1 text-xs ${labelClass}`}>{label}</p>
+      <p className="tabular text-2xl font-semibold text-white">{value}</p>
+      <p className="mt-1 text-xs text-white/70">{label}</p>
     </div>
   );
 }

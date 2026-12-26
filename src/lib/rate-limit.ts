@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { screeningRpc } from "@/lib/screening-rpc";
 
 // `x-forwarded-for` is client-controlled at its leftmost entry, so keying a
@@ -16,18 +15,6 @@ export function clientIp(req: { headers: Headers }): string {
   return forwarded[forwarded.length - 1]?.trim() || "unknown";
 }
 
-// The bucket name is the primary key of rush.rate_limits, so a raw email would
-// park every address anyone types into the login or forgot-password form in the
-// table in plaintext. The prefix stays readable so buckets remain telling apart
-// in the DB; only the address is digested.
-export function emailBucket(prefix: string, email: string): string {
-  return `${prefix}:${createHash("sha256").update(email).digest("hex")}`;
-}
-
-// check_rate_limit isn't in the generated Database types yet (added in the same
-// migration batch as this file) — route through the untyped RPC helper like
-// screening-rpc.ts does for its own not-yet-generated functions.
-//
 // Uses the service-role admin client, not the caller's session client:
 // check_rate_limit's max/window policy is enforced server-side inside the
 // function and EXECUTE is restricted to service_role, so this helper is the
@@ -40,12 +27,6 @@ export function emailBucket(prefix: string, email: string): string {
 // module's real body regardless of the mock, which would otherwise crash
 // any plain-Node test (e.g. route.test.ts) that merely imports a route
 // using checkRateLimit.
-//
-// `onError` defaults to "deny" (fail closed): if the limiter itself errors we
-// deny rather than silently disabling abuse protection during an incident. Pass
-// "allow" only where locking everyone out is worse than losing the limit for the
-// duration of an outage -- login is the one such path, since failing closed
-// there 429s the whole site including the board members trying to fix it.
 export type RateLimitStatus = "allowed" | "limited" | "unavailable";
 
 export async function checkRateLimitStatus(bucket: string): Promise<RateLimitStatus> {
@@ -63,16 +44,9 @@ export async function checkRateLimitStatus(bucket: string): Promise<RateLimitSta
   return "unavailable";
 }
 
-// Compatibility wrapper for routes whose existing policy deliberately chooses
-// whether a limiter outage should fail open or closed. Applicant submission
-// routes use checkRateLimitStatus directly so an outage can be reported as a
-// retryable 503 rather than being mislabeled as a 429.
-export async function checkRateLimit(bucket: string, onError: "deny" | "allow" = "deny"): Promise<boolean> {
-  const status = await checkRateLimitStatus(bucket);
-  if (status !== "unavailable") return status === "allowed";
-  if (onError === "allow") {
-    console.error(`rate limit failing open for ${bucket.split(":")[0]} -- abuse protection is OFF until the limiter recovers`);
-    return true;
-  }
-  return false;
+// Fails closed: a limiter outage denies rather than silently disabling abuse
+// protection. Applicant submission routes use checkRateLimitStatus so an outage
+// is reported as a retryable 503 instead of a 429.
+export async function checkRateLimit(bucket: string): Promise<boolean> {
+  return (await checkRateLimitStatus(bucket)) === "allowed";
 }

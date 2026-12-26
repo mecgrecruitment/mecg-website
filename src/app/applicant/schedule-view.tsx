@@ -1,20 +1,17 @@
 import { formatEasternDateTime } from "@/lib/date-time";
-import { BuddyButton, SlotButton } from "./actions";
+import { detroitToday } from "@/lib/engagement/model";
+import { BookingButton } from "./actions";
 import type { ApplicantScheduleState } from "./next-action";
 import { recruitmentDates, scheduleForDisplay } from "./portal-data";
 import { mapSearchUrl, safeHumanLocation } from "./safe-location";
 import ScheduleActionButton from "./schedule-action";
-
-function easternDay(value: string) {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
-}
 
 function easternTime(value: string) {
   return `${new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" }).format(new Date(value))} ET`;
 }
 
 function DateTimeRange({ startsAt, endsAt }: { startsAt: string; endsAt: string }) {
-  const sameDay = easternDay(startsAt) === easternDay(endsAt);
+  const sameDay = detroitToday(new Date(startsAt)) === detroitToday(new Date(endsAt));
   return (
     <>
       <time dateTime={startsAt}>{formatEasternDateTime(startsAt)}</time>
@@ -49,7 +46,7 @@ export default function ScheduleView({ schedule: scheduleState, now, timeline }:
   const bookings = [...rsvps, ...buddies.map((item) => ({ ...item, eventName: "Member chat" }))]
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const confirmedBookingsByEvent = new Map((plan.rsvps ?? []).map((item) => [item.eventId, item]));
-  const buddyByCycle = new Map((plan.buddies ?? (plan.buddy ? [plan.buddy] : [])).map((item) => [item.cycleId, item]));
+  const buddyByCycle = new Map((plan.buddies ?? []).map((item) => [item.cycleId, item]));
 
   return <>
     <section id="applicant-schedule" className="scroll-mt-6 applicant-schedule">
@@ -101,7 +98,7 @@ export default function ScheduleView({ schedule: scheduleState, now, timeline }:
                     <span>{slot.eventName} · <DateTimeRange startsAt={slot.startsAt} endsAt={slot.endsAt} /></span>
                     {booked
                       ? <ScheduleActionButton action="RESCHEDULE_RSVP" currentSlotId={booked.slotId} nextSlotId={slot.id} label="Change to this time" confirmationText={`${slot.eventName}: ${formatEasternDateTime(booked.startsAt)} → ${formatEasternDateTime(slot.startsAt)}. Your current booking is replaced only if this change succeeds.`} />
-                      : <SlotButton id={slot.id} />}
+                      : <BookingButton id={slot.id} action="rsvp" />}
                   </div>;
                 })}
                 {openBuddy.map((slot) => {
@@ -110,7 +107,7 @@ export default function ScheduleView({ schedule: scheduleState, now, timeline }:
                     <span>Member chat · <DateTimeRange startsAt={slot.startsAt} endsAt={slot.endsAt} /></span>
                     {booked
                       ? <ScheduleActionButton action="RESCHEDULE_BUDDY" currentSlotId={booked.slotId} nextSlotId={slot.id} label="Change to this time" confirmationText={`Member chat: ${formatEasternDateTime(booked.startsAt)} → ${formatEasternDateTime(slot.startsAt)}. Your current booking is replaced only if this change succeeds.`} />
-                      : <BuddyButton id={slot.id} />}
+                      : <BookingButton id={slot.id} action="buddy" />}
                   </div>;
                 })}
               </div>
@@ -134,7 +131,7 @@ export default function ScheduleView({ schedule: scheduleState, now, timeline }:
             return (
               <li key={event.id} className="applicant-public-event">
                 <span className="text-sm font-semibold text-mecg-navy">{event.name}{past && " · Past"}</span>
-                <span className="text-right text-xs text-muted">
+                <span className="text-xs text-muted">
                   <time dateTime={event.startsAt}>
                     {formatEasternDateTime(event.startsAt)}
                   </time>

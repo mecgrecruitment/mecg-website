@@ -49,10 +49,10 @@ const actionStyle: CSSProperties = {
 };
 
 export default function GlobalError({
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
@@ -78,7 +78,7 @@ export default function GlobalError({
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "28px" }}>
             <button
               type="button"
-              onClick={reset}
+              onClick={retry}
               style={{ ...actionStyle, background: colors.orange, color: colors.navy }}
             >
               Try again

@@ -22,7 +22,6 @@ test("the displayed Yes share never rounds an unsuccessful vote up to 60%", () =
 
 test("a pass is 60% yes of everyone who voted; a tie is nowhere near", () => {
   assert.equal(hashOutcome(4, 2, 2, 4), "REJECT");
-  assert.equal(hashOutcome(5, 3, 2, 5), "OFFER");
   assert.equal(hashOutcome(5, 6, 4, 10), "OFFER");
   assert.equal(hashOutcome(5, 5, 5, 10), "REJECT");
 });

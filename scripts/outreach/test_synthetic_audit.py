@@ -35,7 +35,6 @@ from evidence import (
     read_angles,
     read_evidence,
     read_plans,
-    read_secondary,
 )
 from listings import (
     YC,
@@ -406,7 +405,7 @@ class SyntheticAudit(unittest.TestCase):
             file.write_text(line)
             self.assertEqual(read_flags(file)[DOMAIN], flag)
             for bad in [
-                line + "\\n" + line,
+                line + "\n" + line,
                 line + "@synthetic.invalid",
                 line.replace("staff", "approval"),
             ]:
@@ -513,7 +512,7 @@ class SyntheticAudit(unittest.TestCase):
 
             def read(entries):
                 file.write_text(json.dumps(entries))
-                return read_secondary(file, TODAY)
+                return read_evidence(file, TODAY, "secondary")
 
             good = read([src, twin])
             for k, expected in [(DOMAIN, "identity"), (other, "hold")]:
@@ -559,11 +558,11 @@ class SyntheticAudit(unittest.TestCase):
                     read_evidence(f, TODAY, "staff")
             local = dict(src, step="hold", lane="community", note="Check the cooperative status.")
             f.write_text(json.dumps([local]))
-            self.assertEqual(read_secondary(f, TODAY)[DOMAIN]["lane"], "community")
+            self.assertEqual(read_evidence(f, TODAY, "secondary")[DOMAIN]["lane"], "community")
             for patch in [dict(step="source"), dict(lane="paid")]:
                 f.write_text(json.dumps([{**local, **patch}]))
                 with self.assertRaises(ValueError):
-                    read_secondary(f, TODAY)
+                    read_evidence(f, TODAY, "secondary")
 
     def test_project_evidence_cannot_be_replayed_after_a_change(self):
         row = synthetic_row(

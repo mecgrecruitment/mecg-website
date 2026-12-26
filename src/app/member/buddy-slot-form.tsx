@@ -30,6 +30,9 @@ export default function BuddySlotForm({ cycleId, slots = [] }: { cycleId: string
   const [message, setMessage] = useState("");
   const localTime = useSyncExternalStore(subscribeToClock, localTimeSnapshot, () => "");
   const [minimum = "", timeZone = ""] = localTime.split("|");
+  // The server and the first client render both use club time, so they match.
+  const zone = timeZone || "America/Detroit";
+  const locale = timeZone ? [] : "en-US";
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,12 +86,12 @@ export default function BuddySlotForm({ cycleId, slots = [] }: { cycleId: string
             {slots.map((slot) => (
               <li key={slot.id} className="flex items-center gap-3 rounded-xl bg-wash px-4 py-3">
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white tabular text-xs font-bold text-mecg-navy inset-ring inset-ring-line">
-                  {new Date(slot.startsAt).toLocaleDateString([], { day: "2-digit" })}
+                  {new Date(slot.startsAt).toLocaleDateString(locale, { timeZone: zone, day: "2-digit" })}
                 </span>
                 <span>
-                  {new Date(slot.startsAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
+                  {new Date(slot.startsAt).toLocaleString(locale, { timeZone: zone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
                   {" to "}
-                  {new Date(slot.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                  {new Date(slot.endsAt).toLocaleTimeString(locale, { timeZone: zone, hour: "numeric", minute: "2-digit" })}
                 </span>
               </li>
             ))}

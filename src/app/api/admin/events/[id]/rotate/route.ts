@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mapRpcError } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +20,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const { data, error } = await supabase.rpc("rotate_event_token", { target_event_id: id });
   if (error) {
     console.error("rotate_event_token failed", error);
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
   return NextResponse.json({ checkinToken: data });
 }

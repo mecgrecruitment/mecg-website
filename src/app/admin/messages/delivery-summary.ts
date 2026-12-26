@@ -78,9 +78,12 @@ export function messagePage(value: string | undefined) {
   return value && /^[1-9]\d{0,5}$/.test(value) ? Number(value) : 1;
 }
 
+// The retry_notification SQL enforces the same cap.
+export const MAX_SEND_ATTEMPTS = 8;
+
 export function deliveryGuidance(category: string | null, held: boolean, attempt: number) {
   if (held) return "The provider may have accepted this email. Compare the recipient, time and message in Resend before taking any action. Retries are paused.";
-  if (attempt >= 8) return "The retry limit has been reached. Ask the account owner to check the provider record.";
+  if (attempt >= MAX_SEND_ATTEMPTS) return "The retry limit has been reached. Ask the account owner to check the provider record.";
   if (category === "SOURCE_UNAVAILABLE") return "The original record, recipient or status no longer matches this email. Verify the current record before retrying.";
   if (category === "NOT_CONFIGURED") return "Ask the account owner to check the sending configuration before retrying.";
   if (category === "HTTP_429") return "The provider limited sending. Check the sending limit before retrying.";

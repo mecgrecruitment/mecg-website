@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { mapRpcError, mapRpcErrorVerbose, readJsonObject } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
 import { isCycleRevision, isSettingsReceipt } from "@/lib/cycle-settings";
 import { parseOffsetDateTime } from "@/lib/date-time";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { parseRoundCloseSummary } from "@/lib/round-close-summary";
-import { canTransitionRound, canTransitionApplication, isPipelineStatus, PIPELINE_STATUSES } from "@/lib/workflow";
+import { canTransitionRound, canTransitionApplication, CYCLE_STATUSES, isPipelineStatus, DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES, ROUND_STATUSES } from "@/lib/workflow";
 import { HASH_STAGES, readRoomTally, type HashStage } from "@/lib/hash-tally";
 import { createClerkClient } from "@clerk/backend";
 import { CLERK_PASSWORD_MAX_LENGTH, CLERK_PASSWORD_MIN_LENGTH, hasValidClerkPasswordLength } from "@/lib/clerk-password";
@@ -22,11 +23,8 @@ type RoundStatus = Database["rush"]["Enums"]["round_status"];
 type ApplicationStatus = Database["rush"]["Enums"]["application_status"];
 type MemberRole = Database["rush"]["Enums"]["member_role"];
 
-const CYCLE_STATUSES = new Set<CycleStatus>(["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"]);
-const ROUND_STATUSES = new Set<RoundStatus>(["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"]);
 const APPLICATION_STATUSES = new Set<ApplicationStatus>(PIPELINE_STATUSES);
 const MEMBER_ROLES = ["MEMBER", "BOARD", "PANEL", "OWNER", "RECRUITMENT_COMMITTEE"] satisfies readonly MemberRole[];
-const COMMITTEE_DENIED_STATUSES = new Set(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
 const ACTION_PERMISSIONS: Record<string, Permission> = {
   ADD_USER: "MANAGE_MEMBERSHIPS",
   ADD_EXISTING_USER: "MANAGE_MEMBERSHIPS",
@@ -68,12 +66,8 @@ function isMemberRole(value: unknown): value is MemberRole {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 64 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 64 * 1024);
+  if (response) return response;
   const cycleId = typeof body.cycleId === "string" ? body.cycleId : "";
   const action = typeof body.action === "string" ? body.action : "";
   const status = typeof body.status === "string" ? body.status : "";
@@ -82,13 +76,13 @@ export async function POST(req: NextRequest) {
   const managesBallot = action === "OPEN_HASH_BALLOT" || action === "SEAL_HASH_BALLOT" || action === "REVEAL_HASH_BALLOT";
   const canManageFinal = managesBallot && body.stage === "FINAL" && hasPermission(user.memberships, cycleId, "DECIDE");
   if (!cycleId || (!canManageFinal && !hasPermission(user.memberships, cycleId, permission))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  if (action === "SET_CYCLE_STATUS" && !CYCLE_STATUSES.has(status as CycleStatus)) return NextResponse.json({ error: "Invalid cycle status" }, { status: 400 });
-  if (action === "SET_ROUND_STATUS" && !ROUND_STATUSES.has(status as RoundStatus)) return NextResponse.json({ error: "Invalid round status" }, { status: 400 });
+  if (action === "SET_CYCLE_STATUS" && !CYCLE_STATUSES.includes(status as CycleStatus)) return NextResponse.json({ error: "Invalid cycle status" }, { status: 400 });
+  if (action === "SET_ROUND_STATUS" && !ROUND_STATUSES.includes(status as RoundStatus)) return NextResponse.json({ error: "Invalid round status" }, { status: 400 });
   if (action === "SET_APPLICATION_STATUS" && !APPLICATION_STATUSES.has(status as ApplicationStatus)) return NextResponse.json({ error: "Invalid application status" }, { status: 400 });
   const memberRole = isMemberRole(body.role) ? body.role : null;
   if (action === "SET_MEMBER_ROLE" && (!memberRole || typeof body.userId !== "string" || !body.userId)) return NextResponse.json({ error: "Invalid member role" }, { status: 400 });
   const committeeOnly = hasPermission(user.memberships, cycleId, "RECRUITMENT_OPERATIONS") && !hasPermission(user.memberships, cycleId, "MANAGE_CYCLE");
-  if (action === "SET_APPLICATION_STATUS" && committeeOnly && COMMITTEE_DENIED_STATUSES.has(status)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (action === "SET_APPLICATION_STATUS" && committeeOnly && isPipelineStatus(status) && DECIDED_PIPELINE_STATUSES.has(status)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const supabase = await createClient();
   let data: unknown;
   let error: { code?: string; message: string } | null = null;
@@ -97,7 +91,7 @@ export async function POST(req: NextRequest) {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const role = typeof body.role === "string" && ["MEMBER", "BOARD", "PANEL", "RECRUITMENT_COMMITTEE"].includes(body.role) ? body.role as "MEMBER" | "BOARD" | "PANEL" | "RECRUITMENT_COMMITTEE" : "MEMBER";
+    const role = memberRole && memberRole !== "OWNER" ? memberRole : "MEMBER";
     if (!email || !name || !hasValidClerkPasswordLength(password)) return NextResponse.json({ error: `Valid name, email, and a password between ${CLERK_PASSWORD_MIN_LENGTH} and ${CLERK_PASSWORD_MAX_LENGTH} characters are required` }, { status: 400 });
     const admin = createAdminClient();
     const clerkIssuer = requireClerkIssuer();
@@ -209,7 +203,7 @@ export async function POST(req: NextRequest) {
     const { roundId, expectedStatus } = body;
     const review = parseRoundCloseSummary(body.review);
     if (typeof roundId !== "string" || !roundId || roundId.length > 200 || roundId.trim() !== roundId
-      || typeof expectedStatus !== "string" || !ROUND_STATUSES.has(expectedStatus as RoundStatus)
+      || typeof expectedStatus !== "string" || !ROUND_STATUSES.includes(expectedStatus as RoundStatus)
       || expectedStatus === status || !canTransitionRound(expectedStatus, status)
       || (status === "FROZEN" ? !review || review.roundId !== roundId || review.roundStatus !== expectedStatus : body.review !== undefined)) {
       return NextResponse.json({ error: "Review the current round before changing its status." }, { status: 400 });
@@ -259,6 +253,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: reason }, { status: 409 });
     }
     if (!error) {
+      // Before the receipt check: an unconfirmed change may still have been saved.
+      if (action !== "SET_APPLICATION_QUESTIONS") refreshPublicPages();
       if (!isSettingsReceipt(data, cycleId, action, body.expectedRevision, action === "SET_CYCLE_STATUS" ? status : undefined)) {
         return NextResponse.json({ error: "Couldn’t confirm the change. Reload the saved settings." }, { status: 502 });
       }
@@ -352,10 +348,7 @@ export async function POST(req: NextRequest) {
       || new Set(applicationIds).size !== applicationIds.length) {
       return NextResponse.json({ error: "Select between 1 and 200 distinct applicants" }, { status: 400 });
     }
-    ({ data, error } = await (supabase.rpc as unknown as (
-      name: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>)("advance_to_speed_dating", {
+    ({ data, error } = await supabase.rpc("advance_to_speed_dating", {
       target_cycle_id: cycleId,
       target_application_ids: applicationIds,
     }));
@@ -393,6 +386,7 @@ export async function POST(req: NextRequest) {
       : mapRpcError(error);
     return NextResponse.json(errorBody, { status });
   }
+  if (action === "CLONE_CYCLE") refreshPublicPages();
   if (action === "SET_RUBRIC_CRITERIA") {
     if (typeof data !== "string" || !data.trim()) return NextResponse.json({ error: "Scoring guide save could not be confirmed. It may already be saved; reload the current guide before another save." }, { status: 500 });
     return NextResponse.json({ id: data, roundId: body.roundId }, { status: 201 });

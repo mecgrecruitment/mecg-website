@@ -13,6 +13,6 @@ October 17, 2026. Local preview: http://localhost:3001/home. Nothing deployed.
 - Desktop hero reduced from 857px to 703px at 1280px width. Mobile headline now takes two lines at 320px and 390px.
 
 ## Evidence
-Before and two design rounds, plus final clean production captures, are in evidence/. Critique history is in CRITIQUE.md. Logs: /tmp/mecg-homepage-refinement-production-tests.log, /tmp/mecg-homepage-refinement-build-final.log, /tmp/mecg-homepage-refinement-lint.log.
+Before, two design-round and final production captures were taken; the images are in git history, not the tree. Critique history is in CRITIQUE.md. Logs: /tmp/mecg-homepage-refinement-production-tests.log, /tmp/mecg-homepage-refinement-build-final.log, /tmp/mecg-homepage-refinement-lint.log.
 
 This is UI verification against the local fallback configuration. It does not prove hosted authentication, real-provider integrations, actual user task success or SEO ranking gains.

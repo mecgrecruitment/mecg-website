@@ -75,3 +75,15 @@ test("malformed responses are refused", () => {
   for (const bad of [null, {}, { canManageAll: true, entries: [{}], alumni: [] }, { canManageAll: true, entries: [], alumni: [{ id: 1 }] },
     { canManageAll: true, entries: [{ ...map.entries[0], kind: "OTHER" }], alumni: [] }]) assert.throws(() => parsePlacementsMap(bad));
 });
+
+test("a state or country that disagrees with the city is not guessed", async () => {
+  const { matchCity } = await import("./cities.ts");
+  for (const text of ["Portland, ME", "Columbus, GA", "Arlington, TX", "London, ON", "Cambridge, UK", "Washington State", "Vancouver, WA", "Kansas City, KS", "Paris, Texas"]) {
+    assert.equal(matchCity(text), undefined, text);
+  }
+  for (const [text, key] of [["Detroit, Michigan", "detroit-mi"], ["Chicago IL", "chicago-il"], ["Seattle, WA, USA", "seattle-wa"], ["Seattle, Washington State", "seattle-wa"],
+    ["New York, New York", "new-york-ny"], ["Washington, D.C.", "washington-dc"], ["Toronto, Ontario, Canada", "toronto-on"], ["London, England", "london"],
+    ["Bengaluru, India", "bengaluru"], ["San Francisco Bay Area", "san-francisco-ca"], ["Columbus, IN", "columbus-in"]]) {
+    assert.equal(matchCity(text)?.key, key, text);
+  }
+});

@@ -160,8 +160,8 @@ Five additions (member video clips were built, then removed at the owner's reque
 - **Check-in screen**: after creating or rotating an event's code, "Open check-in screen" shows a full-screen QR code and a live count for a laptop or projector at the door. It shows no names.
 - **Rush funnel**: Admin → Rush links now starts with how many people joined the interest list, checked in, started and submitted an application, and the link table follows each link's sign-ups to check-in and application (matched by email).
 - **Thank-you email**: a student's first check-in at an event sends a thank-you that names the next public event with a calendar link, and links to /apply while applications are open.
-- **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-draft-reminders.mjs`.
-- **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-coffee-chats.mjs`.
+- **Draft nudge**: one email to anyone with an unsubmitted draft when the deadline is 48 hours away. Needs `20261203130000_application_draft_reminders.sql`; proof: `node scripts/verify-sql.mjs draft-reminders`.
+- **Coffee chats**: Join has "Coffee chat before you apply." Requests land in Admin → Coffee chats, where the Board matches a member, marks it done or declines. Needs `20261203140000_coffee_chat_requests.sql`; proof: `node scripts/verify-sql.mjs coffee-chats`.
 - **Not built**: "find someone in your major" on Team. The board list has no majors, and member majors are not published anywhere. The coffee chat form asks for a major so the Board can match by it instead.
 
 ## Join rush dates (December 5, 2026)
@@ -244,7 +244,6 @@ Order: the reel → the rush row → **Story** → **Semester** → the photo ta
 - **Facts:** only what `site-content.ts` and `join-content.ts` publish. No milestones between 2024 and 2026 were invented. When the Board supplies them (first client, first trek, member counts by year), they go in as more stops on the Story stage.
 - **Fallbacks:** `ScrollStage` arms only with motion allowed, at ≥901px wide and ≥560px tall. Phones and short windows get normal flow: prints deal in and counts run once on arrival. Reduce Motion and no JavaScript show every print, word and final number in place.
 - **Photos:** the founders' photo now appears on Home and Team (the story needs it). `chicago-community-2026.jpeg` was left out because the river photo already appears on Home.
-- **Left for later:** `rush.css` still carries the unused `.rush-work*`, `.rush-clients`, `.rush-facts` and `.rush-steps*` rules. They were not pruned because another session was committing to that file at the same time.
 - History: recorded with `--force` against the October 19 MECG row. It is the same club identity (the owner fixed fonts, palette and real photos) with a lead reference, not a new look.
 
 ## Owner changes on December 6, 2026 (evening)

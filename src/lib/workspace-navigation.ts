@@ -63,14 +63,6 @@ export function workspaceAdminTools({
   ];
 }
 
-export function secondaryDestinationLabel(
-  current: string,
-  links: readonly WorkspaceNavLink[],
-) {
-  const currentPath = current.split(/[?#]/, 1)[0];
-  return links.find(([href]) => href.split(/[?#]/, 1)[0] === currentPath)?.[1];
-}
-
 export type WorkspaceGroup = { label: string; links: readonly WorkspaceNavLink[] };
 
 // Only group links the server has already authorized. The page finder consumes

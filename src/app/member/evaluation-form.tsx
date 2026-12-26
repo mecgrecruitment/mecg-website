@@ -10,6 +10,9 @@ import { evaluationSubmissionResult } from "@/lib/evaluation-submission";
 import { evaluationReadiness } from "@/lib/evaluation-readiness";
 import { SCORE_ANCHORS } from "@/lib/rubrics";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { download } from "@/lib/download";
+import { MAX_EVIDENCE_LENGTH, MAX_NOTE_LENGTH } from "@/lib/evaluation-limits";
+import { isRecord } from "@/lib/guards";
 
 type Criterion = {
   id: string;
@@ -24,13 +27,12 @@ function payloadForDraft(draft: EvaluationDraft, criteria: Criterion[]) {
 }
 
 const RATING_OPTIONS = [1, 2, 3, 4, 5, "NO"] as const;
-const MAX_NOTE_LENGTH = 2000;
 const EVALUATION_REQUEST_TIMEOUT_MS = 15_000;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
+// Only a success must name this assignment; a refusal carries just its reason.
+export function submissionReply(ok: boolean, body: unknown, assignmentId: string) {
+  return isRecord(body) && (!ok || body.assignmentId === assignmentId) ? body : null;
 }
-const MAX_EVIDENCE_LENGTH = 4000;
 
 function browserDraftStorage() {
   try { return window.sessionStorage; } catch { return null; }
@@ -43,7 +45,7 @@ type DraftSaveState =
   | { kind: "saved"; message: string }
   | { kind: "error"; message: string };
 
-function EvaluationEditor({
+export default function EvaluationForm({
   assignmentId,
   criteria,
   minimumObservedCriteria,
@@ -79,7 +81,6 @@ function EvaluationEditor({
   const unconfirmedWrite = useRef<EvaluationDraftWrite | null>(null);
   const conflictActive = useRef(false);
   const recoveryLocal = useRef<EvaluationDraft | null>(null);
-  const activeAssignment = useRef(assignmentId);
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const reviewButtonRef = useRef<HTMLButtonElement>(null);
   const criterionRefs = useRef<Record<string, HTMLFieldSetElement | null>>({});
@@ -87,14 +88,7 @@ function EvaluationEditor({
   const lastSavedSignature = useRef<string | null>(null);
   const latestSignature = useRef("");
   const readiness = evaluationReadiness({ criteria, scores, notes, minimumObservedCriteria });
-  const draftPayload = useMemo(() => ({
-    ratings: criteria.map((criterion) => ({
-      criterionId: criterion.id,
-      score: scores[criterion.id] ?? "",
-      note: notes[criterion.id] ?? "",
-    })),
-    evidence,
-  }), [criteria, evidence, notes, scores]);
+  const draftPayload = useMemo(() => payloadForDraft({ scores, notes, evidence }, criteria), [criteria, evidence, notes, scores]);
   const draftSignature = useMemo(() => JSON.stringify(draftPayload), [draftPayload]);
 
   useEffect(() => {
@@ -113,8 +107,7 @@ function EvaluationEditor({
   useLayoutEffect(() => {
     latestSignature.current = draftSignature;
     latestPayload.current = draftPayload;
-    activeAssignment.current = assignmentId;
-  }, [assignmentId, draftPayload, draftSignature]);
+  }, [draftPayload, draftSignature]);
 
   function copyFromPayload(payload: EvaluationDraftPayload | null): EvaluationDraft {
     return { scores: Object.fromEntries(criteria.map(({ id }) => [id, payload?.ratings.find((rating) => rating.criterionId === id)?.score ?? ""])),
@@ -163,14 +156,7 @@ function EvaluationEditor({
           nextScores[criterion.id] = recovered?.scores[criterion.id] ?? "";
           if (recovered?.notes[criterion.id]) nextNotes[criterion.id] = recovered.notes[criterion.id];
         }
-        const nextPayload = {
-          ratings: criteria.map((criterion) => ({
-            criterionId: criterion.id,
-            score: nextScores[criterion.id],
-            note: nextNotes[criterion.id] ?? "",
-          })),
-          evidence: recovered?.evidence ?? "",
-        };
+        const nextPayload = payloadForDraft({ scores: nextScores, notes: nextNotes, evidence: recovered?.evidence ?? "" }, criteria);
         // A local-only draft should be promoted to the server immediately when
         // the server is reachable. Untouched blank forms do not need a row.
         lastSavedSignature.current = localDraft && !validServerDraft
@@ -191,14 +177,7 @@ function EvaluationEditor({
         // Editing and private backups remain available during an outage, but
         // no write may proceed until the authoritative revision is known.
         if (localDraft) {
-          const localPayload = {
-            ratings: criteria.map((criterion) => ({
-              criterionId: criterion.id,
-              score: localDraft.scores[criterion.id] ?? "",
-              note: localDraft.notes[criterion.id] ?? "",
-            })),
-            evidence: localDraft.evidence,
-          };
+          const localPayload = payloadForDraft(localDraft, criteria);
           setScores(localDraft.scores);
           setNotes(localDraft.notes);
           setEvidence(localDraft.evidence);
@@ -242,7 +221,7 @@ function EvaluationEditor({
   const saveCurrentDraft = useCallback(async function drain(retry = false): Promise<boolean> {
     const active = inflightSave.current;
     if (active) { await active; return drain(); }
-    if (!mounted.current || activeAssignment.current !== assignmentId || !revisionKnown.current || conflictActive.current) return false;
+    if (!mounted.current || !revisionKnown.current || conflictActive.current) return false;
     const previous = unconfirmedWrite.current;
     if (previous && !retry) return false;
     const current = latestPayload.current;
@@ -256,7 +235,7 @@ function EvaluationEditor({
       const { response, body } = await fetchJsonWithTimeout(`/api/member/evaluations/${assignmentId}/draft`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
       }, EVALUATION_REQUEST_TIMEOUT_MS, authorizedFetch);
-      if (!mounted.current || activeAssignment.current !== assignmentId) return false;
+      if (!mounted.current) return false;
       const result = parseEvaluationDraftWriteResult(body);
       if (response.status === 409 && result?.kind === "conflict" && matchesRubric(result.snapshot)) {
         const snapshot = result.snapshot;
@@ -287,7 +266,7 @@ function EvaluationEditor({
       } else void drain();
       return true;
     } catch {
-      if (mounted.current && activeAssignment.current === assignmentId) setDraftSaveState({ kind: "error", message: "The server save could not be confirmed. It may already be saved. Your changes have not synced across devices. Retry confirms the exact earlier request before syncing newer edits; download a private copy before leaving." });
+      if (mounted.current) setDraftSaveState({ kind: "error", message: "The server save could not be confirmed. It may already be saved. Your changes have not synced across devices. Retry confirms the exact earlier request before syncing newer edits; download a private copy before leaving." });
       return false;
     } finally { inflightSave.current = null; finish(); }
   // Parsing closes over the current assignment's rubric; changes remount/load it.
@@ -359,7 +338,7 @@ function EvaluationEditor({
         setDraftSaveState({ kind: "idle", message: "Saved observations changed before locking. Compare both copies before continuing." });
         return;
       }
-      const submission = evaluationSubmissionResult(response.status, isRecord(body) && body.assignmentId === assignmentId ? body : null);
+      const submission = evaluationSubmissionResult(response.status, submissionReply(response.ok, body, assignmentId));
       if (submission.kind === "unconfirmed") {
         setError(submission.message);
         setPending(false);
@@ -376,13 +355,7 @@ function EvaluationEditor({
   }
 
   function exportDraft(draft: EvaluationDraft = { scores, notes, evidence }) {
-    const blob = new Blob([JSON.stringify({ assignmentId, exportedAt: new Date().toISOString(), ...payloadForDraft(draft, criteria) }, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "mecg-evaluation-draft.json";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download("mecg-evaluation-draft.json", JSON.stringify({ assignmentId, exportedAt: new Date().toISOString(), ...payloadForDraft(draft, criteria) }, null, 2));
   }
 
   function chooseDraft(source: "local" | "server") {
@@ -455,7 +428,6 @@ function EvaluationEditor({
                       value={value}
                       checked={selected}
                       aria-label={label}
-                      disabled={pending || saved || !draftReady}
                       onChange={() => selectScore(criterion.id, value)}
                       className="peer sr-only"
                     />
@@ -487,7 +459,6 @@ function EvaluationEditor({
               }}
               aria-required={noteRequired}
               maxLength={MAX_NOTE_LENGTH}
-              disabled={pending || saved || !draftReady}
               aria-describedby={`note-count-${assignmentId}-${criterion.id}`}
             />
             <p id={`note-count-${assignmentId}-${criterion.id}`} className="mt-1 text-right text-xs tabular-nums text-muted">{note.length} / {MAX_NOTE_LENGTH}</p>
@@ -504,7 +475,6 @@ function EvaluationEditor({
           markDraftChanged();
         }}
         maxLength={MAX_EVIDENCE_LENGTH}
-        disabled={pending || saved || !draftReady}
         aria-describedby={`evidence-count-${assignmentId}`}
       />
       <p id={`evidence-count-${assignmentId}`} className="-mt-3 text-right text-xs tabular-nums text-muted">{evidence.length} / {MAX_EVIDENCE_LENGTH}</p>
@@ -567,8 +537,4 @@ function EvaluationEditor({
       )}
     </form>
   );
-}
-
-export default function EvaluationForm(props: Parameters<typeof EvaluationEditor>[0]) {
-  return <EvaluationEditor key={props.assignmentId} {...props} />;
 }

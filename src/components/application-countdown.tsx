@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 type CountdownParts = {
@@ -46,7 +47,13 @@ const UNITS = [
   { key: "seconds", label: "Seconds" },
 ] as const;
 
-export default function ApplicationCountdown({ opensAt }: { opensAt: string }) {
+// /join is cached for 60 seconds, so the refresh at opening can return the page
+// built before it. Try again a few times, spread out so open tabs do not all
+// ask the server at once.
+const RETRY_DELAYS_MS = [15_000, 70_000, 85_000];
+const RETRY_JITTER_MS = 5_000;
+
+export default function ApplicationCountdown({ opensAt, applyHref }: { opensAt: string; applyHref?: string }) {
   // The server has no clock the browser will agree with, and a server snapshot
   // of Date.parse(opensAt) made the static HTML read "Applications are open
   // now." before the window opened. Render the pre-open shell with placeholders
@@ -68,11 +75,26 @@ export default function ApplicationCountdown({ opensAt }: { opensAt: string }) {
     router.refresh();
   }, [remaining?.done, router]);
 
+  // A fresh render unmounts this component, which cancels whatever is left.
+  useEffect(() => {
+    if (!remaining?.done) return;
+    const timers = RETRY_DELAYS_MS.map((delay) =>
+      window.setTimeout(() => router.refresh(), delay + Math.random() * RETRY_JITTER_MS));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [remaining?.done, router]);
+
   if (remaining?.done) {
     return (
-      <p className="mt-4 text-sm font-semibold text-success" role="status">
-        Applications are open now.
-      </p>
+      <>
+        <p className="mt-4 text-sm font-semibold text-success" role="status">
+          Applications are open now.
+        </p>
+        {applyHref ? (
+          <Link href={applyHref} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-mecg-blue underline underline-offset-4">
+            Go to the application
+          </Link>
+        ) : null}
+      </>
     );
   }
 

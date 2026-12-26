@@ -4,7 +4,7 @@ import { statusLabel } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
 import { reportWorkspaceReadError } from "@/lib/workspace-read";
 import RetryButton from "../notifications/retry-button";
-import { deliveryBacklog, deliveryGuidance, deliveryQueue, parseDeliverySummary, queues, type DeliverySummary, type Queue } from "./delivery-summary";
+import { deliveryBacklog, deliveryGuidance, deliveryQueue, MAX_SEND_ATTEMPTS, parseDeliverySummary, queues, type DeliverySummary, type Queue } from "./delivery-summary";
 import MessagePages, { MESSAGE_PAGE_SIZE, messageHref } from "./message-pages";
 
 const outcomeLabel = {
@@ -117,7 +117,7 @@ export default async function Delivery({ cycleId, requestedQueue, page }: {
             const failed = item.status === "FAILED";
             const accepted = item.status === "SENT";
             const uncertain = "uncertain_since" in item && Boolean(item.uncertain_since || item.provider_message_id);
-            const canRetry = failed && summary && !uncertain && item.attempt_count < 8;
+            const canRetry = failed && summary && !uncertain && item.attempt_count < MAX_SEND_ATTEMPTS;
             return <li className="delivery-row" key={item.id}>
               <div className="delivery-person">
                 <strong>{item.recipient}</strong>

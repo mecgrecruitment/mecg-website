@@ -1,10 +1,10 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useRef, useState, type RefObject } from "react";
-import { useRouter } from "next/navigation";
+import { useId, useRef, useState } from "react";
 import StatusPill from "@/components/status-pill";
-import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { SavedNotice, useSavedNotice, useSubmit, type Announce } from "@/components/save-action";
+import { formatCalendarDay } from "@/lib/calendar-day";
 import { formatEasternDateTime } from "@/lib/date-time";
 import {
   availableActions, budgetCategories, categoryLabels, formatCents, kindLabels, orderForBoard, parseDollars, requestKinds,
@@ -14,59 +14,10 @@ import {
 } from "@/lib/budget/model";
 
 const field = "field-control mt-2 min-h-11";
-const dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
-const UNCONFIRMED = "Save could not be confirmed. Reload to check before retrying.";
-
-// Spent and paid dates are calendar days, so format them without a time zone shift.
-export function formatDay(value: string): string {
-  return dayFormat.format(new Date(`${value}T00:00:00Z`));
-}
-
 function statusTone(status: RequestStatus): "navy" | "orange" | "neutral" {
   if (status === "SUBMITTED") return "orange";
   if (status === "APPROVED" || status === "PAID") return "navy";
   return "neutral";
-}
-
-async function post(url: string, payload: unknown): Promise<string | null> {
-  try {
-    const { response, body } = await fetchJsonWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, 15_000, authorizedFetch);
-    if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) return null;
-    return body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : UNCONFIRMED;
-  } catch {
-    return `${UNCONFIRMED} Your entry is still here.`;
-  }
-}
-
-// A saved request can move to another group or remount its form, so the
-// success message and the focus live in one region the page owns.
-type Announce = (message: string) => void;
-function SavedNotice({ text, focusRef }: { text: string; focusRef: RefObject<HTMLParagraphElement | null> }) {
-  return <p ref={focusRef} tabIndex={-1} role="status" aria-live="polite" className={text ? "text-sm leading-6 text-success" : "sr-only"}>{text}</p>;
-}
-function useSavedNotice() {
-  const [text, setText] = useState("");
-  const ref = useRef<HTMLParagraphElement>(null);
-  const announce: Announce = (message) => { setText(message); requestAnimationFrame(() => ref.current?.focus()); };
-  return { text, ref, announce };
-}
-
-function useSubmit(onSuccess: () => void) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const locked = useRef(false);
-  async function run(url: string, payload: unknown) {
-    if (locked.current) return;
-    locked.current = true; setPending(true); setError("");
-    try {
-      const failure = await post(url, payload);
-      if (failure) { setError(failure); return; }
-      onSuccess();
-      router.refresh();
-    } finally { locked.current = false; setPending(false); }
-  }
-  return { pending, error, setError, run, busy: () => locked.current };
 }
 
 function RequestForm({ request, onSaved }: { request: BudgetRequest | null; onSaved: () => void }) {
@@ -212,7 +163,7 @@ function RequestCard({ request, viewer, announce }: { request: BudgetRequest; vi
     </div>
     {request.notes && <p className="whitespace-pre-line break-words text-sm leading-6">{request.notes}</p>}
     <dl className="grid gap-3 text-sm sm:grid-cols-3">
-      <div><dt className="text-xs text-muted">{request.kind === "REIMBURSEMENT" ? "Paid by member" : "Planned for"}</dt><dd className="tabular">{request.spentOn ? <time dateTime={request.spentOn}>{formatDay(request.spentOn)}</time> : "No date"}</dd></div>
+      <div><dt className="text-xs text-muted">{request.kind === "REIMBURSEMENT" ? "Paid by member" : "Planned for"}</dt><dd className="tabular">{request.spentOn ? <time dateTime={request.spentOn}>{formatCalendarDay(request.spentOn)}</time> : "No date"}</dd></div>
       <div className="min-w-0"><dt className="text-xs text-muted">Receipt</dt><dd className="break-all">{request.receiptUrl
         ? <a href={request.receiptUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-mecg-blue underline underline-offset-4">Open receipt<span className="sr-only"> for {request.title} (opens in a new tab)</span></a>
         : "Not added yet"}</dd></div>
@@ -222,7 +173,7 @@ function RequestCard({ request, viewer, announce }: { request: BudgetRequest; vi
       <span className="font-semibold">{request.status === "DENIED" ? "Denied" : "Approved"}</span> {formatEasternDateTime(request.decidedAt)}{request.decidedByName ? ` by ${request.decidedByName}` : ""}{request.decisionNote ? `: ${request.decisionNote}` : "."}
     </p>}
     {request.paidOn && <p className="break-words text-sm leading-6">
-      <span className="font-semibold">Paid</span> <time dateTime={request.paidOn}>{formatDay(request.paidOn)}</time>{request.paymentNote ? ` · ${request.paymentNote}` : ""}{request.paidRecordedByName ? ` · recorded by ${request.paidRecordedByName}` : ""}
+      <span className="font-semibold">Paid</span> <time dateTime={request.paidOn}>{formatCalendarDay(request.paidOn)}</time>{request.paymentNote ? ` · ${request.paymentNote}` : ""}{request.paidRecordedByName ? ` · recorded by ${request.paidRecordedByName}` : ""}
     </p>}
     {viewer === "board" && request.isMine && (request.status === "SUBMITTED" || request.status === "APPROVED") &&
       <p className="text-xs leading-5 text-muted">This is your own request. Another board member approves it and records the payment.</p>}

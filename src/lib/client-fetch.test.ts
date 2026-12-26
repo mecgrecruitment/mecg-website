@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fetchJsonWithTimeout, fetchWithTimeout, reconcileSubmittedApplication, RequestTimeoutError } from "./client-fetch.ts";
+import { fetchJsonWithTimeout, fetchWithTimeout, reconcileSubmittedApplication, RequestTimeoutError, authorizedFetch, refreshSessionToken, retryOnNetworkError, SESSION_EXPIRED_MESSAGE } from "./client-fetch.ts";
 
 test("fetchWithTimeout returns a response and clears its deadline", async () => {
   const response = await fetchWithTimeout("https://example.test", {}, 50, async () => new Response("ok"));
@@ -39,8 +39,6 @@ test("JSON request deadline covers a response body that never completes", async 
   const body = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode("{")); } });
   await assert.rejects(fetchJsonWithTimeout("https://example.test", {}, 5, async () => new Response(body)), RequestTimeoutError);
 });
-
-import { authorizedFetch, refreshSessionToken, retryOnNetworkError, SESSION_EXPIRED_MESSAGE } from "./client-fetch.ts";
 
 test("authorizedFetch retries once with a refreshed session after a 401", async () => {
   const statuses = [401, 200];

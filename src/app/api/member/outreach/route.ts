@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { readJsonObject } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { canAccessOutreach } from "@/lib/outreach/access";
 import {
@@ -74,11 +75,16 @@ export async function PATCH(request: Request) {
   try {
     const auth = await requireBoardApi();
     if ("error" in auth) return auth.error;
-    const body = await request.json();
-    if (body && typeof body === "object" && "op" in body) {
+    // An approval carries all three emails as shown, well under this.
+    const { body, response } = await readJsonObject(request, 128 * 1024);
+    if (response) {
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
+    if ("op" in body) {
       return jsonNoStore(await updateHandSend(auth.user.id, auth.user.name, body));
     }
-    const result = await updateOutreachCompany(auth.user.id, auth.user.name, body);
+    const result = await updateOutreachCompany(auth.user.id, auth.user.name, body as Parameters<typeof updateOutreachCompany>[2]);
     return jsonNoStore(result);
   } catch (error) {
     return handleError(error);

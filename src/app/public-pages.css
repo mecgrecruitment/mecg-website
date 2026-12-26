@@ -1,9 +1,5 @@
-/* People: directory rhythm follows portraits, not a set of repeated cards. */
-/* Join: remove the overlapping announcement card and treat benefits as an editorial list. */
 [data-marketing] #prepare { border: 0; }
 [data-marketing] #prepare h3 { border: 0; padding: 0; }
 [data-marketing] .identity-join #faq-title { max-width: 18ch; }
-/* Contact: the task starts alongside the introduction, not under an empty cover. */
-/* Page endings and member outcomes share the same content edge and spacing. */
 [data-marketing] #selected-client-profile { scroll-margin-top: 112px; }
 [data-marketing] #selected-client-profile:focus-visible { outline: 2px solid var(--color-mecg-blue); outline-offset: 4px; }

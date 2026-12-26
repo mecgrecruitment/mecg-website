@@ -1,9 +1,8 @@
-import { insights } from "./insights";
+import { insights, splitIds as list } from "./insights";
 import { retrieve } from "./retrieval";
 import { modules, type Module, type Project, type Row } from "./schema";
 export type Finding = { id: string; severity: "blocker" | "attention"; location: string; message: string };
 export type Analysis = { module: Module; findings: Finding[]; lines: string[]; coverage: string; status: "needs review" | "checks found blockers" };
-const list = (s: string): string[] => [...new Set(s.split(",").map(s => s.trim()).filter(Boolean))];
 const contains = (s: string, fragment: string) => fragment.trim().length > 0 && s.includes(fragment);
 export function metricValue(metric: Row, rows: Row[]): number | null {
   const input = rows.filter(r => r.metric === metric.id);
