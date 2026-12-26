@@ -1,27 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
+import { formatCalendarDay } from "../lib/calendar-day.ts";
 import type { Handoff, HandoffBoard } from "@/lib/officer-handoff/model";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-// node --test cannot compile JSX, so transpile .tsx with the repo's TypeScript.
-registerHooks({
-  load(url, context, nextLoad) {
-    const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  },
-});
 
 
 const outgoing = "00000000-0000-4000-8000-000000000002";
@@ -42,8 +25,8 @@ const people = [{ id: outgoing, name: "Bailey" }, { id: incoming, name: "Morgan"
 
 async function render(t: test.TestContext, board: HandoffBoard | null) {
   t.mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh() {} }) } });
-  const { default: OfficerHandoffs, formatDueDate } = await import(`./officer-handoffs.tsx?${Math.random()}`);
-  return { html: renderToStaticMarkup(createElement(OfficerHandoffs, { board })), formatDueDate };
+  const { default: OfficerHandoffs } = await import(`./officer-handoffs.tsx?${Math.random()}`);
+  return { html: renderToStaticMarkup(createElement(OfficerHandoffs, { board })) };
 }
 
 test("unavailable handoffs show an alert and no form", async (t) => {
@@ -63,8 +46,8 @@ test("with no handoffs, the start form offers the starter checklist", async (t) 
 });
 
 test("handoffs show progress, people, live access and edit history", async (t) => {
-  const { html, formatDueDate } = await render(t, { handoffs: [open, finished], people });
-  assert.equal(formatDueDate("2026-12-01"), "Dec 1, 2026", "calendar day, no time zone shift");
+  const { html } = await render(t, { handoffs: [open, finished], people });
+  assert.equal(formatCalendarDay("2026-12-01"), "Dec 1, 2026", "calendar day, no time zone shift");
   assert.match(html, /<time datetime="2026-12-01">Dec 1, 2026<\/time>/i);
   assert.match(html, /1 of 2 done/);
   assert.match(html, /Owner · Fall 2026/);

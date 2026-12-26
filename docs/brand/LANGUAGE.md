@@ -4,7 +4,7 @@ design-owner: MECG. Authority: Rahil's November 16, 2026 request to implement th
 
 ## One source, two reading distances
 
-`src/design/mecg-language.json` is the canonical machine-readable source. `node scripts/design-language/tokens.mjs` validates the brand values against the existing CSS and generates `src/app/language-tokens.css`. `--check` fails when generated CSS drifts. Website composition consumes these roles in `studio-craft.css` and the ordered `public-home.css`, `public-pages.css`, `public-responsive.css`, `public-language.css` modules, scoped to `[data-marketing]`. Private workspace typography, density, permissions and flow are unchanged. Marketing specimens copy the generated CSS and JSON without changing their bytes.
+`src/design/mecg-language.json` is the canonical machine-readable source. `node scripts/design-language/tokens.mjs` validates the brand values against the existing CSS and generates `src/app/language-tokens.css`. `--check` fails when generated CSS drifts. Website composition consumes these roles in `studio-craft.css` and the ordered `public-home.css`, `public-pages.css`, `public-responsive.css`, `public-language.css` modules, scoped to `[data-marketing]`. Private workspace typography, density, permissions and flow are unchanged.
 
 The JSON owns palette, scales, surfaces and focus mappings; the generator owns responsive formulas and the authored composition CSS owns medium-specific geometry. “One source” refers to shared roles, not a claim that every layout coordinate lives in JSON.
 
@@ -40,7 +40,7 @@ Primitive spacing steps are 4, 8, 12, 16, 24, 32, 48, 64 and 96px. Use the relat
 
 Ink #070d1f; blue #254f9f; orange #fe904d; orange text on light #a83e0b; paper #f5f8fd; muted #52627c; rule #d8e1ed. White is the main reading surface; paper groups related working material. Orange is for the primary action or a bounded meaningful illustration accent. Use the unchanged white lockup on dark; the colour lockup on light.
 
-Buttons: 48px minimum height, 12px/24px padding, 4px corners, 16px semibold copy, a shared 20px PublicArrow for migrated actions. Remaining untouched route glyphs are outside this migration; marketing arrows scale with their export canvas. Navigation, disclosures and other main hit areas retain at least 44px. Form controls: 48px minimum, 16px text, labels above, 8px label gap, 24px group gap, 4px corners. Floating menus may use 12px corners and elevation; reading sections do not gain floating shadows. Selected navigation and states have non-colour cues.
+Buttons: 48px minimum height, 12px/24px padding, 4px corners, 16px semibold copy. Remaining untouched route glyphs are outside this migration; marketing arrows scale with their export canvas. Navigation, disclosures and other main hit areas retain at least 44px. Form controls: 48px minimum, 16px text, labels above, 8px label gap, 24px group gap, 4px corners. Floating menus may use 12px corners and elevation; reading sections do not gain floating shadows. Selected navigation and states have non-colour cues.
 
 Focus uses an inherited 2px surface role with a 4px offset: blue on white/paper, white on brand blue (including the blue footer), and orange on deep-blue/navy. Surface and focus mappings are canonical JSON; components declare `data-mecg-surface`, so descendants inherit the correct role without selector-specific colour overrides. Caret is blue; text selection is orange with ink. Placeholders use muted ink rather than low-opacity text. Error states use the existing danger roles and associated text; never colour alone. Disabled and sending controls remain visibly distinct, with a specific state label.
 
@@ -52,7 +52,7 @@ The responsive menu preserves labelled opening, Escape dismissal and focus retur
 
 ## Marketing applications
 
-Three editable HTML originals and exported PNGs live in `output/mecg-design-language-v1/`:
+The v1 HTML originals and PNGs were local output and their generator has been removed. The specifications below apply to new exports:
 
 - Membership: 1080 × 1080, “Bring your perspective.” with existing eligibility facts. This is evergreen, not an announcement that recruitment is open.
 - Example project question: 1080 × 1350, “Where should we grow next?” with the existing Strategy explanation and an explicit “not a past client result” disclosure.
@@ -72,6 +72,6 @@ Exact screenshots, behavior checks, relevant source snapshots and the frozen cou
 
 Reading: white background, ink text, blue links/focus. Working: paper background, ink text, blue links/focus. Brand: blue background, white text/links/focus. Deep: #142c57 background, white text/links and orange focus. Navy: ink background, white text/links and orange focus. The actual footer is brand blue, not navy. Transparent/paper panels such as Home's service example inherit their light role; a `.public-lit` class alone is not proof of a blue surface. The specimen displays all palette roles and each surface's focus pairing, error and disabled fields.
 
-Marketing URL provenance: `src/lib/seo.ts` exports `SITE_URL = "https://mecgmichigan.com"` and uses it for metadataBase, canonical and organization URLs. The generator reads that authoritative literal, records `destinationSource` in compositions.json and adds only the existing route. No unverified domain is inferred from the social handle.
+Marketing URL provenance: `src/lib/seo.ts` exports `SITE_URL = "https://mecgmichigan.com"` and uses it for metadataBase, canonical and organization URLs. Read that literal and add only an existing route. No unverified domain is inferred from the social handle.
 
 Existing Work engagement-step geometry retains its established grid/subgrid spacing; it is not a new general spacing example. Baseline renders came from dev while current renders came from production; dev overlays and delayed baseline photo loading are capture differences, not demonstrated fixes from this task.

@@ -1,7 +1,7 @@
 begin;
 set local role postgres;
 set local search_path = extensions, public;
-select extensions.plan(30);
+select extensions.plan(31);
 
 insert into auth.users(id, email, raw_user_meta_data) values
   ('59000000-0000-4000-8000-000000000001', 'gc-owner@example.invalid', '{"display_name":"Group Case owner"}'::jsonb),
@@ -96,6 +96,11 @@ set local role authenticated;
 select extensions.throws_ok($$select rush.rate_group_case_applicant_v2('59000000-0000-4000-8000-000000000051','59000000-0000-4000-8000-000000000031','{"59000000-0000-4000-8000-000000000071":5}','Newer',(current_setting('test.gc_first')::jsonb->>'revision')::uuid,'10000000-0000-4000-8000-000000000003')$$,'42501','forbidden','revoked role cannot obtain replay');
 set local role postgres;
 update rush.memberships set active=true where user_id='59000000-0000-4000-8000-000000000002';
+update rush.profiles set active=false where id='59000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select extensions.throws_ok($$select rush.rate_group_case_applicant_v2('59000000-0000-4000-8000-000000000051','59000000-0000-4000-8000-000000000031','{"59000000-0000-4000-8000-000000000071":3}','Inactive',(current_setting('test.gc_second')::jsonb->>'revision')::uuid,'10000000-0000-4000-8000-000000000009')$$,'42501','forbidden','inactive profile cannot save a rating');
+set local role postgres;
+update rush.profiles set active=true where id='59000000-0000-4000-8000-000000000002';
 insert into rush.conflict_declarations(application_id,declarer_id,reason) values('59000000-0000-4000-8000-000000000031','59000000-0000-4000-8000-000000000002','Synthetic recusal');
 set local role authenticated;
 select extensions.throws_ok($$select rush.rate_group_case_applicant_v2('59000000-0000-4000-8000-000000000051','59000000-0000-4000-8000-000000000031','{"59000000-0000-4000-8000-000000000071":5}','Newer',(current_setting('test.gc_first')::jsonb->>'revision')::uuid,'10000000-0000-4000-8000-000000000003')$$,'42501','conflict declared','recusal cannot obtain replay');

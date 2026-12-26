@@ -83,21 +83,6 @@ test("PREVIEW succeeds based on the decision's real cycle even when the client o
   assert.equal(rpcCalls[0]!.name, "set_decision_preview");
 });
 
-test("RELEASE_ALL is accepted as a cycle-scoped release action", async (t) => {
-  const { client, rpcCalls } = fakeSupabaseClient({
-    rpcHandlers: {
-      release_ready_decisions: (args) => ({ data: { released: 3, skipped: 1, args }, error: null }),
-    },
-  });
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
-  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
-  const { POST } = await importRoute("release-all");
-  const res = await POST(postRequest({ action: "RELEASE_ALL", cycleId: "real-cycle" }));
-  assert.equal(res.status, 202);
-  assert.deepEqual(await res.json(), { released: 3, skipped: 1, args: { target_cycle_id: "real-cycle" }, delivery: "QUEUED" });
-  assert.deepEqual(rpcCalls, [{ name: "release_ready_decisions", args: { target_cycle_id: "real-cycle" } }]);
-});
 
 test("SET_DEADLINE rejects an impossible calendar date at the API boundary", async (t) => {
   const { client, rpcCalls } = fakeSupabaseClient({ realCycleId: "real-cycle" });
@@ -283,7 +268,19 @@ test("reviewed RELEASE_ALL forwards exact snapshot rather than releasing an expa
   const { POST } = await importRoute("release-snapshot");
   const res = await POST(postRequest({ action: "RELEASE_ALL", cycleId: "real-cycle", snapshot }));
   assert.equal(res.status, 202);
+  assert.equal((await res.json()).delivery, "QUEUED");
   assert.deepEqual(rpcCalls, [{ name: "release_decision_batch", args: { target_cycle_id: "real-cycle", expected_decisions: snapshot } }]);
+});
+
+test("RELEASE_ALL without a reviewed snapshot releases nothing", async (t) => {
+  const { client, rpcCalls } = fakeSupabaseClient({});
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => panelUser("real-cycle") } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({ admin: true }) } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
+  const { POST } = await importRoute("release-no-snapshot");
+  const res = await POST(postRequest({ action: "RELEASE_ALL", cycleId: "real-cycle" }));
+  assert.equal(res.status, 400);
+  assert.deepEqual(rpcCalls, []);
 });
 
 test("reviewed RELEASE_ALL accepts 500 decisions above 16 KiB without truncating the snapshot", async (t) => {

@@ -84,6 +84,16 @@ test("several people at one company", async (t) => {
     const again = await loadPeople(worker, list, [], true);
     assert.deepEqual([again.alreadyLoaded, again.peopleAdded], [3, {}]);
   });
+  await t.test("a company whose people are all refused is not added", async () => {
+    const report = await loadPeople(
+      worker,
+      [{ ...big([person("Zed", { packet: "wrong.pdf" })])[0], name: "Empty Co", domain: "empty.example.test" }],
+      [],
+      true,
+    );
+    assert.deepEqual([report.companiesAdded, report.skipped.length], [[], 1]);
+    assert.equal((await root`select 1 from mecg_outreach.companies where name='Empty Co'`).length, 0);
+  });
   await t.test("each person has their own entry, email, packet and label", async () => {
     const { items } = await listOutreachCompanies(approver.id, { view: "send" });
     assert.deepEqual(

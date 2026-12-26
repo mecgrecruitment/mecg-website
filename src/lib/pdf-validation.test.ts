@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { MAX_RESUME_BYTES, validateResumePdf } from "./pdf-validation.ts";
+import { pdf } from "./pdf-fixture.ts";
 
 // An incompressible stream stands in for the photo or scanned page a real
 // resume carries: deflate leaves that data close to uniform bytes.
@@ -20,28 +21,6 @@ function pdfWithImageStream(image: Buffer) {
     "latin1",
   );
   return new Uint8Array(Buffer.concat([head, image, tail]));
-}
-
-function pdf(pageCount = 1, extra = "") {
-  const pageObjectIds = Array.from({ length: pageCount }, (_, index) => index + 3);
-  const contentObjectId = pageCount + 3;
-  const objects = [
-    `<< /Type /Catalog /Pages 2 0 R ${extra} >>`,
-    `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageCount} >>`,
-    ...pageObjectIds.map(() => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentObjectId} 0 R >>`),
-    "<< /Length 0 >>\nstream\n\nendstream",
-  ];
-  let source = "%PDF-1.7\n";
-  const offsets = [0];
-  objects.forEach((object, index) => {
-    offsets.push(new TextEncoder().encode(source).byteLength);
-    source += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const xrefOffset = new TextEncoder().encode(source).byteLength;
-  source += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  source += offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
-  source += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-  return new TextEncoder().encode(source);
 }
 
 test("accepts a parsed PDF and records stable metadata", async () => {

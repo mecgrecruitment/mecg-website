@@ -148,7 +148,6 @@
 .recruitment-evaluations { margin-top: 8px; }
 .recruitment-evaluations li > *, .recruitment-event { display: block; padding-block: 12px; font-size: var(--text-sm); overflow-wrap: anywhere; }
 .recruitment-evaluations li + li, .recruitment-event + .recruitment-event { border-top: 1px solid var(--workspace-border); }
-.recruitment-evaluations .recruitment-quiet { font-size: var(--text-sm); }
 .recruitment-evaluations strong, .recruitment-event a { font-size: var(--text-base); font-weight: 600; }
 .recruitment-evaluations a .recruitment-evaluation-heading, .recruitment-event a { color: var(--color-mecg-blue); }
 .recruitment-evaluations a:hover strong, .recruitment-event a:hover { text-decoration: underline; }
@@ -406,7 +405,6 @@
 @container roster (width < 19rem) {
   .applicant-workbench-heading { column-gap: 8px; }
   .applicant-workbench-heading h2, .review-queue-picker > span { font-size: var(--text-sm); }
-  .applicant-view-switch button { padding-inline: 8px; }
   .review-queue-picker > span { flex-wrap: wrap; }
   .applicant-roster-filters { grid-template-columns: minmax(0,1fr); }
   .applicant-filter-toggle { justify-content: center; }
@@ -525,7 +523,6 @@ svg.applicant-open { align-self: center; color: var(--workspace-muted); }
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.pipeline-stage-option:last-child { padding-inline-end: 12px; }
 .pipeline-stage-option:hover { border-color: var(--color-line-strong); }
 .pipeline-stage-option[data-empty] { color: var(--workspace-muted); }
 .pipeline-stage-option-count {

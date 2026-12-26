@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
+import { refreshPublicPages } from "@/lib/refresh-public-pages";
 import { createClient } from "@/lib/supabase/server";
+
+const INVALID_PAYLOAD = { unreadable: "Invalid payload", notObject: "Invalid payload" };
 
 async function context(id: string) {
   const user = await currentUser();
@@ -22,11 +25,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const auth = await context(id);
   if (auth.error) return auth.error;
-  const parsed = await readJsonBody(req, 16 * 1024);
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: parsed.error === "too_large" ? 413 : 400 });
-  }
-  const body = parsed.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 16 * 1024, INVALID_PAYLOAD);
+  if (response) return response;
   const startsAt = parseOffsetDateTime(body.startsAt);
   const endsAt = parseOffsetDateTime(body.endsAt);
   const opensAt = parseOffsetDateTime(body.checkinOpensAt);
@@ -48,9 +48,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   });
   if (error) {
     console.error("update_event failed", error);
-    const mapped = mapRpcError(error);
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error);
   }
+  refreshPublicPages();
   return NextResponse.json({ ok: true });
 }
 
@@ -58,17 +58,15 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { id } = await params;
   const auth = await context(id);
   if (auth.error) return auth.error;
-  const parsed = await readJsonBody(req, 4 * 1024);
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: parsed.error === "too_large" ? 413 : 400 });
-  }
-  const reason = (parsed.data as Record<string, unknown>).reason;
+  const { body, response } = await readJsonObject(req, 4 * 1024, INVALID_PAYLOAD);
+  if (response) return response;
+  const reason = body.reason;
   if (typeof reason !== "string" || !reason.trim()) return NextResponse.json({ error: "A cancellation reason is required" }, { status: 400 });
   const { error } = await auth.supabase.rpc("cancel_event", { target_event_id: id, cancellation_reason: reason });
   if (error) {
     console.error("cancel_event failed", error);
-    const mapped = mapRpcError(error);
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error);
   }
+  refreshPublicPages();
   return NextResponse.json({ ok: true });
 }

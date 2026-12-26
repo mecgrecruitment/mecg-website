@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(req: NextRequest) {
   if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 8 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 8 * 1024);
+  if (response) return response;
   const cycleId = typeof body.cycleId === "string" ? body.cycleId : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim() : "";
@@ -31,8 +27,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("submit_referral failed", error);
-    const { body: errorBody, status } = mapRpcError(error, "Referral could not be saved");
-    return NextResponse.json(errorBody, { status });
+    return rpcErrorResponse(error, "Referral could not be saved");
   }
   return NextResponse.json({ id: data }, { status: 201 });
 }

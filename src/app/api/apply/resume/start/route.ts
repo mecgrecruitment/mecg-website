@@ -54,8 +54,7 @@ export async function POST(req: NextRequest) {
 
   // `data.path` came from begin_resume_upload, never from the request body, so the
   // browser cannot steer this to another user's object. The browser never sees a
-  // session token for storage: it PUTs straight to this pre-authorized signed URL,
-  // which is what lets the auth cookie be httpOnly (see cookie-options.ts).
+  // session token for storage: it PUTs straight to this pre-authorized signed URL.
   const { data: signed, error: signedError } = await supabase.storage.from("resumes").createSignedUploadUrl(data.path);
   if (signedError || !signed?.signedUrl) {
     console.error("resume signed upload url failed", signedError);

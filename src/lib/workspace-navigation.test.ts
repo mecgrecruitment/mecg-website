@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findWorkspacePages, workspaceGroups, secondaryDestinationLabel, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
+import { findWorkspacePages, workspaceGroups, workspaceAdminTools, workspaceMemberTools } from "./workspace-navigation";
 
 test("live member tools expose screening, voting, and event tasks with the open count", () => {
   assert.deepEqual(workspaceMemberTools({
@@ -77,14 +77,6 @@ test("owners receive every administrative destination", () => {
     ["/admin/records", "Cycle records"],
     ["/admin/operations", "Operations"],
   ]);
-});
-
-test("the secondary navigation trigger names the current destination", () => {
-  assert.equal(
-    secondaryDestinationLabel("/admin/projects?cycle=fall", [["/admin/projects", "Projects"]]),
-    "Projects",
-  );
-  assert.equal(secondaryDestinationLabel("/admin", [["/admin/projects", "Projects"]]), undefined);
 });
 
 test("only current project leads see the projects-I-lead link, after live tasks", () => {

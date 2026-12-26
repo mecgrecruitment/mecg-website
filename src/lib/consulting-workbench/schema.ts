@@ -69,4 +69,3 @@ export function parseProject(input: unknown): Parsed<Project> {
   for (const key of tableKeys) { const parsed = parseRows(key, input.records[key]); if (!parsed.ok) return parsed; project.records[key] = parsed.value; }
   return { ok: true, value: { ...project, title: input.title, question: input.question, draft: input.draft, revision: input.revision } };
 }
-export function validateProject(project: Project): Parsed<Project> { return parseProject(project); }

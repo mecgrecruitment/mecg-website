@@ -9,8 +9,10 @@ import { formatEasternDateTime } from "@/lib/date-time";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import OperationNotice from "@/components/operation-notice";
 
-const KIND_LABEL = new Map<string, string>(EVENT_KINDS.map(([value, label]) => [value, label]));
 type RowState = { status: "waiting" | "creating" | "done" | "failed"; detail?: string; id?: string };
+
+// Status and kind follow the row's content, so editing the pasted text keeps created rows created.
+const rowKey = (event: ImportedEvent) => JSON.stringify([event.name, event.date, event.endsAt, event.location]);
 
 // Paste the rush calendar straight from the sheet. Each row becomes a published event with a
 // check-in window from 30 minutes before the start to the end, created one at a time.
@@ -19,23 +21,24 @@ export default function BulkImport({ cycleId, defaultYear }: { cycleId: string; 
   const [text, setText] = useState("");
   const [year, setYear] = useState(defaultYear);
   const [visibility, setVisibility] = useState("PUBLIC");
-  const [kinds, setKinds] = useState<Record<number, string>>({});
-  const [rows, setRows] = useState<Record<number, RowState>>({});
+  const [kinds, setKinds] = useState<Record<string, string>>({});
+  const [rows, setRows] = useState<Record<string, RowState>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const parsed = useMemo(() => parseEventRows(text, year), [text, year]);
-  const created = Object.values(rows).filter((row) => row.status === "done").length;
-  const finished = parsed.events.length > 0 && parsed.events.every((event) => rows[event.line]?.status === "done");
+  const created = parsed.events.filter((event) => rows[rowKey(event)]?.status === "done").length;
+  const finished = parsed.events.length > 0 && created === parsed.events.length;
 
   async function createAll() {
     setRunning(true);
     setError("");
     for (const event of parsed.events) {
-      if (rows[event.line]?.status === "done") continue;
-      setRows((current) => ({ ...current, [event.line]: { status: "creating" } }));
+      const key = rowKey(event);
+      if (rows[key]?.status === "done") continue;
+      setRows((current) => ({ ...current, [key]: { status: "creating" } }));
       const result = await runAction("/api/admin/events", payloadFor(event), "Could not create this event.", { timeoutMs: 20_000 });
       const id = result.ok ? (result.body as { id?: string } | null)?.id : undefined;
-      setRows((current) => ({ ...current, [event.line]: result.ok ? { status: "done", id } : { status: "failed", detail: result.error } }));
+      setRows((current) => ({ ...current, [key]: result.ok ? { status: "done", id } : { status: "failed", detail: result.error } }));
       if (!result.ok) setError("Some events were not created. Fix them and press Create again; finished rows are skipped.");
     }
     setRunning(false);
@@ -44,7 +47,7 @@ export default function BulkImport({ cycleId, defaultYear }: { cycleId: string; 
 
   function payloadFor(event: ImportedEvent) {
     return {
-      cycleId, name: event.name, kind: kinds[event.line] ?? event.kind, location: event.location, visibility,
+      cycleId, name: event.name, kind: kinds[rowKey(event)] ?? event.kind, location: event.location, visibility,
       date: event.date, endsAt: event.endsAt, checkinOpensAt: event.checkinOpensAt, checkinClosesAt: event.checkinClosesAt,
     };
   }
@@ -60,7 +63,7 @@ export default function BulkImport({ cycleId, defaultYear }: { cycleId: string; 
         Rows
         <textarea
           value={text}
-          onChange={(event) => { setText(event.target.value); setRows({}); }}
+          onChange={(event) => setText(event.target.value)}
           rows={7}
           spellCheck={false}
           placeholder={"Wed Jan 13\tUnion Winterfest\t4–7 PM\tMichigan Union\nWed Jan 20\tMass Meeting\t7:30–9 PM\tChesebrough Auditorium"}
@@ -97,14 +100,15 @@ export default function BulkImport({ cycleId, defaultYear }: { cycleId: string; 
             </thead>
             <tbody>
               {parsed.events.map((event) => {
-                const row = rows[event.line];
+                const key = rowKey(event);
+                const row = rows[key];
                 return (
                   <tr key={event.line} className="border-t border-line align-top">
                     <td className="py-2 pr-3"><span className="font-medium text-mecg-navy">{event.name}</span>{event.location ? <span className="block text-xs text-muted">{event.location}</span> : null}</td>
                     <td className="py-2 pr-3 tabular text-muted">{formatEasternDateTime(event.date)}</td>
                     <td className="py-2 pr-3">
-                      <select aria-label={`Kind for ${event.name}`} value={kinds[event.line] ?? event.kind} onChange={(change) => setKinds((current) => ({ ...current, [event.line]: change.target.value }))} disabled={row?.status === "done"} className="select-control text-sm">
-                        {EVENT_KINDS.map(([value]) => <option key={value} value={value}>{KIND_LABEL.get(value)}</option>)}
+                      <select aria-label={`Kind for ${event.name}`} value={kinds[key] ?? event.kind} onChange={(change) => setKinds((current) => ({ ...current, [key]: change.target.value }))} disabled={row?.status === "done"} className="select-control text-sm">
+                        {EVENT_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </td>
                     <td className="py-2 text-xs" aria-live="polite">

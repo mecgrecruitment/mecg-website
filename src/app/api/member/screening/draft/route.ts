@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
-import { currentUser } from "@/lib/auth";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
+import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { parseScreeningDraftSnapshot, parseScreeningDraftWrite, parseScreeningDraftWriteResult, sameScreeningDraft } from "@/lib/screening-draft-write";
@@ -11,15 +11,14 @@ function assignmentIdFrom(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const assignmentId = assignmentIdFrom(request);
   if (!assignmentId) return NextResponse.json({ error: "Assignment required" }, { status: 400 });
   const supabase = await createClient();
   const { data, error } = await screeningRpc<unknown>(supabase, "get_screening_review_draft_v2", { target_assignment_id: assignmentId });
   if (error) {
     console.error("get_screening_review_draft_v2 failed", { code: error.code ?? "unknown" });
-    const mapped = mapRpcError(error, "Could not load review draft");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not load review draft");
   }
   const snapshot = parseScreeningDraftSnapshot(data);
   if (!snapshot || snapshot.assignmentId !== assignmentId) {
@@ -29,7 +28,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!(await currentUser())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const assignmentId = assignmentIdFrom(request);
   if (!assignmentId) return NextResponse.json({ error: "Assignment required" }, { status: 400 });
   const parsedBody = await readJsonBody(request, 96 * 1024);
@@ -48,8 +47,7 @@ export async function PUT(request: NextRequest) {
   });
   if (error) {
     console.error("save_screening_review_draft_v2 failed", { code: error.code ?? "unknown" });
-    const mapped = mapRpcError(error, "Could not save review draft");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not save review draft");
   }
   const result = parseScreeningDraftWriteResult(data);
   if (!result || (result.kind === "saved" ? result.assignmentId !== assignmentId || result.mutationId !== draft.mutationId || !sameScreeningDraft(result.draft, draft) : result.snapshot.assignmentId !== assignmentId)) {

@@ -63,11 +63,17 @@ def sql_surface(root: Path):
 
 
 def typescript_usage(root: Path):
-    """RPCs and tables the app calls, and what database.types.ts declares."""
+    """RPCs and tables the app calls, and what database.types.ts declares.
+
+    screeningRpc exists for functions the types may not declare, so its names
+    are returned apart and only checked against the migrations.
+    """
     sources = [p for p in list(root.glob("src/**/*.ts")) + list(root.glob("src/**/*.tsx"))
                if not p.name.endswith(".test.ts")]
     text = "\n".join(p.read_text() for p in sources)
-    rpcs = set(re.findall(r'\.rpc\(\s*"([a-z_]+)"', text))
+    rpcs = set(re.findall(r'\.rpc\(\s*"([a-z0-9_]+)"', text))
+    screening = set(re.findall(
+        r'\bscreeningRpc(?:<[^;]*?>)?\(\s*(?:await\s+)?[\w.]+(?:\(\))?\s*,\s*"([a-z0-9_]+)"', text))
     # supabase.storage.from() names a bucket, not a table. Strip those calls
     # first rather than using a lookbehind: a lookbehind has to be fixed width,
     # so it misses the perfectly normal case of .storage and .from being split
@@ -80,7 +86,7 @@ def typescript_usage(root: Path):
     declared_fns = set(re.findall(r"^      ([a-z_][a-z0-9_]*):", fn_block.group(1), re.M)) if fn_block else set()
     tbl_block = re.search(r"\n    Tables: \{\n(.*?)\n    \}\n    Views:", types, re.S)
     declared_tbls = set(re.findall(r"^      ([a-z_][a-z0-9_]*): \{", tbl_block.group(1), re.M)) if tbl_block else set()
-    return rpcs, tables, declared_fns, declared_tbls
+    return rpcs, screening, tables, declared_fns, declared_tbls
 
 
 def check_contract(root: Path):
@@ -94,9 +100,9 @@ def check_contract(root: Path):
     cries wolf gets ignored.
     """
     functions, tables = sql_surface(root)
-    rpcs, used_tables, declared_fns, declared_tbls = typescript_usage(root)
+    rpcs, screening, used_tables, declared_fns, declared_tbls = typescript_usage(root)
     problems = []
-    for name in sorted(rpcs - functions):
+    for name in sorted((rpcs | screening) - functions):
         problems.append(f'rpc("{name}") is called but no migration defines rush.{name}')
     for name in sorted(rpcs - declared_fns):
         problems.append(f'rpc("{name}") is called but database.types.ts does not declare it')
@@ -106,7 +112,7 @@ def check_contract(root: Path):
         problems.append(f'from("{name}") is used but database.types.ts does not declare it')
     for name in sorted(declared_fns - functions):
         problems.append(f"database.types.ts declares rush.{name}, which no migration defines")
-    return problems, len(rpcs), len(used_tables)
+    return problems, len(rpcs | screening), len(used_tables)
 
 
 def main() -> int:

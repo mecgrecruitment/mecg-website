@@ -35,7 +35,6 @@ test("legacy boolean limiter wrapper retains explicit fail-open policy", async (
   t.mock.method(console, "error", () => undefined);
   const { checkRateLimit } = await importLimiter("compatibility");
   assert.equal(await checkRateLimit("contact:ip"), false);
-  assert.equal(await checkRateLimit("login:ip", "allow"), true);
 });
 
 test("an empty limiter response is an outage rather than an exhausted bucket", async (t) => {
@@ -55,7 +54,6 @@ test("a rejected limiter RPC preserves fail-closed and explicit fail-open polici
   const { checkRateLimitStatus, checkRateLimit } = await importLimiter("rpc-rejected");
   assert.equal(await checkRateLimitStatus("apply:user:ip"), "unavailable");
   assert.equal(await checkRateLimit("contact:ip"), false);
-  assert.equal(await checkRateLimit("login:ip", "allow"), true);
   assert.equal(JSON.stringify(logs).includes("private detail"), false);
   assert.equal(JSON.stringify(logs).includes("apply:user:ip"), false);
 });

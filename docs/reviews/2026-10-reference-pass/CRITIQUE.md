@@ -2,8 +2,8 @@
 
 The bar was the owner's six reference plates (offersaccelerator, Focaccia,
 Afterglow, Still, Night Shift, Lumo). The research is in
-`docs/research/2026-10-reference-moves.md`, and the explorations are in
-`explore/` (A was chosen and B's index was grafted into it). The critic
+`docs/research/2026-10-reference-moves.md`. The explorations are in git history
+(A was chosen and B's index was grafted into it). The critic
 was the same subagent as the earlier pass.
 
 | # | Line | R1 | R2 |

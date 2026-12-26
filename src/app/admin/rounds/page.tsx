@@ -55,7 +55,6 @@ export default async function RoundsPage() {
   if (roundsResult.error) reportWorkspaceReadError(roundsResult.error, cycleId, "interviews");
   if (eventsResult.error) reportWorkspaceReadError(eventsResult.error, cycleId, "interview_events");
   const cycle = cycleResult.data;
-  if (!cycle) redirect("/admin");
 
   const activeApplications = appsResult?.filter((application) =>
     !["WITHDRAWN", "REJECTED", "WAITLISTED", "OFFERED"].includes(application.status));

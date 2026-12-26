@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   clearApplicationDraftRecovery,
   createApplicationDraftRecoveryScope,
-  loadApplicationDraftRecovery,
   loadApplicationDraftRecoverySnapshot,
   saveApplicationDraftRecovery,
   type ApplicationDraftRecovery,
@@ -38,7 +37,7 @@ const draft: ApplicationDraftRecovery = {
 test("restores safe draft fields for the same user, cycle, and schema", () => {
   const storage = new MemoryStorage();
   assert.equal(saveApplicationDraftRecovery(storage, scope, draft, 1_000), true);
-  assert.deepEqual(loadApplicationDraftRecovery(storage, scope, 2_000), draft);
+  assert.deepEqual(loadApplicationDraftRecoverySnapshot(storage, scope, 2_000)?.draft, draft);
   assert.equal(scope.userIdentity, "applicant@umich.edu");
   assert.deepEqual(loadApplicationDraftRecoverySnapshot(storage, scope, 2_000), { draft, savedAt: 1_000 });
 });
@@ -53,7 +52,7 @@ test("never serializes a resume path or consent", () => {
 test("rejects and removes malformed recovery data", () => {
   const storage = new MemoryStorage();
   storage.value = "{not-json";
-  assert.equal(loadApplicationDraftRecovery(storage, scope, 2_000), null);
+  assert.equal(loadApplicationDraftRecoverySnapshot(storage, scope, 2_000), null);
   assert.equal(storage.value, null);
 });
 
@@ -68,7 +67,7 @@ test("rejects stale, future, wrong-user, wrong-cycle, and wrong-schema snapshots
   for (const { expected, savedAt, now } of variants) {
     const storage = new MemoryStorage();
     saveApplicationDraftRecovery(storage, scope, draft, savedAt);
-    assert.equal(loadApplicationDraftRecovery(storage, expected, now), null);
+    assert.equal(loadApplicationDraftRecoverySnapshot(storage, expected, now), null);
     assert.equal(storage.value, null);
   }
 });
@@ -80,7 +79,7 @@ test("rejects oversized snapshots without writing them", () => {
   assert.equal(storage.value, null);
 
   storage.value = `{"padding":"${"x".repeat(100_000)}"}`;
-  assert.equal(loadApplicationDraftRecovery(storage, scope), null);
+  assert.equal(loadApplicationDraftRecoverySnapshot(storage, scope), null);
   assert.equal(storage.value, null);
 });
 

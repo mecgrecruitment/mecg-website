@@ -38,7 +38,9 @@ Run this procedure before Gate A, then once per semester. Never restore a test b
 
 ## Application-level backup
 
-`npm run backup:rush` snapshots the open rush cycle (or the newest one) into `backups/<cycle>-<timestamp>/`: one JSON file per rush table, `applicants.csv` with one row per application and one column per question, every attached resume under `resumes/`, and a `manifest.json` with row counts, resume failures and the git HEAD. `--dry-run` prints counts only.
+`npm run backup:rush` snapshots the open rush cycle (or the newest one) into `backups/<cycle>-<timestamp>/`: one JSON file per recruitment table, `applicants.csv` with one row per application and one column per question, every attached resume under `resumes/`, and a `manifest.json` with row counts, resume failures and the git HEAD. `--dry-run` prints counts only.
+
+It does not copy club records outside a rush cycle (projects, alumni, budget, handoffs and similar), access lists, sign-in bookkeeping or site analytics; `SKIPPED_TABLES` in `scripts/backup-rush.mjs` names them. Rely on the Supabase project backup for those.
 
 It needs `MECG_SUPABASE_SERVICE_ROLE_KEY` and `NEXT_PUBLIC_MECG_SUPABASE_URL` in `.env.local`; `vercel env pull .env.local` restores them.
 

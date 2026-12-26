@@ -29,6 +29,8 @@ export function firecrawl(key: string, fetcher: Fetcher = fetch) {
     } catch {
       throw new Stop("Firecrawl was unreachable.");
     }
+    // A server error can follow an accepted batch, so only a 4xx is a refusal.
+    if (response.status >= 500) throw new Stop("Firecrawl returned status " + response.status + ".");
     if (!response.ok)
       throw new Refusal(
         response.status === 401 || response.status === 403

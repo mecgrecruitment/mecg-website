@@ -53,8 +53,7 @@ select extensions.is(rush.current_user_context() #>> '{profile,active}', 'false'
 set local "request.jwt.claims" = '{"iss":"https://cuc.example.invalid","sub":"72000000-0000-4000-8000-000000000004","role":"authenticated"}';
 select extensions.is(
   jsonb_array_length(rush.current_user_context() -> 'memberships'),
-  (select count(*)::int from rush.memberships m join rush.rush_cycles c on c.id = m.cycle_id
-    where m.user_id = '72000000-0000-4000-8000-000000000004' and m.active),
+  0,
   'a cycle hidden by row policy stays hidden'
 );
 

@@ -256,10 +256,6 @@ export const initialPolicy: Policy = policySchema.parse({
   promotion: 5,
 });
 
-export const packetSources: Record<Packet, string> = {
-  [packets[0]]: "1yUXdvv42sryRTEtT3QZYfzBKQqd_KgdM",
-  [packets[1]]: "1tOMHueFNGbNis_BObqAw_ZW_eUtlKGJc",
-};
 export type Tier = (typeof tiers)[number];
 export type Stage = (typeof stages)[number];
 export interface Actor {
@@ -415,25 +411,6 @@ export const researchSchema = z.strictObject({
   reason: short.default(""),
 });
 export type Research = z.infer<typeof researchSchema>;
-export const assessmentKeys = [
-  "evidence",
-  "activity",
-  "website",
-  "liveOn",
-  "staff",
-  "staffSource",
-  "kind",
-  "service",
-  "weeks",
-  "projectIdea",
-  "sector",
-  "depth",
-  "funding",
-  "trigger",
-  "reason",
-  "measure",
-  "stop",
-] as const;
 export const contactSchema = z.strictObject({
   first: identity,
   last: identity,

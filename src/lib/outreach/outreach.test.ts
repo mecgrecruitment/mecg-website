@@ -16,10 +16,9 @@ import {
   titleMatch,
   chooseContact,
   groupIdentities,
-  lookupReady,
   sponsorPlan,
 } from "./targeting.ts";
-import { exampleFor, followUpExample, repeatsExamples, cases } from "./cases.ts";
+import { exampleFor, repeatsExamples } from "./cases.ts";
 import { packetName, plainName, preview, screenText, type PacketSummary } from "./mail.ts";
 import { responseWindow, rate } from "./response.ts";
 import { digest } from "./database.ts";
@@ -361,7 +360,6 @@ test("Every sequence shows General Motors once and three different examples", ()
       assert.ok(all.split(gm).length <= 2, line + ids);
       assert.deepEqual(mail.problems, []);
     }
-  assert.equal(followUpExample(["gm", "filtration"], packets[1])!.id, "koops");
 });
 test("A batch may repeat the standard pair but no other", () => {
   const three = (ids: string[]) => [ids, ids, ids];
@@ -391,18 +389,6 @@ test("Emails drop legal suffixes from a company name", () => {
   assert.equal(plainName("Detroit Charter Company"), "Detroit Charter Company");
   assert.equal(plainName("Inc"), "Inc");
 });
-test("A missing headcount warns and still reaches the Apollo lookup", () => {
-  const c = synthetic();
-  c.contact = null;
-  c.research.staff = null;
-  c.research.sizeSignal = c.research.directoryStaff = null;
-  assert.deepEqual(gate(c, day).issues, []);
-  assert.match(gate(c, day).warnings.join(), /Headcount unconfirmed/);
-  assert.ok(lookupReady(gate(c, day)));
-  c.research.priorHold = "Confirm who owns the relationship.";
-  assert.ok(!lookupReady(gate(c, day)));
-  assert.ok(!lookupReady(undefined));
-});
 test("T20 · General Motors then a matched example, exact approved copy, both Koops names and NDA protection", () => {
   const c = synthetic(4, "diligence");
   const mail = render(c);
@@ -421,7 +407,6 @@ test("T20 · General Motors then a matched example, exact approved copy, both Ko
     ["diligence", "amstron"],
   ] as const)
     assert.deepEqual(render(synthetic(1, line)).cases, ["gm", second], line);
-  assert.equal(cases.length, 11);
   assert.match(exampleFor("koops", packets[1])!.text, /Koops Automation Systems/);
   assert.doesNotMatch(exampleFor("koops", packets[0])!.text, /Koops/);
   assert.equal(exampleFor("nda", packets[0])!.client, "Fortune 500 fintech");

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MARKETING_METADATA, marketingBreadcrumbs } from "@/lib/seo";
 import ClientProjectGrid from "@/components/client-project-grid";
-import RushCloser from "@/components/rush/rush-closer";
+import RushCloser, { Arrow } from "@/components/rush/rush-closer";
 import ProjectCard from "@/components/project-card";
 import { listPublicProjectCards } from "@/lib/projects/public-projects";
 import { serializeJsonLd } from "@/lib/json-ld";
@@ -25,8 +25,6 @@ const PROJECTS_FIGURE = ["30+", "projects since 2023"] as const;
 function questionHref(service: (typeof SERVICES)[number]) {
   return `/contact?subject=${encodeURIComponent(`${service.title} project inquiry`)}&question=${encodeURIComponent(service.question)}#message`;
 }
-
-function Arrow() { return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>; }
 
 export default async function WorkPage() {
   const publicProjects = await listPublicProjectCards();

@@ -25,8 +25,8 @@ so the plan's proposed defaults apply:
 
 ## Current
 
-See `before/` (contact sheets and scan results from 2026-10-19) and the plan's
-baseline table. The current site has two public systems (a light home page,
+See the plan's baseline table (contact sheets and scan results from 2026-10-19
+are in git history). The current site has two public systems (a light home page,
 navy inner pages), a flat split hero and the template sequence, and lacks a
 first-screen action on team and contact.
 
@@ -38,7 +38,7 @@ answers "who are we" before "what would we do for you".
 
 ## Exploration
 
-Three first screens are in `explore/` (a, b and c).
+Three first screens were explored (a, b and c; the mockups are in git history).
 
 - **A. A project brief on the desk (chosen).** Cool paper ground. The PwC
   photo is the back plane. The question explorer becomes a blue card that

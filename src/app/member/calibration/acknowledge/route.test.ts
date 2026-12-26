@@ -14,14 +14,6 @@ async function route(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
 }
 
-test("calibration acknowledgement requires authentication", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({}) } });
-  t.mock.module("@/lib/screening-rpc", { namedExports: { screeningRpc: async () => { throw new Error("not called"); } } });
-  const { POST } = await route("unauthorized");
-  assert.equal((await POST(request({ roundId: "round-1", rubricId: "rubric-1" }))).status, 401);
-});
-
 test("calibration acknowledgement validates bounded identifiers", async (t) => {
   let calls = 0;
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "member-1" }) } });

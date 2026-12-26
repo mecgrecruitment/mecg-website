@@ -1,8 +1,22 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 
 async function importNotifications(testCase: string) {
   return import(`./notifications.ts?case=${testCase}`) as Promise<typeof import("./notifications.ts")>;
+}
+
+// Records each send, escapes like the real module and appends the button label so tests can see it.
+function mockEmail(t: TestContext, sent: Array<Record<string, unknown>>) {
+  t.mock.module("@/lib/email", {
+    namedExports: {
+      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
+      wrapEmail: (html: string, cta?: { label: string }) => `${html}${cta?.label ?? ""}`,
+      sendEmailDetailed: async (params: Record<string, unknown>) => {
+        sent.push(params);
+        return { delivered: true, providerMessageId: "provider-1", errorCategory: null, retryable: false };
+      },
+    },
+  });
 }
 
 const claim = {
@@ -18,16 +32,7 @@ const claim = {
 
 test("deliverNotification uses the stable idempotency key and completes a successful attempt", async (t) => {
   const sent: Array<Record<string, unknown>> = [];
-  t.mock.module("@/lib/email", {
-    namedExports: {
-      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-      wrapEmail: (html: string) => html,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        sent.push(params);
-        return { delivered: true, providerMessageId: "provider-1", errorCategory: null, retryable: false };
-      },
-    },
-  });
+  mockEmail(t, sent);
   const rpcCalls: Array<{ name: string; args?: Record<string, unknown> }> = [];
   const client = {
     rpc: async (name: string, args?: Record<string, unknown>) => {
@@ -49,16 +54,7 @@ test("deliverNotification uses the stable idempotency key and completes a succes
 
 test("deliverNotification sends a durable application receipt", async (t) => {
   const sent: Array<Record<string, unknown>> = [];
-  t.mock.module("@/lib/email", {
-    namedExports: {
-      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-      wrapEmail: (html: string, cta?: { label: string }) => `${html}${cta?.label ?? ""}`,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        sent.push(params);
-        return { delivered: true, providerMessageId: "provider-receipt", errorCategory: null, retryable: false };
-      },
-    },
-  });
+  mockEmail(t, sent);
   const receiptClaim = {
     id: "notification-receipt",
     recipient: "applicant@example.com",
@@ -120,16 +116,7 @@ test("deliverNotification does not send when an item is not due", async (t) => {
 
 test("deliverNotification sends an event cancellation with its stable per-applicant key", async (t) => {
   const sent: Array<Record<string, unknown>> = [];
-  t.mock.module("@/lib/email", {
-    namedExports: {
-      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-      wrapEmail: (html: string) => html,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        sent.push(params);
-        return { delivered: true, providerMessageId: "provider-event", errorCategory: null, retryable: false };
-      },
-    },
-  });
+  mockEmail(t, sent);
   const eventClaim = {
     id: "notification-event", recipient: "applicant@example.com", templateKey: "EVENT_CANCELLED", templateVersion: 1,
     attemptCount: 1, idempotencyKey: "event-cancelled:event-1:application-1", applicantName: "<Applicant>",
@@ -145,16 +132,7 @@ test("deliverNotification sends an event cancellation with its stable per-applic
 
 test("deliverNotification sends a Speed Dating invitation with escaped round details", async (t) => {
   const sent: Array<Record<string, unknown>> = [];
-  t.mock.module("@/lib/email", {
-    namedExports: {
-      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-      wrapEmail: (html: string, cta?: { label: string }) => `${html}${cta?.label ?? ""}`,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        sent.push(params);
-        return { delivered: true, providerMessageId: "provider-invitation", errorCategory: null, retryable: false };
-      },
-    },
-  });
+  mockEmail(t, sent);
   const invitationClaim = {
     id: "notification-invitation",
     recipient: "applicant@example.com",
@@ -179,16 +157,7 @@ test("deliverNotification sends a Speed Dating invitation with escaped round det
 
 test("deliverNotification sends an evaluator assignment to the Speed Dating workspace", async (t) => {
   const sent: Array<Record<string, unknown>> = [];
-  t.mock.module("@/lib/email", {
-    namedExports: {
-      escapeHtml: (value: string) => value.replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-      wrapEmail: (html: string, cta?: { label: string }) => `${html}${cta?.label ?? ""}`,
-      sendEmailDetailed: async (params: Record<string, unknown>) => {
-        sent.push(params);
-        return { delivered: true, providerMessageId: "provider-assignment", errorCategory: null, retryable: false };
-      },
-    },
-  });
+  mockEmail(t, sent);
   const assignmentClaim = {
     id: "notification-assignment",
     recipient: "evaluator@example.com",

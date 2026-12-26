@@ -1,21 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
 import test, { type TestContext } from "node:test";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-const registerHooks: unknown = Reflect.get(nodeModule, "registerHooks");
-if (typeof registerHooks !== "function") throw new Error("Node JSX test loading is unavailable");
-registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) {
-  if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText };
-} });
 const appId = "42000000-0000-4000-8000-000000000001";
 const actualCycle = "actual-cycle";
 const report = {
@@ -30,6 +17,7 @@ function setup(t: TestContext, options: Options = {}) {
   t.mock.module("server-only", { namedExports: {} });
   t.mock.module("next/navigation", { namedExports: { notFound: () => { throw new Error("NOT_FOUND"); }, redirect: (path: string) => { throw new Error(`REDIRECT:${path}`); } } });
   t.mock.module("@/components/workspace-nav", { defaultExport: ({ cycleId }: { cycleId: string }) => createElement("span", { "data-nav-cycle": cycleId }) });
+  t.mock.module("@/lib/workspace-nav-preload", { namedExports: { preloadWorkspaceNav: (cycleId: string) => { calls.push({ method: "preloadWorkspaceNav", args: [cycleId] }); } } });
   t.mock.module("@/components/workspace-header", { defaultExport: ({ title }: { title: string }) => createElement("h1", null, title) });
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => {
     calls.push({ method: "requireAdmin", args: [] });
@@ -70,6 +58,7 @@ for (const options of [{ membershipCycle: "other-cycle" }, { role: "BOARD" }, { 
     const calls = setup(t, options);
     await assert.rejects(page(`permission-${JSON.stringify(options)}`), /REDIRECT:\/access-denied/);
     assert.equal(calls.filter((call) => call.method === "rpc").length, 0);
+    assert.equal(calls.filter((call) => call.method === "preloadWorkspaceNav").length, 0);
     assert.deepEqual(calls.find((call) => call.method === "eq")?.args, ["id", appId]);
   });
 }
@@ -109,6 +98,9 @@ test("authorized PANEL reads one canonical report and all recovery/round links u
   const calls = setup(t);
   const html = renderToStaticMarkup(await page("valid-report"));
   assert.equal(calls.filter((call) => call.method === "rpc").length, 1);
+  // Navigation starts loading beside the report, not after it.
+  assert.deepEqual(calls.slice(-2).map((call) => call.method), ["preloadWorkspaceNav", "rpc"]);
+  assert.deepEqual(calls.at(-2)?.args, [actualCycle]);
   assert.deepEqual(calls.find((call) => call.method === "from")?.args, ["applications"]);
   assert.deepEqual(calls.find((call) => call.method === "select")?.args, ["cycle_id"]);
   assert.match(html, /data-nav-cycle="actual-cycle"/);

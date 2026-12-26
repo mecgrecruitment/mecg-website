@@ -3,6 +3,9 @@
 // these checks mirror them so a bad form fails before a round trip, and parse
 // responses so a malformed read shows an unavailable state.
 
+import { isRecord } from "../guards.ts";
+import { includes, textParsers } from "../model-fields.ts";
+
 export const rehireAnswers = ["YES", "MAYBE", "NO"] as const;
 export type RehireAnswer = typeof rehireAnswers[number];
 export const rehireLabels: Record<RehireAnswer, string> = { YES: "Yes", MAYBE: "Maybe", NO: "No" };
@@ -47,19 +50,7 @@ export type FeedbackForm = { projectTitle: string; clientLabel: string; expiresA
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function includes<T extends string>(list: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new Error("Invalid close-out response");
-  return value;
-}
-function nullableText(value: unknown): string | null {
-  return value === null ? null : text(value);
-}
+const { text, nullableText } = textParsers("Invalid close-out response");
 function nullableBoolean(value: unknown): boolean | null {
   if (value === null || typeof value === "boolean") return value;
   throw new Error("Invalid close-out response");
@@ -74,7 +65,7 @@ export function isRating(value: unknown): value is number {
 }
 
 export function parseFeedbackInput(input: unknown): Parsed<FeedbackInput> {
-  if (!isObject(input) || !Object.keys(input).every((key) => (FEEDBACK_KEYS as readonly string[]).includes(key))) {
+  if (!isRecord(input) || !Object.keys(input).every((key) => (FEEDBACK_KEYS as readonly string[]).includes(key))) {
     return { ok: false, error: "Check the feedback form." };
   }
   const { satisfaction, wouldRehire, quote, attribution, quotePermission, logoPermission, permissionScope } = input;
@@ -90,7 +81,7 @@ export function parseFeedbackInput(input: unknown): Parsed<FeedbackInput> {
 }
 
 function parseCloseout(value: unknown): Closeout {
-  if (!isObject(value) || !includes(closeoutStates, value.state)) throw new Error("Invalid close-out state");
+  if (!isRecord(value) || !includes(closeoutStates, value.state)) throw new Error("Invalid close-out state");
   if (value.satisfaction !== null && !isRating(value.satisfaction)) throw new Error("Invalid satisfaction");
   if (value.wouldRehire !== null && !includes(rehireAnswers, value.wouldRehire)) throw new Error("Invalid rehire answer");
   if (typeof value.evidenceCreated !== "boolean") throw new Error("Invalid close-out response");
@@ -120,12 +111,12 @@ export function parseCloseoutOverview(value: unknown): Map<string, Closeout> {
 
 export function parseFeedbackForm(value: unknown): FeedbackForm | null {
   if (value === null) return null;
-  if (!isObject(value)) throw new Error("Invalid feedback form");
+  if (!isRecord(value)) throw new Error("Invalid feedback form");
   return { projectTitle: text(value.projectTitle), clientLabel: text(value.clientLabel), expiresAt: text(value.expiresAt) };
 }
 
 export function parseLinkResponse(value: unknown): { token: string; expiresAt: string } | null {
-  if (!isObject(value) || !isFeedbackToken(value.token) || typeof value.expiresAt !== "string") return null;
+  if (!isRecord(value) || !isFeedbackToken(value.token) || typeof value.expiresAt !== "string") return null;
   return { token: value.token, expiresAt: value.expiresAt };
 }
 

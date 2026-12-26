@@ -52,6 +52,20 @@ test("attendance export neutralizes spreadsheet formulas and disables caching", 
   assert.deepEqual(rpcCalls, [{ name: "export_attendance", args: { target_cycle_id: cycleId } }]);
 });
 
+test("attendance export keeps a carriage return inside its cell", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => boardUser } });
+  t.mock.module("@/lib/supabase/server", {
+    namedExports: {
+      createClient: async () => ({
+        rpc: async () => ({ data: [{ applicant_code: "PNM-002", name: "Ann\r=1+1", status: "\t=1+1", events_attended: 0 }], error: null }),
+      }),
+    },
+  });
+  const { GET } = await importRoute("carriage-return");
+  const response = await GET(new Request(`http://localhost/api/admin/export?cycleId=${cycleId}`));
+  assert.equal((await response.text()).split("\n")[1], "PNM-002,\"Ann\r=1+1\",'\t=1+1,0");
+});
+
 test("Group Case backup exports blank rubric cells with stable recovery identifiers", async (t) => {
   const rpcCalls: Array<{ name: string; args: unknown }> = [];
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => boardUser } });

@@ -24,7 +24,7 @@ export const pickedCases = (d: SavedDraft | null | undefined) =>
   !!d?.caseIds.length && !hasRetired(d.caseIds);
 // Problems an agent can fix. Everything else waits for a person.
 const copy =
-  /^(Remove|Replace (?:praise)|Do not speak|A number|Choose (?:one or two|the technical)|Include an example|Save the source|Write a (?:personal|project)|Shorten the project|Resolve all)/;
+  /^(Remove|Replace (?:praise)|Do not speak|Choose (?:one or two|the technical)|Include an example|Resolve all)/;
 
 export function sources(store: Store, id: string) {
   const r = store.company(id).research;

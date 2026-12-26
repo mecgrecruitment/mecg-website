@@ -1,6 +1,7 @@
 // Load several people per company into hand_sends, up to three each.
 // Previews by default. Never approves, sends or changes a person already loaded.
 // Usage: node scripts/outreach/v2/people-batch.ts --data /abs/private/data --audit /abs/audit.json [--file name.json] [--apply]
+import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { z } from "zod";
@@ -150,20 +151,6 @@ export async function loadPeople(
             skip(`save ${c.people[0].name} over the held first contact on the page first`);
             continue;
           }
-          if (!found) {
-            report.companiesAdded.push(c.name);
-            const research = researchSchema.parse({
-              kind: "company",
-              sector: c.sector,
-              service: c.people[0].service,
-              website: "https://" + c.domain,
-              judgment: "model",
-              reason: "Large company, several people",
-            });
-            if (commit)
-              await db`insert into companies(mecg_id,name,domain,parent_domain,origin,retain_until,research,choices,created_at,updated_at)
-                values(${id},${c.name},${c.domain},${c.domain},'import','2027-05-31',${asJson(db, research)},${asJson(db, choicesSchema.parse({}))},${now},${now})`;
-          }
           const notes = here.map((r) => String(r.note)).join(" ");
           // A listed first contact who never had an address gives way to someone reachable.
           let open = Boolean(
@@ -172,6 +159,7 @@ export async function loadPeople(
           if (first?.hold && !first.address)
             report.firstOnHold.push(`${first.full_name || "Nobody"}, ${c.name}`);
           const taken = new Set(here.map((r) => Number(r.slot)));
+          let added = Boolean(found);
           for (const p of c.people) {
             // The list may reuse the company's PDF for a colleague with another service,
             // as long as the examples in their email are in that PDF.
@@ -213,6 +201,22 @@ export async function loadPeople(
             report.peopleAdded[c.sender] = (report.peopleAdded[c.sender] ?? 0) + 1;
             if (p.bounce) report.mayBounce++;
             if (p.confirm) report.held.push(`${p.name}, ${c.name}`);
+            // Only now, so a company whose people are all refused isn't left empty.
+            if (!added) {
+              added = true;
+              report.companiesAdded.push(c.name);
+              const research = researchSchema.parse({
+                kind: "company",
+                sector: c.sector,
+                service: c.people[0].service,
+                website: "https://" + c.domain,
+                judgment: "model",
+                reason: "Large company, several people",
+              });
+              if (commit)
+                await db`insert into companies(mecg_id,name,domain,parent_domain,origin,retain_until,research,choices,created_at,updated_at)
+                  values(${id},${c.name},${c.domain},${c.domain},'import','2027-05-31',${asJson(db, research)},${asJson(db, choicesSchema.parse({}))},${now},${now})`;
+            }
             if (commit && open)
               await db`update hand_sends set first_name=${p.first},full_name=${p.name},person_title=${p.title},address=${p.address},
                 hold=${p.confirm},pitch=${asJson(db, pitch)},version=version+1,updated_at=${now} where mecg_id=${id} and slot=1`;
@@ -234,7 +238,7 @@ export async function loadPeople(
     commit,
   );
 }
-if (import.meta.url === "file://" + process.argv[1]) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (name: string) => {
     const at = process.argv.indexOf(name);
     const value = at > 0 ? (process.argv[at + 1] ?? "") : "";

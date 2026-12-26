@@ -1,11 +1,9 @@
 export default function OperationNotice({
   kind,
   children,
-  id,
 }: {
   kind: "error" | "success" | "info";
   children?: React.ReactNode;
-  id?: string;
 }) {
   if (!children) return null;
 
@@ -17,7 +15,6 @@ export default function OperationNotice({
 
   return (
     <p
-      id={id}
       role={kind === "error" ? "alert" : "status"}
       aria-live={kind === "error" ? "assertive" : "polite"}
       className={`operation-notice panel-seat rounded-xl px-4 py-3 text-sm leading-6 ${appearance}`}

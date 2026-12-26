@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,8 +19,7 @@ export async function POST(req: NextRequest) {
   const { error } = await supabase.rpc("set_coffee_chat_status", { request_id: id, new_status: status, matched_member: matchedWith || undefined });
   if (error) {
     console.error("set_coffee_chat_status failed", error);
-    const { body: errorBody, status: code } = mapRpcError(error);
-    return NextResponse.json(errorBody, { status: code });
+    return rpcErrorResponse(error);
   }
   return NextResponse.json({ ok: true });
 }

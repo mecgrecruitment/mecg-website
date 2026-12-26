@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import * as nodeModule from "node:module";
 import test, { type TestContext } from "node:test";
-import { fileURLToPath } from "node:url";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 
 type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
 type LoadHook = (url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) => LoadResult;
@@ -17,22 +14,11 @@ const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { lo
 // stubbing them here is what keeps them out of the tree.
 const STUBBED = ["/components/logout-button.tsx", "/apply/application-form.tsx", "/apply/applicant-signup-form.tsx"];
 
-// Same trick as src/components/application-countdown.test.ts: node --test only
-// strips types, so JSX is transpiled with the TypeScript already in
-// devDependencies. ".tsx" resolution of "@/*" lives in scripts/esm-hooks.mjs,
-// which the mock loader also runs through.
-
 registerHooks({
   load(url, context, nextLoad) {
     const path = url.split("?")[0]!;
-    if (!path.endsWith(".tsx")) return nextLoad(url, context);
-    if (STUBBED.some((stub) => path.endsWith(stub))) {
-      return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
-    }
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
+    if (!STUBBED.some((stub) => path.endsWith(stub))) return nextLoad(url, context);
+    return { format: "module", shortCircuit: true, source: "export default function Stub() { return null; }" };
   },
 });
 
@@ -40,7 +26,12 @@ const OPENS_AT = new Date(Date.now() + 15 * 60_000).toISOString();
 const CLOSES_AT = new Date(Date.now() + 7 * 86_400_000).toISOString();
 const SIGNED_IN_USER = { id: "u1", email: "ada@umich.edu", name: "Ada", active: true, memberships: [] };
 
-async function mockPage(t: TestContext, options: { timelineUnavailable?: boolean; malformedSchema?: boolean } = {}) {
+async function mockPage(t: TestContext, options: {
+  timelineUnavailable?: boolean;
+  malformedSchema?: boolean;
+  currentDestination?: () => Promise<string | null>;
+  currentUser?: () => Promise<typeof SIGNED_IN_USER | null>;
+} = {}) {
   const recruitment = await import("@/lib/public-recruitment");
   t.mock.module("@/lib/public-recruitment", {
     namedExports: {
@@ -51,14 +42,17 @@ async function mockPage(t: TestContext, options: { timelineUnavailable?: boolean
   });
   t.mock.module("next/navigation", {
     namedExports: {
-      redirect: () => { throw new Error("unexpected redirect"); },
+      redirect: (to: string) => { throw new Error(`redirected to ${to}`); },
       // ApplicationCountdown refreshes the server render when the window opens.
       useRouter: () => ({ refresh() {} }),
     },
   });
   t.mock.module("next/image", { defaultExport: () => null });
   t.mock.module("@/lib/auth", {
-    namedExports: { currentDestination: async () => "/apply", currentUser: async () => SIGNED_IN_USER },
+    namedExports: {
+      currentDestination: options.currentDestination ?? (async () => "/apply"),
+      currentUser: options.currentUser ?? (async () => SIGNED_IN_USER),
+    },
   });
   t.mock.module("@/lib/supabase/server", {
     namedExports: {
@@ -109,4 +103,62 @@ test("an intake schema missing its open flag is unavailable rather than closed",
   const markup = renderToStaticMarkup(await ApplyPage());
   assert.match(markup, /The application could not be loaded/);
   assert.doesNotMatch(markup, /Applications closed|Applications are currently closed/);
+});
+
+async function loadPage(key: string) {
+  const specifier = `./page.tsx?case=${key}`;
+  return (await import(specifier) as { default: () => Promise<ReactElement> }).default;
+}
+
+test("the user lookup starts before the destination resolves", async (t) => {
+  const events: string[] = [];
+  let resolveDestination = (destination: string) => { void destination; };
+  await mockPage(t, {
+    currentDestination: () => {
+      events.push("destination started");
+      return new Promise((resolve) => { resolveDestination = resolve; });
+    },
+    currentUser: async () => { events.push("user started"); return SIGNED_IN_USER; },
+  });
+  const ApplyPage = await loadPage("early-user");
+  const page = ApplyPage();
+  // Let everything that does not depend on the destination run.
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(events, ["user started", "destination started"]);
+  resolveDestination("/apply");
+  assert.match(renderToStaticMarkup(await page), /ada@umich\.edu/);
+});
+
+for (const [key, currentUser] of [
+  ["rejects", () => Promise.reject(new Error("context read failed"))],
+  ["never settles", () => new Promise<never>(() => {})],
+] as const) {
+  test(`staff are still redirected when the early user lookup ${key}`, async (t) => {
+    await mockPage(t, { currentDestination: async () => "/dashboard", currentUser });
+    const ApplyPage = await loadPage(`staff-${key.replaceAll(" ", "-")}`);
+    await assert.rejects(ApplyPage(), /^Error: redirected to \/dashboard$/);
+  });
+}
+
+test("an inactive account still goes to access denied", async (t) => {
+  await mockPage(t, { currentDestination: async () => "/access-denied", currentUser: async () => null });
+  const ApplyPage = await loadPage("inactive");
+  await assert.rejects(ApplyPage(), /^Error: redirected to \/access-denied$/);
+});
+
+test("an unverified email still gets the verification notice", async (t) => {
+  const unverified = () => Promise.reject(Object.assign(new Error("A verified primary email is required"), { code: "EMAIL_UNVERIFIED" }));
+  await mockPage(t, { currentDestination: unverified, currentUser: unverified });
+  const ApplyPage = await loadPage("unverified");
+  const markup = renderToStaticMarkup(await ApplyPage());
+  assert.match(markup, /email address has not been verified yet/);
+  assert.doesNotMatch(markup, /Sign-in services are temporarily unavailable/);
+});
+
+test("an applicant whose context read fails still sees the unavailable state", async (t) => {
+  await mockPage(t, { currentUser: () => Promise.reject(new Error("context read failed")) });
+  const ApplyPage = await loadPage("context-failed");
+  const markup = renderToStaticMarkup(await ApplyPage());
+  assert.match(markup, /Sign-in services are temporarily unavailable/);
+  assert.doesNotMatch(markup, /ada@umich\.edu/);
 });

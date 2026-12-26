@@ -11,7 +11,7 @@ import {
 } from "@/lib/application-draft-recovery";
 import { parseApplicationSubmissionReceipt } from "@/lib/application-submission";
 import { fetchJsonWithTimeout, reconcileSubmittedApplication, RequestTimeoutError } from "@/lib/client-fetch";
-import { uploadResumeFile } from "@/lib/resume-upload";
+import { isAcceptableResumeFile, uploadResumeFile } from "@/lib/resume-upload";
 import GradTermPicker from "@/components/grad-term-picker";
 import { APPLICATION_FIELD_LIMITS, CLASS_YEAR_LABELS, CLASS_YEARS, COLLEGES, countWords } from "@/lib/workflow";
 import { applicationStepErrors, blurFieldError, stepForField, type IntakeQuestion } from "./application-validation";
@@ -426,8 +426,7 @@ export default function ApplicationForm({ initialName, email, userId, cycleOpen,
 
   async function uploadResume(file: File) {
     const sequence = ++uploadSequence.current;
-    const looksLikePdf = file.type === "application/pdf" || (!file.type && file.name.toLowerCase().endsWith(".pdf"));
-    if (!looksLikePdf || file.size > 10 * 1024 * 1024) {
+    if (!isAcceptableResumeFile(file)) {
       setUploadState({ kind: "error", message: "Choose a PDF smaller than 10 MB." });
       return;
     }

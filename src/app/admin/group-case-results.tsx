@@ -5,15 +5,13 @@ import Link from "@/components/workspace-link";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
 import { evaluationPrerequisites, roundPrerequisites, type GroupCaseResults } from "@/lib/group-case-results";
-import { fixed, useLiveRefresh } from "./speed-dating-results";
+import { CELL, fixed, HEAD, ResultsFreshness, SortHeader } from "./speed-dating-results";
 export type { GroupCaseResults } from "@/lib/group-case-results";
 
 type SortKey = "mean" | "count";
 type Direction = "desc" | "asc";
 type Row = GroupCaseResults["applicants"][number];
 
-const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
-const CELL = "px-4 py-3 text-sm text-muted";
 const CRITERION_COLUMN = "hidden md:table-cell";
 
 // Weighted scores land in 8..40, which the bands fully cover.
@@ -32,22 +30,10 @@ function compareRows(a: Row, b: Row, key: SortKey, direction: Direction) {
   return (direction === "desc" ? right - left : left - right) || a.name.localeCompare(b.name);
 }
 
-function SortHeader({ label, sortKey, active, direction, onSort }: { label: string; sortKey: SortKey; active: boolean; direction: Direction; onSort: (key: SortKey) => void }) {
-  return (
-    <th className={HEAD} aria-sort={active ? (direction === "desc" ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-mecg-navy ${active ? "text-mecg-navy" : ""}`}>
-        {label}
-        <span aria-hidden="true" className={active ? "" : "invisible"}>{direction === "desc" ? "↓" : "↑"}</span>
-      </button>
-    </th>
-  );
-}
-
 export default function GroupCaseResultsTable({ results, canViewNotes, canExport, exportHref }: { results: GroupCaseResults; canViewNotes: boolean; canExport: boolean; exportHref: string }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: SortKey; direction: Direction }>({ key: "mean", direction: "desc" });
   const [query, setQuery] = useState("");
-  const secondsAgo = useLiveRefresh();
 
   function toggleExpanded(applicationId: string) {
     setExpanded((current) => {
@@ -71,7 +57,7 @@ export default function GroupCaseResultsTable({ results, canViewNotes, canExport
         <p className="tabular text-sm text-muted">
           {summary.graded}/{summary.applicants} with two valid evaluators · {summary.graders} grader{summary.graders === 1 ? "" : "s"} · {summary.evaluations} valid evaluation{summary.evaluations === 1 ? "" : "s"} · {summary.savedEvaluations} saved observation{summary.savedEvaluations === 1 ? "" : "s"}
         </p>
-        <p className="text-xs text-muted">Live · updated {secondsAgo}s ago</p>
+        <ResultsFreshness roundStatus={results.roundStatus} />
         {canExport && (
           <a href={exportHref} className="button-secondary text-sm sm:ml-auto" download>Excel backup</a>
         )}

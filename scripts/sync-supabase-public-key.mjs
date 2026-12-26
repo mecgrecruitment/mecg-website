@@ -26,10 +26,14 @@ if (!publicKey) {
 }
 
 const source = readFileSync(envPath, "utf8");
-const setting = `NEXT_PUBLIC_SUPABASE_ANON_KEY="${publicKey}"`;
-const updated = /^NEXT_PUBLIC_SUPABASE_ANON_KEY=.*$/mu.test(source)
-  ? source.replace(/^NEXT_PUBLIC_SUPABASE_ANON_KEY=.*$/mu, setting)
-  : `${source.trimEnd()}\n${setting}\n`;
+// The MECG_ name wins at runtime (src/lib/supabase/env.ts), so a stale one is replaced too.
+let updated = source;
+for (const name of ["NEXT_PUBLIC_SUPABASE_ANON_KEY", "NEXT_PUBLIC_MECG_SUPABASE_ANON_KEY"]) {
+  const line = new RegExp(`^${name}=.*$`, "gmu");
+  const setting = `${name}="${publicKey}"`;
+  if (line.test(updated)) updated = updated.replace(line, setting);
+  else if (name === "NEXT_PUBLIC_SUPABASE_ANON_KEY") updated = `${updated.trimEnd()}\n${setting}\n`;
+}
 
 writeFileSync(envPath, updated, { mode: 0o600 });
 console.log("Updated .env.local with the MECG Recruitment publishable key.");
