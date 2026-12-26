@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --cache --cache-strategy content --cache-location .cache/eslint/ && node scripts/design-tokens.mjs && node scripts/design-language/tokens.mjs --check",
+    "check": "node scripts/check.mjs",
     "check:design": "node scripts/design-tokens.mjs",
     "test": "node --experimental-test-module-mocks --import ./scripts/esm-loader.mjs --test 'src/**/*.test.ts' 'src/**/*.test.js' 'scripts/**/*.test.mjs' 'scripts/**/*.test.js' 'scripts/outreach/v2/link/*.test.ts'",
     "test:e2e": "playwright test",
