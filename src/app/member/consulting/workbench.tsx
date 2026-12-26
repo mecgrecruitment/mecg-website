@@ -1,15 +1,14 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { authorizedFetch } from "@/lib/client-fetch";
+import { download } from "@/lib/download";
+import { detroitToday } from "@/lib/engagement/model";
 import { analyze, evaluationSummary, exportReport, type Analysis } from "@/lib/consulting-workbench/engine";
 import { assistantInput, parseSuggestions, type Suggestions } from "@/lib/consulting-workbench/assistant";
-import { blankRow, emptyProject, moduleKeys, modules, object, parseProject, tables, validateProject, type Field, type Module, type Project, type Row, type TableKey } from "@/lib/consulting-workbench/schema";
+import { blankRow, emptyProject, moduleKeys, modules, object, parseProject, tables, type Field, type Module, type Project, type Row, type TableKey } from "@/lib/consulting-workbench/schema";
 import { csvTemplate, importCsv } from "@/lib/consulting-workbench/csv";
 import { sampleProject } from "@/lib/consulting-workbench/sample";
 
-function download(name: string, value: string, type = "application/json") {
-  const url = URL.createObjectURL(new Blob([value], { type })); const a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 function Cell({ field, value, onChange, id }: { field: Field; value: string; onChange: (value: string) => void; id: string }) {
   return <label htmlFor={id} className={`block text-sm font-semibold ${field.type === "long" ? "sm:col-span-2" : ""}`}>{field.label}
     {field.options ? <select id={id} className="field-control mt-2" value={value} onChange={e => onChange(e.target.value)}>{field.options.map(option => <option key={option}>{option}</option>)}</select> : field.type === "long" ? <textarea id={id} className="field-control mt-2 min-h-24 py-3 font-normal" maxLength={8000} value={value} onChange={e => onChange(e.target.value)} /> : <input id={id} className="field-control mt-2 font-normal" type={field.type === "date" ? "date" : "text"} inputMode={field.type === "number" ? "decimal" : undefined} maxLength={8000} value={value} onChange={e => onChange(e.target.value)} />}
@@ -51,12 +50,12 @@ export default function ConsultingWorkbench({ userId, cycleId }: { userId: strin
   const [suggestions, setSuggestions] = useState<{ revision: number; value: Suggestions; model: string } | null>(null);
   const [busy, setBusy] = useState(false); const requestLock = useRef(false);
   const [consent, setConsent] = useState(false); const [modelConsent, setModelConsent] = useState(false);
-  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOf, setAsOf] = useState(() => detroitToday(new Date()));
   const storageKey = `mecg:consulting:v1:${userId}:${cycleId}`;
   const titleId = useId(), questionId = useId(), draftId = useId();
   function update(next: Project) { setHistory(items => [...items.slice(-19), project]); setProject({ ...next, revision: project.revision + 1 }); setNotice(""); setError(""); }
   function change(table: TableKey, rows: Row[]) { update({ ...project, records: { ...project.records, [table]: rows } }); }
-  function valid(): Project | null { const parsed = validateProject(project); if (!parsed.ok) { setError(parsed.error); return null; } setError(""); return parsed.value; }
+  function valid(): Project | null { const parsed = parseProject(project); if (!parsed.ok) { setError(parsed.error); return null; } setError(""); return parsed.value; }
   function replace(next: Project) { if (!window.confirm("Replace this working project? Export it first to keep a copy.")) return; setHistory(items => [...items.slice(-19), project]); setProject({ ...next, revision: project.revision + 1 }); setResult(null); setSuggestions(null); setNotice("Project loaded. It has not been saved to this browser."); setError(""); }
   async function check() { const p = valid(); if (!p) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || !Number.isFinite(Date.parse(asOf))) { setError("Choose a valid review date."); return; } const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ project: p, module, asOf }))); const fingerprint = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join(""); setResult({ revision: p.revision, fingerprint, analysis: analyze(p, module, asOf) }); }
   async function modelAssist() {

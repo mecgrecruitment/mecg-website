@@ -47,16 +47,20 @@ function parseProjects(value: unknown): readonly PublicProjectDetail[] {
 const loadProjects = cache(async (): Promise<readonly PublicProjectDetail[]> => {
   try {
     const { data, error } = await createPublicClient().rpc("public_projects");
-    if (error) {
-      console.error("public_projects failed", error);
-      return PUBLIC_PROJECTS;
+    if (!error) {
+      const projects = parseProjects(data);
+      return projects.length ? projects : PUBLIC_PROJECTS;
     }
-    const projects = parseProjects(data);
-    return projects.length ? projects : PUBLIC_PROJECTS;
+    console.error("public_projects failed", error);
   } catch (loadError) {
     console.error("public_projects unavailable", loadError);
-    return PUBLIC_PROJECTS;
   }
+  // With no fallback, returning [] would be cached as success and drop the published case
+  // studies. Throwing keeps the last good page. The build has none yet, so it still renders.
+  if (!PUBLIC_PROJECTS.length && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+    throw new Error("Published projects are unavailable");
+  }
+  return PUBLIC_PROJECTS;
 });
 
 export async function listPublicProjectCards(): Promise<readonly PublicProjectCard[]> {

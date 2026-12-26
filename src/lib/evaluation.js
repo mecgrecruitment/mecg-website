@@ -1,3 +1,6 @@
+// Share of rubric weight that must be observed. The SQL rule is authoritative.
+export const MIN_COVERAGE = 0.75;
+
 export function scoreEvaluation(
   criteria,
   ratings,
@@ -17,7 +20,7 @@ export function scoreEvaluation(
   );
   const coverage = totalWeight === 0 ? 0 : observedWeight / totalWeight;
   if (
-    coverage < 0.75
+    coverage < MIN_COVERAGE
     || missingRequired
     || observed.length < minimumObservedCriteria
   ) {

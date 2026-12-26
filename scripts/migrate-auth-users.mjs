@@ -45,12 +45,24 @@ const supabase = createClient(process.env.NEXT_PUBLIC_MECG_SUPABASE_URL.trim(), 
   db: { schema: "rush" }, auth: { persistSession: false, autoRefreshToken: false },
 });
 let manifest = { version: 1, users: {} };
-try { manifest = JSON.parse(await readFile(manifestPath, "utf8")); } catch {}
+try {
+  manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+} catch (error) {
+  // Only a first run may start empty; a damaged manifest must not be overwritten.
+  if (error.code !== "ENOENT") throw error;
+}
 
 async function saveManifest() {
   const temporary = `${manifestPath}.tmp`;
   await writeFile(temporary, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
   await rename(temporary, manifestPath);
+}
+
+// Error codes and messages only, with addresses removed: the manifest is not a place for PII.
+function failureReason(error) {
+  const codes = [error?.status, error?.code, ...(error?.errors ?? []).map((item) => item.code)];
+  const message = String(error?.message ?? "").replace(/[^\s()<>"'=]+@[^\s()<>"']+/g, "[email]").slice(0, 200);
+  return [...codes, message].filter(Boolean).join(" ") || "unknown error";
 }
 
 for (const record of records) {
@@ -80,8 +92,10 @@ for (const record of records) {
     });
     if (linkError) throw linkError;
     manifest.users[record.id] = { sourceUserId: record.id, clerkUserId: user.id, status: "linked", attempts };
-  } catch {
-    manifest.users[record.id] = { sourceUserId: record.id, status: "failed", attempts };
+  } catch (error) {
+    const reason = failureReason(error);
+    console.error(`${record.id}: ${reason}`);
+    manifest.users[record.id] = { sourceUserId: record.id, status: "failed", attempts, error: reason };
   }
   await saveManifest();
 }

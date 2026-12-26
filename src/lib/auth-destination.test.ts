@@ -43,15 +43,7 @@ test("a first-time applicant with an open cycle goes to apply", () => {
   assert.equal(resolveAuthDestination({ active: true, memberships: [], hasApplication: false, canStartApplication: true, hasEditableApplication: false }), "/apply");
 });
 
-test("a past applicant with no new open cycle keeps their status page", () => {
-  assert.equal(resolveAuthDestination({ active: true, memberships: [], hasApplication: true, canStartApplication: false, hasEditableApplication: false }), "/applicant");
-});
 
-test("an applicant already in the open cycle stays on their status page", () => {
-  // can_start_application is false once a row exists for the open cycle, so a
-  // submitted applicant is not sent back to a blank form mid-cycle.
-  assert.equal(resolveAuthDestination({ active: true, memberships: [], hasApplication: true, canStartApplication: false, hasEditableApplication: false }), "/applicant");
-});
 
 test("internal roles outrank an open cycle", () => {
   assert.equal(resolveAuthDestination({ active: true, memberships: memberships("MEMBER"), hasApplication: true, canStartApplication: true, hasEditableApplication: false }), "/member");

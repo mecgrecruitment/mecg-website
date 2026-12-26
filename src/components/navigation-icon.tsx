@@ -24,7 +24,6 @@ export default function NavigationIcon({ href }: { href: string }) {
     : path.includes("benefits") ? "M4 11h16v10H4z M3 7h18v4H3z M12 7v14 M12 7c-2-4-6-3-6 0 M12 7c2-4 6-3 6 0"
     : path.includes("/budget") ? "M6 3h12v16l-2-1-2 1-2-1-2 1-2-1-2 1V3z M9 7h6 M9 11h6 M9 15h3"
     : path.includes("resources") ? "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 21V5 M8 7h7"
-    : path.includes("applications") || path.includes("review") ? "M4 4h16v6H4z M4 14h16v6H4z M8 7h4 M8 17h4"
     : "M5 4h14v17H5z M9 8h6 M9 12h6 M9 16h4";
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }

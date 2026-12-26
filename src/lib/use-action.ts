@@ -4,13 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { runAction, type ActionResult } from "./run-action";
 
-/**
- * Shared fetch/pending/error/success control flow — the pattern every mutation form in the
- * portal repeats: `setPending(true); setError(""); setSuccess?.(""); try { fetch → check ok →
- * setError(body?.error) } catch { setError(fallback) } finally { setPending(false) }`.
- *
- * State shape matches what `OperationNotice` (components/operation-notice.tsx) expects.
- */
+/** Shared pending, error and success state for forms that POST. */
 export function useAction(url: string, fallbackError = "Request failed. Check your connection and try again.") {
   const router = useRouter();
   const [pending, setPending] = useState(false);

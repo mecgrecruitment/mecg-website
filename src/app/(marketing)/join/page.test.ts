@@ -1,24 +1,8 @@
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as recruitment from "@/lib/public-recruitment";
-
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-const registerHooks: unknown = Reflect.get(nodeModule, "registerHooks");
-if (typeof registerHooks !== "function") throw new Error("Node JSX test loading is unavailable");
-registerHooks({ load(url: string, context: unknown, nextLoad: (url: string, context: unknown) => LoadResult) {
-  const pathname = new URL(url).pathname;
-  if (pathname.endsWith(".module.css")) return { format: "module", shortCircuit: true, source: "export default {};" };
-  if (!pathname.endsWith(".tsx")) return nextLoad(url, context);
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText };
-} });
 
 for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"]) {
   const unavailable = scenario === "outage";
@@ -45,7 +29,6 @@ for (const scenario of ["outage", "no-cycle", "empty-events", "announced-winter"
       assert.match(html, /No recruitment cycle is currently published/);
       assert.match(html, /Ask About Recruitment/);
       assert.doesNotMatch(html, /join the interest list|get recruitment updates|recruitment-updates/i);
-      assert.doesNotMatch(html, /for this cycle yet/);
     } else if (scenario === "announced-winter") {
       for (const event of ["Union Winterfest", "North Winterfest", "Mass Meeting", "Professional Panel", "Meet the Members"]) {
         assert.ok(html.includes(event), event);

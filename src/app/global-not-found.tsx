@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import NotFoundContent from "@/components/not-found-content";
 import "./globals.css";
-import "./studio.css";
 import "./identity.css";
 import { body, display } from "./fonts/display";
 

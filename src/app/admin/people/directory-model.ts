@@ -13,7 +13,7 @@ export type DirectoryEntry = {
 export type DirectoryRoleFilter = "ALL" | "BOARD" | "MEMBER" | "RECRUITMENT_COMMITTEE" | "PANEL";
 export type DirectorySort = "NAME" | "ROLE" | "GRADUATION";
 
-const ROLE_PRIORITY = ["OWNER", "BOARD", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
+export const ROLE_PRIORITY = ["OWNER", "BOARD", "RECRUITMENT_COMMITTEE", "PANEL", "MEMBER"];
 
 export function primaryDirectoryRole(roles: string[]) {
   return ROLE_PRIORITY.find((role) => roles.includes(role)) ?? roles[0] ?? "MEMBER";
@@ -29,9 +29,13 @@ export function isProfileIncomplete(person: DirectoryEntry) {
   return !person.position || !person.major || !person.gradTerm;
 }
 
+export function isBoard(person: DirectoryEntry) {
+  return person.roles.some((value) => value === "BOARD" || value === "OWNER");
+}
+
 function matchesRole(person: DirectoryEntry, role: DirectoryRoleFilter) {
   if (role === "ALL") return true;
-  if (role === "BOARD") return person.roles.some((value) => value === "BOARD" || value === "OWNER");
+  if (role === "BOARD") return isBoard(person);
   return person.roles.includes(role);
 }
 

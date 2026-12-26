@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import { fetchRows } from "./backup-rush.mjs";
 import { loadSupabaseEnv, requireServiceRoleKey } from "./lib/supabase-env.mjs";
 
 const { url, serviceRoleKey } = loadSupabaseEnv(resolve(import.meta.dirname, ".."));
@@ -8,7 +9,7 @@ const db = createClient(url, requireServiceRoleKey(serviceRoleKey), { auth: { pe
 
 const ONCE = process.env.RUSH_TOP_ONCE === "1";
 const TZ = "America/New_York";
-const STATUSES = ["DRAFT", "SUBMITTED", "NEEDS_INFO", "ELIGIBLE", "INVITED", "IN_PROCESS", "FINAL_REVIEW", "OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"];
+const STATUSES = ["DRAFT", "SUBMITTED", "NEEDS_INFO", "ELIGIBLE", "INVITED", "GROUP_CASE", "IN_PROCESS", "FINAL_REVIEW", "OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"];
 const STEPS = ["details", "responses", "materials", "review", "(none)"];
 const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3;
 
@@ -42,17 +43,17 @@ async function fetchAll() {
   const cycle = cycles.data.find((x) => x.status === "OPEN") ?? cycles.data[0];
   if (!cycle) throw new Error("no rush cycles");
   const byCycle = (table, sel) => db.from(table).select(sel).eq("cycle_id", cycle.id);
-  const [apps, questions, interest, referrals, events, checkins] = await Promise.all([
+  const [apps, questions, interest, referrals, events] = await Promise.all([
     byCycle("applications", "id,status,created_at,updated_at,submitted_at,draft_payload,pnms!inner(name,preferred_name,major)"),
     db.from("application_questions").select("id", { count: "exact", head: true }).eq("cycle_id", cycle.id),
     byCycle("interest_signups", "name,class_year,created_at"),
     byCycle("referrals", "name,year_major,status,created_at"),
     byCycle("events", "id,name,kind,starts_at,ends_at,status"),
-    db.from("checkins").select("event_id,checked_in_at"),
   ]);
-  for (const r of [apps, questions, interest, referrals, events, checkins]) if (r.error) throw new Error(r.error.message);
-  const eventIds = new Set(events.data.map((e) => e.id));
-  return { cycle, apps: apps.data, questionCount: questions.count ?? 0, interest: interest.data, referrals: referrals.data, events: events.data, checkins: checkins.data.filter((x) => eventIds.has(x.event_id)) };
+  for (const r of [apps, questions, interest, referrals, events]) if (r.error) throw new Error(r.error.message);
+  // Only this cycle's events, paged: check-ins from every cycle pass the API row cap.
+  const checkins = await fetchRows(db, "checkins", (q) => q.in("event_id", events.data.map((e) => e.id)));
+  return { cycle, apps: apps.data, questionCount: questions.count ?? 0, interest: interest.data, referrals: referrals.data, events: events.data, checkins };
 }
 
 const state = { data: null, interval: 10e3, sound: true, fetching: false, updatedAt: 0, error: null, prevConv: null, convDelta: 0, seen: null, flash: new Map(), frame: 0 };

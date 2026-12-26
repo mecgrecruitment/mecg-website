@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type Ref } from "react";
 import dynamic from "next/dynamic";
+import { grow } from "@/lib/autosize";
 import { authorizedFetch, retryOnNetworkError } from "@/lib/client-fetch";
 import { initials } from "@/lib/initials";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
@@ -12,6 +13,7 @@ import { useSupabase } from "@/lib/supabase/client";
 import "./ballot.css";
 import { BallotEnvelope } from "@/components/ballot-envelope";
 import TallyStrip from "@/components/tally-strip";
+import RosterSearch from "@/components/roster-search";
 import { ballotList, pinnedBallotId, shouldScrollToPresenting, unvotedIds } from "./ballot-list";
 
 // Load the dialog only for a pinned observer with an open ballot.
@@ -35,12 +37,6 @@ type Note = { source: string; note: string };
 type PendingNote = { timer: number; vote: Exclude<Vote, "">; note: string };
 export type BallotApplicant = { id: string; name: string; meta: string };
 export type BallotVote = { application_id: string; vote: string; note: string | null };
-
-function grow(node: HTMLTextAreaElement | null) {
-  if (!node) return;
-  node.style.height = "auto";
-  node.style.height = `${node.scrollHeight}px`;
-}
 
 // Grader notes grouped by round. `notes` is undefined while a lazy fetch is in flight.
 function ApplicantNotes({ notes, dark }: { notes: Note[] | null | undefined; dark?: boolean }) {
@@ -593,31 +589,7 @@ export default function HashBallot({ votes, restoreVoterId, cycleId, stage, rule
         <div className="ballot-roster">
           <h2 className="deck-name text-2xl">{onBallot ? "Other applicants" : "Your ballot"}</h2>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="relative min-w-0 flex-1 basis-32">
-              <svg
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
-              <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search"
-                aria-label="Search applicants"
-                autoComplete="off"
-                className="min-h-12 w-full rounded-xl border border-line bg-white py-3 pl-12 pr-4 text-base text-mecg-navy outline-none transition focus:border-mecg-blue focus:ring-4 focus:ring-mecg-blue/10"
-              />
-            </div>
+            <RosterSearch inputRef={inputRef} value={query} onChange={setQuery} placeholder="Search" className="min-w-0 flex-1 basis-32" />
             <button
               type="button"
               aria-pressed={!!unvotedSnapshot}

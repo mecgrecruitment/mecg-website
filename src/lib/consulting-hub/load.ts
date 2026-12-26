@@ -33,9 +33,9 @@ async function open(): Promise<HubLoadResult> {
 }
 
 export async function loadConsultingHub(): Promise<HubLoadResult> {
-  const pending = ready ?? open();
+  const pending = (ready ??= open());
   const result = await pending;
-  ready = result.status === "ready" ? pending : null;
+  if (result.status !== "ready" && ready === pending) ready = null;
   return result;
 }
 

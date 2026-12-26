@@ -2737,27 +2737,11 @@ export type Database = {
       retention_report: { Args: never; Returns: Json }
       save_retention_policy: { Args: { target_category: string; months: number | null; expected_revision: number }; Returns: Json }
 
-      actor_can_read_colleague_profile: {
-        Args: { target_user_id: string }
-        Returns: boolean
-      }
       actor_has_application_conflict: {
         Args: { target_application_id: string }
         Returns: boolean
       }
-      actor_has_application_in_cycle: {
-        Args: { target_cycle_id: string }
-        Returns: boolean
-      }
       actor_id: { Args: never; Returns: string }
-      actor_is_assigned_evaluator: {
-        Args: { target_application_id: string }
-        Returns: boolean
-      }
-      actor_manages_application_cycle: {
-        Args: { target_application_id: string }
-        Returns: boolean
-      }
       add_applicant: {
         Args: {
           applicant_contact: string
@@ -2837,7 +2821,6 @@ export type Database = {
         Args: { upload_filename: string; upload_size: number }
         Returns: Json
       }
-      board_can_view_resume: { Args: { target_path: string }; Returns: boolean }
       book_buddy_slot: { Args: { target_slot_id: string }; Returns: string }
       can_start_application: { Args: never; Returns: boolean }
       cancel_event: {
@@ -2889,10 +2872,6 @@ export type Database = {
           subject_id: string
         }
         Returns: boolean
-      }
-      discard_speed_dating_group: {
-        Args: { target_pair_id: string }
-        Returns: Json
       }
       clone_cycle: {
         Args: { cycle_name: string; source_cycle_id: string }
@@ -2967,7 +2946,6 @@ export type Database = {
         }
         Returns: string
       }
-      create_resume_upload: { Args: never; Returns: string }
       create_screening_batch: {
         Args: { reviewer_ids: string[]; target_cycle_id: string }
         Returns: string
@@ -3209,7 +3187,6 @@ export type Database = {
         Returns: Json
       }
       my_headshot: { Args: Record<PropertyKey, never>; Returns: boolean }
-      my_member_record: { Args: { target_cycle_id: string }; Returns: Json }
       my_offer_deadlines: { Args: never; Returns: Json }
       my_ready_resume: { Args: { target_path?: string }; Returns: Json }
       my_screening_queue: {
@@ -3220,17 +3197,9 @@ export type Database = {
           candidate_code: string
         }[]
       }
-      my_speed_dating_pairs: {
-        Args: { target_round_id: string }
-        Returns: Json
-      }
       my_speed_dating_roster: {
         Args: { target_round_id: string }
         Returns: Json
-      }
-      owns_application: {
-        Args: { target_application_id: string }
-        Returns: boolean
       }
       pending_reminders: { Args: never; Returns: Json }
       pending_resume_upload: {
@@ -3256,23 +3225,6 @@ export type Database = {
           target_round_id: string
           target_session: number
         }
-        Returns: Json
-      }
-      start_speed_dating_group: {
-        Args: {
-          target_application_ids: string[]
-          target_round_id: string
-          target_session?: number
-          target_table?: number
-        }
-        Returns: Json
-      }
-      submit_speed_dating_pair: {
-        Args: { submitted_members: Json; target_pair_id: string }
-        Returns: Json
-      }
-      speed_dating_pair_setup: {
-        Args: { target_round_id: string }
         Returns: Json
       }
       speed_dating_results: {
@@ -3384,6 +3336,15 @@ export type Database = {
       rotate_event_token: { Args: { target_event_id: string }; Returns: string }
       rsvp_slot: { Args: { target_slot_id: string }; Returns: string }
       save_application_draft: { Args: { payload: Json }; Returns: string }
+      save_application_draft_v2: {
+        Args: { payload: Json; expected_revision: string | null; mutation_id: string; cycle_id: string | null }
+        Returns: Json
+      }
+      advance_to_speed_dating: {
+        Args: { target_cycle_id: string; target_application_ids: string[] }
+        Returns: Json
+      }
+      application_draft: { Args: never; Returns: Json }
       round_close_summary: {
         Args: { target_round_id: string }
         Returns: Json
@@ -3402,15 +3363,6 @@ export type Database = {
       }
       seed_cycle_questions: {
         Args: { target_cycle_id: string }
-        Returns: undefined
-      }
-      set_applicant_profile: {
-        Args: {
-          accessibility_notes?: string
-          college?: string
-          grad_term?: string
-          uniqname?: string
-        }
         Returns: undefined
       }
       save_cycle_settings: {

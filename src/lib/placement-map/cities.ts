@@ -1,6 +1,6 @@
 // Cities a placement can be pinned to. A placement stores only the key; the
 // map, the form and the API all read this list, and
-// scripts/placement-map/generate.mjs projects each city onto the two map views
+// scripts/placement-map/generate.mjs projects each city onto each map view
 // (src/lib/placement-map/geometry.ts). Add a city here, then rerun
 // `npm run placement-map:generate`. Keys are permanent: never rename or
 // remove one that rows may already use.
@@ -147,6 +147,44 @@ export function cityByKey(key: string): City | undefined {
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
+// State, province and country words a listing may add after the city.
+const US_STATES = "al:alabama,ak:alaska,az:arizona,ar:arkansas,ca:california,co:colorado,ct:connecticut,de:delaware,dc:district of columbia,fl:florida,ga:georgia,hi:hawaii,id:idaho,il:illinois,in:indiana,ia:iowa,ks:kansas,ky:kentucky,la:louisiana,me:maine,md:maryland,ma:massachusetts,mi:michigan,mn:minnesota,ms:mississippi,mo:missouri,mt:montana,ne:nebraska,nv:nevada,nh:new hampshire,nj:new jersey,nm:new mexico,ny:new york,nc:north carolina,nd:north dakota,oh:ohio,ok:oklahoma,or:oregon,pa:pennsylvania,ri:rhode island,sc:south carolina,sd:south dakota,tn:tennessee,tx:texas,ut:utah,vt:vermont,va:virginia,wa:washington,wv:west virginia,wi:wisconsin,wy:wyoming"
+  .split(",").map((pair) => pair.split(":"));
+const stateNames = new Map(US_STATES.map(([code, name]) => [code, name]));
+const provinces: Record<string, string> = { on: "ontario", qc: "quebec", bc: "british columbia" };
+const countries: Record<string, readonly string[]> = {
+  Canada: ["canada", "ca"], Mexico: ["mexico", "mx"], Brazil: ["brazil", "br"], UK: ["uk", "united kingdom", "england", "gb"],
+  Ireland: ["ireland", "ie"], France: ["france", "fr"], Netherlands: ["netherlands", "nl"], Germany: ["germany", "de"],
+  Switzerland: ["switzerland", "ch"], Spain: ["spain", "es"], Italy: ["italy", "it"], Israel: ["israel", "il"],
+  UAE: ["uae", "united arab emirates", "ae"], India: ["india", "in"], Singapore: ["singapore", "sg"],
+  "Hong Kong": ["hong kong", "china", "hk"], China: ["china", "cn"], "South Korea": ["south korea", "korea", "kr"],
+  Japan: ["japan", "jp"], Australia: ["australia", "au"],
+};
+
+function regionsOf(city: City): Set<string> {
+  const [first, last = first] = city.label.split(", ");
+  const code = last.toLowerCase();
+  const state = stateNames.get(code);
+  if (state) return new Set([code, state, "us", "usa", "united states"]);
+  const province = city.key.slice(-2);
+  return new Set([...(countries[last] ?? []), ...(last === "Canada" ? [province, provinces[province]] : [])]);
+}
+
+const knownRegions = new Set([...US_STATES.flat(), ...Object.values(provinces), ...Object.keys(provinces), ...Object.values(countries).flat(), "us", "usa", "united states"]);
+
+/** True when a state or country named after the city belongs somewhere else. */
+function contradicts(city: City, rest: string): boolean {
+  const own = regionsOf(city);
+  const words = rest.split(" ").filter(Boolean);
+  for (let i = 0; i < words.length;) {
+    // Longest first, so "new mexico" is not read as "mexico".
+    const size = [3, 2, 1].find((n) => i + n <= words.length && knownRegions.has(words.slice(i, i + n).join(" ")));
+    if (size && !own.has(words.slice(i, i + size).join(" "))) return true;
+    i += size ?? 1;
+  }
+  return false;
+}
+
 const STATE_SUFFIX = /\s+(?:[a-z]{2}|usa|us|united states|canada|uk|united kingdom)$/;
 const byName = new Map<string, City>();
 for (const city of CITIES) {
@@ -158,11 +196,12 @@ for (const city of CITIES) {
 /** Best-effort match of a free-text city (from an alumni directory listing).
  * Returns undefined rather than guessing when nothing matches. */
 export function matchCity(text: string): City | undefined {
-  let name = normalize(text);
+  const full = normalize(text).replace(/\bwashington state\b/, "wa");
+  let name = full;
   if (!name) return undefined;
   for (let i = 0; i < 3 && name; i++) {
     const hit = byName.get(name);
-    if (hit) return hit;
+    if (hit) return contradicts(hit, full.slice(name.length)) ? undefined : hit;
     // "Detroit, Michigan" / "Chicago IL" / "Seattle, WA, USA": drop the last part and retry.
     const shorter = name.includes(" ") ? name.replace(STATE_SUFFIX, "") : name;
     name = shorter !== name ? shorter : name.split(" ").slice(0, -1).join(" ");

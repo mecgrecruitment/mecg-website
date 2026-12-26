@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,10 +10,10 @@ type RpcResult = Promise<{ data: boolean | null; error: { code?: string; message
 export async function POST(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsed = await readJsonBody(request, 8 * 1024);
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  const body = parsed.data as Record<string, unknown>;
-  const action = typeof body.action === "string" && body.action in RPC ? body.action as keyof typeof RPC : null;
+  const { body } = await readJsonObject(request, 8 * 1024);
+  // Oversized bodies answer 400 here too, not the helper's 413.
+  if (!body) return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  const action = typeof body.action === "string" && Object.hasOwn(RPC, body.action) ? body.action as keyof typeof RPC : null;
   const currentSlotId = typeof body.currentSlotId === "string" ? body.currentSlotId.trim() : "";
   const nextSlotId = typeof body.nextSlotId === "string" ? body.nextSlotId.trim() : "";
   if (!action || !currentSlotId || currentSlotId.length > 100 || (action.startsWith("RESCHEDULE") && (!nextSlotId || nextSlotId.length > 100))) return NextResponse.json({ error: "Invalid schedule update" }, { status: 400 });
@@ -25,8 +25,7 @@ export async function POST(request: NextRequest) {
   const result = await (client as unknown as { rpc: (name: string, rpcArgs: Record<string, string>) => RpcResult }).rpc(RPC[action], args);
   if (result.error) {
     console.error(`${RPC[action]} failed`, result.error);
-    const mapped = mapRpcError(result.error, "Could not update your schedule");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(result.error, "Could not update your schedule");
   }
   return NextResponse.json({ ok: true });
 }

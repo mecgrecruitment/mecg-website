@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { notificationFailureCategory } from "@/lib/notification-worker";
@@ -11,17 +11,12 @@ import { createClient } from "@/lib/supabase/server";
 export async function POST(request: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsed = await readJsonBody(request, 4 * 1024);
-  if (parsed.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsed.error || !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const notificationId = typeof (parsed.data as Record<string, unknown>).notificationId === "string"
-    ? (parsed.data as Record<string, unknown>).notificationId as string
-    : "";
+  const { body, response } = await readJsonObject(request, 4 * 1024);
+  if (response) return response;
+  const notificationId = typeof body.notificationId === "string" ? body.notificationId : "";
   if (!notificationId) return NextResponse.json({ error: "Notification is required" }, { status: 400 });
 
-  const { expectedAttempt } = parsed.data as Record<string, unknown>;
+  const { expectedAttempt } = body;
   if (typeof expectedAttempt !== "number" || !Number.isSafeInteger(expectedAttempt) || expectedAttempt < 0 || expectedAttempt >= 8) {
     return NextResponse.json({ error: "Refresh to review the current attempt." }, { status: 400 });
   }
@@ -41,8 +36,7 @@ export async function POST(request: NextRequest) {
 
   const { error: retryError } = await supabase.rpc("retry_notification", { target_notification_id: notificationId, expected_attempt: expectedAttempt });
   if (retryError) {
-    const mapped = mapRpcError(retryError);
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(retryError);
   }
   try {
     const result = await deliverNotification(createAdminClient(), notificationId);

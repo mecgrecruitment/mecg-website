@@ -40,7 +40,6 @@ export default function ImpressionForm({
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         setError(body?.error ?? "Could not save observation");
-        setPending(false);
         return;
       }
       setSaved(true);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { HASH_STAGES, type HashStage } from "@/lib/hash-tally";
 import { verifiedSession } from "@/lib/identity/clerk-server";
 import { createClient } from "@/lib/supabase/server";
@@ -8,12 +8,8 @@ const HASH_VOTES = new Set(["YES", "NO", "UNSURE"]);
 
 export async function POST(req: NextRequest) {
   if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 8 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 8 * 1024);
+  if (response) return response;
   const applicationId = typeof body.applicationId === "string" ? body.applicationId : "";
   const cycleId = typeof body.cycleId === "string" ? body.cycleId : "";
   const stage = typeof body.stage === "string" ? body.stage : "";
@@ -34,8 +30,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("cast_hash_vote failed", error);
-    const { body: errorBody, status } = mapRpcErrorVerbose(error, "Vote could not be saved");
-    return NextResponse.json(errorBody, { status });
+    return rpcErrorResponse(error, "Vote could not be saved", { verbose: true });
   }
   return NextResponse.json({ ok: true });
 }

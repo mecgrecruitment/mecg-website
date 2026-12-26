@@ -61,12 +61,9 @@ Built November 18, 2026, on top of the engagement tracker (PR #18). Routes: the 
   - digest-only storage, replacement and revocation of links, and expiry
   - the anon form with the right and wrong tokens
   - answer validation and one-time use
-  - the draft's owner, cycle, kind, Pending/Restricted state and content
-  - the board unable to read the draft
-  - review refused until the draft is complete
   - audit metadata without the comment, scope or credit text
   - deactivated board denial
-  - RPC retirement and submission after retirement without creating an evidence draft
+  - after the member-tools retirement, a submission that creates no evidence draft and keeps the earlier one
 
   It doesn't replay the full migration history or prove hosted Clerk/PostgREST integration.
 - The workspace preview fixtures include one Closed project with no request and one with received feedback.

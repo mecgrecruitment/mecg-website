@@ -268,8 +268,9 @@ export async function applyHand(
   const hand = mapHand(old, actorId, company, now);
   need(hand.version === cmd.version, "This email was updated elsewhere. Reload and try again.", 409);
   need(cmd.op === "recipient" || hand.mine, `Only ${hand.senderName} can approve or record this email.`, 403);
-  // Someone who replied can still ask us to stop.
-  const stop = cmd.op === "outcome" && cmd.outcome === "declined" && hand.outcome === "replied";
+  // Someone who replied, or whose colleague did, can still ask us to stop.
+  const stop =
+    cmd.op === "outcome" && cmd.outcome === "declined" && (!hand.outcome || hand.outcome === "replied");
   need(!hand.closed || cmd.op === "withdraw" || stop, `${hand.closed}. Don't email this company.`, 409);
   const next: Record<string, unknown> = {};
   let stage: string | null = null;

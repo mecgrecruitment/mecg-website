@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
-import { cycleStatusLabel } from "@/lib/labels";
+import { cycleStatusLabel, REFERRAL_STATUSES } from "@/lib/labels";
 import { formatEasternDateTime } from "@/lib/date-time";
 import StatTile from "@/components/stat-tile";
 import WorkspaceHeader from "@/components/workspace-header";
@@ -30,7 +30,6 @@ export default async function ReferralsPage() {
   if (cycleResult.error) throw cycleResult.error;
   if (referralsResult.error) throw referralsResult.error;
   const cycle = cycleResult.data;
-  if (!cycle) redirect("/member");
   const referrals = referralsResult.data ?? [];
 
   const countOf = (status: string) => referrals.filter((referral) => referral.status === status).length;
@@ -40,8 +39,8 @@ export default async function ReferralsPage() {
     [countOf("REVIEWED"), "ready for outreach"],
     [countOf("INVITED") + countOf("PASSED"), "complete"],
   ] as const;
-  const statusPriority: Record<string, number> = { NEW: 0, REVIEWED: 1, INVITED: 2, PASSED: 3 };
-  const orderedReferrals = [...referrals].sort((a, b) => (statusPriority[a.status] ?? 4) - (statusPriority[b.status] ?? 4));
+  const rank = (status: string) => (REFERRAL_STATUSES as readonly string[]).indexOf(status);
+  const orderedReferrals = [...referrals].sort((a, b) => rank(a.status) - rank(b.status));
 
   return (
     <main className="workspace-stack mx-auto flex max-w-7xl flex-col">
@@ -56,7 +55,7 @@ export default async function ReferralsPage() {
         <div className="grid gap-3 sm:grid-cols-4">
           {stats.map(([value, label]) => (
             <div key={label} className="rounded-xl bg-mecg-navy px-4 py-3">
-              <StatTile value={value} label={label} tone="dark" />
+              <StatTile value={value} label={label} />
             </div>
           ))}
         </div>

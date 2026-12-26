@@ -1,3 +1,6 @@
+import { csvCell } from "./cycle-records/model";
+import { escapeHtml } from "./email";
+
 type GroupCaseCriterion = {
   id: string;
   key: string;
@@ -90,12 +93,6 @@ export function parseGroupCaseBackup(value: unknown): GroupCaseBackup | null {
   return { ...input, criteria, rows } as GroupCaseBackup;
 }
 
-export function csvCell(value: unknown) {
-  const text = String(value ?? "");
-  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
 export function buildGroupCaseCsv(backup: GroupCaseBackup) {
   const headers = [
     "file_id",
@@ -138,15 +135,6 @@ export function buildGroupCaseCsv(backup: GroupCaseBackup) {
   return `\uFEFF${[headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
-function xmlEscape(value: unknown) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
 function columnName(index: number) {
   let name = "";
   for (let value = index + 1; value > 0; value = Math.floor((value - 1) / 26)) {
@@ -160,7 +148,7 @@ function worksheet(rows: Array<Array<string | number>>, options: { freezeColumns
     const reference = `${columnName(columnIndex)}${rowIndex + 1}`;
     return typeof value === "number"
       ? `<c r="${reference}"><v>${value}</v></c>`
-      : `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+      : `<c r="${reference}" t="inlineStr"><is><t xml:space="preserve">${escapeHtml(String(value))}</t></is></c>`;
   }).join("")}</row>`).join("");
   const freeze = options.freezeColumns
     ? `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${options.freezeColumns}" topLeftCell="${columnName(options.freezeColumns)}2" activePane="topRight" state="frozen"/></sheetView></sheetViews>`
@@ -246,15 +234,16 @@ export function buildGroupCaseXlsx(backup: GroupCaseBackup) {
     backup.fileId, backup.roundId, row.groupId ?? "", row.groupName, row.assignmentId ?? "", row.evaluatorId ?? "",
     row.evaluatorName, row.applicationId, row.applicantName, ...backup.criteria.map(() => ""), "", "", row.status,
   ])];
-  const groups = new Map<string, { name: string; applicants: Set<string>; judges: Set<string> }>();
+  // Keyed by id: two people can share a name.
+  const groups = new Map<string, { name: string; applicants: Map<string, string>; judges: Map<string, string> }>();
   for (const row of backup.rows) {
     const key = row.groupId ?? "UNASSIGNED";
-    const group = groups.get(key) ?? { name: row.groupName, applicants: new Set<string>(), judges: new Set<string>() };
-    group.applicants.add(row.applicantName);
-    if (row.evaluatorId) group.judges.add(row.evaluatorName);
+    const group = groups.get(key) ?? { name: row.groupName, applicants: new Map<string, string>(), judges: new Map<string, string>() };
+    group.applicants.set(row.applicationId, row.applicantName);
+    if (row.evaluatorId) group.judges.set(row.evaluatorId, row.evaluatorName);
     groups.set(key, group);
   }
-  const groupRows: Array<Array<string | number>> = [["group_id", "group_name", "applicant_names", "judge_names"], ...[...groups.entries()].map(([id, group]) => [id, group.name, [...group.applicants].join("; "), [...group.judges].join("; ")])];
+  const groupRows: Array<Array<string | number>> = [["group_id", "group_name", "applicant_names", "judge_names"], ...[...groups.entries()].map(([id, group]) => [id, group.name, [...group.applicants.values()].join("; "), [...group.judges.values()].join("; ")])];
   const rubricRows: Array<Array<string | number>> = [
     ["criterion_key", "criterion_name", "weight_percent", "required", "rating", "anchor"],
     ...backup.criteria.flatMap((criterion) => [1, 2, 3, 4, 5].map((rating) => [criterion.key, criterion.name, criterion.weight, criterion.required ? "Yes" : "No", rating, rating === 1 ? "Behavior was absent or counterproductive" : rating === 2 ? "Behavior was weak or inconsistent" : rating === 3 ? "Behavior met the expected standard" : rating === 4 ? "Behavior was consistently strong" : "Behavior was exceptional and materially helped the group"])),
@@ -270,7 +259,7 @@ export function buildGroupCaseXlsx(backup: GroupCaseBackup) {
     { name: "RUBRIC", xml: worksheet(rubricRows, { freezeColumns: 2 }) },
     { name: "CHANGE_LOG", xml: worksheet([["timestamp", "judge", "reason", "correction", "recorded_by"], ["", "", "", "", ""]]) },
   ];
-  const workbookSheets = sheets.map((sheet, index) => `<sheet name="${xmlEscape(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join("");
+  const workbookSheets = sheets.map((sheet, index) => `<sheet name="${escapeHtml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`).join("");
   const relationships = sheets.map((_, index) => `<Relationship Id="rId${index + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`).join("");
   const overrides = sheets.map((_, index) => `<Override PartName="/xl/worksheets/sheet${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("");
   return zipStore([

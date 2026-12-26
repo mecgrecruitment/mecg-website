@@ -16,7 +16,7 @@ import { bridgeLink } from "./bridge.ts";
 import { account, clubApollo, confirm, findContact, type Apollo } from "./contacts.ts";
 import { plain, reviewPage, saveDraft, sources, view } from "./drafts.ts";
 import { advance, firecrawl, inScope, progress, queue, scopes, type Firecrawl } from "./firecrawl.ts";
-import { must, openStore, Stop, type Store } from "./store.ts";
+import { must, openStore, Stop, type Audited, type Store } from "./store.ts";
 
 export const guide = `MECG outreach. Research companies and draft emails for Ayaan's approval. No tool here can send.
 
@@ -144,11 +144,13 @@ export const tools: Record<string, Tool> = {
           .all()
           .map((r) => String(r.c)),
       );
+      // A saved fit can change the tier the audit snapshot had.
+      const tier = (r: Audited) => (has(r, "fit") ? s.store.company(r.id).result.tier : r.result.tier);
       const rows = [...s.store.rows.values()]
         .filter((r) => {
           if (name && !r.name.toLowerCase().includes(name.toLowerCase())) return false;
           if (need === "any") return true;
-          if (r.result.tier !== "H") return false;
+          if (tier(r) !== "H") return false;
           if (need === "fit") return !has(r, "fit") && (fetched.has(r.id) || first.has(r.id));
           if (need === "email") return !has(r, "draft") && (has(r, "fit") || first.has(r.id));
           return has(r, "fit") && !has(r, "contact") && lookupReady(s.store.company(r.id).result.gate);
@@ -159,7 +161,7 @@ export const tools: Record<string, Tool> = {
         companies: rows.slice(0, limit).map((r) => ({
           id: r.id,
           name: r.name,
-          tier: r.result.tier,
+          tier: tier(r),
           firstReview: first.has(r.id),
           pages: s.store.pages(r.id).length,
           fit: has(r, "fit"),

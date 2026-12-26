@@ -167,22 +167,12 @@ export function caseSuggestions(packet: Packet, match: Match = {}) {
   const pool = cases
     .map((c) => c.id)
     .filter((id) => !["gm", "nda"].includes(id));
-  const ranked = matches(allowed(pool, packet), match)
-    .map((entry, i) => ({ entry, i, ...fit(entry, match) }))
-    .sort(
-      (a, b) =>
-        b.sector - a.sector ||
-        b.line - a.line ||
-        Number(b.entry.inPacket !== "neither") -
-          Number(a.entry.inPacket !== "neither") ||
-        a.i - b.i,
-    );
-  const second = ranked[0]?.entry ?? exampleFor(fallback, packet)!;
+  const second = matches(allowed(pool, packet), match)[0] ?? exampleFor(fallback, packet)!;
   return [exampleFor("gm", packet)!, second];
 }
 // The examples email 1 shows: the ones a person chose, or the closest match.
 export function emailCases(
-  choices: { caseIds: string[]; packet: Packet | null; personalAuthor: string },
+  choices: { caseIds: string[]; packet: Packet | null },
   packet: Packet,
   match: Match,
 ) {

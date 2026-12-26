@@ -99,3 +99,17 @@ test("admin resume route reports a signed URL failure as unavailable", async (t)
 
   assert.equal(response.status, 502);
 });
+
+test("admin resume route reports a failed lookup as an outage, not a denial", async (t) => {
+  const client = { rpc: async () => ({ data: null, error: { code: "", message: "fetch failed" } }) };
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => ({ id: "user-1" }) } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+  t.mock.method(console, "error", () => undefined);
+  const { GET } = await importRoute("outage");
+  const { GET: headshot } = await import("./applications/[id]/headshot/route.ts");
+
+  assert.equal((await GET(request(), context())).status, 503);
+  assert.equal((await headshot(request(), context())).status, 503);
+});

@@ -509,30 +509,14 @@ def main():
     args.out.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.out.parent.stat().st_mode & 0o077:
         raise SystemExit("Use a private output directory with mode 0700.")
-    if (
-        subprocess.run(
-            [
-                "git",
-                "-C",
-                str(args.out.parent.resolve()),
-                "rev-parse",
-                "--show-toplevel",
-            ],
-            capture_output=True,
-            check=False,
-        ).returncode
-        == 0
-    ):
-        root = subprocess.check_output(
-            [
-                "git",
-                "-C",
-                str(args.out.parent.resolve()),
-                "rev-parse",
-                "--show-toplevel",
-            ],
-            text=True,
-        ).strip()
+    result = subprocess.run(
+        ["git", "-C", str(args.out.parent.resolve()), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode == 0:
+        root = result.stdout.strip()
         if subprocess.run(
             ["git", "-C", root, "check-ignore", "-q", str(args.out.resolve())],
             check=False,

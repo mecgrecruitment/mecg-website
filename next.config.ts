@@ -85,7 +85,6 @@ const nextConfig: NextConfig = {
   // cannot discover. Include it in each serverless route that parses PDFs;
   // otherwise deployments contain pdf.mjs but omit pdf.worker.mjs.
   outputFileTracingIncludes: {
-    "/api/member/outreach/packet": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     "/api/apply/resume/finalize": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
     // Case-study share images render per request and read these through fs (src/lib/og-frame.tsx).
     "/work/[slug]/opengraph-image": ["./src/app/fonts/*.ttf", "./public/mecg/chapter-presentation-2026.jpeg"],

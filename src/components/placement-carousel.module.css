@@ -4,9 +4,6 @@
   background: var(--rush-white);
 }
 
-.inner {
-  margin-inline: auto;
-}
 
 .header {
   display: grid;
@@ -73,6 +70,14 @@
   filter: brightness(0);
 }
 
+/* The edge fade would hide most of the focus ring. */
+.belt:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .run {
     animation: belt calc(var(--count) * var(--belt-speed)) linear infinite;
@@ -84,7 +89,7 @@
 
   /* Hovering or tabbing into a belt lets it settle so a logo can be read. */
   .belt:hover .run,
-  .belt:focus-within .run {
+  .belt:focus-visible .run {
     animation-play-state: paused;
   }
 

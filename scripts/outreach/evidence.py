@@ -135,8 +135,6 @@ def read_evidence(path, today, group):
     return result
 
 
-def read_secondary(path, today):
-    return read_evidence(path, today, "secondary")
 
 
 def apply_project(row, info, project):

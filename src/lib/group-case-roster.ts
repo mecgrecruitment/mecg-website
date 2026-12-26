@@ -1,3 +1,8 @@
+import { MIN_COVERAGE } from "./evaluation.js";
+import { isRecord } from "./guards";
+import { ROUND_STATUSES } from "./workflow";
+import { isRevision } from "./revision";
+
 export type GroupCaseSpeedDating = { adjusted: number | null; mean: number | null; count: number };
 
 export type GroupCaseCriterion = { id: string; name: string; description: string; weight: number; required: boolean };
@@ -12,15 +17,6 @@ export type GroupCaseQuality = {
   criteriaCount: number;
   minimumObserved: number;
   missingRequired: string[];
-};
-
-export type GroupCaseRatingResult = {
-  applicationId: string;
-  scores: GroupCaseScores;
-  note: string;
-  savedAt: string;
-  // Absent with an older database; never infer validity from the score count.
-  quality?: GroupCaseQuality | null;
 };
 
 export type GroupCaseApplicant = {
@@ -47,10 +43,6 @@ export type GroupCaseRoster = {
   groups: GroupCaseGroup[];
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
 function isNullableNumber(value: unknown) {
   return value === null || typeof value === "number";
 }
@@ -63,7 +55,7 @@ export function isGroupCaseScores(value: unknown): value is GroupCaseScores {
 function isGroupCaseApplicant(value: unknown): value is GroupCaseApplicant {
   return isRecord(value)
     && typeof value.applicationId === "string"
-    && (value.revision === null || (typeof value.revision === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.revision)))
+    && (value.revision === null || isRevision(value.revision))
     && typeof value.name === "string"
     && isGroupCaseScores(value.scores)
     && typeof value.note === "string"
@@ -87,7 +79,7 @@ function isGroupCaseCriterion(value: unknown): value is GroupCaseCriterion {
 export function isGroupCaseRoster(value: unknown): value is GroupCaseRoster {
   if (!isRecord(value)) return false;
   if (typeof value.roundId !== "string" || typeof value.roundName !== "string") return false;
-  if (!["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"].includes(String(value.roundStatus))) return false;
+  if (!ROUND_STATUSES.some((status) => status === value.roundStatus)) return false;
   if (typeof value.canSeeSpeedDating !== "boolean") return false;
   if (!Array.isArray(value.criteria) || !value.criteria.every(isGroupCaseCriterion)) return false;
   if (!isRecord(value.progress) || typeof value.progress.scored !== "number" || typeof value.progress.total !== "number") return false;
@@ -107,12 +99,6 @@ export function isGroupCaseQuality(value: unknown): value is GroupCaseQuality {
     && Array.isArray(value.missingRequired) && value.missingRequired.every((name) => typeof name === "string");
 }
 
-export function isGroupCaseRatingResult(value: unknown): value is GroupCaseRatingResult {
-  return isRecord(value) && typeof value.applicationId === "string" && isGroupCaseScores(value.scores)
-    && typeof value.note === "string" && typeof value.savedAt === "string"
-    && (value.quality === undefined || value.quality === null || isGroupCaseQuality(value.quality));
-}
-
 // Present the server verdict and its blockers; this does not calculate validity.
 export function groupCaseQualityMessage(quality: GroupCaseQuality | null | undefined): string {
   if (!quality) return "Review quality unavailable. Saved evidence does not confirm a qualifying review.";
@@ -120,6 +106,6 @@ export function groupCaseQualityMessage(quality: GroupCaseQuality | null | undef
   const blockers = [];
   if (quality.observedCount < quality.minimumObserved) blockers.push(`${quality.observedCount} of ${quality.minimumObserved} minimum observations`);
   if (quality.missingRequired.length) blockers.push(`required: ${quality.missingRequired.join(", ")}`);
-  if (quality.coverage < 0.75) blockers.push(`${Math.floor(quality.coverage * 100)}% weighted coverage; 75% needed`);
+  if (quality.coverage < MIN_COVERAGE) blockers.push(`${Math.floor(quality.coverage * 100)}% weighted coverage; 75% needed`);
   return `Saved evidence does not yet count as a qualifying review${blockers.length ? ` — ${blockers.join("; ")}` : "."}`;
 }

@@ -5,7 +5,6 @@ import {
   ApolloFailure,
   list,
   str,
-  object,
   type ApolloSettings,
   type ApiObject,
   type Transport,
@@ -373,9 +372,7 @@ export function simulator() {
     tasks,
     drafts,
     contacts,
-    events,
     data,
     handler,
-    object,
   };
 }
