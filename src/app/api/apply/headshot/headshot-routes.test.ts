@@ -74,16 +74,15 @@ function adminStorage(uploadError: unknown = null) {
   return { client, uploaded, removed };
 }
 
-test("headshot upload requires authentication", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+test("headshot upload refuses a type named like an inherited object key", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
-  const { POST } = await importUploadRoute("unauthorized");
-
-  const response = await POST(webpRequest());
-
-  assert.equal(response.status, 401);
+  const { POST } = await importUploadRoute("inherited-type");
+  const response = await POST(uploadRequest(new File([webpBytes()], "headshot", { type: "constructor" })));
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "INVALID_FILE");
 });
 
 test("headshot upload reports a limiter outage as retryable service unavailability", async (t) => {

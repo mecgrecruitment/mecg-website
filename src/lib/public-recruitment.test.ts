@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { promisify } from "node:util";
-import { recruitmentAction } from "./public-recruitment";
+import { parsePublicRecruitment, recruitmentAction } from "./public-recruitment";
 
 const NOW = Date.parse("2026-09-02T16:00:00-04:00");
 
@@ -43,13 +43,11 @@ test("recruitment action supports an on-page update path while applications are 
 });
 
 test("public recruitment distinguishes an available empty cycle from missing data", async () => {
-  const { parsePublicRecruitment } = await import("./public-recruitment");
   assert.deepEqual(parsePublicRecruitment({ cycle: null, events: [] }), { kind: "available", cycle: null, events: [] });
   assert.equal(parsePublicRecruitment(null).kind, "unavailable");
   assert.equal(parsePublicRecruitment({ cycle: null }).kind, "unavailable");
 });
 test("public recruitment validates dates and permits only public event fields", async () => {
-  const { parsePublicRecruitment } = await import("./public-recruitment");
   const cycle = { name: "Fall", status: "OPEN", opensAt: null, closesAt: "2026-10-30T23:00:00Z" };
   const event = { id: "public-event", name: "Meet MECG", kind: "GENERAL", startsAt: "2026-10-20T18:00:00Z", endsAt: null, location: "Campus", visibility: "PUBLIC" };
   const result = parsePublicRecruitment({ cycle, events: [event] });

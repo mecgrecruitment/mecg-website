@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonBody, rpcErrorResponse } from "@/lib/api-route";
 import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
@@ -18,8 +18,7 @@ export async function GET(request: NextRequest) {
   const { data, error } = await screeningRpc<unknown>(supabase, "get_screening_review_draft_v2", { target_assignment_id: assignmentId });
   if (error) {
     console.error("get_screening_review_draft_v2 failed", { code: error.code ?? "unknown" });
-    const mapped = mapRpcError(error, "Could not load review draft");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not load review draft");
   }
   const snapshot = parseScreeningDraftSnapshot(data);
   if (!snapshot || snapshot.assignmentId !== assignmentId) {
@@ -48,8 +47,7 @@ export async function PUT(request: NextRequest) {
   });
   if (error) {
     console.error("save_screening_review_draft_v2 failed", { code: error.code ?? "unknown" });
-    const mapped = mapRpcError(error, "Could not save review draft");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not save review draft");
   }
   const result = parseScreeningDraftWriteResult(data);
   if (!result || (result.kind === "saved" ? result.assignmentId !== assignmentId || result.mutationId !== draft.mutationId || !sameScreeningDraft(result.draft, draft) : result.snapshot.assignmentId !== assignmentId)) {

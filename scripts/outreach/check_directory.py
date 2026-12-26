@@ -10,6 +10,8 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from bank import load_pages
+
 
 def validate(engine, path, require_complete=False):
     if not __debug__:
@@ -208,12 +210,7 @@ def validate(engine, path, require_complete=False):
         if not r["audit"]:
             assert not old["url"]
             continue
-        original = root / "snapshots" / (d + ".json")
-        pages = (
-            json.loads(original.read_text())["pages"]
-            if original.exists()
-            else json.loads((root / "directory/pages" / (d + ".json")).read_text())
-        )
+        pages = load_pages(root, d)
         assert len(r["audit"]) == len(pages)
         for p, item in zip(pages, r["audit"]):
             if p.get("digest"):

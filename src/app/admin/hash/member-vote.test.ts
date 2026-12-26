@@ -1,22 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
 import type { HashRoomTally } from "@/lib/hash-tally";
 
-// Load the actual server-rendered cells without a Next server or a live cycle.
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, next: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-registerHooks({ load(url, context, next) {
-  if (!url.endsWith(".tsx")) return next(url, context);
-  if (url.endsWith("/workspace-link.tsx")) return { format: "module", shortCircuit: true, source: "export default function Link({children}) {return children;}" };
-  const source = readFileSync(fileURLToPath(url), "utf8");
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText };
-} });
 
 const tally: HashRoomTally = { application_id: "one", yes_count: 14, no_count: 5, unsure_count: 3, total_votes: 22, quorum: 18, outcome: "OFFER" };
 

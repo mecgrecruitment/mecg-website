@@ -1,8 +1,6 @@
 @media (hover:hover) and (pointer:fine) {
-  [data-marketing] :is(.button-primary,.button-secondary,.button-light,.button-dark):hover > :is(svg,span[aria-hidden]) { transform: translateX(3px); }
+  [data-marketing] :is(.button-primary,.button-secondary,.button-light):hover > :is(svg,span[aria-hidden]) { transform: translateX(3px); }
   [data-marketing] details > summary:hover { color: var(--color-mecg-blue); }
-}
-@media (max-width:767px) {
 }
 @media (prefers-reduced-motion:reduce) {
   [data-marketing] :is(a,button,summary,input,textarea,select),[data-marketing] :is(a,button)::after { transition: none; }

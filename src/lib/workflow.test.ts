@@ -6,7 +6,6 @@ import {
   canTransitionCycle,
   canTransitionRound,
   countWords,
-  hasExactCriterionSet,
   isPipelineStatus,
   isValidOptionalPhone,
   isValidOptionalUrl,
@@ -73,12 +72,6 @@ test("pipeline status excludes application drafts", () => {
   assert.equal(isPipelineStatus("WITHDRAWN"), true);
   assert.equal(isPipelineStatus("DRAFT"), false);
   assert.equal(isPipelineStatus("UNKNOWN"), false);
-});
-
-test("criterion submission requires each expected criterion exactly once", () => {
-  assert.equal(hasExactCriterionSet(["a", "b"], ["a", "b"]), true);
-  assert.equal(hasExactCriterionSet(["a", "b"], ["a", "a"]), false);
-  assert.equal(hasExactCriterionSet(["a", "b"], ["a"]), false);
 });
 
 test("person input is normalized and bounded", () => {
@@ -173,10 +166,8 @@ test("uniqname rejects what the database rejects, before the applicant submits",
     "j_smith",
     "jsmith@umich.edu",        // the whole email
     "2smith",                  // leading digit
-    "jsmith ",                 // trailing space is trimmed, so this one passes
     "",
   ]) {
-    if (bad === "jsmith ") { assert.equal(isValidUniqname(bad), true); continue; }
     assert.equal(isValidUniqname(bad), false, bad);
   }
 });

@@ -7,15 +7,6 @@ import { parseApplicationDraftSnapshot, parseApplicationDraftSaveRequest, parseA
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 
-type DraftRpc = (
-  name: string,
-  args?: Record<string, unknown>,
-) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
-
-function draftRpc(client: Awaited<ReturnType<typeof createClient>>) {
-  return client.rpc.bind(client) as unknown as DraftRpc;
-}
-
 export async function GET(req: NextRequest) {
   const startedAt = performance.now();
   const requestId = requestReference(req);
@@ -30,7 +21,7 @@ export async function GET(req: NextRequest) {
   }
   if (!user) return respond({ error: "Sign in first" }, 401, "AUTH_REQUIRED");
   const supabase = await createClient();
-  const { data, error } = await draftRpc(supabase)("application_draft");
+  const { data, error } = await supabase.rpc("application_draft");
   if (error) {
     const { body, status } = mapRpcError(error, "Could not load draft");
     return status >= 500
@@ -74,12 +65,12 @@ export async function POST(req: NextRequest) {
   if (userLimit !== "allowed") return rateLimitRouteResponse("application.draft.save", requestId, startedAt, userLimit, undefined, 3600);
   const ipLimit = await checkRateLimitStatus(`apply-draft-ip:${ip}`);
   if (ipLimit !== "allowed") return rateLimitRouteResponse("application.draft.save", requestId, startedAt, ipLimit, undefined, 3600);
-  const { data, error } = await draftRpc(supabase)("save_application_draft_v2", {
+  const { data, error } = await supabase.rpc("save_application_draft_v2", {
     payload: request.draft, expected_revision: request.expectedRevision,
     mutation_id: request.mutationId, cycle_id: request.cycleId,
   });
   if (error) {
-    // save_application_draft raises 23505 when the applicant's email still
+    // save_application_draft_v2 raises 23505 when the applicant's email still
     // belongs to an account that can sign in. Generic "Could not save draft"
     // gives them nothing to do about it.
     if (error.code === "23505") return respond({ error: "This email is already linked to another account. Email mecg-board@umich.edu and we will merge them." }, 409, "APPLICANT_IDENTITY_CONFLICT");

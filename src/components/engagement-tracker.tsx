@@ -39,6 +39,9 @@ function useSave() {
   return { pending, save, notice: notice && <p role={notice.error ? "alert" : "status"} className={`text-sm leading-6 ${notice.error ? "text-danger" : "text-success"}`}>{notice.text}</p> };
 }
 
+// Held by the card, so a message outlives the remount of its own form.
+type Saver = ReturnType<typeof useSave>;
+
 function HealthBadge({ project, now }: { project: ProjectDelivery; now: Date }) {
   const stale = healthIsStale(project.healthSetAt, now);
   const label = project.health ? healthLabels[project.health] : "No health flag";
@@ -62,10 +65,14 @@ function Summary({ projects, now, today }: { projects: ProjectDelivery[]; now: D
   </dl>;
 }
 
-function newId() { return crypto.randomUUID(); }
+// Remount a form only when the values it edits change. Keying on the revision
+// would discard unsaved edits whenever a sibling form bumped it.
+export function deliveryKey({ status, milestones, risks, lastContactOn, lastContactNote }: ProjectDelivery) {
+  return JSON.stringify([status, milestones, risks, lastContactOn, lastContactNote]);
+}
 
-function DeliveryForm({ project }: { project: ProjectDelivery }) {
-  const { pending, save, notice } = useSave();
+function DeliveryForm({ project, saver }: { project: ProjectDelivery; saver: Saver }) {
+  const { pending, save, notice } = saver;
   const id = useId();
   const [milestones, setMilestones] = useState<Milestone[]>(project.milestones);
   const [risks, setRisks] = useState<Risk[]>(project.risks);
@@ -108,7 +115,7 @@ function DeliveryForm({ project }: { project: ProjectDelivery }) {
         <label className="block text-xs font-semibold">Done on<input type="date" value={item.done} disabled={pending} onChange={(event) => updateMilestone(index, { done: event.target.value })} className={field} /></label>
         <button type="button" className="button-secondary" disabled={pending} onClick={() => setMilestones((list) => list.filter((_, i) => i !== index))}>Remove<span className="sr-only"> {item.title || "milestone"}</span></button>
       </div>)}
-      {milestones.length < LIST_LIMIT && <button type="button" className="button-secondary" disabled={pending} onClick={() => setMilestones((list) => [...list, { id: newId(), title: "", due: "", done: "" }])}>Add milestone</button>}
+      {milestones.length < LIST_LIMIT && <button type="button" className="button-secondary" disabled={pending} onClick={() => setMilestones((list) => [...list, { id: crypto.randomUUID(), title: "", due: "", done: "" }])}>Add milestone</button>}
     </fieldset>
 
     <fieldset className="space-y-3">
@@ -120,7 +127,7 @@ function DeliveryForm({ project }: { project: ProjectDelivery }) {
         <label className="block text-xs font-semibold">State<select value={item.status} disabled={pending} onChange={(event) => updateRisk(index, { status: event.target.value === "RESOLVED" ? "RESOLVED" : "OPEN" })} className={field}><option value="OPEN">Open</option><option value="RESOLVED">Resolved</option></select></label>
         <button type="button" className="button-secondary" disabled={pending} onClick={() => setRisks((list) => list.filter((_, i) => i !== index))}>Remove<span className="sr-only"> {item.text || "risk"}</span></button>
       </div>)}
-      {risks.length < LIST_LIMIT && <button type="button" className="button-secondary" disabled={pending} onClick={() => setRisks((list) => [...list, { id: newId(), kind: "RISK", text: "", status: "OPEN" }])}>Add risk or blocker</button>}
+      {risks.length < LIST_LIMIT && <button type="button" className="button-secondary" disabled={pending} onClick={() => setRisks((list) => [...list, { id: crypto.randomUUID(), kind: "RISK", text: "", status: "OPEN" }])}>Add risk or blocker</button>}
     </fieldset>
 
     <button className="button-primary" disabled={pending}>{pending ? "Saving…" : "Save delivery"}</button>
@@ -128,8 +135,8 @@ function DeliveryForm({ project }: { project: ProjectDelivery }) {
   </form>;
 }
 
-function HealthForm({ project }: { project: ProjectDelivery }) {
-  const { pending, save, notice } = useSave();
+function HealthForm({ project, saver }: { project: ProjectDelivery; saver: Saver }) {
+  const { pending, save, notice } = saver;
   const id = useId();
   return <form className="space-y-4 border-t border-line pt-5" onSubmit={(event) => {
     event.preventDefault();
@@ -152,8 +159,8 @@ function HealthForm({ project }: { project: ProjectDelivery }) {
   </form>;
 }
 
-function LeadForm({ project }: { project: ProjectDelivery }) {
-  const { pending, save, notice } = useSave();
+function LeadForm({ project, saver }: { project: ProjectDelivery; saver: Saver }) {
+  const { pending, save, notice } = saver;
   const id = useId();
   return <form className="space-y-3 border-t border-line pt-5" onSubmit={(event) => {
     event.preventDefault();
@@ -176,6 +183,9 @@ function LeadForm({ project }: { project: ProjectDelivery }) {
 export type CloseoutView = { cycleId: string; byProject: Record<string, Closeout> | null };
 
 function ProjectCard({ project, canManage, now, today, closeout }: { project: ProjectDelivery; canManage: boolean; now: Date; today: string; closeout?: CloseoutView }) {
+  const delivery = useSave();
+  const health = useSave();
+  const lead = useSave();
   const late = overdueMilestones(project.milestones, today);
   const blockers = openBlockers(project.risks);
   const next = project.milestones.filter((item) => !item.done).sort((a, b) => a.due.localeCompare(b.due))[0];
@@ -200,9 +210,9 @@ function ProjectCard({ project, canManage, now, today, closeout }: { project: Pr
     <details className="rounded-xl bg-white p-4 inset-ring inset-ring-line">
       <summary className="cursor-pointer text-sm font-semibold">Edit delivery</summary>
       <div className="mt-4 space-y-5">
-        <DeliveryForm key={project.revision} project={project} />
-        {project.isLead && <HealthForm key={`health-${project.healthSetAt ?? "unset"}`} project={project} />}
-        {canManage && <LeadForm key={`lead-${project.revision}`} project={project} />}
+        <DeliveryForm key={deliveryKey(project)} project={project} saver={delivery} />
+        {project.isLead && <HealthForm key={`health-${project.healthSetAt ?? "unset"}`} project={project} saver={health} />}
+        {canManage && <LeadForm key={`lead-${project.leadStaffed ? project.leadId : ""}`} project={project} saver={lead} />}
       </div>
     </details>
   </article>;

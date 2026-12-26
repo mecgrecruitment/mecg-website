@@ -4,7 +4,6 @@ import nextEnv from "@next/env";
 
 const { loadEnvConfig } = nextEnv;
 
-setup.describe.configure({ mode: "serial" });
 
 setup("initialize the Clerk development testing token", async () => {
   loadEnvConfig(process.cwd());

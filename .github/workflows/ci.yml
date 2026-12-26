@@ -35,9 +35,10 @@ jobs:
             if [ "$EVENT" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- "$@"; then echo true; else echo false; fi
           }
           ci=.github
-          echo "database=$(changed $ci supabase)" >> "$GITHUB_OUTPUT"
-          # Everything scripts/verify-consulting-workbench.mjs renders.
-          echo "workbench=$(changed $ci scripts/verify-consulting-workbench.mjs src/app/member/consulting src/lib/consulting-workbench src/lib/client-fetch.ts src/lib/application-submission.ts ':(glob)src/app/**/*.css' src/app/fonts postcss.config.mjs package.json package-lock.json)" >> "$GITHUB_OUTPUT"
+          echo "database=$(changed $ci supabase scripts)" >> "$GITHUB_OUTPUT"
+          # Everything scripts/verify-consulting-workbench.mjs renders. All of src/lib,
+          # because the workbench's imports from it change.
+          echo "workbench=$(changed $ci scripts/verify-consulting-workbench.mjs src/app/member/consulting src/lib ':(glob)src/app/**/*.css' src/app/fonts postcss.config.mjs package.json package-lock.json)" >> "$GITHUB_OUTPUT"
 
   # Static checks run beside the build and beside each other.
   checks:
@@ -174,7 +175,7 @@ jobs:
             docs/features/consulting-workbench/ui-failure.txt
           if-no-files-found: ignore
 
-  # Reads only supabase/. It skips on a definite "false" and nothing else, so it
+  # Reads only supabase/ and scripts/. It skips on a definite "false" and nothing else, so it
   # still runs if the changes job fails.
   database:
     needs: changes
@@ -211,6 +212,9 @@ jobs:
           --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: supabase db lint --local --schema rush --level error --fail-on error
       - run: supabase test db supabase/tests
+      # Each proof runs in its own throwaway Postgres container.
+      - run: node scripts/verify-sql.mjs
+      - run: node scripts/verify-notification-recovery.mjs
       - name: Stop isolated database
         if: always()
         run: supabase stop --no-backup
@@ -246,7 +250,7 @@ jobs:
 
   live-migration-parity:
     # The isolated database above runs on every main build, and on every PR that
-    # changes supabase/ or the CI files.
+    # changes supabase/, scripts/ or the CI files.
     # The protected main branch additionally proves its migration ledger still
     # matches the live project. Missing credentials are a failure, not a skip.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -279,8 +283,8 @@ jobs:
         run: |
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
-            const { migrations = [] } = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
-            const drift = migrations.some((migration) => migration.local !== migration.remote);
-            if (drift) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
+            import { ledgerDrift } from "./scripts/lib/migration-ledger.mjs";
+            const output = JSON.parse(execFileSync("supabase", ["migration", "list", "--linked", "--output-format", "json"], { encoding: "utf8" }));
+            if (ledgerDrift(output)) { console.error("Local and remote migration ledgers differ"); process.exit(1); }
             console.log("Migration ledger parity OK");
           '

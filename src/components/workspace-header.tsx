@@ -1,7 +1,3 @@
-
-// The same header block was hand-rolled on every workspace page, each with a
-// slightly different arrangement and its own ad-hoc "back to the other app"
-// button. One component instead, so the nav below it is the only way to move.
 export default function WorkspaceHeader({
   eyebrow,
   title,

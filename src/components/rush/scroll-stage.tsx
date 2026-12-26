@@ -26,15 +26,13 @@ const CLIMB_MS = 900;
 
 // Read each counter once, outside the scroll and animation loops.
 function counterFor(node: HTMLElement) {
-  const { countBeats, countFrom, countTo, countStart, countEnd, countSuffix } = node.dataset;
+  const { countBeats, countFrom, countTo, countSuffix } = node.dataset;
   // One published figure per phase. The climb between them runs on its own, so a visitor who stops scrolling never rests on a number in between.
   const beats = countBeats?.split(",");
   let shown = "";
   let climb = 0;
   const from = Number(countFrom ?? 0);
   const to = Number(countTo);
-  const start = Number(countStart ?? 0);
-  const span = Math.max(0.0001, Number(countEnd ?? 1) - start);
   const write = (text: string) => {
     if (node.textContent !== text) node.textContent = text;
   };
@@ -42,7 +40,7 @@ function counterFor(node: HTMLElement) {
   return {
     animate,
     scroll(p: number, phase: number) {
-      if (!beats) { animate(clamp01((p - start) / span)); return; }
+      if (!beats) { animate(p); return; }
       const target = beats[phase];
       if (target === shown) return;
       const first = shown === "";
@@ -125,7 +123,7 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
       root.querySelectorAll<HTMLElement>("[data-arrive], [data-count-to]").forEach(node => seenObserver?.observe(node));
     };
 
-    const setMode = () => {
+    const disarm = () => {
       cancelAnimationFrame(frame);
       frame = 0;
       counters.forEach(counter => counter.stop());
@@ -135,6 +133,10 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
       nearObserver.disconnect();
       window.removeEventListener("scroll", request);
       window.removeEventListener("resize", request);
+    };
+
+    const setMode = () => {
+      disarm();
       delete root.dataset.armed;
       delete root.dataset.arrive;
       lastProgress = "";
@@ -161,14 +163,7 @@ export default function ScrollStage({ className, labelledBy, phases: phaseList =
     arm.addEventListener("change", setMode);
     motion.addEventListener("change", setMode);
     return () => {
-      cancelAnimationFrame(frame);
-      counters.forEach(counter => counter.stop());
-      arrivals.clear();
-      seenObserver?.disconnect();
-      seenObserver = undefined;
-      nearObserver.disconnect();
-      window.removeEventListener("scroll", request);
-      window.removeEventListener("resize", request);
+      disarm();
       arm.removeEventListener("change", setMode);
       motion.removeEventListener("change", setMode);
     };

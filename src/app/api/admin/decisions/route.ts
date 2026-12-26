@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { parseOffsetDateTime } from "@/lib/date-time";
@@ -23,12 +23,8 @@ const MAX_REQUEST_BYTES = 1024 * 1024;
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, MAX_REQUEST_BYTES);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, MAX_REQUEST_BYTES);
+  if (response) return response;
   const action = typeof body.action === "string" ? body.action : "";
   if (!DECISION_ACTIONS.has(action)) return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   const supabase = await createClient();
@@ -67,25 +63,20 @@ export async function POST(req: NextRequest) {
   let data: unknown;
   let proposedDeadline: { applicationId: string; expiresAt: string | null } | undefined;
   let error: { code?: string; message: string } | null = null;
-  if (body?.action === "CREATE") {
+  if (action === "CREATE") {
     if (typeof body.outcome !== "string" || !DECISION_OUTCOMES.has(body.outcome as DecisionOutcome)) {
       return NextResponse.json({ error: "Invalid decision outcome" }, { status: 400 });
     }
     ({ data, error } = await supabase.rpc("create_decision", { target_cycle_id: String(body.cycleId ?? ""), target_application_id: String(body.applicationId ?? ""), target_outcome: body.outcome as DecisionOutcome, decision_reason: String(body.reason ?? "") }));
-  } else if (body?.action === "APPROVE") ({ data, error } = await supabase.rpc("approve_decision", { target_decision_id: String(body.decisionId ?? "") }));
-  else if (body?.action === "RELEASE") ({ data, error } = await supabase.rpc("release_decision", { target_decision_id: String(body.decisionId ?? "") }));
+  } else if (action === "APPROVE") ({ data, error } = await supabase.rpc("approve_decision", { target_decision_id: String(body.decisionId ?? "") }));
+  else if (action === "RELEASE") ({ data, error } = await supabase.rpc("release_decision", { target_decision_id: String(body.decisionId ?? "") }));
   else if (action === "RELEASE_PREFLIGHT") ({ data, error } = await supabase.rpc("decision_release_preflight", { target_cycle_id: cycleId }));
   else if (action === "RELEASE_ALL") {
-    if ("snapshot" in body) {
-      const snapshot = parseReleaseSnapshot(body.snapshot);
-      if (!snapshot) return NextResponse.json({ error: "Invalid release snapshot. Review the cohort again." }, { status: 400 });
-      ({ data, error } = await supabase.rpc("release_decision_batch", { target_cycle_id: cycleId, expected_decisions: snapshot }));
-    } else {
-      // Compatibility for existing aggregate clients; the reviewed UI always supplies a snapshot.
-      ({ data, error } = await supabase.rpc("release_ready_decisions", { target_cycle_id: cycleId }));
-    }
+    const snapshot = parseReleaseSnapshot(body.snapshot);
+    if (!snapshot) return NextResponse.json({ error: "Invalid release snapshot. Review the cohort again." }, { status: 400 });
+    ({ data, error } = await supabase.rpc("release_decision_batch", { target_cycle_id: cycleId, expected_decisions: snapshot }));
   }
-  else if (body?.action === "SET_DEADLINE") {
+  else if (action === "SET_DEADLINE") {
     const expiresAt = body.expiresAt === "" ? null : parseOffsetDateTime(body.expiresAt);
     if (body.expiresAt !== "" && !expiresAt) return NextResponse.json({ error: "Invalid deadline" }, { status: 400 });
     proposedDeadline = { applicationId: String(body.applicationId), expiresAt: expiresAt ? expiresAt.toISOString() : null };
@@ -94,15 +85,14 @@ export async function POST(req: NextRequest) {
       expires_at: proposedDeadline.expiresAt,
     }));
   }
-  else if (body?.action === "PREVIEW") ({ data, error } = await supabase.rpc("set_decision_preview", { target_decision_id: String(body.decisionId ?? ""), preview_text: String(body.preview ?? "") }));
+  else if (action === "PREVIEW") ({ data, error } = await supabase.rpc("set_decision_preview", { target_decision_id: String(body.decisionId ?? ""), preview_text: String(body.preview ?? "") }));
   else return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   if (error) {
     console.error("decision action failed", { action, code: error.code ?? "unknown" });
     if (action === "RELEASE_ALL" && error.code === "40001") {
       return NextResponse.json({ error: "The release cohort or readiness changed. Review the current outcomes before confirming again." }, { status: 409 });
     }
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
   if (action === "SET_DEADLINE") {
     if (data !== true || !proposedDeadline) {
@@ -116,7 +106,7 @@ export async function POST(req: NextRequest) {
     const labels = items ? { applicantLabels: Object.fromEntries(items.map((item) => [item.applicationId, applicantCode(item.applicationId)])) } : {};
     return NextResponse.json({ ...result, ...labels, ...(action === "RELEASE_ALL" ? { delivery: "QUEUED" } : {}) }, { status: action === "RELEASE_ALL" ? 202 : 200 });
   }
-  if (body.action === "RELEASE") {
+  if (action === "RELEASE") {
     // release_decision committed the durable outbox row in the same transaction.
     // Delivery cannot roll business state back, and temporary failures remain queued.
     const { data: notificationId, error: notificationLookupError } = await supabase.rpc("decision_notification_id", {
@@ -143,5 +133,5 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ decisionId: String(body.decisionId), released: true, notified: true, queued: false });
   }
-  return NextResponse.json(data ?? { ok: true }, { status: body.action === "CREATE" ? 201 : 200 });
+  return NextResponse.json(data ?? { ok: true }, { status: action === "CREATE" ? 201 : 200 });
 }

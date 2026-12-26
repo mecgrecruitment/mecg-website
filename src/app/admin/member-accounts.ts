@@ -18,8 +18,8 @@ type MembershipRow = {
 };
 
 // A person can hold more than one membership row in a cycle, so collapse them
-// to one account showing the strongest role. Shared by the pipeline, People,
-// and Rounds pages, which all need the same roster shape.
+// to one account showing the strongest role. Shared by the People and
+// Rounds pages, which both need the same roster shape.
 const ROLE_PRIORITY: readonly MemberRole[] = ["OWNER", "PANEL", "BOARD", "RECRUITMENT_COMMITTEE", "MEMBER"];
 
 export function memberAccountsFor(
@@ -36,7 +36,7 @@ export function memberAccountsFor(
     result.push({
       id: account.id,
       name: account.name,
-      role: ROLE_PRIORITY.find((role) => account.roles.includes(role)) ?? ("MEMBER" as MemberRole),
+      role: ROLE_PRIORITY.find((role) => account.roles.includes(role)) ?? "MEMBER",
       roles: [...new Set(account.roles)].sort((a, b) => ROLE_PRIORITY.indexOf(a) - ROLE_PRIORITY.indexOf(b)),
       active: account.active,
     });

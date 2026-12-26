@@ -13,16 +13,15 @@ export function countsTowardCoverage(status: string) {
 
 export function groupCaseCoverageState(
   statuses: readonly string[],
-  requiredEvaluators = REQUIRED_GROUP_CASE_EVALUATORS,
 ): { assigned: number; submitted: number; state: GroupCaseCoverageState } {
   const activeStatuses = statuses.filter(countsTowardCoverage);
   const assigned = activeStatuses.length;
   const submitted = activeStatuses.filter((status) => SUBMITTED_ASSIGNMENT_STATUSES.has(status)).length;
   const state = assigned === 0
     ? "UNASSIGNED"
-    : assigned < requiredEvaluators
+    : assigned < REQUIRED_GROUP_CASE_EVALUATORS
       ? "PARTIAL"
-      : submitted >= requiredEvaluators && submitted === assigned
+      : submitted >= REQUIRED_GROUP_CASE_EVALUATORS && submitted === assigned
         ? "SUBMITTED"
         : "IN_PROGRESS";
   return { assigned, submitted, state };

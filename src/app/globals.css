@@ -69,13 +69,9 @@
   --color-unsure: #fbbf24;
   --color-success-on-dark: #6ee7b7;
   --color-danger-on-dark: #fda4af;
-  --color-public-lit-glow: rgb(144 183 252 / 45%);
-  --color-public-lit-from: #4a6fbd;
-  --color-public-lit-to: #3f63af;
 }
 
 @theme inline {
-  --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-paper: var(--paper);
   --font-sans: var(--font-ui);
@@ -83,7 +79,6 @@
 }
 
 body {
-  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-ui), sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -148,7 +143,6 @@ textarea:focus-visible {
 
 .button-primary,
 .button-secondary,
-.button-dark,
 .button-light,
 .button-ghost-light {
   display: inline-flex;
@@ -156,8 +150,6 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 8px;
-  padding: 0.7rem 1.35rem;
   font-weight: 600;
   transition-property: transform, filter, background-color, color;
   transition-duration: var(--t-detent);
@@ -169,21 +161,17 @@ textarea:focus-visible {
 .button-primary:hover { filter: brightness(1.08); }
 .button-secondary { box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-mecg-navy); }
 .button-secondary:hover { background: var(--color-tint); }
-.button-dark { box-shadow: inset 0 0 0 1px var(--color-on-dark-line); color: white; }
-.button-dark:hover { background: var(--color-on-dark-fill); }
 .button-light { background: white; color: var(--color-mecg-blue); }
 .button-light:hover { background: var(--color-paper); }
 .button-ghost-light { box-shadow: inset 0 0 0 1px var(--color-on-dark-edge); color: white; }
 .button-ghost-light:hover { background: var(--color-on-dark-fill); }
 .button-primary:active,
 .button-secondary:active,
-.button-dark:active,
 .button-light:active,
 .button-ghost-light:active { transform: scale(0.96); }
 
 .button-primary:disabled,
 .button-secondary:disabled,
-.button-dark:disabled,
 .button-light:disabled,
 .button-ghost-light:disabled {
   cursor: not-allowed;
@@ -191,21 +179,13 @@ textarea:focus-visible {
   transform: none;
 }
 
-/*
- * Portal auth/workspace outer card: the single outermost card of a
- * full-bleed auth/workspace screen (login, apply, workspace loading/error).
- * Reserved for that one outer surface; content cards inside a workspace
- * stay rounded-2xl with a hairline per the rest of the design system.
- */
 .surface-card {
-  border-radius: 28px;
   box-shadow: var(--shadow-lift), inset 0 0 0 1px var(--color-line);
 }
 
 .field-control {
   min-height: 2.75rem;
   width: 100%;
-  border-radius: 0.75rem;
   background: var(--color-wash);
   padding-inline: 0.875rem;
   box-shadow: inset 0 0 0 1px var(--color-line-strong);
@@ -241,21 +221,6 @@ textarea:focus-visible {
 .eyebrow {
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.text-link {
-  display: inline-flex;
-  min-height: 2.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--color-mecg-blue);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  transition: color var(--t-detent) var(--ease-detent);
-}
-
-.text-link:hover {
-  color: var(--color-mecg-navy);
 }
 
 .workspace-stack {
@@ -333,8 +298,6 @@ details[open] > summary .disclosure-chevron {
   outline-offset: -1px;
 }
 
-/* Hash room ballot reveal. The result is readable as soon as the server seals it. */
-
 @media (prefers-reduced-motion: no-preference) {
   @keyframes step-forward {
     from {
@@ -400,7 +363,6 @@ details[open] > summary .disclosure-chevron {
 
   .button-primary:active,
   .button-secondary:active,
-  .button-dark:active,
   .button-light:active,
   .button-ghost-light:active,
   [class*="active:scale-"]:active {
@@ -487,18 +449,6 @@ details[open] > summary .disclosure-chevron {
   line-height: 0.95;
 }
 
-/* One poster word per page: compressed, heavy, set to fill the width. */
-.poster-word {
-  display: block;
-  font-family: var(--font-display), var(--font-ui);
-  font-stretch: normal;
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: var(--tracking-poster);
-  word-spacing: 0.06em;
-  overflow-wrap: anywhere;
-}
-
 [data-marketing] :is(.button-primary, .button-light, .button-secondary) {
   white-space: nowrap;
 }
@@ -514,21 +464,9 @@ details[open] > summary .disclosure-chevron {
   }
 }
 
-/* Blue question objects are lit from their top-left corner with neighbouring blues. */
-.public-lit {
-  background:
-    radial-gradient(120% 90% at 0% 0%, var(--color-public-lit-glow) 0%, transparent 60%),
-    linear-gradient(160deg, var(--color-public-lit-from) 0%, var(--color-public-lit-to) 100%);
-  color: white;
-}
-.public-lit :focus-visible { outline-color: white; }
-
 [data-marketing] .section-label {
   font-size: var(--text-sm);
   color: var(--color-mecg-blue);
-}
-.section-label[data-tone="dark"] {
-  color: var(--color-on-dark-muted);
 }
 
 /* Board consulting hub: markdown rendered at build time (src/lib/consulting-hub/render.ts). */

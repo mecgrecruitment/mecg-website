@@ -19,7 +19,7 @@ const readDismissed = (closesAt: string) => {
   try { return window.sessionStorage.getItem(DISMISS_KEY) === closesAt; } catch { return false; }
 };
 
-export function timeLeft(ms: number) {
+function timeLeft(ms: number) {
   if (ms <= 0) return null;
   const minutes = Math.floor(ms / 60_000);
   const days = Math.floor(minutes / 1440);

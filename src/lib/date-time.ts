@@ -13,22 +13,10 @@ const formatters = {
   }),
 };
 
-const badgeFormatter = new Intl.DateTimeFormat("en-US", {
-  timeZone: EASTERN_TIME_ZONE,
-  month: "short",
-  day: "2-digit",
-});
-
 export function formatEasternDateTime(value: string | Date, style: keyof typeof formatters = "medium") {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "Invalid date";
   return `${formatters[style].format(date)} ET`;
-}
-
-export function easternDateBadge(value: string | Date) {
-  const date = value instanceof Date ? value : new Date(value);
-  const parts = new Map(badgeFormatter.formatToParts(date).map((part) => [part.type, part.value]));
-  return { month: (parts.get("month") ?? "").toUpperCase(), day: parts.get("day") ?? "" };
 }
 
 const OFFSET_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|([+-])(\d{2}):(\d{2}))$/;

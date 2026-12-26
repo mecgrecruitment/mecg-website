@@ -25,3 +25,11 @@ test("schedule cancellation is rate limited before the RPC", async (t) => {
   const { POST } = await importRoute("limited");
   assert.equal((await POST(request({ action: "CANCEL_BUDDY", currentSlotId: "slot-1" }))).status, 429);
 });
+
+test("an inherited object key is not a schedule action", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimit: async () => true } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
+  const { POST } = await importRoute("inherited");
+  assert.equal((await POST(request({ action: "toString", currentSlotId: "slot-1" }))).status, 400);
+});

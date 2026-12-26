@@ -8,6 +8,8 @@ test("paths lose record ids and query strings but keep readable slugs", () => {
   assert.equal(normalizePath("/admin/rounds/3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b/"), "/admin/rounds/:id");
   assert.equal(normalizePath("/work/supply-chain-strategy-for-healthcare"), "/work/supply-chain-strategy-for-healthcare");
   assert.equal(normalizePath("/checkin/12345"), "/checkin/:id");
+  const token = "3f2a1b4c-5d6e-4f70-8a9b-0c1d2e3f4a5b".repeat(2);
+  assert.equal(normalizePath(`/checkin/${token}`), "/checkin/:id");
   assert.equal(normalizePath("https://evil.example/"), null);
 });
 

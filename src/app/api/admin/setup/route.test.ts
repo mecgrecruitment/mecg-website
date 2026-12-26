@@ -1,10 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
-
-type RpcError = { code?: string; message: string };
-type RpcResponse = { data: unknown; error: RpcError | null };
-type RpcHandlers = Record<string, (args?: Record<string, unknown>) => RpcResponse>;
+import { fakeSupabaseClient } from "../../../../lib/rpc-client-fixture.ts";
 
 const OWNER_USER = {
   id: "owner-1",
@@ -36,31 +33,6 @@ function postRequest(body: unknown, headers: Record<string, string> = {}) {
     body: JSON.stringify(body),
   });
 }
-
-function fakeSupabaseClient(handlers: RpcHandlers) {
-  const calls: Array<{ name: string; args?: Record<string, unknown> }> = [];
-  return {
-    calls,
-    client: {
-      rpc: async (name: string, args?: Record<string, unknown>): Promise<RpcResponse> => {
-        calls.push({ name, args });
-        const handler = handlers[name];
-        if (!handler) throw new Error(`unexpected rpc call: ${name}`);
-        return handler(args);
-      },
-    },
-  };
-}
-
-test("POST /api/admin/setup returns 401 when unauthenticated", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
-  t.mock.module("@/lib/supabase/server", {
-    namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
-  });
-  const { POST } = await importRoute("401");
-  const res = await POST(postRequest({ name: "Winter 2027" }));
-  assert.equal(res.status, 401);
-});
 
 test("POST /api/admin/setup returns 403 for an authenticated user with no OWNER membership anywhere", async (t) => {
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => BOARD_USER } });

@@ -35,11 +35,8 @@ export async function GET(req: NextRequest) {
   const cycleId = req.nextUrl.searchParams.get("cycleId");
   if (!cycleId || cycleId.length > 240) return respond({ error: "Reload the application before checking submission status." }, 400, "CYCLE_REQUIRED");
   const supabase = await createClient();
-  const rpc = supabase.rpc.bind(supabase) as unknown as (
-    name: "my_application_submission_status",
-  ) => Promise<{ data: unknown; error: { message?: string } | null }>;
   let result;
-  try { result = await rpc("my_application_submission_status"); } catch {
+  try { result = await supabase.rpc("my_application_submission_status"); } catch {
     return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE");
   }
   if (result.error) return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE");
@@ -54,6 +51,5 @@ export async function GET(req: NextRequest) {
   } catch { return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE"); }
   if (match.error) return respond({ error: "Application status is temporarily unavailable. Try again shortly." }, 503, "SERVICE_UNAVAILABLE");
   if (!match.data) return respond({ application: null }, 200);
-  if (match.data.id !== status.applicationId) return respond({ error: "Application status is temporarily unavailable." }, 503, "INVALID_STATUS_RESPONSE");
   return respond({ application: { ...status, cycleId } }, 200);
 }

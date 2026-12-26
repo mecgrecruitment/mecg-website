@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, type CurrentUser } from "@/lib/auth";
-import { mapRpcErrorVerbose } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { createClient } from "@/lib/supabase/server";
 import { exportFilename, parseExport, projectsCsv, recordsCsv, type ExportSection } from "@/lib/cycle-records/model";
 
@@ -38,8 +38,7 @@ export async function GET(request: Request) {
   const { data, error } = await client.rpc("export_cycle_records", { c: cycleId, section });
   if (error) {
     console.error("export_cycle_records failed", error);
-    const mapped = mapRpcErrorVerbose(error, "The records could not be exported.");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "The records could not be exported.", { verbose: true });
   }
   const exported = parseExport(data);
   if (!exported || exported.cycle.id !== cycleId) {
@@ -68,8 +67,7 @@ export async function POST(request: Request) {
   const client = await createClient();
   const { data, error } = await client.rpc("archive_cycle_records", { c: cycleId });
   if (error) {
-    const mapped = mapRpcErrorVerbose(error, "The cycle could not be archived. Reload to check its status.");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "The cycle could not be archived. Reload to check its status.", { verbose: true });
   }
   const changed = !!data && typeof data === "object" && (data as { changed?: unknown }).changed === true;
   return NextResponse.json({ ok: true, changed });

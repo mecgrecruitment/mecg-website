@@ -118,41 +118,9 @@ export const LARGE_GEAR = gear(LARGE_TEETH, largeX, largeY, AXIS + Math.PI / LAR
 export const GEARS_VIEWBOX = `0 0 ${fmt(smallX + smallTip + PAD)} ${fmt(largeY + largeTip + PAD)}`;
 
 /**
- * The home page's gear train: the same teeth at more sizes, one gear per year of the story and one for
- * the reader. Each entry says which way the gear sits from the one before it, in degrees (0 is right, 90 is down).
+ * The one gear behind the home and Join stages. Its resting angle (75 degrees) and turn ratio are
+ * those of the fourth gear in the train that was once drawn.
  */
-const TRAIN: readonly { teeth: number; bearing?: number }[] = [
-  { teeth: 8 },
-  { teeth: 12, bearing: 55 },
-  { teeth: 16, bearing: 5 },
-  { teeth: 20, bearing: -70 },
-];
-
-type TrainGear = ReturnType<typeof gear> & { ratio: number };
-
-export function gearTrain(train: readonly { teeth: number; bearing?: number }[]): TrainGear[] {
-  const gears: TrainGear[] = [];
-  let phase = 0;
-  train.forEach(({ teeth, bearing = 0 }, index) => {
-    const previous = gears[index - 1];
-    if (!previous) {
-      gears.push({ ...gear(teeth, 0, 0, phase), ratio: 1 });
-      return;
-    }
-    const angle = (bearing * Math.PI) / 180;
-    const apart = (MODULE * (previous.teeth + teeth)) / 2;
-    // Wherever the last gear's tooth sits off the line of centres, a gap of this one meets it there.
-    const offset = phase - angle;
-    phase = angle + Math.PI - (offset * previous.teeth) / teeth + Math.PI / teeth;
-    gears.push({
-      ...gear(teeth, previous.cx + apart * Math.cos(angle), previous.cy + apart * Math.sin(angle), phase),
-      // Neighbours turn opposite ways, slower as they get larger.
-      ratio: (-previous.ratio * previous.teeth) / teeth,
-    });
-  });
-  return gears;
-}
-
-export const STORY_TRAIN = gearTrain(TRAIN);
+export const STORY_GEAR = { ...gear(20, 0, 0, (75 * Math.PI) / 180), ratio: -0.4 };
 /** Join's wheel: one large gear in the logo's tooth shape. Four teeth apart is 22.5 degrees, one trait to the next. */
 export const LOOK_WHEEL = gear(64, 0, 0, 0);

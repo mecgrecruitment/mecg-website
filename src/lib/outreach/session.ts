@@ -7,7 +7,7 @@ import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import { check } from "./contract.ts";
 import { withActor, fingerprint, equal, type Runtime } from "./database.ts";
 import { secret, runtimeFor } from "./runtime.ts";
-import { outreachRole } from "./access.ts";
+import { canAccessOutreach } from "./access.ts";
 
 let instance: Runtime | undefined;
 export function webRuntime() {
@@ -60,8 +60,8 @@ export async function teamSession(requireGoogle = true) {
   check(process.env.MECG_OUTREACH_ENABLED === "true", "Outreach is unavailable.", 404);
   const user = await websiteUser();
   check(user, "Sign in to the member workspace.", 401);
-  const actor = await outreachRole(user);
-  check(actor, "Access to this board workspace is restricted.", 403);
+  check(canAccessOutreach(user), "Access to this board workspace is restricted.", 403);
+  const actor = { id: user.id, name: user.name, role: "admin" as const };
   const [membership, clerk, profile, jar] = await Promise.all([
     selectWorkspaceMembership(user),
     auth(),

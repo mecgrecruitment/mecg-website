@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { after, NextResponse } from "next/server";
-import { mapRpcError } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { checkinThanksEmail, nextEventAfterCheckin } from "@/lib/checkin-thanks";
 import { sendEmail } from "@/lib/email";
@@ -18,8 +18,7 @@ export async function POST(
   const { data, error } = await supabase.rpc("check_in", { raw_token: token });
   if (error) {
     console.error("check_in failed", error);
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
   // First check-in only: thank them and name the next public event. Sent after the response so
   // a slow mail provider never holds up the line at the door.

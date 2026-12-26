@@ -3,6 +3,9 @@
 // them so a bad form fails before a round trip, and parse the response so a
 // malformed read shows the unavailable state instead of guesses.
 
+import { isRecord } from "../guards.ts";
+import { hasExactly, includes, isIsoDate, textParsers } from "../model-fields.ts";
+
 export const handoffStatuses = ["OPEN", "COMPLETE", "CANCELLED"] as const;
 export type HandoffStatus = typeof handoffStatuses[number];
 export const statusLabels: Record<HandoffStatus, string> = { OPEN: "In progress", COMPLETE: "Complete", CANCELLED: "Cancelled" };
@@ -53,28 +56,13 @@ const itemKeys = ["id", "kind", "label", "detail", "done"] as const;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function hasExactly(value: Record<string, unknown>, keys: readonly string[]) {
-  const own = Object.keys(value);
-  return own.length === keys.length && own.every((key) => keys.includes(key));
-}
-function includes<T extends string>(list: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && uuid.test(value);
-}
-export function isIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "0001-01-01") return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function parseItem(value: unknown): ItemInput | string {
   const bad = "Check the checklist items.";
-  if (!isObject(value) || !hasExactly(value, itemKeys)) return bad;
+  if (!isRecord(value) || !hasExactly(value, itemKeys)) return bad;
   if (value.id !== null && !isUuid(value.id)) return bad;
   if (!includes(itemKinds, value.kind)) return bad;
   if (typeof value.label !== "string" || !value.label.trim() || value.label.trim().length > LABEL_LIMIT) return `Give every item a label (up to ${LABEL_LIMIT} characters).`;
@@ -84,7 +72,7 @@ function parseItem(value: unknown): ItemInput | string {
 }
 
 export function parseHandoffInput(input: unknown): Parsed<HandoffInput> {
-  if (!isObject(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid handoff form." };
+  if (!isRecord(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid handoff form." };
   if (typeof input.roleTitle !== "string" || !input.roleTitle.trim() || input.roleTitle.trim().length > ROLE_LIMIT) return { ok: false, error: `Name the role being handed over (up to ${ROLE_LIMIT} characters).` };
   if (!isUuid(input.outgoingId)) return { ok: false, error: "Choose the outgoing officer." };
   if (input.incomingId !== null && !isUuid(input.incomingId)) return { ok: false, error: "Choose the incoming officer." };
@@ -110,35 +98,29 @@ export function parseHandoffInput(input: unknown): Parsed<HandoffInput> {
   };
 }
 
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new Error("Invalid handoff response");
-  return value;
-}
-function nullableText(value: unknown): string | null {
-  return value === null ? null : text(value);
-}
+const { text, nullableText } = textParsers("Invalid handoff response");
 
 function parseAccess(value: unknown): PersonAccess {
-  if (!isObject(value) || !Array.isArray(value.roles) || !Array.isArray(value.reviewerGrants)) throw new Error("Invalid handoff access");
+  if (!isRecord(value) || !Array.isArray(value.roles) || !Array.isArray(value.reviewerGrants)) throw new Error("Invalid handoff access");
   return {
     roles: value.roles.map((role: unknown) => {
-      if (!isObject(role)) throw new Error("Invalid handoff access");
+      if (!isRecord(role)) throw new Error("Invalid handoff access");
       return { cycleId: text(role.cycleId), cycleName: nullableText(role.cycleName), role: text(role.role) };
     }),
     reviewerGrants: value.reviewerGrants.map((grant: unknown) => {
-      if (!isObject(grant)) throw new Error("Invalid handoff access");
+      if (!isRecord(grant)) throw new Error("Invalid handoff access");
       return { cycleId: text(grant.cycleId), cycleName: nullableText(grant.cycleName), tool: text(grant.tool) };
     }),
   };
 }
 
 function parseHandoff(value: unknown): Handoff {
-  if (!isObject(value) || !Array.isArray(value.items) || !isObject(value.access)) throw new Error("Invalid handoff response");
+  if (!isRecord(value) || !Array.isArray(value.items) || !isRecord(value.access)) throw new Error("Invalid handoff response");
   const {
     id, outgoingName, incomingName, items, access, revision, completedAt, createdAt, updatedAt, createdByName, updatedByName, ...rest
   } = value;
   const itemList = (items as unknown[]).map((item) => {
-    if (!isObject(item)) throw new Error("Invalid handoff item");
+    if (!isRecord(item)) throw new Error("Invalid handoff item");
     const { doneAt, doneByName, ...input } = item;
     const parsed = parseItem(input);
     if (typeof parsed === "string" || parsed.id === null) throw new Error("Invalid handoff item");
@@ -157,11 +139,11 @@ function parseHandoff(value: unknown): Handoff {
 }
 
 export function parseHandoffBoard(value: unknown): HandoffBoard {
-  if (!isObject(value) || !Array.isArray(value.handoffs) || !Array.isArray(value.people)) throw new Error("Invalid handoff response");
+  if (!isRecord(value) || !Array.isArray(value.handoffs) || !Array.isArray(value.people)) throw new Error("Invalid handoff response");
   return {
     handoffs: value.handoffs.map(parseHandoff),
     people: value.people.map((person: unknown) => {
-      if (!isObject(person) || !isUuid(person.id)) throw new Error("Invalid handoff person");
+      if (!isRecord(person) || !isUuid(person.id)) throw new Error("Invalid handoff person");
       return { id: person.id, name: text(person.name) };
     }),
   };

@@ -8,7 +8,7 @@ import styles from "./placement-carousel.module.css";
 const featuredEmployers = [
   "BCG", "Deloitte", "PwC", "EY",  "Goldman Sachs", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.", "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Palantir", "Disney", "General Motors", "IBM", "Lockheed Martin", "Capital One",
   "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research",
-  "Crowe", "Stellantis", "Abercrombie & Fitch", "Ally", "Cummins",
+  "Crowe", "Stellantis", "Cummins",
 ];
 const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
 

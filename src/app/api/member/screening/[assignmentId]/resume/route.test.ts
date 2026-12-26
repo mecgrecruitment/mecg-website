@@ -48,6 +48,16 @@ test("GET screening resume returns 404 when the RPC reports P0002", async (t) =>
   assert.equal((await res.json()).error, "Not found");
 });
 
+test("GET screening resume reports a failed authorization check as 503, not Forbidden", async (t) => {
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
+  t.mock.module("@/lib/supabase/server", {
+    namedExports: { createClient: async () => client({ data: null, error: { code: "XX000", message: "failed" } }) },
+  });
+  t.mock.method(console, "error", () => {});
+  const { GET } = await importRoute("503");
+  assert.equal((await GET(getRequest(), { params })).status, 503);
+});
+
 test("GET screening resume proxies the signed URL's bytes as an inline PDF", async (t) => {
   t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {

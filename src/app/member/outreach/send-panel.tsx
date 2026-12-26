@@ -320,7 +320,7 @@ export default function SendPanel({
           </button>
         </div>
       )}
-      {hand.outcome === "replied" && (
+      {(hand.outcome === "replied" || (hand.closed && hand.sent[0] && !hand.outcome)) && (
         <button
           type="button"
           disabled={saving || !hand.mine}

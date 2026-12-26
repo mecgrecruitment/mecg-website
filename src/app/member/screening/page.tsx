@@ -1,5 +1,5 @@
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
-import { selectWorkspaceMembership, requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
+import { selectWorkspaceMembership } from "@/lib/workspace-cycle";
 import Link from "@/components/workspace-link";
 import { requireMember } from "@/lib/auth";
 import WorkspaceHeader from "@/components/workspace-header";
@@ -11,21 +11,15 @@ import StatusPill from "@/components/status-pill";
 import { assignmentStatusLabel } from "@/lib/labels";
 import { parseScreeningProgress, screeningDeadlineLabel } from "./screening-draft";
 
-function statusTone(status: ScreeningQueueItem["assignment_status"]) {
-  if (status === "ASSIGNED") return "orange" as const;
-  if (status === "RECUSED") return "neutral" as const;
-  return "navy" as const;
-}
-
 export default async function ScreeningQueuePage() {
   const user = await requireMember();
   const cycle = await selectWorkspaceMembership(user, ["RECRUITMENT_COMMITTEE", "BOARD", "OWNER"]);
-  const cycleId = cycle?.cycleId ?? await requestedWorkspaceCycleId();
   if (!cycle) return <main className="mx-auto max-w-3xl p-8"><p className="text-muted">You are not enrolled as an application reviewer.</p></main>;
+  const { cycleId } = cycle;
   const supabase = await createClient();
   const [{ data: queue, error }, { data: rawContext, error: contextError }] = await Promise.all([
-    screeningRpc<ScreeningQueueItem[]>(supabase, "my_screening_queue", { target_cycle_id: cycle.cycleId }),
-    screeningRpc<unknown>(supabase, "screening_reviewer_context", { target_cycle_id: cycle.cycleId }),
+    screeningRpc<ScreeningQueueItem[]>(supabase, "my_screening_queue", { target_cycle_id: cycleId }),
+    screeningRpc<unknown>(supabase, "screening_reviewer_context", { target_cycle_id: cycleId }),
   ]);
   if (error) throw new Error(error.message);
   if (contextError) throw new Error(contextError.message);
@@ -41,7 +35,7 @@ export default async function ScreeningQueuePage() {
         title="Application review"
         description="Review only the evidence in each application. You cannot see who wrote it, so do not try to identify applicants or discuss assignments with other reviewers."
       />
-      <WorkspaceNav user={user} cycleId={cycle.cycleId} current="/member/screening" />
+      <WorkspaceNav user={user} cycleId={cycleId} current="/member/screening" />
       <section className="queue-progress grid gap-3 rounded-xl bg-mecg-navy p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
           <p className="text-sm text-white/70">Your private progress</p>
@@ -71,7 +65,7 @@ export default async function ScreeningQueuePage() {
                   <article key={item.assignment_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="flex items-center gap-3">
                       <p className="font-mono text-xs text-muted">{item.candidate_code}</p>
-                      <StatusPill tone={statusTone(item.assignment_status)}>{assignmentStatusLabel(item.assignment_status)}</StatusPill>
+                      <StatusPill tone="orange">{assignmentStatusLabel(item.assignment_status)}</StatusPill>
                     </div>
                     <Link href={withWorkspaceCycle(`/member/screening/${item.assignment_id}`, cycleId)} className="button-secondary text-sm">Open</Link>
                   </article>

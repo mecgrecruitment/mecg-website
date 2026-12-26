@@ -3,6 +3,7 @@
 // mirror them so a bad form fails before a round trip, and parse responses so
 // a malformed read shows the unavailable state instead of guesses.
 import { cityByKey, matchCity } from "./cities.ts";
+import { isRecord } from "../guards.ts";
 
 export const placementKinds = ["INTERNSHIP", "FULL_TIME"] as const;
 export type PlacementKind = typeof placementKinds[number];
@@ -34,17 +35,13 @@ export type PlacementsMap = { canManageAll: boolean; entries: Placement[]; alumn
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
 export function lastYear(now = new Date()): number {
   return now.getFullYear() + 2;
 }
 
 export function parsePlacementInput(input: unknown, now = new Date()): Parsed<PlacementInput> {
   const keys = ["kind", "year", "employer", "role", "cityKey", "personName"];
-  if (!isObject(input) || Object.keys(input).length !== keys.length || !keys.every((key) => key in input)) return { ok: false, error: "Invalid placement form." };
+  if (!isRecord(input) || Object.keys(input).length !== keys.length || !keys.every((key) => key in input)) return { ok: false, error: "Invalid placement form." };
   const { kind, year } = input;
   if (typeof kind !== "string" || !(placementKinds as readonly string[]).includes(kind)) return { ok: false, error: "Choose internship or full-time." };
   if (typeof year !== "number" || !Number.isInteger(year) || year < FIRST_YEAR || year > lastYear(now)) return { ok: false, error: `Choose a year from ${FIRST_YEAR} to ${lastYear(now)}.` };
@@ -66,7 +63,7 @@ function str(value: unknown): string {
 }
 
 function parsePlacement(value: unknown): Placement {
-  if (!isObject(value)) throw new Error("Invalid placements response");
+  if (!isRecord(value)) throw new Error("Invalid placements response");
   const { isMine, isBoardEntry, name, kind, year, revision } = value;
   if (typeof isMine !== "boolean" || typeof isBoardEntry !== "boolean") throw new Error("Invalid placements response");
   if (name !== null && typeof name !== "string") throw new Error("Invalid placements response");
@@ -80,13 +77,13 @@ function parsePlacement(value: unknown): Placement {
 }
 
 function parseAlumni(value: unknown): AlumniPin {
-  if (!isObject(value)) throw new Error("Invalid placements response");
+  if (!isRecord(value)) throw new Error("Invalid placements response");
   if (value.name !== null && typeof value.name !== "string") throw new Error("Invalid placements response");
   return { id: str(value.id), name: value.name, employer: str(value.employer), role: str(value.role), location: str(value.location), gradTerm: str(value.gradTerm) };
 }
 
 export function parsePlacementsMap(value: unknown): PlacementsMap {
-  if (!isObject(value) || typeof value.canManageAll !== "boolean" || !Array.isArray(value.entries) || !Array.isArray(value.alumni)) throw new Error("Invalid placements response");
+  if (!isRecord(value) || typeof value.canManageAll !== "boolean" || !Array.isArray(value.entries) || !Array.isArray(value.alumni)) throw new Error("Invalid placements response");
   return { canManageAll: value.canManageAll, entries: value.entries.map(parsePlacement), alumni: value.alumni.map(parseAlumni) };
 }
 
@@ -104,7 +101,7 @@ export type Pin = {
   detail: string;
 };
 
-/** "internship-2026", "full-time" (every full-time job), "alumni" or "all". */
+/** "internship-2026", "alumni" (includes full-time) or "all". */
 export type FilterKey = string;
 export type Filter = { key: FilterKey; label: string; count: number };
 

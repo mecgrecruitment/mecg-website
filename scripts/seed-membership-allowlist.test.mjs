@@ -3,18 +3,18 @@ import test from "node:test";
 import { buildAllowlistPlan } from "./seed-membership-allowlist.mjs";
 
 test("a valid roster normalizes the email and keeps the name as a note", () => {
-  assert.deepEqual(buildAllowlistPlan("Aoste@umich.edu,board,Abigail Osterhart\nzed@umich.edu,MEMBER,\n"), [
-    { email: "aoste@umich.edu", role: "BOARD", note: "Abigail Osterhart" },
-    { email: "zed@umich.edu", role: "MEMBER", note: null },
+  assert.deepEqual(buildAllowlistPlan("Dana.Example@example.invalid,board,Dana Example\nzed@example.invalid,MEMBER,\n"), [
+    { email: "dana.example@example.invalid", role: "BOARD", note: "Dana Example" },
+    { email: "zed@example.invalid", role: "MEMBER", note: null },
   ]);
 });
 
 test("OWNER is never granted from a roster", () => {
-  assert.throws(() => buildAllowlistPlan("aoste@umich.edu,OWNER,Abigail Osterhart\n"), /OWNER/);
+  assert.throws(() => buildAllowlistPlan("dana.example@example.invalid,OWNER,Dana Example\n"), /OWNER/);
 });
 
 test("an unknown role is refused rather than silently downgraded", () => {
-  assert.throws(() => buildAllowlistPlan("aoste@umich.edu,ADMIN,Abigail Osterhart\n"), /unknown role/);
+  assert.throws(() => buildAllowlistPlan("dana.example@example.invalid,ADMIN,Dana Example\n"), /unknown role/);
 });
 
 test("a duplicate email is refused, including one that differs only by case", () => {

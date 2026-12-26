@@ -21,7 +21,7 @@ const [input, folder, on] = process.argv.slice(2);
 if (!input || !folder || !on)
   throw Error("Usage: node triage.ts private/projection.json private/results YYYY-MM-DD");
 const asOf = z.iso.date().parse(on);
-if (resolve(folder).startsWith(resolve(process.cwd()) + "/")) throw Error("Keep exports outside the website");
+if ((resolve(folder) + "/").startsWith(resolve(process.cwd()) + "/")) throw Error("Keep exports outside the website");
 const bank = JSON.parse(readFileSync(input, "utf8"));
 type Previous = {
   priorCompanyName?: string;
