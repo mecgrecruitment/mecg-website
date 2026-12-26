@@ -1,19 +1,20 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+
+const require = createRequire(import.meta.url);
 
 // Plain `node --test` has no bundler, so it can't resolve two things this
 // repo's app code relies on webpack/turbopack for: Next's extensionless
 // "next/server" subpath export, and the "@/*" -> "./src/*" tsconfig path
 // alias. This resolve hook teaches Node's own ESM loader both mappings so
 // route handlers can be imported (and t.mock.module'd) directly in tests.
-export async function resolve(specifier, context, nextResolve) {
+export function resolve(specifier, context, nextResolve) {
   // Next ships extensionless subpaths ("next/server", "next/image", ...) that
   // only a bundler resolves; fall back to the ".js" file Node can find.
   if (specifier.startsWith("next/") && !specifier.endsWith(".js")) {
     try {
-      return await nextResolve(specifier, context);
+      return nextResolve(specifier, context);
     } catch {
       return nextResolve(`${specifier}.js`, context);
     }
@@ -30,11 +31,13 @@ export async function resolve(specifier, context, nextResolve) {
   return nextResolve(specifier, context);
 }
 
-// Node strips types but does not compile JSX.
-export async function load(url, context, nextLoad) {
+// Node strips types but does not compile JSX. The compiler is slow to load, so
+// only a test that reaches a component pays for it.
+export function load(url, context, nextLoad) {
   const file = new URL(url);
   if (file.protocol !== "file:" || !file.pathname.endsWith(".tsx")) return nextLoad(url, context);
-  const { outputText } = ts.transpileModule(await readFile(file, "utf8"), {
+  const ts = require("typescript");
+  const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   });
   return { format: "module", source: outputText, shortCircuit: true };
