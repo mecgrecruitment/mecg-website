@@ -1,3 +1,6 @@
+export const CYCLE_STATUSES = ["DRAFT", "OPEN", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"] as const;
+export const ROUND_STATUSES = ["DRAFT", "PUBLISHED", "ACTIVE", "FROZEN", "FINALIZED", "ARCHIVED"] as const;
+
 const CYCLE_TRANSITIONS: Record<string, string[]> = {
   DRAFT: ["OPEN"],
   OPEN: ["IN_PROCESS"],
@@ -102,11 +105,11 @@ export function isPipelineStatus(status: string): status is PipelineStatus {
 
 export const DECIDED_PIPELINE_STATUSES: ReadonlySet<PipelineStatus> = new Set(["OFFERED", "WAITLISTED", "REJECTED", "WITHDRAWN"]);
 
-const ANSWER_KEY = /^[a-z][a-z0-9_]*$/;
-const MAX_ANSWER_KEY_LENGTH = 80;
-const MAX_ANSWERS = 50;
-const MAX_ANSWER_LENGTH = 8000;
-const MAX_ANSWERS_LENGTH = 40000;
+export const ANSWER_KEY = /^[a-z][a-z0-9_]*$/;
+export const MAX_ANSWER_KEY_LENGTH = 80;
+export const MAX_ANSWERS = 50;
+export const MAX_ANSWER_LENGTH = 8000;
+export const MAX_ANSWERS_LENGTH = 40000;
 
 export const APPLICATION_FIELD_LIMITS = {
   name: 120,
@@ -144,10 +147,6 @@ function optionalText(value: unknown, max: number) {
   return text;
 }
 
-function validUrl(value: string | null) {
-  return isValidOptionalUrl(value ?? "");
-}
-
 function parseAnswers(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const entries = Object.entries(value as Record<string, unknown>);
@@ -179,11 +178,7 @@ function restoreAnswers(raw: unknown) {
 }
 
 // submit_application enforces `^[a-z][a-z0-9]{1,15}$` on lower(trim(uniqname)).
-// The form used to check only that the field was non-empty and this parser only
-// capped the length, so "j.smith", an email address, or a leading digit passed
-// both and was refused by the database at the final step. mapRpcError returns a
-// generic message, so the applicant was told "Could not submit application" with
-// no way to know why. Keep this identical to the SQL.
+// Keep this identical to the SQL.
 export const UNIQNAME_PATTERN = /^[a-z][a-z0-9]{1,15}$/;
 
 export function isValidUniqname(value: string): boolean {
@@ -226,7 +221,7 @@ export function parseApplicationIntake(body: unknown, email: string) {
   const accessibilityNotes = optionalText(input.accessibilityNotes, APPLICATION_FIELD_LIMITS.accessibilityNotes);
   if ([preferredName, phone, major, linkedinUrl, resumeStoragePath, uniqname, college, gradTerm, accessibilityNotes].includes(undefined)) return null;
   if (phone !== null && phone !== undefined && !isValidOptionalPhone(phone)) return null;
-  if (!major || !uniqname || !isValidUniqname(uniqname) || !college || !COLLEGES.includes(college as (typeof COLLEGES)[number]) || !validUrl(linkedinUrl ?? null)) return null;
+  if (!major || !uniqname || !isValidUniqname(uniqname) || !college || !COLLEGES.includes(college as (typeof COLLEGES)[number]) || !isValidOptionalUrl(linkedinUrl ?? "")) return null;
   const classYear = CLASS_YEARS.includes(input.classYear as ClassYear) ? (input.classYear as ClassYear) : undefined;
   if (classYear === undefined || !resumeStoragePath) return null;
   const answers = parseAnswers(input.answers);
@@ -286,13 +281,4 @@ export function parseApplicationDraft(value: unknown): ApplicationDraft | null {
     answers: restoreAnswers(input.answers),
     resumeStoragePath: text("resumeStoragePath", APPLICATION_FIELD_LIMITS.resumeStoragePath),
   };
-}
-
-export function hasExactCriterionSet(
-  expectedIds: string[],
-  submittedIds: string[],
-) {
-  if (expectedIds.length !== submittedIds.length) return false;
-  const submitted = new Set(submittedIds);
-  return submitted.size === expectedIds.length && expectedIds.every((id) => submitted.has(id));
 }

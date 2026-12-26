@@ -47,7 +47,6 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       rename: p.companyNameSource
         ? {
             url: p.companyNameSource,
-            quote: p.companyNameQuote,
             old: p.priorCompanyName,
             checked: p.companyNameChecked,
           }
@@ -64,14 +63,12 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       parked: r.pausedPool,
       conflict: r.conflict,
       status: p.queue,
-      origin: p.source,
       website: r.website,
       checked: r.liveOn,
       retain: c.retainUntil,
       evidence: r.evidence,
       activity: r.activity,
       verification: p.passageChecked,
-      prior: p.priorMatch,
       second,
       size: r.sizeSignal ?? undefined,
       yc: r.directoryStaff ?? undefined,
@@ -94,11 +91,10 @@ function extract({ companies, review, summary }: VerifiedBatch) {
       packet: item?.packet,
       examples: order ? examples : undefined,
       manual: p.issues,
-      history: p.previousState,
     };
   });
   rows.sort((a, b) => (a.order || Infinity) - (b.order || Infinity) || a.name.localeCompare(b.name, "en"));
-  return { date: summary.asOf, total: summary.inputRows, absorbed: summary.absorbed, rows };
+  return { date: summary.asOf, total: summary.inputRows, rows };
 }
 const asset = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)));
 export function privateReport(batch: VerifiedBatch) {

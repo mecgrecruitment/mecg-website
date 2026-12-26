@@ -9,7 +9,9 @@ export function summarizeLinks(
   signups: ReadonlyArray<{ how_heard: string | null }>,
   now: Date,
 ): LinkSummaryRow[] {
-  const weekStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // day is the Detroit date, so the window starts six Detroit days back.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Detroit" }).format(now);
+  const weekStart = new Date(Date.parse(today) - 6 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const rows = new Map<string, LinkSummaryRow>();
   const row = (source: string) => {
     let entry = rows.get(source);

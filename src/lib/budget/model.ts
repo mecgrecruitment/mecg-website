@@ -4,6 +4,9 @@
 // malformed read shows the unavailable state instead of guesses.
 // This is an approval log only: nothing here moves money.
 
+import { isRecord } from "../guards.ts";
+import { hasExactly, includes, isIsoDate, textParsers } from "../model-fields.ts";
+
 export const requestKinds = ["REIMBURSEMENT", "PURCHASE"] as const;
 export type RequestKind = typeof requestKinds[number];
 export const kindLabels: Record<RequestKind, string> = {
@@ -56,34 +59,17 @@ export const NOTES_LIMIT = 2000;
 export const URL_LIMIT = 500;
 export const DECISION_NOTE_LIMIT = 1000;
 export const PAYMENT_NOTE_LIMIT = 200;
-export const MAX_CENTS = 1_000_000;
+const MAX_CENTS = 1_000_000;
 const inputKeys = ["kind", "title", "category", "amountCents", "spentOn", "receiptUrl", "notes"] as const;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function hasExactly(value: Record<string, unknown>, keys: readonly string[]) {
-  const own = Object.keys(value);
-  return own.length === keys.length && own.every((key) => keys.includes(key));
-}
-function includes<T extends string>(list: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
-
-export function isIsoDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "0001-01-01") return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 // Same rule as the database: https, no whitespace, at most 500 characters.
-export function isReceiptUrl(value: string): boolean {
+function isReceiptUrl(value: string): boolean {
   return value.length <= URL_LIMIT && /^https:\/\/\S+$/.test(value);
 }
 
-export function isAmountCents(value: unknown): value is number {
+function isAmountCents(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_CENTS;
 }
 
@@ -101,7 +87,7 @@ export function formatCents(cents: number): string {
 }
 
 export function parseBudgetRequestInput(input: unknown): Parsed<BudgetRequestInput> {
-  if (!isObject(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid request form." };
+  if (!isRecord(input) || !hasExactly(input, inputKeys)) return { ok: false, error: "Invalid request form." };
   if (!includes(requestKinds, input.kind)) return { ok: false, error: "Choose what you are asking for." };
   if (typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > TITLE_LIMIT) return { ok: false, error: `Say what the money is for (up to ${TITLE_LIMIT} characters).` };
   if (!includes(budgetCategories, input.category)) return { ok: false, error: "Choose a budget area." };
@@ -122,7 +108,7 @@ export type ActionPayload = Record<string, never> | { note: string } | { paidOn:
 
 // The payload each action takes, trimmed, or the reason it is refused.
 export function parseActionPayload(action: BudgetAction, input: unknown): Parsed<ActionPayload> {
-  if (!isObject(input)) return { ok: false, error: "Invalid form." };
+  if (!isRecord(input)) return { ok: false, error: "Invalid form." };
   if (action === "WITHDRAW") return hasExactly(input, []) ? { ok: true, value: {} } : { ok: false, error: "Invalid form." };
   if (action === "MARK_PAID") {
     if (!hasExactly(input, ["paidOn", "paymentNote"])) return { ok: false, error: "Invalid form." };
@@ -137,20 +123,14 @@ export function parseActionPayload(action: BudgetAction, input: unknown): Parsed
   return { ok: true, value: { note } };
 }
 
-function text(value: unknown): string {
-  if (typeof value !== "string") throw new Error("Invalid budget response");
-  return value;
-}
-function nullableText(value: unknown): string | null {
-  return value === null ? null : text(value);
-}
+const { text, nullableText } = textParsers("Invalid budget response");
 
 // Stored rows are read leniently: the database already enforced its own
 // limits, and its whitespace and length rules count characters slightly
 // differently from JavaScript, so one stored row must not blank the whole
 // list. Only the shape, the enums and a safe receipt link are required here.
 function parseRequest(value: unknown): BudgetRequest {
-  if (!isObject(value)) throw new Error("Invalid budget response");
+  if (!isRecord(value)) throw new Error("Invalid budget response");
   const { id, kind, title, category, amountCents, spentOn, receiptUrl, notes, status, isMine, requesterName, decisionNote, decidedAt, decidedByName, paidOn, paymentNote, paidRecordedByName, revision, createdAt, updatedAt } = value;
   if (!includes(requestKinds, kind) || !includes(budgetCategories, category) || !includes(requestStatuses, status) || typeof isMine !== "boolean") throw new Error("Invalid budget response");
   if (typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) || amountCents < 1) throw new Error("Invalid budget response");
@@ -168,7 +148,7 @@ function parseRequest(value: unknown): BudgetRequest {
 }
 
 export function parseBudgetRequestList(value: unknown): BudgetRequestList {
-  if (!isObject(value) || !Array.isArray(value.requests)) throw new Error("Invalid budget response");
+  if (!isRecord(value) || !Array.isArray(value.requests)) throw new Error("Invalid budget response");
   return { requests: value.requests.map(parseRequest) };
 }
 

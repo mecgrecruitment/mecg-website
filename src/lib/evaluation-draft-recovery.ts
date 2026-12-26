@@ -1,11 +1,11 @@
+import { MAX_EVIDENCE_LENGTH, MAX_NOTE_LENGTH } from "./evaluation-limits";
+import { isRecord } from "./guards";
 export const EVALUATION_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const EVALUATION_DRAFT_MAX_BYTES = 64 * 1024;
 
 const STORAGE_PREFIX = "mecg:evaluation-draft:v1:";
 const SNAPSHOT_VERSION = 1;
 const VALID_SCORES = new Set(["", "1", "2", "3", "4", "5", "NO"]);
-const MAX_NOTE_LENGTH = 2000;
-const MAX_EVIDENCE_LENGTH = 4000;
 const SNAPSHOT_KEYS = new Set(["version", "assignmentId", "rubricIdentity", "savedAt", "ratings", "evidence"]);
 const RATING_KEYS = new Set(["criterionId", "score", "note"]);
 
@@ -54,10 +54,6 @@ function storageKey(assignmentId: string) {
   return `${STORAGE_PREFIX}${encodeURIComponent(assignmentId)}`;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function removeInvalidSnapshot(storage: DraftStorage, key: string) {
   try {
     storage.removeItem(key);
@@ -97,7 +93,7 @@ export function readEvaluationDraft({
     return removeInvalidSnapshot(storage, key);
   }
   if (
-    !isPlainObject(value)
+    !isRecord(value)
     || Object.keys(value).length !== SNAPSHOT_KEYS.size
     || !Object.keys(value).every((entry) => SNAPSHOT_KEYS.has(entry))
   ) return removeInvalidSnapshot(storage, key);
@@ -124,7 +120,7 @@ export function readEvaluationDraft({
   const seenIds = new Set<string>();
   for (const rating of value.ratings) {
     if (
-      !isPlainObject(rating)
+      !isRecord(rating)
       || Object.keys(rating).length !== RATING_KEYS.size
       || !Object.keys(rating).every((entry) => RATING_KEYS.has(entry))
     ) return removeInvalidSnapshot(storage, key);

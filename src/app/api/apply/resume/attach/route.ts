@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authServiceUnavailableResponse, mapRpcError } from "@/lib/api-route";
+import { authServiceUnavailableResponse, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,8 +17,7 @@ export async function POST() {
   const { data, error } = await supabase.rpc("attach_ready_resume");
   if (error) {
     console.error("attach_ready_resume failed", error);
-    const { body, status } = mapRpcError(error, "Could not update your resume");
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error, "Could not update your resume");
   }
   return NextResponse.json({ path: data });
 }

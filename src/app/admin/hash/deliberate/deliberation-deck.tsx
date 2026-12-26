@@ -7,13 +7,12 @@ import Link from "@/components/workspace-link";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { applicationStatusLabel, decisionOutcomeLabel, decisionStatusLabel, hashStageLabel } from "@/lib/labels";
 import { initials } from "@/lib/initials";
-import { matchesApplicantName } from "@/lib/speed-dating-roster";
+import { formatStars, matchesApplicantName } from "@/lib/speed-dating-roster";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { runAction } from "@/lib/run-action";
-import { HASH_STAGE_RULES, readRoomTally, type HashStage, type RoomTally } from "@/lib/hash-tally";
+import { HASH_STAGE_RULES, readRoomTally, revealedHashOutcome, type HashStage, type RoomTally } from "@/lib/hash-tally";
 import { RoomBallot, type BallotCue } from "./room-ballot";
 import { PrivateTally } from "./private-tally";
-import { formatStars } from "@/lib/speed-dating-roster";
 import { LIVE_SYNC_START, liveSyncNotice, nextLiveSync, pollOutcome, type PollOutcome } from "@/lib/live-sync";
 
 export type DeckEntry = {
@@ -34,9 +33,6 @@ export type DeckEntry = {
 };
 
 type Sort = "score" | "name";
-function isRevealed(row: RoomTally) {
-  return row.outcome === "OFFER" || row.outcome === "REJECT";
-}
 
 type RoomOperation = BallotCue | "apply";
 const BALLOT_ACTION = { open: "OPEN_HASH_BALLOT", seal: "SEAL_HASH_BALLOT", reveal: "REVEAL_HASH_BALLOT" };
@@ -317,14 +313,14 @@ export default function DeliberationDeck({
   const canOpen = mayManageBallot && !!entry && !isApplied(entry) && row?.outcome === "WAITING";
   const canSeal = mayManageBallot && !!entry && !isApplied(entry) && row?.outcome === "BLIND" && row.total >= row.quorum;
   const canReveal = mayManageBallot && !!entry && !isApplied(entry) && row?.outcome === "SEALED";
-  const revealed = !!row && isRevealed(row);
+  const revealed = !!row && revealedHashOutcome(row) !== "PENDING";
   const canApply = mayApply && !!entry && !isApplied(entry) && revealed;
   const queue: Record<QueueState, DeckEntry[]> = { waiting: [], voting: [], ready: [], sealed: [], discussion: [], applied: [] };
   for (const candidate of sorted) {
     const item = tally.get(candidate.id);
     if (isApplied(candidate)) queue.applied.push(candidate);
     else if (item) {
-      const state = item.outcome === "WAITING" ? "waiting" : item.outcome === "SEALED" ? "sealed" : isRevealed(item) ? "discussion" : item.total >= item.quorum ? "ready" : "voting";
+      const state = item.outcome === "WAITING" ? "waiting" : item.outcome === "SEALED" ? "sealed" : revealedHashOutcome(item) !== "PENDING" ? "discussion" : item.total >= item.quorum ? "ready" : "voting";
       queue[state].push(candidate);
     }
   }
@@ -410,7 +406,7 @@ export default function DeliberationDeck({
       } else if (kind === "seal" || kind === "reveal") {
         const confirmed = readRoomTally(payload?.tally);
         if (!confirmed || confirmed.applicationId !== target.id ||
-            (kind === "seal" ? confirmed.outcome !== "SEALED" : !isRevealed(confirmed))) {
+            (kind === "seal" ? confirmed.outcome !== "SEALED" : revealedHashOutcome(confirmed) === "PENDING")) {
           throw new Error("Ballot change unconfirmed");
         }
         setTally((current) => new Map(current).set(target.id, confirmed));
@@ -918,7 +914,7 @@ export default function DeliberationDeck({
                 <p className="text-sm font-semibold text-white/70">Speed Dating</p>
                 {speedDating && speedDating.count > 0 ? (
                   <>
-                    <p className="tabular mt-1 text-4xl font-bold">{speedDating.adjusted == null ? formatStars(null) : formatStars(speedDating.adjusted)}</p>
+                    <p className="tabular mt-1 text-4xl font-bold">{formatStars(speedDating.adjusted)}</p>
                     <p className="mt-1 text-sm text-white/70">
                       raw {speedDating.mean == null ? "—" : speedDating.mean.toFixed(1)} · {graders(speedDating.count)}
                     </p>

@@ -72,11 +72,11 @@ export function ResultsFreshness({ roundStatus }: { roundStatus: string }) {
   );
 }
 
-const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
-const CELL = "px-4 py-3 text-sm text-muted";
+export const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
+export const CELL = "px-4 py-3 text-sm text-muted";
 const CHIP = "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
 
-function SortHeader<Key extends string>({ label, sortKey, active, direction, onSort }: { label: string; sortKey: Key; active: boolean; direction: Direction; onSort: (key: Key) => void }) {
+export function SortHeader<Key extends string>({ label, sortKey, active, direction, onSort }: { label: string; sortKey: Key; active: boolean; direction: Direction; onSort: (key: Key) => void }) {
   return (
     <th className={HEAD} aria-sort={active ? (direction === "desc" ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-mecg-navy ${active ? "text-mecg-navy" : ""}`}>
@@ -98,7 +98,7 @@ function Histogram({ counts }: { counts: number[] }) {
   );
 }
 
-export default function SpeedDatingResultsTable({ results, canViewNotes, canExport }: { results: SpeedDatingResults; canViewNotes: boolean; canExport: boolean }) {
+export default function SpeedDatingResultsTable({ results, cycleId, canViewNotes, canExport }: { results: SpeedDatingResults; cycleId: string; canViewNotes: boolean; canExport: boolean }) {
   const [failedHeadshots, setFailedHeadshots] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: ResultsSortKey; direction: Direction }>({ key: "adjusted", direction: "desc" });
@@ -133,7 +133,7 @@ export default function SpeedDatingResultsTable({ results, canViewNotes, canExpo
   });
   const graders = [...results.graders].sort((a, b) => (graderSort.direction === "desc" ? b[graderSort.key] - a[graderSort.key] : a[graderSort.key] - b[graderSort.key]) || a.evaluatorName.localeCompare(b.evaluatorName));
   const { summary } = results;
-  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}&roundId=${encodeURIComponent(results.roundId)}`;
+  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}&cycleId=${encodeURIComponent(cycleId)}&roundId=${encodeURIComponent(results.roundId)}`;
 
   return (
     <section>
@@ -223,9 +223,12 @@ export default function SpeedDatingResultsTable({ results, canViewNotes, canExpo
                     <td className="px-4 py-3">
                       {scores.length > 0 && (
                         <>
-                          <button type="button" aria-expanded={open} onClick={() => toggleExpanded(applicant.applicationId)} className="text-sm font-semibold text-mecg-navy hover:text-mecg-orange-ink">
-                            {open ? "Hide" : "Scores"}
-                          </button>
+                          {/* A note match holds the row open, so there is nothing to toggle. */}
+                          {!noteHit && (
+                            <button type="button" aria-expanded={open} onClick={() => toggleExpanded(applicant.applicationId)} className="text-sm font-semibold text-mecg-navy hover:text-mecg-orange-ink">
+                              {open ? "Hide" : "Scores"}
+                            </button>
+                          )}
                           {open && (
                             <ul className="mt-2 flex w-56 flex-col gap-2">
                               {scores.map((score, index) => {

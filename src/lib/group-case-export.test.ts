@@ -48,3 +48,12 @@ test("Group Case workbook is a valid ZIP-shaped XLSX containing the five recover
   assert.match(raw, /dataValidations/);
   assert.match(raw, /1,2,3,4,5,N\/O/);
 });
+
+test("Group Case GROUPS sheet keeps both of two people who share a name", () => {
+  const row = { ...backup.rows[0], applicantName: "Sam Lee", evaluatorId: "judge-1", evaluatorName: "Jo Kim" };
+  const parsed = parseGroupCaseBackup({ ...backup, rows: [row, { ...row, applicationId: "application-2", evaluatorId: "judge-2" }] });
+  assert.ok(parsed);
+  const raw = new TextDecoder().decode(buildGroupCaseXlsx(parsed));
+  assert.match(raw, />Sam Lee; Sam Lee</);
+  assert.match(raw, />Jo Kim; Jo Kim</);
+});

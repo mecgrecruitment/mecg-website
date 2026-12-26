@@ -109,3 +109,10 @@ test("search needs every word and ranks title matches first", () => {
   assert.equal(searchHub(manifest, "dashboard")[0].kind, "file");
   assert.deepEqual(searchHub(manifest, "  "), []);
 });
+
+test("a title-only match shows the start of the text, not an empty snippet", () => {
+  const key = randomBytes(32);
+  const { manifest } = decryptHub(encryptHub(sampleBundle().container, key), key);
+  const [result] = searchHub(manifest, "outreach drafts");
+  assert.equal(result.kind === "doc" && result.snippet, "Pricing stays out of writing");
+});

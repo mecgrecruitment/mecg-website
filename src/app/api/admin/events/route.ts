@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { parseOffsetDateTime } from "@/lib/date-time";
@@ -28,8 +28,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("create_event failed", error);
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
   refreshPublicPages();
   return NextResponse.json(data, { status: 201 });

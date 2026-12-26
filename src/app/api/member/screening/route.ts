@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcErrorVerbose, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { verifiedSession } from "@/lib/identity/clerk-server";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { isScreeningRevision, parseScreeningActionResult, parseScreeningDraftWriteResult } from "@/lib/screening-draft-write";
-
-const MAX_RATINGS = 50;
-const MAX_NOTE_LENGTH = 2000;
+import { MAX_RATINGS } from "../evaluations/evaluation-draft-payload";
+import { MAX_NOTE_LENGTH } from "@/lib/evaluation-limits";
 
 // Mirrors what submit_screening_review enforces: one 1-5 score per criterion, notes capped.
 function parseScreeningRatings(value: unknown) {
@@ -28,12 +27,8 @@ function parseScreeningRatings(value: unknown) {
 
 export async function POST(request: NextRequest) {
   if (!(await verifiedSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(request, 128 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(request, 128 * 1024);
+  if (response) return response;
   const assignmentId = typeof body.assignmentId === "string" ? body.assignmentId : "";
   if (!assignmentId || assignmentId.length > 200) return NextResponse.json({ error: "Assignment required" }, { status: 400 });
   const ratings = body.action === "SUBMIT" ? parseScreeningRatings(body.ratings) : null;
@@ -68,8 +63,7 @@ export async function POST(request: NextRequest) {
     });
   if (result.error) {
     console.error(`member screening ${body.action} failed`, { code: result.error.code ?? "unknown" });
-    const { body: errorBody, status } = mapRpcErrorVerbose(result.error);
-    return NextResponse.json(errorBody, { status });
+    return rpcErrorResponse(result.error, undefined, { verbose: true });
   }
   const conflict = parseScreeningDraftWriteResult(result.data);
   if (body.action === "SUBMIT" && conflict?.kind === "conflict" && conflict.snapshot.assignmentId === assignmentId) return NextResponse.json(conflict, { status: 409 });

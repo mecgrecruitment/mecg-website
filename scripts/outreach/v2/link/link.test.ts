@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { after, test } from "node:test";
@@ -13,7 +13,7 @@ import { advance, firecrawl, pickLinks, progress, queue } from "./firecrawl.ts";
 import { answer, call, tools, type Setup } from "./server.ts";
 import { openStore, Stop } from "./store.ts";
 
-const root = mkdtempSync(join(homedir(), "scratch/mecg-website/link-tests-"));
+const root = mkdtempSync(join(tmpdir(), "link-tests-"));
 after(() => rmSync(root, { recursive: true }));
 const day = "2026-12-21";
 const clock = () => new Date(day + "T15:00:00Z");
@@ -144,6 +144,13 @@ test("one home page leads to at most two more pages on the same site", async () 
   assert.deepEqual(fire.batches[1], ["https://company1.example/news", "https://company1.example/careers"]);
   assert.equal(progress(store).pagesSaved, 3);
   assert.deepEqual(pickLinks(["http://company1.example.evil.example/news"], "company1.example"), []);
+});
+test("a server error after a batch start keeps the pages reserved", async () => {
+  const { store } = fixture(2);
+  const failing = firecrawl("synthetic", (async () => json({}, 502)) as unknown as typeof fetch);
+  queue(store, "active", 5);
+  await assert.rejects(advance(store, failing, 100), /status 502/);
+  assert.equal(progress(store).pagesInProgress, 2);
 });
 test("a lost answer never buys pages twice, a clear refusal allows a retry", async () => {
   const { store } = fixture(3);
@@ -297,6 +304,24 @@ test("one lookup per company, and the person never reaches the model", async () 
   ] as const)
     seen.push(await run(s, name, input));
   assert.ok(!/Dana|Testperson|dana@/i.test(seen.map((r) => r.text).join()));
+});
+test("a bad time zone spends nothing and leaves the company open", async () => {
+  const { store } = await ready();
+  const club = fakeApollo();
+  const s = setup(store, { apollo: club.api });
+  await run(s, "save_fit", fit);
+  await run(s, "confirm_apollo_account", { team: "clubteam", user_confirmed: true });
+  const bad = await run(s, "find_contact", { id: "T1", time_zone: "Detroit time" });
+  assert.match(bad.text, /time zone/);
+  assert.equal(paid(club.calls), 0);
+  assert.equal(store.fact("T1", "contact"), null);
+});
+test("a company cut by its fit is not listed as needing an email", async () => {
+  const { store } = await ready();
+  const s = setup(store);
+  await run(s, "save_fit", { ...fit, service: null });
+  const list = JSON.parse((await run(s, "companies", { need: "email" })).text);
+  assert.deepEqual(list.companies, []);
 });
 test("a lookup with a lost answer is not bought again", async () => {
   const { store } = await ready();

@@ -4,6 +4,7 @@ import { chromium } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadSupabaseEnv, requireServiceRoleKey } from "./lib/supabase-env.mjs";
 import { clerkTestEmail } from "./lib/clerk-test-email.mjs";
+import { cleanupFailures } from "./lib/cleanup-failures.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const { url, serviceRoleKey } = loadSupabaseEnv(root);
@@ -91,15 +92,15 @@ try {
     admin.from("applications").delete().eq("id", `auth-app-${suffix}`),
     admin.from("pnms").delete().eq("id", `auth-pnm-${suffix}`),
   ];
-  await Promise.allSettled(cleanup);
-  await admin.from("rush_cycles").delete().eq("id", cycleId);
+  const rows = await Promise.allSettled(cleanup);
+  const cycleRow = await Promise.allSettled([admin.from("rush_cycles").delete().eq("id", cycleId)]);
   const results = await Promise.allSettled(identities.flatMap((identity) => [
     clerk.users.deleteUser(identity.clerkUserId),
     admin.from("profiles").delete().eq("id", identity.appUserId),
   ]));
-  const errors = results.filter((result) => result.status === "rejected").map((result) => result.reason);
+  const errors = cleanupFailures([...rows, ...cycleRow, ...results]);
   if (errors.length) {
-    const cleanupError = new AggregateError(errors, "Could not clean up every Clerk routing identity");
+    const cleanupError = new AggregateError(errors, "Could not clean up every Clerk routing identity and test row");
     if (primaryError) console.error(cleanupError);
     else throw cleanupError;
   }

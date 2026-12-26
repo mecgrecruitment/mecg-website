@@ -15,7 +15,7 @@ test("application access includes the opening and closing instants, and respects
   for (const at of [Date.parse(open.opens_at) - 1, Date.parse(open.closes_at) + 1]) {
     assert.equal(applicationWindow(open, at).accepts, false);
   }
-  for (const status of ["DRAFT", "IN_PROCESS", "DECISIONS_LOCKED", "ARCHIVED"]) {
+  for (const status of ["DRAFT", "IN_PROCESS", "DECISION_LOCK", "CLOSED", "ARCHIVED"]) {
     assert.equal(applicationWindow({ ...open, status }, now).accepts, false);
   }
   assert.equal(applicationWindow({ ...open, opens_at: null, closes_at: null }, now).accepts, true);

@@ -137,7 +137,6 @@ test("admin account creation enforces Clerk's 8-character password boundary", as
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => fake.value } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({
     rpc: async () => ({ data: "app-user-1", error: null }),
-    from: () => ({ delete: () => ({ eq: async () => ({ error: null }) }) }),
   }) } });
   t.mock.module("@/lib/env", { namedExports: {
     requireClerkIssuer: () => "https://test.clerk.accounts.dev",
@@ -204,7 +203,7 @@ test("board can unassign an untouched evaluator assignment", async (t) => {
   const { POST } = await route("unassign");
   const response = await POST(request({ action: "UNASSIGN", cycleId: "cycle-1", assignmentId: "assignment-1" }));
   assert.equal(response.status, 201);
-  assert.equal(fake.calls[0]?.name, "unassign_evaluator");
+  assert.deepEqual(fake.calls, [{ name: "unassign_evaluator", args: { target_assignment_id: "assignment-1" } }]);
 });
 
 test("board can atomically advance a distinct applicant cohort to Speed Dating", async (t) => {
@@ -375,9 +374,9 @@ test("a rejected membership grant preserves linked access and records restricted
   } });
   t.mock.module("@clerk/backend", { namedExports: { createClerkClient: () => ({ users: {
     createUser: async () => ({ id: "user_clerk" }),
-    deleteUser: async (id: string) => { deleted.push(id); throw new Error("clerk unreachable"); },
+    deleteUser: async (id: string) => { deleted.push(id); },
   } }) } });
-  const { POST } = await route("grant-rollback-failed");
+  const { POST } = await route("grant-rejected");
   const response = await POST(request({
     action: "ADD_USER", cycleId: "cycle-1", name: "Test Member",
     email: "member@example.com", password: "a".repeat(8), role: "MEMBER",
@@ -398,13 +397,14 @@ test("a rejected membership grant preserves linked access and records restricted
 
 test("an uncertain membership grant preserves accounts for reconciliation", async (t) => {
   const deleted: string[] = [];
+  const incidents: Record<string, unknown>[] = [];
   t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => OWNER } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({
     rpc: async () => { throw new Error("acknowledgement lost"); },
   }) } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => ({
     rpc: async () => ({ data: "app-user-1", error: null }),
-    from: () => ({ delete: () => ({ eq: async () => ({ error: null }) }) }),
+    from: (table: string) => { assert.equal(table, "provisioning_incidents"); return { insert: async (row: Record<string, unknown>) => { incidents.push(row); return { error: null }; } }; },
   }) } });
   t.mock.module("@/lib/env", { namedExports: {
     requireClerkIssuer: () => "https://test.clerk.accounts.dev",
@@ -414,7 +414,7 @@ test("an uncertain membership grant preserves accounts for reconciliation", asyn
     createUser: async () => ({ id: "user_clerk" }),
     deleteUser: async (id: string) => { deleted.push(id); },
   } }) } });
-  const { POST } = await route("grant-rollback-succeeded");
+  const { POST } = await route("grant-unknown");
   const response = await POST(request({
     action: "ADD_USER", cycleId: "cycle-1", name: "Test Member",
     email: "member@example.com", password: "a".repeat(8), role: "MEMBER",
@@ -422,6 +422,7 @@ test("an uncertain membership grant preserves accounts for reconciliation", asyn
   assert.equal(response.status, 500);
   assert.match((await response.json()).error, /owner review/);
   assert.deepEqual(deleted, []);
+  assert.deepEqual(incidents.map((incident) => incident.phase), ["MEMBERSHIP_GRANT"]);
 });
 
 test("a failed Clerk rollback after ensure_external_identity uses an incident reference", async (t) => {

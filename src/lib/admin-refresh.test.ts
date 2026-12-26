@@ -124,7 +124,7 @@ test("closed results drop the live label and offer a manual refresh", async (t) 
   const { default: SpeedDating } = await import("@/app/admin/speed-dating-results");
   const { default: GroupCase } = await import("@/app/admin/group-case-results");
   const speedDating = (roundStatus: string) => renderToStaticMarkup(createElement(SpeedDating, {
-    canViewNotes: false, canExport: false,
+    cycleId: "c1", canViewNotes: false, canExport: false,
     results: { roundId: "r1", roundName: "Speed Dating", roundStatus, applicants: [], graders: [], summary: { applicants: 0, graded: 0, graders: 0, thin: 0, split: 0, scores: 0 } },
   }));
   const groupCase = (roundStatus: string) => renderToStaticMarkup(createElement(GroupCase, {

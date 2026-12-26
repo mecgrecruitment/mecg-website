@@ -1,8 +1,9 @@
 import { parseEvaluationDraftPayload, type EvaluationDraftPayload } from "@/app/api/member/evaluations/evaluation-draft-payload";
 import { parseOffsetDateTime } from "./date-time";
+import { isRevision } from "./revision";
 
 function record(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
-export function isEvaluationDraftRevision(value: unknown): value is string { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value); }
+export const isEvaluationDraftRevision: typeof isRevision = isRevision;
 export type EvaluationDraftSnapshot = { assignmentId: string; revision: string | null; draft: (EvaluationDraftPayload & { updatedAt: string }) | null };
 export type EvaluationDraftWrite = EvaluationDraftPayload & { expectedRevision: string | null; mutationId: string };
 export type EvaluationDraftWriteResult =

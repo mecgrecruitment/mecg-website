@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
+import { hubFileBytes } from "@/lib/consulting-hub/format";
+import { findHubFile, isBoardMember, loadConsultingHub } from "@/lib/consulting-hub/load";
 
 // Standalone HTML from the hub (dashboards, demos) runs in an opaque sandboxed
 // origin, so its scripts can never read the board session or call our APIs.
@@ -8,9 +10,6 @@ const SANDBOX_CSP = "sandbox allow-scripts allow-popups allow-popups-to-escape-s
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string; name: string }> }) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // Loaded only after authentication, so an anonymous request never decrypts anything.
-  const { findHubFile, isBoardMember, loadConsultingHub } = await import("@/lib/consulting-hub/load");
-  const { hubFileBytes } = await import("@/lib/consulting-hub/format");
   if (!isBoardMember(user)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { id, name } = await params;
   const hub = await loadConsultingHub();

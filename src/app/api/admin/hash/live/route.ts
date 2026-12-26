@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { workspaceCycleSelection } from "@/lib/workspace-cycle-url";
-import { mapRpcError } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
-import { hasPermission } from "@/lib/authorization";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { createClient } from "@/lib/supabase/server";
 import { readRoomSnapshot } from "@/lib/hash-tally";
@@ -16,15 +15,14 @@ export async function GET(request: NextRequest) {
   if (selection.kind === "invalid") return NextResponse.json({ error: "Invalid cohort selection" }, { status: 400 });
   const requested = selection.kind === "selected" ? selection.cycleId : null;
   const cycleId = selectAuthorizedCycleId(user.memberships, "HASH_PANEL_ACCESS", requested) ?? selectAuthorizedCycleId(user.memberships, "MANAGE_CYCLE", requested);
-  if (!cycleId || !(hasPermission(user.memberships, cycleId, "HASH_PANEL_ACCESS") || hasPermission(user.memberships, cycleId, "MANAGE_CYCLE"))) {
+  if (!cycleId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const supabase = await createClient();
   // The stage, presenter and ballot must come from the same database snapshot.
   const { data, error } = await supabase.rpc("admin_hash_live", { target_cycle_id: cycleId });
   if (error) {
-    const mapped = mapRpcError(error, "Could not load the live tally");
-    return NextResponse.json(mapped.body, { status: mapped.status });
+    return rpcErrorResponse(error, "Could not load the live tally");
   }
   const headers = { "Cache-Control": "no-store" };
   const snapshot = readRoomSnapshot(data);

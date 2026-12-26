@@ -182,3 +182,11 @@ test("the blind panel view never requests the resume record", async (t) => {
   assert.equal(waves.flat().some((call) => call.name === "application_documents"), false);
   assert.doesNotMatch(html, /Synthetic current\.pdf/);
 });
+
+test("a failed message log is not reported as nothing sent", async (t) => {
+  t.mock.method(console, "error", () => {});
+  setup(t, { failing: "messages" });
+  const html = await render("messages-failed");
+  assert.match(html, /delivery log could not be loaded/);
+  assert.doesNotMatch(html, /Nothing has been sent/);
+});

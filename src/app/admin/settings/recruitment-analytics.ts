@@ -1,7 +1,6 @@
 export type RecruitmentAnalytics = {
   available: boolean;
   minimumCohort: number;
-  advisoryOnly: boolean;
   funnel: Array<{ key: string; label: string; count: number }>;
   rounds: Array<{ roundName: string; assigned: number; completed: number; applicantCount: number; completionRate: number | null }>;
   workload: {
@@ -66,7 +65,6 @@ export function parseRecruitmentAnalytics(value: unknown): RecruitmentAnalytics 
     return {
       available: false,
       minimumCohort,
-      advisoryOnly: true,
       funnel: [],
       rounds: [],
       workload: { suppressed: true, evaluatorCount: 0, minimumCohort },
@@ -134,7 +132,6 @@ export function parseRecruitmentAnalytics(value: unknown): RecruitmentAnalytics 
   return {
     available: true,
     minimumCohort,
-    advisoryOnly: true,
     funnel,
     rounds,
     workload: {

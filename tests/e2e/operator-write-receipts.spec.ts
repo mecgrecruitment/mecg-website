@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { stallResponseBody } from "./stall-response-body";
 
 for (const control of ["release", "rubric"] as const) {
   for (const failure of ["lost", "malformed", "headers-stalled", "body-stalled"] as const) {
@@ -9,17 +10,7 @@ for (const control of ["release", "rubric"] as const) {
       const gate = new Promise<void>((resolve) => { finish = resolve; });
       let writes = 0;
       if (failure === "body-stalled") {
-        await page.addInitScript(({ endpoint }) => {
-          const original = window.fetch.bind(window);
-          window.fetch = async (input, init) => {
-            if (String(input).endsWith(endpoint) && init?.method === "POST") {
-              const response = new Response("", { status: 201 });
-              response.json = () => new Promise(() => {});
-              return response;
-            }
-            return original(input, init);
-          };
-        }, { endpoint });
+        await stallResponseBody(page, endpoint, 201);
       } else {
         await page.route(`**${endpoint}`, async (route) => {
           writes += 1;

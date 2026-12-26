@@ -12,7 +12,7 @@ import {
   persistSuppression,
   type Context,
 } from "./database.ts";
-import { agent, trustedRecipient } from "./pull.ts";
+import { agent } from "./pull.ts";
 import { applyEvent, eventFor, campaignStatus, risk, statusCode } from "./events.ts";
 import { lookupStage } from "./vocabulary.ts";
 import {
@@ -374,7 +374,6 @@ export async function enroll(env: Runtime, api: Apollo, task: Job, contract: Seq
   // present. The test runtime has no path to a real enrollment.
   demandConnection(env, api);
   const { row, mail } = await agent(env, (ctx) => authorized(ctx, task, api, contract));
-  trustedRecipient(row, null);
   const campaign = await api.preflight(mail.from);
   check(campaign.active === true, "The approved sequence is not active.");
   check(

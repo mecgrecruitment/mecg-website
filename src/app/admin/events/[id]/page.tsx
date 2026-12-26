@@ -46,7 +46,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
     supabase.from("checkins").select("pnm_id,checked_in_at,pnms(name)").eq("event_id", id),
     supabase.from("member_checkins").select("id", { count: "exact", head: true }).eq("event_id", id),
     supabase.from("event_impressions").select("application_id,tags,note").eq("event_id", id),
-    supabase.from("applications").select("id,pnm_id,status").eq("cycle_id", event.cycle_id),
+    supabase.from("applications").select("id,pnm_id,status").eq("cycle_id", cycleId),
   ]);
   if (slotsError) console.error("event slot list failed", slotsError);
   if (checkinsError) console.error("event checkin list failed", checkinsError);
@@ -88,7 +88,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
         description={formatEasternDateTime(event.starts_at)}
         action={<Link href={withWorkspaceCycle("/admin/rounds", cycleId)} className="button-secondary text-sm">Back to interviews</Link>}
       />
-      {event.cycle_id && <WorkspaceNav user={user} cycleId={event.cycle_id} current="/admin/rounds" />}
+      <WorkspaceNav user={user} cycleId={cycleId} current="/admin/rounds" />
 
       <nav aria-label="Event sections" className="flex flex-wrap gap-2">
         <a href="#event-checkin" className="button-secondary">Record attendance</a>
@@ -178,7 +178,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
           Currently: <strong className="font-semibold text-mecg-navy">{event.member_grading ? "Enabled" : "Disabled"}</strong>
         </p>
         <div className="mt-4">
-          <GradingToggle eventId={event.id} cycleId={event.cycle_id} enabled={event.member_grading} />
+          <GradingToggle eventId={event.id} cycleId={cycleId} enabled={event.member_grading} />
         </div>
       </section>
 
@@ -194,7 +194,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
         {slotsError
           ? <p className="text-sm text-mecg-orange-ink">Slots could not be loaded. Reload before adding one, this list may be incomplete.</p>
           : !slots?.length && <p className="text-sm text-muted">No slots yet.</p>}
-        {event.cycle_id && <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Add an RSVP slot</summary><SlotForm cycleId={event.cycle_id} eventId={event.id} /></details>}
+        <details className="mt-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Add an RSVP slot</summary><SlotForm cycleId={cycleId} eventId={event.id} /></details>
       </section>
       <details id="event-settings" className="workspace-panel">
         <summary className="min-h-11 cursor-pointer text-base font-semibold">Event details and lifecycle</summary>

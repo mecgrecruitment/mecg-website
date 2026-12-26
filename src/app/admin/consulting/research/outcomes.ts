@@ -66,7 +66,7 @@ export const csvHeader = [
   "opt_out_21d",
   ...Object.keys(segments),
 ].join(",");
-export const windowDays = 21;
+const windowDays = 21;
 export const maxBytes = 2 * 1024 * 1024;
 export type Outcome = Record<Segment, string> & {
   delivery: string;

@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { mapRpcError } from "@/lib/api-route";
+import { rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { createClient } from "@/lib/supabase/server";
 import { buildGroupCaseCsv, buildGroupCaseXlsx, parseGroupCaseBackup } from "@/lib/group-case-export";
 import { screeningRpc } from "@/lib/screening-rpc";
-
-function csvEscape(value: string) {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
+import { csvCell } from "@/lib/cycle-records/model";
 
 // Shape of the speed_dating_results RPC, limited to what the exports read.
 type SpeedDatingResultsPayload = {
@@ -27,12 +23,6 @@ type SpeedDatingResultsPayload = {
     scores: Array<{ evaluatorName: string; session: number | null; score: number; note: string; submittedAt: string }>;
   }>;
 };
-
-function csvCell(value: unknown) {
-  if (value == null) return "";
-  if (typeof value === "boolean") return value ? "yes" : "no";
-  return csvEscape(String(value));
-}
 
 function csvBody(header: string, rows: unknown[][]) {
   return `${[header, ...rows.map((row) => row.map(csvCell).join(","))].join("\n")}\n`;
@@ -62,8 +52,7 @@ export async function GET(req: Request) {
     });
     if (error) {
       console.error("export_group_case_backup failed", error);
-      const { body, status } = mapRpcError(error, "Group Case backup could not be exported");
-      return NextResponse.json(body, { status });
+      return rpcErrorResponse(error, "Group Case backup could not be exported");
     }
     const backup = parseGroupCaseBackup(data);
     if (!backup || backup.cycleId !== cycleId || backup.roundId !== roundId) {
@@ -98,8 +87,7 @@ export async function GET(req: Request) {
     const { data, error } = await screeningRpc<SpeedDatingResultsPayload>(supabase, "speed_dating_results", { target_round_id: roundId });
     if (error || !data) {
       console.error("speed_dating_results failed", error);
-      const { body, status } = mapRpcError(error ?? {}, "Speed Dating results could not be exported");
-      return NextResponse.json(body, { status });
+      return rpcErrorResponse(error ?? {}, "Speed Dating results could not be exported");
     }
     if (kind === "speed-dating-summary") {
       const rows = data.applicants.map((a, index) => [
@@ -114,9 +102,8 @@ export async function GET(req: Request) {
   const { data, error } = await supabase.rpc("export_attendance", { target_cycle_id: cycleId });
   if (error) {
     console.error("export_attendance failed", error);
-    const { body, status } = mapRpcError(error);
-    return NextResponse.json(body, { status });
+    return rpcErrorResponse(error);
   }
-  const rows = ["applicant_code,name,status,events_attended", ...(data ?? []).map((row) => [row.applicant_code,row.name,row.status,row.events_attended].map((value) => csvEscape(String(value))).join(","))];
-  return new NextResponse(`${rows.join("\n")}\n`, { headers: { "Content-Type": "text/csv", "Content-Disposition": 'attachment; filename="rush-attendance.csv"', "Cache-Control": "no-store" } });
+  const rows = (data ?? []).map((row) => [row.applicant_code, row.name, row.status, row.events_attended]);
+  return csvResponse(csvBody("applicant_code,name,status,events_attended", rows), "rush-attendance.csv");
 }

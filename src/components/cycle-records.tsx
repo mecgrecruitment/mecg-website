@@ -12,13 +12,11 @@ import {
   type Overview, type RetentionCategoryReport, type RetentionReport,
 } from "@/lib/cycle-records/model";
 
-const count = (value: number, one: string, many = `${one}s`) => `${value.toLocaleString("en-US")} ${value === 1 ? one : many}`;
-
 async function postJson(url: string, body?: unknown): Promise<{ ok: boolean; error?: string }> {
   try {
     const { response, body: data } = await fetchJsonWithTimeout(url, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
-    }, 15_000, (input, init) => authorizedFetch(input, init));
+    }, 15_000, authorizedFetch);
     const error = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string" ? (data as { error: string }).error : undefined;
     return { ok: response.ok, error };
   } catch {
@@ -170,7 +168,7 @@ function DryRun({ entry }: { entry: RetentionCategoryReport }) {
   const noun = entry.category === "audit_events" ? "activity entry" : "record";
   const nouns = entry.category === "audit_events" ? "activity entries" : "records";
   return <div className="rounded-xl bg-wash p-4 text-sm leading-6">
-    <p><span className="font-semibold"><span className="tabular">{entry.eligible.toLocaleString("en-US")}</span> {entry.eligible === 1 ? noun : nouns}</span> {entry.eligible === 1 ? "is" : "are"} older than {count(entry.keepMonths, "month")} and would be in scope. Nothing has been removed.</p>
+    <p><span className="font-semibold"><span className="tabular">{entry.eligible.toLocaleString("en-US")}</span> {entry.eligible === 1 ? noun : nouns}</span> {entry.eligible === 1 ? "is" : "are"} older than {entry.keepMonths.toLocaleString("en-US")} {entry.keepMonths === 1 ? "month" : "months"} and would be in scope. Nothing has been removed.</p>
     {entry.byCycle && entry.byCycle.length > 0 && <ul className="mt-2 space-y-1">
       {entry.byCycle.map((row) => <li key={row.cycleId} className="break-words">
         {row.cycleName ?? row.cycleId}: <span className="tabular">{row.records.toLocaleString("en-US")}</span> {row.records === 1 ? "record" : "records"}, archived {formatEasternDateTime(row.archivedAt)}

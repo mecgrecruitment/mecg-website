@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { check, commands, type Command, type Workspace, type CompanyView } from "./contract.ts";
 import {
   asJson,
@@ -241,10 +240,6 @@ export async function execute(ctx: Context, cmd: Command) {
       return controls(ctx, b, cmd);
   }
 }
-export const query = z.union([
-  z.strictObject({ op: z.literal("workspace") }),
-  z.strictObject({ op: z.literal("company"), id: z.string().min(1).max(120) }),
-]);
 export async function readWorkspace(env: Runtime, user: Identity): Promise<Workspace> {
   return withActor(env, user, false, async (ctx) => workspace(ctx, await book(ctx)));
 }

@@ -1,19 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { register } from "node:module";
 import { createElement, type CSSProperties } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mkdir, writeFile } from "node:fs/promises";
-register(`data:text/javascript,${encodeURIComponent(`
-  import { readFileSync } from "node:fs";
-  import { fileURLToPath } from "node:url";
-  import ts from ${JSON.stringify(import.meta.resolve("typescript"))};
-  export async function load(url, context, nextLoad) {
-    if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
-    return { format: "module", shortCircuit: true, source: outputText };
-  }
-`)}`, import.meta.url);
 
 test("actual applicant dashboard distinguishes saved drafts and requested changes throughout hero and history", async (t) => {
   let status = "DRAFT"; let access: "open" | "closed" | "failed" | "wrong-cycle" | "malformed" = "open";
@@ -46,16 +34,11 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   const empty = () => null;
   t.mock.module("@/components/logout-button", { defaultExport: empty });
-  t.mock.module("./actions", { namedExports: { BuddyButton: empty, OfferButtons: empty, SlotButton: empty, SurveyForm: empty, WithdrawButton: empty } });
+  t.mock.module("./actions", { namedExports: { BookingButton: empty, OfferButtons: empty, SurveyForm: empty, WithdrawButton: empty } });
   for (const path of ["./status-refresh", "./headshot-upload", "./resume-replace", "./onboarding", "./schedule-action"]) t.mock.module(path, { defaultExport: empty });
   t.mock.method(console, "error", () => {});
   const { default: Dashboard } = await import("./page");
   const render = async (submitted?: string) => renderToStaticMarkup(await Dashboard({ searchParams: Promise.resolve({ submitted }) }));
-  const capture = async (name: string, html: string) => {
-    if (process.env.APPLICANT_STATUS_CAPTURE !== "1") return;
-    await mkdir(".audit/applicant-editable-status/fixtures", { recursive: true });
-    await writeFile(`.audit/applicant-editable-status/fixtures/${name}.html`, html);
-  };
   for (const editableStatus of ["DRAFT", "NEEDS_INFO"]) {
     await t.test(`${editableStatus} hero and current history retain the required application task with empty or booked schedules`, async () => {
       status = editableStatus; access = "open"; olderDecision = true; historyEditable = false;
@@ -68,7 +51,6 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
         assert.doesNotMatch(html, /caught up|No action needed|moving through review|Application received/);
         const hero = html.slice(html.indexOf("<h1")).split("</section>")[0]; assert.doesNotMatch(hero, /<ol|Submitted|aria-current="step"/);
         assert.match(html, /Earlier private answer|Current private answer/); assert.match(html, /Resume on file/); assert.match(html, /Decision released/);
-        if (scheduleState === "empty") await capture(`${editableStatus.toLowerCase()}-open`, html);
         if (scheduleState === "booked") { assert.match(html, /Booked introduction/); assert.match(html, /Public introduction/); }
         if (scheduleState === "failed") { assert.match(html, /Your schedule could not be loaded/); assert.match(html, /Retry schedule lookup/); assert.doesNotMatch(html, /No RSVPs yet/); }
       }
@@ -78,7 +60,6 @@ test("actual applicant dashboard distinguishes saved drafts and requested change
       status = editableStatus; historyEditable = false; olderDecision = false; schedule = "empty"; events = false;
       for (const state of ["closed", "failed", "wrong-cycle", "malformed"] as const) {
         access = state; const html = await render();
-        if (state === "closed") await capture(`${editableStatus.toLowerCase()}-closed`, html);
         assert.doesNotMatch(html, /href="\/apply"|caught up|moving through review|deadline has passed|Applications closed/);
         assert.match(html, /href="mailto:mecg-board@umich.edu"[^>]*>Contact recruitment team/);
         assert.match(html, state === "failed" || state === "malformed" ? /Application access could not be verified/ : /Application editing is unavailable/);

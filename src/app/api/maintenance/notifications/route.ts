@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hasValidCronAuthorization } from "@/lib/cron-auth";
+import { cronRejection } from "@/lib/cron-auth";
 import { deliverNotification } from "@/lib/notifications";
 import { notificationFailureCategory, parseNotificationBatch } from "@/lib/notification-worker";
 import { operationalLog } from "@/lib/operational-log";
@@ -14,11 +14,8 @@ function queueFailureCode(error: { code?: string } | null) {
 }
 
 async function run(request: NextRequest) {
-  const expected = process.env.CRON_SECRET?.trim();
-  if (!expected) return NextResponse.json({ error: "Not configured" }, { status: 503 });
-  if (!hasValidCronAuthorization(request.headers, expected)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = cronRejection(request);
+  if (rejected) return rejected;
 
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("begin_notification_run");
@@ -64,4 +61,3 @@ async function run(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) { return run(request); }
-export async function POST(request: NextRequest) { return run(request); }

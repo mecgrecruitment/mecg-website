@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hasValidCronAuthorization } from "@/lib/cron-auth";
+import { cronRejection } from "@/lib/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { reminderEmail } from "@/lib/reminder-email";
@@ -49,14 +49,8 @@ function parseReminders(value: unknown): Reminder[] | null {
 }
 
 async function run(request: NextRequest) {
-  const expected = process.env.CRON_SECRET?.trim();
-  if (!expected) {
-    console.error("reminders: CRON_SECRET is unset, refusing to run");
-    return NextResponse.json({ error: "Not configured" }, { status: 503 });
-  }
-  if (!hasValidCronAuthorization(request.headers, expected)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = cronRejection(request, "reminders");
+  if (rejected) return rejected;
 
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("pending_reminders");
@@ -93,9 +87,7 @@ async function run(request: NextRequest) {
       skipped += 1;
       continue;
     }
-    const due = reminder.dueAt
-      ? new Date(reminder.dueAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: "America/Detroit" })
-      : "soon";
+    const due = new Date(reminder.dueAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: "America/Detroit" });
     const delivered = await sendEmail({ to: reminder.email, ...reminderEmail(reminder, due) });
     if (!delivered) {
       failed += 1;
@@ -124,10 +116,5 @@ async function run(request: NextRequest) {
   );
 }
 
-export async function GET(request: NextRequest) {
-  return run(request);
-}
-
-export async function POST(request: NextRequest) {
-  return run(request);
-}
+export const GET = run;
+export const POST = run;

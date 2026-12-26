@@ -1,5 +1,5 @@
-import { object, str, type ApiObject, type Apollo } from "./apollo.ts";
-import { check, deliveryConfirmed, preparationConfirmed, type Row } from "./contract.ts";
+import { object, str, type Apollo } from "./apollo.ts";
+import { deliveryConfirmed, preparationConfirmed } from "./contract.ts";
 import {
   asJson,
   audit,
@@ -57,7 +57,6 @@ export async function pull(env: Runtime, api: Apollo) {
   );
   const contactIds = new Set(contacts.map((c) => str(c.id)));
   const messages = await api.messages();
-  const feeds = new Map<string, ApiObject[]>();
   // Read the event feed only where status or reply metadata changed. Looking
   // up one activity feed per company every five minutes would exhaust quotas.
   const changes = new Set<string>();
@@ -74,7 +73,7 @@ export async function pull(env: Runtime, api: Apollo) {
     const row = known.find((c) => c.apolloId === remote.id);
     if (row && state && statusCode(state.status) !== row.enrollment?.status) changes.add(str(remote.id));
   }
-  const events = decodeEvents(current, s, messages, [], contacts, feeds);
+  const events = decodeEvents(current, s, messages, [], contacts, new Map());
   let pulled = 0,
     unexpected = 0;
   await agent(
@@ -261,15 +260,14 @@ export async function pull(env: Runtime, api: Apollo) {
       );
     }
     for (const id of [...changes].slice(0, 4)) {
-      if (!related.has(id)) continue;
-      feeds.set(id, await api.events(id));
+      const feed = await api.events(id);
       const events = decodeEvents(
         current,
         s,
         messages.filter((m) => m.contact_id === id),
         [],
         [],
-        new Map([[id, feeds.get(id)!]]),
+        new Map([[id, feed]]),
       );
       await agent(
         env,
@@ -353,11 +351,4 @@ export async function protectHolidays(env: Runtime, api: Apollo) {
     count++;
   }
   return count;
-}
-
-export function trustedRecipient(row: Row, allowed: Set<string> | null) {
-  check(
-    row.contact && (!allowed || allowed.has(row.contact.address)),
-    "This address is outside the controlled inbox list.",
-  );
 }

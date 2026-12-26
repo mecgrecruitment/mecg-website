@@ -103,6 +103,14 @@ test("rateLimitRouteResponse distinguishes an exhausted limit from limiter unava
   assert.equal((await unavailable.json()).code, "SERVICE_UNAVAILABLE");
 });
 
+test("the default limit message matches how long the window is", async (t) => {
+  t.mock.method(console, "warn", () => undefined);
+  for (const [seconds, wait] of [[60, "a minute"], [300, "a few minutes"], [3600, "an hour"]] as const) {
+    const limited = rateLimitRouteResponse("application.submit", "limited-2", performance.now(), "limited", undefined, seconds);
+    assert.equal((await limited.json()).error, `Too many requests. Wait ${wait} and try again.`);
+  }
+});
+
 test("mapRpcErrorVerbose surfaces the Postgres message only for the operator-facing codes", () => {
   assert.deepEqual(mapRpcErrorVerbose({ code: "55000", message: "Batch already has reviews" }), { body: { error: "Batch already has reviews" }, status: 409 });
   assert.deepEqual(mapRpcErrorVerbose({ code: "22023", message: "Pick at least three readers" }), { body: { error: "Pick at least three readers" }, status: 400 });

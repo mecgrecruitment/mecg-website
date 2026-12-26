@@ -1,5 +1,3 @@
--- Behavioral replacement for the obsolete frozen-output source-string assertion.
--- The September explicit release gate superseded name-stripped result copies.
 begin;
 set local role postgres;
 set local search_path = extensions, public;

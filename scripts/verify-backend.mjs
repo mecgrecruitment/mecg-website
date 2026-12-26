@@ -5,6 +5,7 @@ import {
   loadSupabaseEnv,
   requireServiceRoleKey,
 } from "./lib/supabase-env.mjs";
+import { ledgerDrift } from "./lib/migration-ledger.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const { url, anonKey: publicKey, serviceRoleKey } = loadSupabaseEnv(root);
@@ -27,5 +28,5 @@ for (const required of ["/rpc/submit_application_v2","/rpc/save_application_draf
   if (!paths.includes(required)) throw new Error(`Missing RPC from API: ${required}`);
 }
 const migrations = JSON.parse(execFileSync("supabase", ["migration","list","--linked","--output-format","json"], { cwd: root, encoding: "utf8", timeout: 15_000 }));
-if (migrations.migrations?.some((migration) => migration.local !== migration.remote)) throw new Error("Local and remote migration ledgers differ");
+if (ledgerDrift(migrations)) throw new Error("Local and remote migration ledgers differ");
 console.log("Supabase backend verification passed: project, RLS and fixture denial, public token lookup, required RPCs, and migration parity.");
