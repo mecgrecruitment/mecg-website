@@ -9,7 +9,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { DragStart, DropResult } from "@hello-pangea/dnd";
 import { advancementReceipt, canSelectForAdvancement, snapshotAdvancement } from "./pipeline-selection";
-import PipelineStatusForm from "./pipeline-status-form";
 import { matchesApplicant } from "./recruitment-roster-search";
 import {
   canMoveApplication,
@@ -834,15 +833,6 @@ function PipelineBoardInner({
                             <Link href={withWorkspaceCycle(`/admin/applications/${application.id}?${new URLSearchParams({ returnTo })}`, cycleId)} className="inline-flex min-h-10 items-center font-semibold text-mecg-navy hover:underline">
                               {application.name}
                             </Link>
-                            {canOperate && (
-                              <PipelineStatusForm
-                                applicationId={application.id}
-                                cycleId={cycleId}
-                                status={application.status}
-                                controlId={`decided-${application.id}`}
-                                canAdvance={canAdvance}
-                              />
-                            )}
                           </div>
                         ))}
                         {!column.length && <p className="text-xs text-muted">None</p>}

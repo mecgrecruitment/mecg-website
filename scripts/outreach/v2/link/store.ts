@@ -179,6 +179,5 @@ export function openStore(folder: string, auditPath: string, clock = () => new D
     release,
     now,
     today,
-    clock,
   };
 }

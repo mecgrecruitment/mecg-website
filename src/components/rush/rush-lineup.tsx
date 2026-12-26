@@ -95,7 +95,7 @@ export default function RushLineup({ count, heading, children }: { count: number
   return (
     <div ref={track} className="rush-lineup" style={{ "--n": count, "--rest": rest } as CSSProperties}>
       <div className="rush-lineup-stage">
-        <div ref={behind} className="rush-lineup-behind" aria-hidden="true"><SoloGear size={3} className="rush-lineup-gear" /></div>
+        <div ref={behind} className="rush-lineup-behind" aria-hidden="true"><SoloGear className="rush-lineup-gear" /></div>
         {heading}
         <ol ref={list} className="rush-events" role="list">{children}</ol>
       </div>

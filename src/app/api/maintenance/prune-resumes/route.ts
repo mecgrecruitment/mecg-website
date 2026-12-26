@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hasValidCronAuthorization } from "@/lib/cron-auth";
+import { cronRejection } from "@/lib/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { operationalLog } from "@/lib/operational-log";
 
@@ -19,14 +19,8 @@ import { operationalLog } from "@/lib/operational-log";
 export const dynamic = "force-dynamic";
 
 async function prune(request: NextRequest) {
-  const expected = process.env.CRON_SECRET?.trim();
-  if (!expected) {
-    console.error("prune-resumes: CRON_SECRET is unset, refusing to run");
-    return NextResponse.json({ error: "Not configured" }, { status: 503 });
-  }
-  if (!hasValidCronAuthorization(request.headers, expected)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const rejected = cronRejection(request, "prune-resumes");
+  if (rejected) return rejected;
 
   const supabase = createAdminClient();
   const { data: stale, error } = await supabase.rpc("stale_pending_resume_uploads");
@@ -74,4 +68,3 @@ async function prune(request: NextRequest) {
 }
 
 export const GET = prune;
-export const POST = prune;

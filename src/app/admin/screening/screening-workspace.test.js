@@ -1,19 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-
-registerHooks({ load(url, context, next) {
-  const path = url.split("?")[0];
-  if (!path.endsWith(".tsx")) return next(url, context);
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(readFileSync(fileURLToPath(path), "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText };
-} });
 
 const batch = {
   id: "batch", status: "DRAFT", releasedAt: null,
@@ -168,6 +156,7 @@ test("non-Owners get no release control in open or closed cycles, only the audie
       assert.doesNotMatch(html, /<button[^>]*>[^<]*Releas/);
       assert.match(html, new RegExp(`Closed, not released\\. Only Owners see the internal ranking until one of them releases it to ${audience}\\. Applicant outcomes are unchanged\\.`));
       assert.doesNotMatch(html, /Synthetic ranking slot/);
+      assert.match(html, /Owners only/);
     });
   }
 });
@@ -243,14 +232,6 @@ test("closed review puts the ranking directly under the status band, with histor
     assert.ok(ranking < html.indexOf(later), `${later} follows the ranking`);
   }
   assert.doesNotMatch(html, /<details[^>]*open/);
-});
-
-test("internal release stays owner-only and a non-owner never gets the ranking", async (t) => {
-  const nonOwner = await markup(t, frozen, { canRelease: false });
-  assert.doesNotMatch(nonOwner, /<button[^>]*>[^<]*Releas/);
-  assert.doesNotMatch(nonOwner, /Synthetic ranking slot/);
-  assert.match(nonOwner, /Only Owners see the internal ranking until one of them releases it/);
-  assert.match(nonOwner, /Owners only/);
 });
 
 test("a released ranking shows its visibility without offering release again", async (t) => {

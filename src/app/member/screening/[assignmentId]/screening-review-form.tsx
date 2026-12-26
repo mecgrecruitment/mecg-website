@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import OperationNotice from "@/components/operation-notice";
 import { SCORE_ANCHORS } from "@/lib/rubrics";
 import type { ScreeningDraft } from "../screening-draft";
-import { screeningRecommendationWarning, screeningReviewBlocker } from "../screening-review-readiness";
+import { MIN_EVIDENCE_LENGTH, screeningRecommendationWarning, screeningReviewBlocker } from "../screening-review-readiness";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { parseScreeningActionResult, parseScreeningDraftSnapshot, parseScreeningDraftWriteResult, sameScreeningDraft, type ScreeningDraftSnapshot, type ScreeningDraftWrite } from "@/lib/screening-draft-write";
 import { clearScreeningBackup, readScreeningBackup, writeScreeningBackup } from "@/lib/screening-draft-recovery";
@@ -17,7 +17,6 @@ type Criterion = { id: string; key: string; name: string; description: string; w
 type Props = { cycleId?: string; assignmentId: string; criteria: Criterion[] };
 const SCORE_OPTIONS = [1, 2, 3, 4, 5] as const;
 const MAX_NOTE_LENGTH = 2000;
-const MIN_EVIDENCE_LENGTH = 20;
 const MAX_EVIDENCE_LENGTH = 6000;
 const REQUEST_TIMEOUT_MS = 15_000;
 type DraftSaveState = "loading" | "idle" | "saving" | "saved" | "error";
@@ -282,7 +281,7 @@ function ScreeningEditor({ assignmentId, criteria, cycleId }: Props) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || actionUnknown || !draftReady || conflictActive.current) return;
-    const blocker = screeningReviewBlocker(criteria, { scores, notes, evidence, recommendation }, MIN_EVIDENCE_LENGTH);
+    const blocker = screeningReviewBlocker(criteria, { scores, notes, evidence, recommendation });
     if (blocker) {
       setReviewing(false); setError(blocker.message);
       if (blocker.field === "score") criterionRefs.current[blocker.criterionId]?.focus();

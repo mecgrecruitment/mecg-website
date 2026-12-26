@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { attach, verifyPacket, download } from "../../../src/lib/outreach/attachments.ts";
 import { mutate, readCompany, readWorkspace } from "../../../src/lib/outreach/workspace.ts";
 import { scoped } from "../../../src/lib/outreach/database.ts";
-import { approver, owner, vp, fixture, synthetic, pm } from "./synthetic.ts";
-
-import { loadPdf } from "./synthetic.ts";
+import { approver, owner, vp, fixture, synthetic, pm, loadPdf } from "./synthetic.ts";
 const checked = { facts: true, copy: true, attachment: true, schedule: true };
 
 test("W27 approval gate in PostgreSQL", async (t) => {

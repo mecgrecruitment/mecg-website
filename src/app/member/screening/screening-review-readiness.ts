@@ -1,3 +1,5 @@
+export const MIN_EVIDENCE_LENGTH = 20;
+
 export type ScreeningCriterionInput = { id: string; name: string };
 
 export type ScreeningReviewDraft = {
@@ -16,7 +18,6 @@ export type ScreeningReviewBlocker =
 export function screeningReviewBlocker(
   criteria: ScreeningCriterionInput[],
   draft: ScreeningReviewDraft,
-  minimumEvidenceLength = 20,
 ): ScreeningReviewBlocker | null {
   for (const criterion of criteria) {
     const score = Number(draft.scores[criterion.id]);
@@ -31,8 +32,8 @@ export function screeningReviewBlocker(
       };
     }
   }
-  if (draft.evidence.trim().length < minimumEvidenceLength) {
-    return { field: "evidence", message: `Recommendation rationale must be at least ${minimumEvidenceLength} characters.` };
+  if (draft.evidence.trim().length < MIN_EVIDENCE_LENGTH) {
+    return { field: "evidence", message: `Recommendation rationale must be at least ${MIN_EVIDENCE_LENGTH} characters.` };
   }
   if (!draft.recommendation) return { field: "recommendation", message: "Choose a recommendation." };
   return null;

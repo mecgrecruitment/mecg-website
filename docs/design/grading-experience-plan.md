@@ -636,7 +636,7 @@ Design and test these states before implementation is called complete:
 
 ### Phase 0: validate the workflow before production code
 
-The first interactive artifact is `prototypes/speed-dating-pair-grading.html`. It tests the proposed pair search, two-applicant grading screen, evidence requirement, review step, and completion receipt without changing production data or routes.
+The first interactive prototype (removed from the repository; see git history) tested the proposed pair search, two-applicant grading screen, evidence requirement, review step, and completion receipt without changing production data or routes.
 
 1. Interview two application reviewers, two Speed Dating evaluators, two Group Case observers, and two Board operators.
 2. Observe one dry run of each workflow. Record device, lighting, noise, hand use, time between applicants, and where people keep notes today.

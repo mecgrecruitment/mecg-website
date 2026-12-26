@@ -26,7 +26,7 @@ const ENCODINGS = {
 } as const;
 
 function encodingFor(type: string): (typeof ENCODINGS)[keyof typeof ENCODINGS] | null {
-  return (ENCODINGS as Record<string, (typeof ENCODINGS)[keyof typeof ENCODINGS]>)[type] ?? null;
+  return Object.hasOwn(ENCODINGS, type) ? ENCODINGS[type as keyof typeof ENCODINGS] : null;
 }
 
 export async function POST(req: NextRequest) {

@@ -119,7 +119,7 @@ test("referrals reads names with the list and keeps a referral whose referrer is
   assert.doesNotMatch(reads.selects.referrals, /!inner/);
 });
 
-test("activity reads names with the events and keeps System and removed accounts distinct", async (t) => {
+test("activity reads names with the events and keeps System and hidden accounts distinct", async (t) => {
   const event = { action: "UPDATE", resource: "events", resource_id: null, created_at: "2026-12-01T00:00:00Z" };
   const reads = setup(t, { rows: { audit_events: [
     { ...event, id: 1, actor_id: "a", actor: { display_name: "Synthetic actor" } },
@@ -130,7 +130,7 @@ test("activity reads names with the events and keeps System and removed accounts
   const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
   assert.equal(reads.waits, 1);
   assert.deepEqual(reads.calls, ["audit_events"]);
-  assert.deepEqual([...html.matchAll(/Synthetic actor|Account removed|System/g)].map(([name]) => name), ["Synthetic actor", "Account removed", "System"]);
+  assert.deepEqual([...html.matchAll(/Synthetic actor|Name unavailable|System/g)].map(([name]) => name), ["Synthetic actor", "Name unavailable", "System"]);
   assert.match(reads.selects.audit_events, /profiles!audit_events_actor_id_fkey\(display_name\)/);
   assert.doesNotMatch(reads.selects.audit_events, /!inner|metadata/);
 });

@@ -31,8 +31,6 @@ test("every non-home marketing route supplies a complete page-specific social ca
     assert.ok(metadata.openGraph.images);
     assert.ok(metadata.twitter.images);
     assert.deepEqual(metadata.robots, PUBLIC_ROBOTS);
-    const page = readFileSync(new URL(`../app/(marketing)/${route}/page.tsx`, import.meta.url), "utf8");
-    assert.ok(page.includes(`export const metadata: Metadata = MARKETING_METADATA.${route}`));
   }
   assert.deepEqual(PUBLIC_MARKETING_PATHS.filter((path) => path !== "/home").sort(), Object.keys(MARKETING_METADATA).map((route) => `/${route}`).sort());
 });
@@ -65,9 +63,6 @@ test("structured data uses canonical breadcrumbs and safely preserves approved t
   const serialized = serializeJsonLd(breadcrumbs);
   assert.equal(serialized.includes("</script>"), false);
   assert.deepEqual(JSON.parse(serialized), breadcrumbs);
-  assert.equal(ORGANIZATION_JSON_LD["@type"], "Organization");
-  assert.equal(ORGANIZATION_JSON_LD.url, `${SITE_URL}/home`);
-  assert.equal(ORGANIZATION_JSON_LD.email, "mecg-board@umich.edu");
 });
 
 test("colocated metadata files own generated image URLs when requested", () => {

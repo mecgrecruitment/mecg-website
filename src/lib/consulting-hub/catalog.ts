@@ -98,7 +98,9 @@ export function searchHub(manifest: HubManifest, query: string, limit = 60): Hub
 
 function snippetFor(text: string, words: string[]): string {
   const lower = text.toLowerCase();
-  const at = Math.max(0, Math.min(...words.map((word) => lower.indexOf(word)).filter((index) => index >= 0)));
+  const found = words.map((word) => lower.indexOf(word)).filter((index) => index >= 0);
+  // A title-only match has no hit in the body; show its start.
+  const at = found.length ? Math.min(...found) : 0;
   const start = Math.max(0, at - 80);
   const end = Math.min(text.length, at + 180);
   return `${start > 0 ? "…" : ""}${text.slice(start, end).trim()}${end < text.length ? "…" : ""}`;

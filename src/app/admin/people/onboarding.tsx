@@ -5,7 +5,7 @@ import { useAction } from "@/lib/use-action";
 import OperationNotice from "@/components/operation-notice";
 import { ONBOARDING_LABELS } from "@/app/applicant/onboarding-data";
 
-export type BoardOnboardingItem = { applicationId: string; applicantName: string; contact: string; key: string; ownerId: string | null; ownerName: string | null; completedAt: string | null; completedByName: string | null };
+export type BoardOnboardingItem = { applicationId: string; applicantName: string; key: string; ownerId: string | null; ownerName: string | null; completedAt: string | null; completedByName: string | null };
 type OnboardingState = "NEEDS_OWNER" | "IN_PROGRESS" | "COMPLETE";
 
 function groupState(group: BoardOnboardingItem[]): OnboardingState {
@@ -85,7 +85,7 @@ export default function BoardOnboarding({ cycleId, initialItems, owners, loadErr
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            {[[groups.length, "awaiting onboarding"], [needsOwnerCount, "need an owner"], [completeCount, "completed"]].map(([value, label]) => <div key={String(label)} className="rounded-xl bg-paper px-4 py-3"><p className="tabular-nums text-xl font-semibold">{value}</p><p className="mt-0.5 text-xs text-muted">{label}</p></div>)}
+            {[[groups.length - completeCount, "awaiting onboarding"], [needsOwnerCount, "need an owner"], [completeCount, "completed"]].map(([value, label]) => <div key={String(label)} className="rounded-xl bg-paper px-4 py-3"><p className="tabular-nums text-xl font-semibold">{value}</p><p className="mt-0.5 text-xs text-muted">{label}</p></div>)}
           </div>
           <div className="scroll-cue mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Filter onboarding">
             {(["ALL", "NEEDS_OWNER", "IN_PROGRESS", "COMPLETE"] as const).map((value) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-semibold transition-[background-color,color,scale] active:scale-[0.96] ${filter === value ? "bg-mecg-navy text-white" : "bg-wash text-muted hover:bg-mecg-blue/10"}`}>{value === "ALL" ? "Everyone" : STATE_COPY[value]}</button>)}

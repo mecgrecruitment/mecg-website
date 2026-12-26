@@ -1,4 +1,4 @@
-import { outreachRole } from "@/lib/outreach/access";
+import { canAccessOutreach } from "@/lib/outreach/access";
 import { notFound } from "next/navigation";
 import { requestedWorkspaceCycleId } from "@/lib/workspace-cycle";
 import { hasPermission } from "@/lib/authorization";
@@ -38,17 +38,15 @@ export default async function WorkspaceNav({
   const hasGroupCaseWork = currentContext?.hasGroupCaseWork ?? false;
 
   const can = (permission: Parameters<typeof hasPermission>[2]) => hasPermission(user.memberships, cycleId, permission);
+  const active = user.memberships.filter((membership) => membership.active && membership.cycleId === cycleId);
   // The link follows the open ballot: a stage hash or the final vote at
   // decision lock, and only for the roles that stage lets vote.
-  const votingOpen = user.memberships.some((membership) => {
-    if (!membership.active || membership.cycleId !== cycleId) return false;
+  const votingOpen = active.some((membership) => {
     const stage = currentHashStage(membership.cycle);
     return stage !== null && canVoteInStage(membership.role, stage);
   });
-  const isBoard = user.memberships.some((membership) =>
-    membership.active && membership.cycleId === cycleId && ["BOARD", "OWNER"].includes(membership.role));
-  const isOwner = user.memberships.some((membership) =>
-    membership.active && membership.cycleId === cycleId && membership.role === "OWNER");
+  const isBoard = active.some(({ role }) => ["BOARD", "OWNER"].includes(role));
+  const isOwner = active.some(({ role }) => role === "OWNER");
 
   const recruitment: WorkspaceNavLink[] = [
     ...(can("RECRUITMENT_OPERATIONS")
@@ -64,7 +62,6 @@ export default async function WorkspaceNav({
     ...(can("RECRUITMENT_OPERATIONS") ? [["/admin/messages", "Communications"] as const] : []),
   ];
 
-  const active = user.memberships.filter((membership) => membership.active && membership.cycleId === cycleId);
   const canGrade = !isScreeningReviewer && active.some(({ role }) => role !== "RECRUITMENT_COMMITTEE");
   const myTools = workspaceMemberTools({
     hasSpeedDatingRound: canGrade && hasSpeedDatingRound,
@@ -76,7 +73,7 @@ export default async function WorkspaceNav({
     leadsProject,
   });
 
-  if (await outreachRole(user)) myTools.push(["/member/outreach", "Outreach"]);
+  if (canAccessOutreach(user)) myTools.push(["/member/outreach", "Outreach"]);
   const adminTools = workspaceAdminTools({
     canRecruitmentOperations: can("RECRUITMENT_OPERATIONS"),
     canManageCycle: can("MANAGE_CYCLE"),

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mapRpcError, readJsonBody } from "@/lib/api-route";
+import { readJsonObject, rpcErrorResponse } from "@/lib/api-route";
 import { currentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,12 +10,8 @@ function text(value: unknown, max: number) {
 export async function POST(req: NextRequest) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const parsedBody = await readJsonBody(req, 8 * 1024);
-  if (parsedBody.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
-  if (parsedBody.error || !parsedBody.data || typeof parsedBody.data !== "object" || Array.isArray(parsedBody.data)) {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
-  const body = parsedBody.data as Record<string, unknown>;
+  const { body, response } = await readJsonObject(req, 8 * 1024);
+  if (response) return response;
   const displayName = text(body.displayName, 120).trim();
   if (!displayName) return NextResponse.json({ error: "A display name is required" }, { status: 400 });
 
@@ -31,8 +27,7 @@ export async function POST(req: NextRequest) {
   });
   if (error) {
     console.error("update_my_profile failed", error);
-    const { body: errorBody, status } = mapRpcError(error, "Could not save your profile");
-    return NextResponse.json(errorBody, { status });
+    return rpcErrorResponse(error, "Could not save your profile");
   }
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,4 @@
-import type { CriterionInput } from "./evaluation";
+import { MIN_COVERAGE, type CriterionInput } from "./evaluation.js";
 
 type Criterion = CriterionInput & { name: string };
 type Blocker = { field: "rating" | "note"; criterionId: string; message: string };
@@ -27,7 +27,7 @@ export function evaluationReadiness({
     { label: "Every criterion rated or marked not observed", met: unanswered.length === 0 },
     { label: "Required criteria observed", met: missingRequired.length === 0 },
     { label: `At least ${minimumObservedCriteria} criteria observed`, met: observed.length >= minimumObservedCriteria },
-    { label: "At least 75% of rubric weight observed", met: coverage >= 0.75 },
+    { label: "At least 75% of rubric weight observed", met: coverage >= MIN_COVERAGE },
     { label: "Evidence notes added for ratings 1, 2, and 5", met: missingNotes.length === 0 },
   ];
   const blockers: Blocker[] = [
@@ -38,7 +38,7 @@ export function evaluationReadiness({
   if (firstUnobserved && observed.length < minimumObservedCriteria) {
     blockers.push({ field: "rating", criterionId: firstUnobserved.id, message: `Observe at least ${minimumObservedCriteria} criteria before submitting an evaluation.` });
   }
-  if (firstUnobserved && coverage < 0.75) {
+  if (firstUnobserved && coverage < MIN_COVERAGE) {
     blockers.push({ field: "rating", criterionId: firstUnobserved.id, message: "Observe at least 75% of the scoring guide weight before submitting an evaluation." });
   }
   blockers.push(...missingNotes.map((criterion): Blocker => ({ field: "note", criterionId: criterion.id, message: `Add an evidence note for ${criterion.name}.` })));

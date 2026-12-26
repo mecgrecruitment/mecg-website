@@ -17,7 +17,7 @@ export type DecisionReadinessIssue = {
 
 const CLOSED_ROUND_STATUSES = new Set(["FROZEN", "FINALIZED"]);
 
-export function cycleReadinessIssues(cycleStatus: string, rounds: DecisionRoundEvidence[]) {
+export function cycleReadinessIssues(cycleStatus: string, rounds: Pick<DecisionRoundEvidence, "id" | "name" | "status" | "weight">[]) {
   const issues: DecisionReadinessIssue[] = [];
   const weightedRounds = rounds.filter((round) => round.weight > 0);
 

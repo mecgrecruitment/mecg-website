@@ -1,56 +1,19 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useRef, useState, type RefObject } from "react";
-import { useRouter } from "next/navigation";
-import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
+import { useId, useState } from "react";
+import { SavedNotice, useSavedNotice, useSubmit, type Announce } from "@/components/save-action";
 import {
   fieldLabels, fieldLimits, filterListings, listingFields, sharedFields,
   type AlumniDirectory as Directory, type AlumniListing, type ListingField,
 } from "@/lib/alumni/model";
 
 const field = "field-control mt-2 min-h-11";
-const UNCONFIRMED = "Save could not be confirmed. Reload to check before retrying.";
 const hints: Partial<Record<ListingField, string>> = {
   gradTerm: "e.g. Winter 2027", major: "e.g. Industrial and Operations Engineering", employer: "Where you work or will work",
   jobTitle: "e.g. Business analyst", location: "e.g. Detroit, MI", linkedinUrl: "https://www.linkedin.com/in/…",
   contactEmail: "A personal address that lasts after graduation", note: "e.g. Recruiting for consulting, moving to Chicago",
 };
-
-async function post(url: string, payload: unknown): Promise<string | null> {
-  try {
-    const { response, body } = await fetchJsonWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }, 15_000, authorizedFetch);
-    if (response.ok && body && typeof body === "object" && "ok" in body && body.ok === true) return null;
-    return body && typeof body === "object" && "error" in body && typeof body.error === "string" ? body.error : UNCONFIRMED;
-  } catch {
-    return `${UNCONFIRMED} Your entry is still here.`;
-  }
-}
-
-// Saving or removing remounts the listing form, so the success message and
-// the focus live in one region the page owns.
-type Announce = (message: string) => void;
-function SavedNotice({ text, focusRef }: { text: string; focusRef: RefObject<HTMLParagraphElement | null> }) {
-  return <p ref={focusRef} tabIndex={-1} role="status" aria-live="polite" className={text ? "text-sm leading-6 text-success" : "sr-only"}>{text}</p>;
-}
-
-function useSubmit(onSuccess: () => void) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const locked = useRef(false);
-  async function run(url: string, payload: unknown) {
-    if (locked.current) return;
-    locked.current = true; setPending(true); setError("");
-    try {
-      const failure = await post(url, payload);
-      if (failure) { setError(failure); return; }
-      onSuccess();
-      router.refresh();
-    } finally { locked.current = false; setPending(false); }
-  }
-  return { pending, error, run };
-}
 
 function ListingForm({ mine, defaults, announce }: { mine: AlumniListing | null; defaults: Directory["defaults"]; announce: Announce }) {
   const id = useId();
@@ -122,9 +85,7 @@ function Unavailable() {
 export function AlumniDirectory({ directory }: { directory: Directory | null }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState("");
-  const noticeRef = useRef<HTMLParagraphElement>(null);
-  const announce: Announce = (message) => { setNotice(message); requestAnimationFrame(() => noticeRef.current?.focus()); };
+  const { text: notice, ref: noticeRef, announce } = useSavedNotice();
   if (!directory) return <Unavailable />;
   const { mine } = directory;
   const shown = filterListings(directory.entries, query);

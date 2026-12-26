@@ -24,12 +24,14 @@ export default async function ScreeningAdminPage() {
   const cycleId = await selectWorkspaceCycle(user.memberships, "RECRUITMENT_OPERATIONS");
   if (!cycleId) redirect("/member");
   const supabase = await createClient();
-  const [{ data: overview, error }, { data: memberships }, { count: submittedCount }] = await Promise.all([
+  const [{ data: overview, error }, { data: memberships, error: membershipsError }, { count: submittedCount, error: countError }] = await Promise.all([
     screeningRpc<ScreeningOverview>(supabase, "screening_admin_overview", { target_cycle_id: cycleId }),
     supabase.from("memberships").select("user_id,role,profiles!inner(display_name)").eq("cycle_id", cycleId).eq("active", true),
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("cycle_id", cycleId).not("status", "in", "(DRAFT,WITHDRAWN)"),
   ]);
   if (error) throw new Error(error.message);
+  if (membershipsError) throw membershipsError;
+  if (countError) throw countError;
   const isOwner = user.memberships.some((membership) => membership.cycleId === cycleId && membership.role === "OWNER");
   // has_cycle_capability drops the Recruitment Committee from screening once a
   // cycle is CLOSED or ARCHIVED; only Board and Owners can open this page then.

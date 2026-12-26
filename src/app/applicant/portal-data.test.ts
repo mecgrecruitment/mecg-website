@@ -10,7 +10,7 @@ const event = {
   startsAt: "2026-10-21T15:00:00Z", endsAt: "2026-10-21T17:00:00Z", location: null,
 };
 const chat = { slotId: "chat", cycleId: "fall", startsAt: event.startsAt, endsAt: event.endsAt };
-const schedule = { rsvps: [event], openBuddy: [], openSlots: [], buddy: chat };
+const schedule = { rsvps: [event], openBuddy: [], openSlots: [], buddies: [chat] };
 
 test("the application reference requires an owned row, a submitted status and a real date", () => {
   const submitted_at = "2026-10-19T15:01:00.144036+00:00";
@@ -38,7 +38,7 @@ test("a URL cannot assert an absent, stale or different booking", () => {
 
 test("a malformed schedule leads to recovery, never a caught-up message", () => {
   for (const invalid of [null, [], {}, { ...schedule, openSlots: null }, { ...schedule, buddies: ["chat"] },
-    { ...schedule, rsvps: [{ ...event, endsAt: event.startsAt }] }, { ...schedule, buddy: { ...chat, startsAt: "wrong" } }]) {
+    { ...schedule, rsvps: [{ ...event, endsAt: event.startsAt }] }, { ...schedule, buddies: [{ ...chat, startsAt: "wrong" }] }]) {
     const state = readSchedule(invalid, false);
     assert.equal(state.kind, "unavailable");
     assert.equal(scheduleNextAction({ schedule: state, now }).title, "Your schedule could not be loaded");

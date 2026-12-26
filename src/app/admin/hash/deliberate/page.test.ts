@@ -1,25 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import { workspaceCycleFixture } from "@/lib/workspace-cycle-fixture";
 import type { CurrentUser } from "@/lib/auth";
-
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, next: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-registerHooks({ load(url, context, next) {
-  if (!url.endsWith(".tsx")) return next(url, context);
-  if (url.endsWith("/deliberation-deck.tsx") || url.endsWith("/workspace-link.tsx")) {
-    return { format: "module", shortCircuit: true, source: "export default function Stub(){return null}" };
-  }
-  const source = readFileSync(fileURLToPath(url), "utf8");
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: {
-    jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
-  } }).outputText };
-} });
 
 test("the initial deck receives a capability flag only and never fetches private votes", async (t) => {
   let user: CurrentUser = workspaceCycleFixture;
@@ -27,7 +9,10 @@ test("the initial deck receives a capability flag only and never fetches private
   let stage = "FINAL";
   let tables: Record<string, unknown[]> = {};
   let votesError: Error | null = null;
+  let scoresError = false;
   const calls: string[] = [];
+  // The deck imports CSS, which plain Node cannot load.
+  t.mock.module(new URL("./deliberation-deck.tsx", import.meta.url).href, { defaultExport: () => null });
   t.mock.module("@/lib/auth", { namedExports: { requireAdmin: async () => user } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceCycle: async () => "live-cycle" } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => {
@@ -52,6 +37,7 @@ test("the initial deck receives a capability flag only and never fetches private
       if (name === "speed_dating_results") {
         await new Promise((resolve) => setImmediate(resolve));
         calls.push("scores settled");
+        if (scoresError) return { data: null, error: { code: "XX000", message: "scores unavailable" } };
         return { data: { applicants: [] }, error: null };
       }
       assert.deepEqual(args, { target_cycle_id: "live-cycle" });
@@ -91,4 +77,9 @@ test("the initial deck receives a capability flag only and never fetches private
   assert.deepEqual(stagePage.props.entries.map((entry: { id: string }) => entry.id), ["voted"]);
   votesError = new Error("votes unavailable");
   await assert.rejects(Page(), /votes unavailable/);
+
+  // Voters must not be shown "Not graded" when the scores simply failed to load.
+  votesError = null;
+  scoresError = true;
+  await assert.rejects(Page(), /scores unavailable/);
 });

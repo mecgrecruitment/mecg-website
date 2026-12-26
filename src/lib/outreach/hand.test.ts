@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gmailLink, sendingAccount, threadLink } from "./hand.ts";
+import { applyHand, gmailLink, sendingAccount, threadLink } from "./hand.ts";
 
 test("Gmail links ask for the shared mailbox before opening a draft or thread", () => {
   assert.equal(sendingAccount, "mecgrecruitment@gmail.com");
@@ -20,4 +20,33 @@ test("Gmail links ask for the shared mailbox before opening a draft or thread", 
         ["a+b@example.test", "A & B", body],
       );
   }
+});
+
+test("a colleague's no is recorded after someone else replied", async () => {
+  const row = {
+    slot: 2,
+    version: 1,
+    sender_id: "U00001",
+    sender_name: "Dana",
+    first_name: "Dana",
+    full_name: "Dana Sample",
+    person_title: "",
+    address: "dana@example.test",
+    note: "",
+    sent_1_at: "2026-12-01T15:00:00Z",
+  };
+  const writes: unknown[] = [];
+  const db = Object.assign((first: unknown) => (Array.isArray(first) ? (writes.push(first), []) : first), {});
+  const company = { stage: "Replied", blocked: false, hand: row, emails: [], blocks: async () => false };
+  const command = { op: "outcome", outcome: "declined", id: "synthetic-1", slot: 2, version: 1 } as const;
+  const result = await applyHand(db as never, "U00001", company, command);
+  assert.deepEqual([result.stage, result.suppress, writes.length], ["Opted out", true, 1]);
+  await assert.rejects(
+    applyHand(db as never, "U00001", company, { ...command, outcome: "bounced" }),
+    /marked Replied/,
+  );
+  await assert.rejects(
+    applyHand(db as never, "U00001", { ...company, hand: { ...row, sent_1_at: null } }, command),
+    /first email as sent/,
+  );
 });

@@ -5,15 +5,13 @@ import Link from "@/components/workspace-link";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
 import { matchesApplicantName } from "@/lib/speed-dating-roster";
 import { evaluationPrerequisites, roundPrerequisites, type GroupCaseResults } from "@/lib/group-case-results";
-import { fixed, ResultsFreshness } from "./speed-dating-results";
+import { CELL, fixed, HEAD, ResultsFreshness, SortHeader } from "./speed-dating-results";
 export type { GroupCaseResults } from "@/lib/group-case-results";
 
 type SortKey = "mean" | "count";
 type Direction = "desc" | "asc";
 type Row = GroupCaseResults["applicants"][number];
 
-const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
-const CELL = "px-4 py-3 text-sm text-muted";
 const CRITERION_COLUMN = "hidden md:table-cell";
 
 // Weighted scores land in 8..40, which the bands fully cover.
@@ -30,17 +28,6 @@ function compareRows(a: Row, b: Row, key: SortKey, direction: Direction) {
   const right = b[key];
   if (left == null || right == null) return left == null ? (right == null ? 0 : 1) : -1;
   return (direction === "desc" ? right - left : left - right) || a.name.localeCompare(b.name);
-}
-
-function SortHeader({ label, sortKey, active, direction, onSort }: { label: string; sortKey: SortKey; active: boolean; direction: Direction; onSort: (key: SortKey) => void }) {
-  return (
-    <th className={HEAD} aria-sort={active ? (direction === "desc" ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-mecg-navy ${active ? "text-mecg-navy" : ""}`}>
-        {label}
-        <span aria-hidden="true" className={active ? "" : "invisible"}>{direction === "desc" ? "↓" : "↑"}</span>
-      </button>
-    </th>
-  );
 }
 
 export default function GroupCaseResultsTable({ results, canViewNotes, canExport, exportHref }: { results: GroupCaseResults; canViewNotes: boolean; canExport: boolean; exportHref: string }) {

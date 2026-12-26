@@ -5,7 +5,6 @@ export const leadReelPhoto = "/mecg/rush/chicago-trek-bean.jpg";
 const reelPhotos = new Set([
   leadReelPhoto,
   "/mecg/rush/office-visit-mckinsey.jpg",
-  "/mecg/rush/chicago-river.jpg",
 ]);
 
 export async function serveReelPhotos(page: Page, beforePhoto?: (source: string) => void | Promise<void>) {

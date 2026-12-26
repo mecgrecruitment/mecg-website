@@ -747,6 +747,4 @@ export function checkCapacity(b: Book, count: number) {
 export async function initialize(db: Tx) {
   await scoped(db);
   await db`insert into settings(policy) values(${asJson(db, initialPolicy)}) on conflict do nothing`;
-  for (const c of cases)
-    await db`insert into case_library(id,definition,source_revision) values(${c.id},${asJson(db, c)},'w27-2026-12-21') on conflict do nothing`;
 }

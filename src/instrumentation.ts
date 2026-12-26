@@ -1,4 +1,4 @@
-import { getSupabasePublicEnv, getSupabaseServiceRoleKey } from "@/lib/env";
+import { getSupabasePublicEnv, getSupabaseServiceRoleKey, hasClerkRuntimeConfiguration } from "@/lib/env";
 import { operationalLog } from "@/lib/operational-log";
 
 export function register() {
@@ -12,10 +12,7 @@ export function register() {
       "MECG_SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SERVICE_ROLE_KEY is missing: every admin route that needs the service-role client will fail",
     );
   }
-  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim()
-      || !process.env.CLERK_SECRET_KEY?.trim()
-      || !process.env.CLERK_ISSUER?.trim()
-      || !process.env.CLERK_WEBHOOK_SIGNING_SECRET?.trim()) {
+  if (!hasClerkRuntimeConfiguration() || !process.env.CLERK_WEBHOOK_SIGNING_SECRET?.trim()) {
     degraded.push("Clerk configuration is incomplete: authentication or identity reconciliation will fail");
   }
   if (!process.env.RESEND_API_KEY?.trim()) {

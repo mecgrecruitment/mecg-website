@@ -598,7 +598,7 @@ export function Review({
             }}
           >
             {options.map((s, i) => (
-              <option key={s.label} value={i} disabled={!s.rows.length}>
+              <option key={s.key} value={i} disabled={!s.rows.length}>
                 {s.label} ({count(s.rows.length)})
               </option>
             ))}

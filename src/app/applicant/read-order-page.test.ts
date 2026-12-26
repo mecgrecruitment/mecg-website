@@ -1,19 +1,5 @@
 import assert from "node:assert/strict";
-import { register } from "node:module";
 import test from "node:test";
-
-register(`data:text/javascript,${encodeURIComponent(`
-  import { readFileSync } from "node:fs";
-  import { fileURLToPath } from "node:url";
-  import ts from ${JSON.stringify(import.meta.resolve("typescript"))};
-  export async function load(url, context, nextLoad) {
-    if (!new URL(url).pathname.endsWith(".tsx")) return nextLoad(url, context);
-    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
-      compilerOptions: { jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    });
-    return { format: "module", shortCircuit: true, source: outputText };
-  }
-`)}`, import.meta.url);
 
 type Result = { data: unknown; error: { message: string } | null };
 
@@ -83,7 +69,7 @@ test("applicant portal checks routing before using reads that ran beside it", as
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => client } });
   t.mock.module("@/components/portal-shell", { defaultExport: empty });
   t.mock.module("@/components/logout-button", { defaultExport: empty });
-  t.mock.module("./actions", { namedExports: { BuddyButton: empty, OfferButtons: empty, SlotButton: empty, SurveyForm: empty, WithdrawButton: empty } });
+  t.mock.module("./actions", { namedExports: { BookingButton: empty, OfferButtons: empty, SurveyForm: empty, WithdrawButton: empty } });
   for (const path of ["./status-refresh", "./headshot-upload", "./resume-replace", "./onboarding", "./schedule-action"]) t.mock.module(path, { defaultExport: empty });
   const { default: Dashboard } = await import("./page");
   const load = async () => { waits = []; return Dashboard({ searchParams: Promise.resolve({}) }); };

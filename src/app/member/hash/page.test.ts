@@ -1,24 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import * as nodeModule from "node:module";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import { workspaceCycleFixture } from "@/lib/workspace-cycle-fixture";
-
-type LoadResult = { format: string; shortCircuit?: boolean; source?: string };
-type LoadHook = (url: string, context: unknown, next: (url: string, context: unknown) => LoadResult) => LoadResult;
-const { registerHooks } = nodeModule as unknown as { registerHooks: (hooks: { load: LoadHook }) => void };
-registerHooks({ load(url, context, next) {
-  if (!url.endsWith(".tsx")) return next(url, context);
-  if (["/hash-ballot.tsx", "/workspace-header.tsx", "/workspace-nav.tsx"].some((path) => url.endsWith(path))) {
-    return { format: "module", shortCircuit: true, source: "export default function Stub(){return null}" };
-  }
-  const source = readFileSync(fileURLToPath(url), "utf8");
-  return { format: "module", shortCircuit: true, source: ts.transpileModule(source, { compilerOptions: {
-    jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
-  } }).outputText };
-} });
 
 test("member ballots pass only the pinned observer capability and never load a split or hidden applicant", async (t) => {
   const fixture = workspaceCycleFixture.memberships[0];
@@ -30,6 +12,9 @@ test("member ballots pass only the pinned observer capability and never load a s
   const filters: unknown[][] = [];
   let access: { data: unknown; error: unknown } = { data: false, error: null };
   const calls: string[] = [];
+  for (const stubbed of ["./hash-ballot", "@/components/workspace-header", "@/components/workspace-nav"]) {
+    t.mock.module(stubbed, { defaultExport: () => null });
+  }
   t.mock.module("@/lib/auth", { namedExports: { requireMember: async () => ({ ...workspaceCycleFixture, memberships: [membership] }) } });
   t.mock.module("@/lib/workspace-cycle", { namedExports: { selectWorkspaceMembership: async () => membership } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({

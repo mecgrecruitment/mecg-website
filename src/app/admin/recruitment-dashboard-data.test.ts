@@ -39,77 +39,31 @@ test("recruitment roster keeps applicants beyond the PostgREST row limit", async
   assert.equal(applications.length, 1005);
   assert.equal(new Set(applications.map((application) => application.id)).size, 1005);
   assert.ok(applications.every((application) => application.hasResume && application.hasHeadshot));
+  await loadRecruitmentRoster(supabase, "selected-cycle", "navigation");
+  assert.doesNotMatch(requests.at(-1)?.get("select") ?? "", /headshot_storage_path/, "photo lookups stay operator-only");
   assert.doesNotMatch(JSON.stringify(applications), /private-resume|private-photo/);
 });
 
-test("legacy roster retries a missing headshot column and keeps photo lookups operator-only", async (t) => {
-  t.mock.module("server-only", {});
-  const { loadRecruitmentRoster } = await import("./recruitment-dashboard-data");
-  const fields: string[] = [];
-  const supabase = client(async (input) => {
-    const selected = new URL(input.toString()).searchParams.get("select") ?? "";
-    fields.push(selected);
-    if (selected.includes("headshot_storage_path")) {
-      return Response.json({ code: "42703", message: "column headshot_storage_path does not exist" }, { status: 400 });
-    }
-    return Response.json([{
-      id: "application", status: "SUBMITTED", submitted_at: "2026-12-01T00:00:00Z", resume_storage_path: null,
-      pnms: { name: "Applicant", contact: "fixture@example.test", major: null },
-    }]);
-  });
-
-  const operator = await loadRecruitmentRoster(supabase, "selected-cycle", "operator");
-  const navigation = await loadRecruitmentRoster(supabase, "selected-cycle", "navigation");
-
-  assert.equal(operator[0].hasHeadshot, false);
-  assert.deepEqual(operator, navigation);
-  assert.deepEqual(fields.map((field) => field.includes("headshot_storage_path")), [true, false, false]);
-});
-
-test("missing summary RPC falls back to narrow counts while authorization errors surface", async (t) => {
+test("recruitment summary maps the RPC row and surfaces its errors", async (t) => {
   t.mock.module("server-only", {});
   const { loadRecruitmentSummary } = await import("./recruitment-dashboard-data");
   const now = new Date("2026-12-01T00:00:00Z");
-  let fallback = true;
+  const round = { id: "round", name: "Interview", kind: "INTERVIEW", status: "ACTIVE", total: 1200, submitted: 480, open: 480 };
+  let denied = false;
   const supabase = client(async (input, init) => {
-    const url = new URL(input.toString());
-    switch (url.pathname) {
-      case "/rest/v1/rpc/recruitment_dashboard_summary":
-        assert.deepEqual(JSON.parse(String(init?.body)), { target_cycle_id: "selected-cycle", upcoming_at: now.toISOString() });
-        return fallback
-          ? Response.json({ code: "PGRST202", message: "Function missing" }, { status: 404 })
-          : Response.json({ code: "42501", message: "forbidden" }, { status: 403 });
-      case "/rest/v1/rounds":
-        assert.equal(url.searchParams.get("cycle_id"), "eq.selected-cycle");
-        assert.equal(url.searchParams.get("submitted.status"), "in.(SUBMITTED,LOCKED)");
-        assert.equal(url.searchParams.get("open.status"), "in.(ASSIGNED,IN_PROGRESS)");
-        return Response.json([{
-          id: "round", name: "Interview", kind: "INTERVIEW", status: "ACTIVE", total: [{ count: 1200 }],
-          submitted: [{ count: 480 }], open: [{ count: 480 }],
-        }]);
-      case "/rest/v1/event_slots":
-        assert.equal(url.searchParams.get("event_id"), "eq.next-event");
-        return Response.json([{ capacity: 12, slot_rsvps: [{ count: 2 }] }]);
-      case "/rest/v1/referrals":
-        assert.equal(init?.method, "HEAD");
-        return new Response(null, { headers: { "Content-Range": "0-0/1" } });
-      default:
-        assert.fail(`Unexpected dashboard request ${url.pathname}`);
-    }
-  });
-  const findNextEvent = async () => "next-event";
-
-  assert.deepEqual(await loadRecruitmentSummary(supabase, "selected-cycle", now, findNextEvent), {
-    roundProgress: [{ id: "round", name: "Interview", kind: "INTERVIEW", status: "ACTIVE", total: 1200, submitted: 480, open: 480 }],
-    nextEventId: "next-event",
-    nextEventCapacity: 12,
-    nextEventRsvps: 2,
-    referralCount: 1,
+    assert.equal(new URL(input.toString()).pathname, "/rest/v1/rpc/recruitment_dashboard_summary");
+    assert.deepEqual(JSON.parse(String(init?.body)), { target_cycle_id: "selected-cycle", upcoming_at: now.toISOString() });
+    return denied
+      ? Response.json({ code: "42501", message: "forbidden" }, { status: 403 })
+      : Response.json({ rounds: [round], next_event_id: "next-event", next_event_capacity: 12, next_event_rsvps: 2, referral_count: 1 });
   });
 
-  fallback = false;
-  const neverLookUpEvent = async () => assert.fail("Authorization failure must not trigger a legacy lookup");
-  await assert.rejects(loadRecruitmentSummary(supabase, "selected-cycle", now, neverLookUpEvent), { code: "42501" });
+  assert.deepEqual(await loadRecruitmentSummary(supabase, "selected-cycle", now), {
+    roundProgress: [round], nextEventId: "next-event", nextEventCapacity: 12, nextEventRsvps: 2, referralCount: 1,
+  });
+
+  denied = true;
+  await assert.rejects(loadRecruitmentSummary(supabase, "selected-cycle", now), { code: "42501" });
 });
 
 test("synthetic panel roster never selects or forwards identity, resume or photo fields", async (t) => {

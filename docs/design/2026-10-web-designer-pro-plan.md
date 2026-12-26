@@ -1,6 +1,6 @@
 # Public site: Web Designer Pro plan
 
-Date: 2026-10-19. Status: implemented with the proposed defaults. See `docs/reviews/2026-10-web-designer-pro/` for the direction, explorations, before/after shots and critique rounds.
+Date: 2026-10-19. Status: implemented with the proposed defaults. See `docs/reviews/2026-10-web-designer-pro/` for the direction and critique rounds. Explorations and before/after shots are in git history.
 
 Scope: the five public pages (`/home`, `/work`, `/team`, `/join`, `/contact`) and
 their shared header, footer and page intro. Private workspaces are out of scope.

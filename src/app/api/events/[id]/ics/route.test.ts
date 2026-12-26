@@ -76,3 +76,17 @@ test("GET /api/events/[id]/ics uses an applicant-owned invite slot when it is no
   assert.equal(body.includes("SUMMARY:Invite interview"), true);
   assert.equal(body.includes("DTSTART:20260912T140000Z"), true);
 });
+
+test("GET /api/events/[id]/ics reports a failed schedule lookup instead of a missing event", async (t) => {
+  let code = "XX000";
+  t.mock.module("@/lib/supabase/server", {
+    namedExports: { createClient: async () => ({ rpc: async (name: string) => name === "applicant_schedule"
+      ? { data: null, error: { code, message: "failed" } }
+      : { data: { events: [] }, error: null } }) },
+  });
+  t.mock.method(console, "error", () => undefined);
+  const { GET } = await importRoute("schedule-failed");
+  assert.equal((await GET(new Request("http://localhost/api/events/invite-1/ics"), params("invite-1"))).status, 503);
+  code = "42501"; // signed out
+  assert.equal((await GET(new Request("http://localhost/api/events/invite-1/ics"), params("invite-1"))).status, 404);
+});

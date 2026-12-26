@@ -36,10 +36,6 @@ test("the earliest future booking wins over open times, ignoring past bookings",
   assert.equal(action.label, "View schedule");
 });
 
-test("legacy single-chat bookings still produce the next confirmed action", () => {
-  assert.equal(loaded({ buddy }).title, "Member chat");
-});
-
 test("available event and chat times are counted while full events are excluded", () => {
   const slot = { id: "slot", eventId: "event", eventName: "Event", startsAt: buddy.startsAt, endsAt: buddy.endsAt };
   assert.equal(loaded({ openSlots: [{ ...slot, remaining: 0 }] }).title, "You're caught up");

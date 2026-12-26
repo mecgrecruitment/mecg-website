@@ -130,7 +130,6 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   await assert.rejects(second({ op: "sent", step: 1 }), /Opted out/);
 
   // They replied, then asked us to stop: from the panel, or as a stage change.
-  const third = { op: "recipient", firstName: "Test", fullName: "", personTitle: "", hold: false };
   for (const [n, viaStage] of [
     [3, true],
     [4, false],
@@ -148,7 +147,7 @@ test("a sender approves, sends and follows up from the page", async (t) => {
         .company;
     };
     const address = `stop${n}@example.test`;
-    const saved = await go({ ...third, address });
+    const saved = await go({ ...recipient, address });
     await go({ op: "approve", shown: shownText(saved.emails) });
     await go({ op: "sent", step: 1 });
     await go({ op: "outcome", outcome: "replied" });
@@ -168,7 +167,7 @@ test("a sender approves, sends and follows up from the page", async (t) => {
       true,
     );
     await assert.rejects(
-      updateHandSend(approver.id, "Test", { ...third, id: elsewhere.id, version: 1, address }),
+      updateHandSend(approver.id, "Test", { ...recipient, id: elsewhere.id, version: 1, address }),
       /asked not to be contacted/,
     );
   }
@@ -205,7 +204,7 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   const shown = (await getOutreachCompany(approver.id, maybe.id))!.hand!;
   assert.deepEqual([shown.state, shown.mayBounce], ["approve", true]);
   const changed = await updateHandSend(approver.id, "Test", {
-    ...third,
+    ...recipient,
     id: maybe.id,
     version: shown.version,
     address: "real@example.test",
@@ -364,7 +363,7 @@ test("a sender approves, sends and follows up from the page", async (t) => {
   process.env.MECG_OUTREACH_FINGERPRINT_KEY = "a-different-synthetic-key-".repeat(2);
   await assert.rejects(listOutreachCompanies(approver.id, { view: "send" }), /can't be checked/);
   await assert.rejects(
-    updateHandSend(approver.id, "Test", { ...third, id: b.id, version: 1, address: "" }),
+    updateHandSend(approver.id, "Test", { ...recipient, id: b.id, version: 1, address: "" }),
     /can't be checked/,
   );
 });
