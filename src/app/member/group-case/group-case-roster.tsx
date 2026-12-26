@@ -6,7 +6,9 @@ import OperationNotice from "@/components/operation-notice";
 import Headshot from "@/components/applicant-headshot";
 import RatingStar from "@/components/rating-star";
 import TallyStrip from "@/components/tally-strip";
+import RosterSearch from "@/components/roster-search";
 import { formatStars } from "@/lib/speed-dating-roster";
+import { grow } from "@/lib/autosize";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { createRetryBackoff } from "@/lib/retry-backoff";
 import type { GroupCaseApplicant, GroupCaseRoster, GroupCaseScores } from "@/lib/group-case-roster";
@@ -26,12 +28,6 @@ const FLAGS = [
 ];
 
 type RowStatus = { kind: "saving" | "saved" } | { kind: "error" | "hint" | "unknown" | "conflict"; message: string };
-
-function grow(node: HTMLTextAreaElement | null) {
-  if (!node) return;
-  node.style.height = "auto";
-  node.style.height = `${node.scrollHeight}px`;
-}
 
 function countScored(scores: GroupCaseScores) {
   return Object.values(scores).filter((score) => score !== null).length;
@@ -122,16 +118,17 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
 
   // A note still waiting on its debounce is sent when the grader leaves, not dropped.
   // Client-side navigation fires neither beforeunload nor pagehide, so unmount flushes too.
-  const flushAllRef = useRef(() => {});
+  const flushAllRef = useRef<(keepalive?: boolean) => void>(() => {});
   useEffect(() => {
-    flushAllRef.current = () => Object.keys(timers.current).forEach((applicationId) => flushNote(applicationId));
+    flushAllRef.current = (keepalive) => Object.keys(timers.current).forEach((applicationId) => flushNote(applicationId, keepalive));
   });
   useEffect(() => {
-    const flushAll = () => flushAllRef.current();
-    window.addEventListener("pagehide", flushAll);
+    // The browser drops a request on unload unless it is marked keepalive.
+    const leavePage = () => flushAllRef.current(true);
+    window.addEventListener("pagehide", leavePage);
     return () => {
-      window.removeEventListener("pagehide", flushAll);
-      flushAll();
+      window.removeEventListener("pagehide", leavePage);
+      flushAllRef.current();
     };
   }, []);
 
@@ -245,11 +242,11 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
         : "Save could not be confirmed. It may already be saved. Newer observations remain on this page. Retry save confirms the earlier request before sending newer changes.",
     };
   }
-  async function save(applicationId: string, retry = false) {
+  async function save(applicationId: string, retry = false, keepalive = false) {
     const active = inflight.current[applicationId];
     if (active) {
       await active;
-      return save(applicationId);
+      return save(applicationId, false, keepalive);
     }
     if (readOnly) return;
     if (conflictsRef.current[applicationId]) return;
@@ -267,7 +264,7 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
     setRowStatus(applicationId, { kind: "saving" });
     try {
       const { response, body } = await fetchJsonWithTimeout("/api/member/group-case/ratings", {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request),
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request), keepalive,
       }, 15_000, authorizedFetch);
       const result = parseGroupCaseWriteResult(body);
       if (response.status === 409 && result?.kind === "conflict" && result.snapshot.applicationId === applicationId) {
@@ -393,11 +390,11 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
     }, NOTE_DEBOUNCE_MS);
   }
 
-  function flushNote(applicationId: string) {
+  function flushNote(applicationId: string, keepalive = false) {
     if (!timers.current[applicationId]) return;
     cancelTimer(applicationId);
     const row = rowsRef.current[applicationId];
-    if (countScored(row.scores) > 0 || row.note.trim() || saved.current[applicationId].savedAt) void save(applicationId);
+    if (countScored(row.scores) > 0 || row.note.trim() || saved.current[applicationId].savedAt) void save(applicationId, false, keepalive);
   }
 
   function addFlag(applicationId: string, prefix: string, text: string) {
@@ -434,21 +431,7 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-      <div className="relative min-w-0 flex-1 basis-60">
-        <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          ref={inputRef}
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search a name"
-          aria-label="Search applicants"
-          autoComplete="off"
-          className="workspace-search min-h-12 w-full rounded-xl border border-line bg-white py-3 pl-12 pr-4 text-base text-mecg-navy outline-none transition focus:border-mecg-blue focus:ring-4 focus:ring-mecg-blue/10"
-        />
-      </div>
+      <RosterSearch inputRef={inputRef} value={query} onChange={setQuery} className="min-w-0 flex-1 basis-60" inputClassName="workspace-search" />
         <button
           type="button"
           aria-pressed={!!unstartedSnapshot}
@@ -570,7 +553,6 @@ export default function GroupCaseRoster({ initial, readOnlyReason }: { initial: 
                   </button>
                   {expanded && (
                     <div id={bodyId} className="mt-3 pl-[3.75rem]">
-                      {/* top = WorkspaceNav's top-3 (12px) + its 56px shell. */}
                       <div className="sticky top-0 z-10 -mx-2 flex items-center justify-between gap-3 bg-white/95 px-2 py-2 backdrop-blur">
                         <span className="text-sm font-semibold text-mecg-navy">{row.name}</span>
                         <span className="text-xs text-muted">{`${scoredCount} of ${initial.criteria.length} dimensions rated`}</span>

@@ -11,6 +11,7 @@ import { combineRoundScores } from "@/lib/evaluation.js";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { applicantCode } from "@/lib/applicant-code";
 import { canonicalMajor } from "@/lib/major";
+import { summarizeImpressions } from "@/lib/impressions";
 import { screeningRpc } from "@/lib/screening-rpc";
 import { readRoomSnapshot, HASH_STAGE_RULES } from "@/lib/hash-tally";
 import { GROUP_CASE_SCORE_BANDS } from "@/lib/rubrics";
@@ -35,8 +36,8 @@ export default async function DeliberationPage() {
   const supabase = await createClient();
   const [snapshotResult, roundsResult, appsResult, decisionsResult, impressionsResult, privateAccess] = await Promise.all([
     supabase.rpc("admin_hash_live", { target_cycle_id: cycleId }),
-    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,name,description,weight,required,position))").eq("cycle_id", cycleId).order("name"),
-    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score,note)))").eq("cycle_id", cycleId),
+    supabase.from("rounds").select("id,name,kind,status,weight,rubrics!rubrics_round_id_fkey(id,version,minimum_observed_criteria,rubric_criteria(id,weight,required))").eq("cycle_id", cycleId).order("name"),
+    supabase.from("applications").select("id,status,pnms!inner(id,name,major,class_year),evaluation_assignments(id,round_id,evaluator_id,evaluations(id,status,rubric_id,version,voided_at,criterion_ratings(criterion_id,score)))").eq("cycle_id", cycleId),
     supabase.from("decisions").select("id,application_id,outcome,status").eq("cycle_id", cycleId).order("created_at", { ascending: false }),
     supabase.from("event_impressions").select("application_id,tags,note,events!inner(cycle_id)").eq("events.cycle_id", cycleId),
     canManageCycle ? supabase.rpc("can_view_hash_live_split", { target_cycle_id: cycleId }) : null,
@@ -61,12 +62,17 @@ export default async function DeliberationPage() {
   );
   const speedDatingRound = rounds.find((round) => round.kind === "SPEED_DATING");
   const groupCaseRound = rounds.find((round) => round.kind === "GROUP_CASE");
-  const [speedDatingResult, groupCaseResult] = await Promise.all([
+  const [speedDatingResult, groupCaseResult, votesResult] = await Promise.all([
     speedDatingRound ? screeningRpc<SpeedDatingResults>(supabase, "speed_dating_results", { target_round_id: speedDatingRound.id }) : null,
     groupCaseRound ? screeningRpc<GroupCaseResults>(supabase, "group_case_results", { target_round_id: groupCaseRound.id }) : null,
+    // hash_votes is voter-only under RLS; the admin client reads application ids
+    // alone, nothing that could attribute a ballot.
+    stage !== "FINAL" ? createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage) : null,
   ]);
-  if (speedDatingResult?.error) console.error("speed_dating_results failed", speedDatingResult.error);
-  if (groupCaseResult?.error) console.error("group_case_results failed", groupCaseResult.error);
+  if (votesResult?.error) throw votesResult.error;
+  // Voters read these scores, so a failed read must not look like "Not graded".
+  if (speedDatingResult?.error) throw new Error(speedDatingResult.error.message);
+  if (groupCaseResult?.error) throw new Error(groupCaseResult.error.message);
   const speedDatingByApplication = new Map((speedDatingResult?.data?.applicants ?? []).map((applicant) => [applicant.applicationId, applicant]));
   const groupCaseByApplication = new Map((groupCaseResult?.data?.applicants ?? []).map((applicant) => [applicant.applicationId, applicant]));
   const groupCaseCriteria = [...(groupCaseResult?.data?.criteria ?? [])].sort((a, b) => a.position - b.position);
@@ -74,16 +80,10 @@ export default async function DeliberationPage() {
 
   // An applied stage result moves the status off the ballot, but the board goes
   // through the deck more than once, so anyone this stage voted on stays in it.
-  // hash_votes is voter-only under RLS; the admin client reads application ids
-  // alone, nothing that could attribute a ballot.
   // Include every sealed result from this snapshot even in a large room
   // with more individual votes than fit in one PostgREST response.
   const voted = new Set(snapshot.tally.filter((row) => row.total > 0).map((row) => row.applicationId));
-  if (stage !== "FINAL") {
-    const { data, error } = await createAdminClient().from("hash_votes").select("application_id").eq("cycle_id", cycleId).eq("stage", stage);
-    if (error) throw error;
-    for (const vote of data ?? []) voted.add(vote.application_id);
-  }
+  for (const vote of votesResult?.data ?? []) voted.add(vote.application_id);
   const resultOf = (status: string) =>
     stage !== "FINAL" && [HASH_STAGE_RULES[stage].pass, "REJECTED"].includes(status) ? status : null;
   const applications = (appsResult.data ?? []).filter((application) =>
@@ -94,14 +94,7 @@ export default async function DeliberationPage() {
   for (const decision of decisionsResult.data ?? []) {
     if (!decisionByApplication.has(decision.application_id)) decisionByApplication.set(decision.application_id, decision);
   }
-  const impressionGroups = new Map<string, { count: number; tagCounts: Map<string, number>; notes: string[] }>();
-  for (const impression of impressionsResult.data ?? []) {
-    const group = impressionGroups.get(impression.application_id) ?? { count: 0, tagCounts: new Map<string, number>(), notes: [] as string[] };
-    group.count += 1;
-    for (const tag of impression.tags) group.tagCounts.set(tag, (group.tagCounts.get(tag) ?? 0) + 1);
-    if (!panelOnly && impression.note.trim()) group.notes.push(impression.note.trim());
-    impressionGroups.set(impression.application_id, group);
-  }
+  const impressionsByApplication = summarizeImpressions(impressionsResult.data ?? [], panelOnly);
   const entries: DeckEntry[] = applications.map((application) => {
     // The weighted final score only means something for the final vote; a stage
     // hash shows the raw round results instead.
@@ -109,7 +102,6 @@ export default async function DeliberationPage() {
       const { aggregate } = roundEvidence({ roundId: round.id, rubric: round.rubric, assignments: application.evaluation_assignments });
       return { round, aggregate };
     }) : [];
-    const group = impressionGroups.get(application.id);
     const decision = decisionByApplication.get(application.id);
     const groupCase = groupCaseByApplication.get(application.id);
     const speedDating = speedDatingByApplication.get(application.id);
@@ -137,13 +129,7 @@ export default async function DeliberationPage() {
         : null,
       rounds: byRound.map(({ round, aggregate }) => ({ name: round.name, score: aggregate.score, count: aggregate.count, spread: aggregate.spread, status: aggregate.status })),
       finalScore: stage === "FINAL" ? combineRoundScores(byRound.map(({ round, aggregate }) => ({ score: aggregate.score, weight: round.weight }))) : null,
-      impressions: group
-        ? {
-            count: group.count,
-            topTags: [...group.tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag]) => tag),
-            notes: group.notes,
-          }
-        : null,
+      impressions: impressionsByApplication.get(application.id) ?? null,
       decision: decision ? { outcome: decision.outcome, status: decision.status } : null,
     };
   }).sort((a, b) => (b.finalScore ?? b.groupCase?.mean ?? -1) - (a.finalScore ?? a.groupCase?.mean ?? -1) || a.name.localeCompare(b.name));

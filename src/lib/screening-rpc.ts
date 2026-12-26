@@ -1,5 +1,5 @@
+import { isRecord } from "@/lib/guards";
 import { isGroupCaseResults } from "@/lib/group-case-results";
-import { isGroupCaseRoster, isGroupCaseRatingResult } from "@/lib/group-case-roster";
 import { isSpeedDatingRoster } from "@/lib/speed-dating-roster";
 import { roomTallyFromRow } from "@/lib/hash-tally";
 
@@ -8,10 +8,6 @@ type RpcResult<T> = Promise<{ data: T | null; error: RpcError | null }>;
 type RpcClient = { rpc: (name: string, args?: Record<string, unknown>) => RpcResult<unknown> };
 
 type RpcValidator = (value: unknown) => boolean;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
 
 function hasString(value: Record<string, unknown>, key: string) {
   return typeof value[key] === "string";
@@ -100,12 +96,10 @@ function objectWith(...fields: Array<[string, "string" | "number"]>): RpcValidat
   };
 }
 
-// Custom rush RPCs are not present in the generated Supabase types. Validate
-// their results here before a caller can treat an assertion as trusted data.
+// Validate RPC JSON results here before a caller treats them as trusted data.
 // Mutation RPCs whose return values are not consumed do not need a validator.
 const RPC_VALIDATORS: Record<string, RpcValidator> = {
   workspace_context: isWorkspaceContext,
-  is_active_screening_reviewer: (value) => typeof value === "boolean",
   check_rate_limit: (value) => typeof value === "boolean",
   my_screening_queue: isScreeningQueue,
   screening_admin_overview: isScreeningOverview,
@@ -143,9 +137,7 @@ const RPC_VALIDATORS: Record<string, RpcValidator> = {
   rate_speed_dating_applicant: (value) =>
     isRecord(value) && hasString(value, "applicationId") && hasNumber(value, "score") && hasString(value, "note")
     && hasNumber(value, "session") && hasString(value, "savedAt"),
-  group_case_roster: isGroupCaseRoster,
   group_case_results: isGroupCaseResults,
-  rate_group_case_applicant: isGroupCaseRatingResult,
 };
 
 export async function screeningRpc<T>(client: unknown, name: string, args?: Record<string, unknown>) {

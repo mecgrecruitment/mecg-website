@@ -12,7 +12,7 @@ import {
 } from "../../../../src/lib/outreach/apollo.ts";
 import type { Row } from "../../../../src/lib/outreach/contract.ts";
 import { risk } from "../../../../src/lib/outreach/events.ts";
-import { canonical, initialPolicy } from "../../../../src/lib/outreach/policy.ts";
+import { canonical, contactSchema, initialPolicy } from "../../../../src/lib/outreach/policy.ts";
 import { lookupTitles, verifiedPerson } from "../../../../src/lib/outreach/push.ts";
 import { domainsOf, lookupReady, sponsorOrder, titleMatch } from "../../../../src/lib/outreach/targeting.ts";
 import { must, type Found, type Store } from "./store.ts";
@@ -55,6 +55,8 @@ export async function findContact(store: Store, api: Apollo, id: string, zone: s
     lookupReady(lead.result.gate),
     "No credits spent. This company has not passed the fit gate: " + lead.result.gate.issues.join("; ") + ".",
   );
+  // Checked before any paid request: a bad zone would discard the match.
+  must(contactSchema.shape.zone.safeParse(zone).success, "No credits spent. Use a time zone such as America/Detroit.");
   const { confirmed } = await account(store, api);
   must(confirmed, "The user must confirm that the connected Apollo account belongs to the club first.");
   must(store.spent("apollo") + 2 <= api.cap, "The Apollo credit cap of " + api.cap + " is reached.");

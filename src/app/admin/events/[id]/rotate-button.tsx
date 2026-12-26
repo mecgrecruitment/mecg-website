@@ -12,7 +12,7 @@ export default function RotateButton({ eventId, cycleId }: { eventId: string; cy
     if (!confirm("Rotate the QR code? The old code will stop working.")) return;
     const result = await run(
       {},
-      { skipRefresh: true, fallbackError: "Could not rotate the QR code.", successMessage: "QR code rotated. The previous code no longer works." },
+      { skipRefresh: true, successMessage: "QR code rotated. The previous code no longer works." },
     );
     if (!result.ok) return;
     const token = (result.body as { checkinToken?: string } | null)?.checkinToken;

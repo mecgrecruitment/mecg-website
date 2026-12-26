@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { ReactNode } from "react";
 
 const DEEP = "#0b1339";
-const ORANGE = "#fe904d";
+export const OG_ORANGE = "#fe904d";
 const LIGHT = "#90b7fc";
 
 export async function ogFonts() {
@@ -38,5 +38,3 @@ export function OgFrame({ kicker, lines, line, photo, titleSize = 92 }: { kicker
     </div>
   );
 }
-
-export const OG_ORANGE = ORANGE;

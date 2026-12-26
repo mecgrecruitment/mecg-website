@@ -4,6 +4,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { layout, printHeight, type Spot } from "./photo-layout";
 
 export type SparePrint = { src: string; alt: string; caption: string; detail: string; tall?: boolean };
 export type TablePhoto = SparePrint & { r: number; w: number; featured?: boolean };
@@ -24,17 +25,6 @@ function deal(photos: TablePhoto[], spares: readonly SparePrint[]): TablePhoto[]
 }
 
 type Motion = { x: number; y: number; r: number; vx: number; vy: number; raf: number };
-
-function printHeight(width: number, tall?: boolean) {
-  return 48 + (width - 24) * (tall ? 4 / 3 : 3 / 4);
-}
-
-type Spot = { x: number; y: number; w: number; r: number };
-type Shelf = { left: number; right: number; top: number; height: number; items: number[]; widths: number[] };
-
-// Small fixed offsets so the rows read as a scatter, not a grid. Fixed rather than random so
-// server and client agree and a resize keeps every print near where it was.
-const JITTER = [0.15, 0.85, 0.4, 0.95, 0.05, 0.6, 0.3, 0.75];
 
 // Wide screens: three prints beside the heading and the rest in one row below it, all the same
 // height and spaced evenly. Returns null when the window is too small for that to read well.
@@ -84,78 +74,20 @@ function evenRows(photos: TablePhoto[], box: HTMLElement): Spot[] | null {
   return null;
 }
 
-// Places the prints in the open parts of the table, clear of the heading and the button. Wide
-// screens fill shelves beside the heading, then across below it, shrinking the prints until they
-// fit. Phones stack two columns under the heading and grow the table to hold them.
-function layout(photos: TablePhoto[], box: HTMLElement): Spot[] {
-  const width = box.clientWidth, height = box.clientHeight;
+// Where scattered prints go when evenRows() does not apply. Also grows the table if it must.
+function scatterSpots(photos: TablePhoto[], box: HTMLElement): Spot[] {
   const copy = box.querySelector<HTMLElement>(".rush-table-copy");
   const button = box.querySelector<HTMLElement>(".rush-table-reset");
-  const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : 0;
-  const buttonSpace = (button?.offsetHeight ?? 44) + 40;
-
-  if (width < 640) {
-    const pad = 16, gap = 12, w = Math.floor((width - pad * 2 - gap) / 2);
-    const columns = [copyBottom + 32, copyBottom + 72];
-    const spots = photos.map((photo, i) => {
-      const col = columns[0] <= columns[1] ? 0 : 1;
-      const spot = { x: pad + col * (w + gap) + (JITTER[i % 8] - 0.5) * 8, y: columns[col], w, r: photo.r * 0.5 };
-      columns[col] += printHeight(w, photo.tall) + gap;
-      return spot;
-    });
-    box.style.setProperty("--rush-table-room", `${Math.ceil(Math.max(...columns) + buttonSpace - copyBottom)}px`);
-    return spots;
-  }
-  box.style.removeProperty("--rush-table-room");
-
-  const pad = 32, gap = 28;
-  const copyRight = copy ? copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth) : 0;
-  const bottom = height - buttonSpace;
-  const fit = (scale: number) => {
-    const shelves: Shelf[] = [];
-    let y = pad, i = 0;
-    while (i < photos.length) {
-      const beside = y < copyBottom;
-      const shelf: Shelf = { left: beside ? copyRight + gap * 2 : pad, right: width - pad, top: y, height: 0, items: [], widths: [] };
-      let used = 0;
-      while (i < photos.length) {
-        const w = Math.round(photos[i].w * scale);
-        const next = used + (shelf.items.length ? gap : 0) + w;
-        if (next > shelf.right - shelf.left) break;
-        shelf.items.push(i); shelf.widths.push(w); used = next;
-        shelf.height = Math.max(shelf.height, printHeight(w, photos[i].tall));
-        i++;
-      }
-      if (!shelf.items.length) {
-        // Nothing fits beside the heading: carry on below it.
-        if (beside) { y = copyBottom + gap; continue; }
-        return null;
-      }
-      shelves.push(shelf);
-      y += shelf.height + gap;
-    }
-    return y - gap <= bottom ? shelves : null;
-  };
-  let scale = 1, shelves = fit(scale);
-  while (!shelves && scale > 0.5) shelves = fit(scale -= 0.04);
-  shelves ??= fit(0.5) ?? [];
-
-  // Share the spare height between the shelves, but keep beside-heading shelves level with it.
-  const used = shelves.length ? shelves[shelves.length - 1].top + shelves[shelves.length - 1].height : 0;
-  const spare = Math.max(0, bottom - used) / (shelves.length + 1);
-  const spots: Spot[] = [];
-  shelves.forEach((shelf, s) => {
-    const top = shelf.top + spare * (s + (shelf.top < copyBottom ? 0 : 1)) * 0.8;
-    const room = shelf.right - shelf.left - shelf.widths.reduce((a, b) => a + b, 0) - gap * (shelf.items.length - 1);
-    const step = room / (shelf.items.length + 1);
-    let x = shelf.left + step;
-    shelf.items.forEach((i, k) => {
-      const w = shelf.widths[k], j = JITTER[i % 8];
-      const lift = (shelf.height - printHeight(w, photos[i].tall)) * j + Math.min(spare * 0.6, 24) * (j - 0.5);
-      spots[i] = { x: x + Math.min(step * 0.4, 24) * (j - 0.5), y: top + lift, w, r: photos[i].r };
-      x += w + gap + step;
-    });
+  const { spots, room, minHeight } = layout(photos, {
+    width: box.clientWidth,
+    height: box.clientHeight,
+    copyBottom: copy ? copy.offsetTop + copy.offsetHeight : 0,
+    copyRight: copy ? copy.offsetLeft + Math.min(copy.offsetWidth, copy.querySelector("h2")?.scrollWidth ?? copy.offsetWidth) : 0,
+    buttonSpace: (button?.offsetHeight ?? 44) + 40,
   });
+  if (room === undefined) box.style.removeProperty("--rush-table-room");
+  else box.style.setProperty("--rush-table-room", `${room}px`);
+  if (minHeight !== undefined) box.style.minHeight = `${minHeight}px`;
   return spots;
 }
 
@@ -196,41 +128,37 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     el.style.setProperty("--r", `${m.r.toFixed(1)}deg`);
   };
 
+  // Stops any glide and puts a print at its spot.
+  const settle = useCallback((i: number, { x, y, w, r }: Spot) => {
+    const el = prints.current[i];
+    if (!el) return;
+    el.style.setProperty("--w", `${w}px`);
+    const m = motion.current[i];
+    cancelAnimationFrame(m.raf);
+    m.x = x;
+    m.y = y;
+    m.r = r;
+    paint(i);
+  }, []);
+
   const scatter = useCallback(() => {
     const box = table.current;
     if (!box) return;
-    const spots = evenRows(photos, box) ?? layout(photos, box);
-    photos.forEach((_, i) => {
-      const el = prints.current[i];
-      if (!el) return;
-      el.style.setProperty("--w", `${spots[i].w}px`);
-      const m = motion.current[i];
-      cancelAnimationFrame(m.raf);
-      m.x = spots[i].x;
-      m.y = spots[i].y;
-      m.r = spots[i].r;
-      paint(i);
-    });
-  }, [photos]);
+    // Measure the table at its own height, not one lengthened by the last pass.
+    box.style.removeProperty("min-height");
+    const spots = evenRows(photos, box) ?? scatterSpots(photos, box);
+    photos.forEach((_, i) => settle(i, spots[i]));
+  }, [photos, settle]);
 
   // Straight rows in the open part of the table: beside the heading on wide screens, under it on phones.
   const straighten = useCallback(() => {
     const box = table.current;
     if (!box) return;
+    box.style.removeProperty("min-height");
     // On wide screens, tidy is the same even arrangement with the tilt taken out.
     const even = evenRows(photos, box);
     if (even) {
-      even.forEach((spot, i) => {
-        const el = prints.current[i];
-        if (!el) return;
-        el.style.setProperty("--w", `${spot.w}px`);
-        const m = motion.current[i];
-        cancelAnimationFrame(m.raf);
-        m.x = spot.x;
-        m.y = spot.y;
-        m.r = 0;
-        paint(i);
-      });
+      even.forEach((spot, i) => settle(i, { ...spot, r: 0 }));
       return;
     }
     const width = box.clientWidth, height = box.clientHeight, phone = width < 640;
@@ -248,20 +176,12 @@ export default function PhotoTable({ photos: basePhotos, spares = [], children }
     while (w > 80 && fullHeight(w) > room) w -= 8;
     const inset = Math.max(0, Math.floor((area - (cols * w + gap * (cols - 1))) / 2));
     let y = start;
-    photos.forEach((photo, i) => {
-      const el = prints.current[i];
-      if (!el) return;
+    photos.forEach((_, i) => {
       const col = i % cols, row = Math.floor(i / cols);
       if (col === 0 && row > 0) y += rowHeight(row - 1, w) + gap;
-      el.style.setProperty("--w", `${w}px`);
-      const m = motion.current[i];
-      cancelAnimationFrame(m.raf);
-      m.x = left + inset + col * (w + gap);
-      m.y = y;
-      m.r = 0;
-      paint(i);
+      settle(i, { x: left + inset + col * (w + gap), y, w, r: 0 });
     });
-  }, [photos]);
+  }, [photos, settle]);
 
   const arrange = useCallback(() => (mode.current === "tidy" ? straighten() : scatter()), [straighten, scatter]);
 

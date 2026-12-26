@@ -3,9 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { hasPermission } from "@/lib/authorization";
 import { selectAuthorizedCycleId } from "@/lib/cycles";
 import { createClient } from "@/lib/supabase/server";
-import { mapRpcError } from "@/lib/api-route";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid, rpcErrorResponse } from "@/lib/api-route";
 
 export async function POST(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await currentUser();
@@ -14,7 +12,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { id } = await params;
-  if (!UUID.test(id)) return NextResponse.json({ error: "Invalid incident reference" }, { status: 400 });
+  if (!isUuid(id)) return NextResponse.json({ error: "Invalid incident reference" }, { status: 400 });
   try {
     const supabase = await createClient();
     // Caller RLS and the incident's real cycle are authoritative; no client cycle
@@ -30,8 +28,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     }
     const { error } = await supabase.rpc("resolve_provisioning_incident", { target_incident_id: id });
     if (error) {
-      const mapped = mapRpcError(error, "Resolution was not recorded. Review the incident and try again.");
-      return NextResponse.json(mapped.body, { status: mapped.status });
+      return rpcErrorResponse(error, "Resolution was not recorded. Review the incident and try again.");
     }
     return NextResponse.json({ resolved: true });
   } catch {

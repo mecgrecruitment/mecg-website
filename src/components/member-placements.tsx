@@ -8,7 +8,7 @@ import styles from "./placement-carousel.module.css";
 const featuredEmployers = [
   "BCG", "Deloitte", "PwC", "EY",  "Goldman Sachs", "Jane Street", "Citadel", "BlackRock", "JPMorgan Chase & Co.", "Microsoft", "Meta", "SpaceX", "NASA", "Tesla", "Palantir", "Disney", "General Motors", "IBM", "Lockheed Martin", "Capital One",
   "Procter & Gamble", "Comcast", "BNP Paribas", "Cornerstone Research",
-  "Crowe", "Stellantis", "Abercrombie & Fitch", "Ally", "Cummins",
+  "Crowe", "Stellantis", "Cummins",
 ];
 const featuredOrder = new Map(featuredEmployers.map((name, index) => [name, index]));
 
@@ -47,7 +47,7 @@ export default function MemberPlacements() {
           <PlacementCarousel items={employers.map(({ name, logo }) => (
             <li key={name}>
               <span className={styles.logo} data-monochrome={logo.includes("/mono/") || undefined}>
-                <Image src={logo} alt={name} fill sizes="160px" loading="eager" className="object-contain" />
+                <Image src={logo} alt={name} fill sizes="160px" loading="eager" fetchPriority="low" className="object-contain" />
               </span>
             </li>
           ))} />

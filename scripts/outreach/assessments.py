@@ -1,10 +1,9 @@
 """Apply private, individually written research notes. A note can never release a hold."""
 
 import datetime as dt
-import json
 import re
 
-from bank import review
+from bank import load_pages, review
 
 SERVICES = {"Product", "Data", "Automation", "Operations", "Strategy"}
 TYPES = {"Announcement": "Opportunity", "Publication": "Opportunity", "Background": "Background"}
@@ -43,12 +42,7 @@ def apply_assessments(data, bank, path):
             or not all(x.strip() for x in (fact, idea, team, quote))
         ):
             raise ValueError(f"Review {number}: missing source, service or project detail")
-        original = bank / "snapshots" / (domain + ".json")
-        pages = (
-            json.loads(original.read_text())["pages"]
-            if original.exists()
-            else json.loads((bank / "directory/pages" / (domain + ".json")).read_text())
-        )
+        pages = load_pages(bank, domain)
         if int(page) >= len(pages) or int(page) >= len(row["audit"]):
             raise ValueError(f"Review {number}: source index out of range")
         audit = row["audit"][int(page)]

@@ -67,6 +67,8 @@ export default function ProjectEditor({ projects, staff }: { projects: ProjectRo
         setError(result?.error ?? "Could not save");
         return;
       }
+      // Stay on a newly created project, so saving again edits it.
+      if (payload.action === "SAVE" && typeof result?.result === "string") setSelectedId(result.result);
       setNotice(successMessage);
       router.refresh();
     } catch {
@@ -109,6 +111,7 @@ export default function ProjectEditor({ projects, staff }: { projects: ProjectRo
           void post({
             action: "SAVE",
             project: {
+              id: editing.id,
               slug: String(data.get("slug") ?? ""),
               title: String(data.get("title") ?? ""),
               clientLabel: String(data.get("clientLabel") ?? ""),
@@ -144,6 +147,8 @@ export default function ProjectEditor({ projects, staff }: { projects: ProjectRo
               <input
                 name={name}
                 required={required}
+                // The slug is how a save finds its project, so it is fixed once created.
+                readOnly={name === "slug" && Boolean(editing.id)}
                 defaultValue={value}
                 className="mt-2 min-h-11 w-full rounded-xl bg-white px-3 text-sm inset-ring inset-ring-line-strong outline-none focus:shadow-[inset_0_0_0_2px_var(--color-mecg-orange)]"
               />

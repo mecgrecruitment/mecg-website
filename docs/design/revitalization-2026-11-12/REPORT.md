@@ -8,11 +8,11 @@ The public homepage now presents a concrete consulting offer, a real chapter pho
 
 Private surfaces use quiet navigation, readable task headings, restrained surfaces and the same recognizable MECG identity. Phone stage counts remain reachable in a compact horizontal strip so attention items appear earlier. Applicant navigation forms a deliberate phone row. Member empty-state wording describes assigned work, without implying that a separate open ballot is complete. Application surfaces share the type, border and control system. Existing routes, forms, callbacks, permissions, scoring and release rules are retained; no database/auth changes belong to this design task.
 
-Current modern two-frame logo, licensed self-hosted Archivo/Source Sans 3, blue/orange recognition, genuine club photographs, public roster and source-owned facts are preserved. No images or people were generated, and no client outcomes or testimonials were invented. Direction studies compare a blue documentary cover, a dark portrait treatment and a notebook-like index; the first was selected for its honest chapter evidence. These sketches are documented in DIRECTION.md and explorations.html, not advertised as separately approved sites.
+Current modern two-frame logo, licensed self-hosted Archivo/Source Sans 3, blue/orange recognition, genuine club photographs, public roster and source-owned facts are preserved. No images or people were generated, and no client outcomes or testimonials were invented. Direction studies compare a blue documentary cover, a dark portrait treatment and a notebook-like index; the first was selected for its honest chapter evidence. These sketches are documented in DIRECTION.md, not advertised as separately approved sites.
 
 ## Evidence
 
-- Before/after: before-after.html; raw viewport images in before/, r1/ and r2/.
+- Before/after: raw viewport images in before/, r1/ and r2/.
 - Three independent same-provider AI lenses, all gpt-6.1-sol/OpenAI: initial 7/10 each; confirmation 8/10 each. Raw reviews retained. This is editorial critique, not human or multi-provider approval.
 - One batched repair and one confirmation used. Original findings closed for inspected states; no 10/10 or universal design claim.
 - TypeScript passes. Scoped ESLint passes with one warning from the newer concurrent unused MemberPlacements home import. Token check: zero off-system classes/raw colors. Diff whitespace check passes.

@@ -7,16 +7,13 @@ export default function PillNav({
   ariaLabel,
   current,
   links,
-  matchPathOnly = false,
 }: {
   ariaLabel: string;
   current: string;
   links: ReadonlyArray<readonly [href: string, label: string]>;
-  matchPathOnly?: boolean;
 }) {
   const selectedLink = useRef<HTMLAnchorElement>(null);
   const strip = useRef<HTMLElement>(null);
-  const selectedValue = matchPathOnly ? current.split(/[?#]/, 1)[0] : current;
 
   useEffect(() => {
     const container = strip.current;
@@ -31,8 +28,7 @@ export default function PillNav({
     <nav ref={strip} aria-label={ariaLabel} className="scroll-cue overflow-x-auto">
       <div className="flex min-w-max gap-1">
         {links.map(([href, label]) => {
-          const linkValue = matchPathOnly ? href.split(/[?#]/, 1)[0] : href;
-          const isSelected = selectedValue === linkValue;
+          const isSelected = current === href;
           return (
             <Link
               key={href}

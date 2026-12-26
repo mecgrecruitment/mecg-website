@@ -14,7 +14,7 @@ import { canonicalMajor } from "@/lib/major";
 import { applicationStatusLabel } from "@/lib/labels";
 import { withWorkspaceCycle } from "@/lib/workspace-cycle-url";
 import { DECIDED_PIPELINE_STATUSES, PIPELINE_STATUSES, type PipelineStatus } from "@/lib/workflow";
-import { KANBAN_TRACK_CLASS_NAME, kanbanDropStatuses } from "./pipeline-kanban";
+import { KANBAN_TRACK_CLASS_NAME, stageDestinations } from "./pipeline-kanban";
 import PipelineStatusForm from "./pipeline-status-form";
 import { matchesApplicant } from "./recruitment-roster-search";
 import type { BoardStage, PipelineApplication } from "./pipeline-board";
@@ -28,7 +28,6 @@ function ApplicantCard({
   canOperate,
   canAdvance,
   cycleId,
-  controlId,
   returnTo,
   dragHandleProps,
   dragHandleRef,
@@ -40,7 +39,6 @@ function ApplicantCard({
   canOperate: boolean;
   canAdvance: boolean;
   cycleId: string;
-  controlId: string;
   returnTo: string;
   dragHandleProps?: DraggableProvidedDragHandleProps | null;
   dragHandleRef?: (element: HTMLButtonElement | null) => void;
@@ -109,7 +107,6 @@ function ApplicantCard({
           applicationId={application.id}
           cycleId={cycleId}
           status={application.status}
-          controlId={controlId}
           compact
           disabled={isMoving}
           canAdvance={canAdvance}
@@ -158,9 +155,6 @@ export default function PipelineStageColumns({
 
   // One stage at a time keeps a long queue readable on any screen. "All stages"
   // restores the full board for comparing stages and dragging between them.
-  const selected = stage;
-  const focused = selected !== "ALL";
-
   function lane(status: PipelineStatus, withDrag: boolean) {
     const stageApplications = byStage.get(status) ?? [];
     const columnTerm = (columnQueries[status] ?? "").trim().toLowerCase();
@@ -215,9 +209,7 @@ export default function PipelineStageColumns({
                 {column.length === 0 && empty(snapshot.isDraggingOver)}
                 {column.map((application, index) => {
                   const isMoving = movingIds.has(application.id);
-                  const hasDestination = kanbanDropStatuses(application.status, canAdvance).some(
-                    (candidate) => candidate !== application.status,
-                  );
+                  const hasDestination = stageDestinations(application.status, canAdvance).length > 0;
                   return (
                     <Draggable
                       key={application.id}
@@ -236,7 +228,6 @@ export default function PipelineStageColumns({
                             blind={blind} canOperate={canOperate}
                             canAdvance={canAdvance}
                             cycleId={cycleId}
-                            controlId={application.id}
                             returnTo={returnTo}
                             dragHandleProps={draggableProvided.dragHandleProps}
                             dragHandleRef={(element) => rememberDragHandle(application.id, element)}
@@ -261,7 +252,6 @@ export default function PipelineStageColumns({
                   blind={blind} canOperate={canOperate}
                   canAdvance={canAdvance}
                   cycleId={cycleId}
-                  controlId={application.id}
                   returnTo={returnTo}
                   isMoving={movingIds.has(application.id)}
                 />
@@ -283,7 +273,7 @@ export default function PipelineStageColumns({
       <label className="pipeline-stage-select text-sm font-medium text-muted">
         <span className="mb-1 block">Show stage</span>
         <select
-          value={selected}
+          value={stage}
           onChange={(event) => {
             const value = event.target.value;
             const option = options.find((candidate) => candidate.value === value);
@@ -301,7 +291,7 @@ export default function PipelineStageColumns({
           <button
             key={option.value}
             type="button"
-            aria-pressed={selected === option.value}
+            aria-pressed={stage === option.value}
             data-empty={option.count === 0 ? "" : undefined}
             data-attention={option.value === "FINAL_REVIEW" && option.count ? "" : undefined}
             onClick={() => onStageChange(option.value)}
@@ -312,8 +302,8 @@ export default function PipelineStageColumns({
           </button>
         ))}
       </div>
-      {focused ? (
-        <div className="pipeline-focus">{lane(selected, false)}</div>
+      {stage !== "ALL" ? (
+        <div className="pipeline-focus">{lane(stage, false)}</div>
       ) : (
         <DragDropContext onDragStart={onDragStart} onDragEnd={onDragEnd}>
           {canOperate && <p className="pipeline-board-hint">Drag a card by its handle or choose a stage and select Move.</p>}

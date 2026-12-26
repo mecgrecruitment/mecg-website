@@ -42,7 +42,7 @@ export default async function SettingsPage() {
     supabase.from("applications").select("id", { count: "exact", head: true }).eq("cycle_id", cycleId).neq("status", "DRAFT"),
     screeningRpc<unknown>(supabase, "recruitment_analytics", { target_cycle_id: cycleId }),
     loadStandingThresholds(cycleId),
-    optionalWorkspaceRead(cycleId, "rounds", loadRecruitmentSummary(supabase, cycleId, now, async () => null)),
+    optionalWorkspaceRead(cycleId, "rounds", loadRecruitmentSummary(supabase, cycleId, now)),
     supabase.from("memberships").select("id,profiles!inner(active)", { count: "exact", head: true })
       .eq("cycle_id", cycleId).eq("active", true).eq("profiles.active", true),
     supabase.rpc("notification_delivery_summary", { target_cycle_id: cycleId }),

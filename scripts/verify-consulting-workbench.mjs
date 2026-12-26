@@ -15,8 +15,10 @@ const socket = createServer(); await new Promise(r => socket.listen(0,'127.0.0.1
 let child; let browser;
 try {
   await mkdir(path.join(scratch,'app'));
+  const {next,react,'react-dom':reactDom}=JSON.parse(await readFile(path.join(root,'package.json'),'utf8')).dependencies;
+  const dependencies={next,react,'react-dom':reactDom};
   await symlink(path.join(root,'node_modules'), path.join(scratch,'node_modules'),'dir');
-  await writeFile(path.join(scratch,'package.json'),JSON.stringify({private:true,scripts:{dev:'next dev'},dependencies:{next:'16.3.8',react:'19.2.8','react-dom':'19.2.8'}}));
+  await writeFile(path.join(scratch,'package.json'),JSON.stringify({private:true,scripts:{dev:'next dev'},dependencies}));
   await writeFile(path.join(scratch,'tsconfig.json'),JSON.stringify({compilerOptions:{target:'ES2017',lib:['dom','esnext'],jsx:'react-jsx',module:'esnext',moduleResolution:'bundler',esModuleInterop:true,strict:true,skipLibCheck:true,noEmit:true,paths:{'@/*':[path.join(root,'src/*')]}}}));
   await writeFile(path.join(scratch,'next.config.mjs'),`export default {experimental:{externalDir:true},devIndicators:false,webpack(config){config.resolve.alias['@']=${JSON.stringify(path.join(root,'src'))};return config;}};`);
   await writeFile(path.join(scratch,'postcss.config.mjs'),`export default {plugins:{'@tailwindcss/postcss':{}}};`);
@@ -56,8 +58,6 @@ try {
   await page.getByRole('button',{name:'Discovery & scope',exact:false}).click();
   const proposed={...exported.records.requirements[0],id:'MODEL-R1',state:'confirmed',confirmation:'model must not assert this'};
   await page.route('**/api/member/consulting',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({suggestions:{summary:'Synthetic transport fixture — not a live model.',tables:[{table:'requirements',rows:[proposed]}]},model:'synthetic-fixture'})}));await page.getByRole('button',{name:'Request model suggestions',exact:true}).click();
-  
-  // Title uses the catalogue's ampersand.
   const suggestion=page.locator('details').filter({has:page.locator('summary').filter({hasText:'MODEL-R1'})}).last();await suggestion.locator('summary').click();await suggestion.getByRole('button',{name:'Add draft row',exact:true}).click();
   const lastDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Export project JSON',exact:true}).click();const latest=JSON.parse(await readFile(await (await lastDownload).path(),'utf8'));const draft=latest.records.requirements.find(r=>r.id==='MODEL-R1');if(draft?.state!=='proposed'||draft.confirmation!=='')throw new Error('Model forged confirmation');
   await page.getByRole('button',{name:'Customer feedback',exact:false}).click();

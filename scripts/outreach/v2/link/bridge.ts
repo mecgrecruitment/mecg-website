@@ -1,6 +1,7 @@
 // Bridge reviewed fits, AI drafts, and verified contacts from the private T3
 // SQLite working copy (outreach-link.db) into the website dashboard's Postgres
 // database, ready for Ayaan's review, approval, and click-to-send.
+import { pathToFileURL } from "node:url";
 import { isAbsolute } from "node:path";
 import { check } from "../../../../src/lib/outreach/contract.ts";
 import {
@@ -20,6 +21,7 @@ import {
 } from "../../../../src/lib/outreach/policy.ts";
 import { agent } from "../../../../src/lib/outreach/pull.ts";
 import { runtimeFor } from "../../../../src/lib/outreach/runtime.ts";
+import { domainsOf } from "../../../../src/lib/outreach/targeting.ts";
 import { pickedCases, type SavedDraft } from "./drafts.ts";
 import { openStore, type Found, type Store } from "./store.ts";
 
@@ -29,6 +31,8 @@ export type BridgeReport = {
   updated: number;
   unchanged: number;
   skippedActive: number;
+  // New companies whose domain the site already has under another ID.
+  skippedDuplicate: number;
   contactsAdded: number;
   committed: boolean;
 };
@@ -84,6 +88,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
       const { db, now } = ctx;
       const current = await getRows(ctx);
       const index = new Map(current.map((c) => [c.id, c]));
+      const known = new Map(current.flatMap((c) => domainsOf(c).map((domain) => [domain, c.id] as const)));
       const blocks = new Set((await db`select digest from suppression`).map((x) => String(x.digest)));
       const existingAddresses = new Set(
         (await db`select lower(address) as addr from contacts`).map((x) => String(x.addr)),
@@ -96,6 +101,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
         updated = 0,
         unchanged = 0,
         skippedActive = 0,
+        skippedDuplicate = 0,
         contactsAdded = 0;
 
       for (const id of companyIds) {
@@ -116,6 +122,12 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
         const suppressed = lead.suppressed || old?.suppressed || keys.some((k) => blocks.has(k.digest));
 
         if (!old) {
+          const domains = domainsOf(lead);
+          if (domains.some((domain) => known.has(domain))) {
+            skippedDuplicate++;
+            continue;
+          }
+          for (const domain of domains) known.set(domain, lead.id);
           const choices = mergeChoices(choicesSchema.parse({}), draft);
           const stage = suppressed ? "Opted out" : lead.result.tier === "X" ? "Cut" : "Review";
           created++;
@@ -177,7 +189,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
             openContactCompanies.add(id);
             if (commit) {
               await db`insert into contacts(mecg_id,address,person,apollo_contact_id)
-                values(${id},${addr},${asJson(db, person)},${person.apolloPersonId || null})`;
+                values(${id},${addr},${asJson(db, person)},null)`;
               await audit(ctx, id, "Link contact imported", null, {
                 verified: person.status === "verified",
                 title: person.title,
@@ -193,6 +205,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
         updated,
         unchanged,
         skippedActive,
+        skippedDuplicate,
         contactsAdded,
         committed: commit,
       };
@@ -205,7 +218,7 @@ export async function bridgeLink(env: Runtime, store: Store, commit = false): Pr
   );
 }
 
-if (import.meta.url === "file://" + process.argv[1] && process.argv[1]?.endsWith("bridge.ts")) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const flag = (name: string) => {
     const idx = args.indexOf(name);

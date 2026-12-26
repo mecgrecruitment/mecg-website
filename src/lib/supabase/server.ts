@@ -9,9 +9,7 @@ export async function createClient() {
   // Without Clerk configured, proxy() runs handleUnconfiguredProxy and never
   // reaches clerkMiddleware, so auth() throws "Clerk can't detect usage of
   // clerkMiddleware()" and takes the whole route down with a 500.
-  // resolveCurrentIdentity() has always guarded this and degraded to
-  // signed-out; this call site did not. An anon client is the honest answer,
-  // since there is no session to attach and nothing to authorize with.
+  // An anon client is correct: there is no session to attach.
   if (!hasClerkConfiguration()) return createPublicClient();
   const { url, anonKey } = getSupabasePublicEnv();
   const session = await auth();

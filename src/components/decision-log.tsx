@@ -1,9 +1,11 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SavedNotice, useSavedNotice } from "@/components/save-action";
 import StatusPill from "@/components/status-pill";
+import { formatCalendarDay } from "@/lib/calendar-day";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { formatEasternDateTime } from "@/lib/date-time";
 import {
@@ -24,19 +26,6 @@ function outcomeTone(outcome: DecisionOutcome): "navy" | "orange" | "neutral" {
   if (outcome === "APPROVED") return "navy";
   if (outcome === "DEFERRED") return "orange";
   return "neutral";
-}
-
-// Each successful save remounts its form with fresh values (a new create form,
-// or the edit form keyed on the new revision), so the success message and the
-// focus live in a status region the parent owns.
-function SavedNotice({ text, focusRef }: { text: string; focusRef: RefObject<HTMLParagraphElement | null> }) {
-  return <p ref={focusRef} tabIndex={-1} role="status" aria-live="polite" className="min-h-6 text-sm leading-6 text-success">{text}</p>;
-}
-
-function useSavedNotice() {
-  const [text, setText] = useState("");
-  const ref = useRef<HTMLParagraphElement>(null);
-  return { text, ref, announce(message: string) { setText(message); requestAnimationFrame(() => ref.current?.focus()); } };
 }
 
 function DecisionForm({ decision, onSaved }: { decision: Decision | null; onSaved: () => void }) {
@@ -136,7 +125,7 @@ function Entry({ decision }: { decision: Decision }) {
   return <article className="space-y-3 rounded-xl bg-paper p-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <p className="tabular text-xs text-muted"><time dateTime={decision.decidedOn}>{formatDecisionDate(decision.decidedOn)}</time></p>
+        <p className="tabular text-xs text-muted"><time dateTime={decision.decidedOn}>{formatCalendarDay(decision.decidedOn)}</time></p>
         <h3 className="mt-1 break-words text-lg font-semibold text-mecg-navy">{decision.title}</h3>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -159,7 +148,7 @@ function Entry({ decision }: { decision: Decision }) {
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Edit<span className="sr-only"> {decision.title}</span></summary>
       <p className="mt-3 text-xs leading-5 text-muted">Entries are never deleted. Correct the record here, or set the outcome to Withdrawn. Every edit is kept in the activity log.</p>
       <div className="mt-4"><DecisionForm key={decision.revision} decision={decision} onSaved={() => saved.announce("Decision updated.")} /></div>
-      <SavedNotice text={saved.text} focusRef={saved.ref} />
+      <SavedNotice text={saved.text} focusRef={saved.ref} reserveSpace />
     </details>
   </article>;
 }
@@ -204,7 +193,7 @@ export default function DecisionLog({ log }: { log: Log | null }) {
         <p className="mt-1 text-sm leading-6 text-muted">Visible to active board members and owners only.</p>
       </div>
       <DecisionForm key={formKey} decision={null} onSaved={() => { setFormKey((key) => key + 1); created.announce(`Decision recorded at ${formatEasternDateTime(new Date())}. It is in the log below.`); }} />
-      <SavedNotice text={created.text} focusRef={created.ref} />
+      <SavedNotice text={created.text} focusRef={created.ref} reserveSpace />
     </section>
     <section aria-labelledby="log-heading" className="space-y-4">
       <h2 id="log-heading" className="text-xl font-semibold text-mecg-navy">Log</h2>

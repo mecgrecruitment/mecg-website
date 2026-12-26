@@ -1,12 +1,10 @@
+import { isRecord } from "./guards";
+import { ANSWER_KEY, APPLICATION_FIELD_LIMITS, MAX_ANSWER_KEY_LENGTH, MAX_ANSWER_LENGTH, MAX_ANSWERS, MAX_ANSWERS_LENGTH } from "./workflow";
+
 const STORAGE_KEY = "mecg.application-draft-recovery.v1";
 const VERSION = 1;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_SERIALIZED_BYTES = 96 * 1024;
-const MAX_ANSWER_COUNT = 50;
-const MAX_ANSWER_LENGTH = 8000;
-const MAX_ANSWERS_LENGTH = 40000;
-const ANSWER_KEY = /^[a-z][a-z0-9_]*$/;
-
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type ApplicationDraftRecoveryQuestion = {
@@ -50,23 +48,10 @@ export type ApplicationDraftRecoverySnapshot = {
   savedAt: number;
 };
 
-const DRAFT_KEYS = new Set([
-  "name",
-  "preferredName",
-  "phone",
-  "classYear",
-  "major",
-  "college",
-  "uniqname",
-  "gradTerm",
-  "accessibilityNotes",
-  "linkedinUrl",
-  "answers",
-]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
+// Answers have their own checks, and a resume path is never kept in the browser.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { answer: _answer, resumeStoragePath: _resume, ...LIMITS } = APPLICATION_FIELD_LIMITS;
+const DRAFT_KEYS = new Set([...Object.keys(LIMITS), "answers"]);
 
 function serializedBytes(value: string) {
   return new TextEncoder().encode(value).byteLength;
@@ -118,28 +103,16 @@ function parseScope(value: unknown): ApplicationDraftRecoveryScope | null {
 
 function parseDraft(value: unknown): ApplicationDraftRecovery | null {
   if (!isRecord(value) || Object.keys(value).length !== DRAFT_KEYS.size || !Object.keys(value).every((key) => DRAFT_KEYS.has(key))) return null;
-  const limits: Record<Exclude<keyof ApplicationDraftRecovery, "answers">, number> = {
-    name: 120,
-    preferredName: 80,
-    phone: 32,
-    classYear: 40,
-    major: 120,
-    college: 80,
-    uniqname: 16,
-    gradTerm: 40,
-    accessibilityNotes: 2000,
-    linkedinUrl: 400,
-  };
-  for (const [key, limit] of Object.entries(limits)) {
+  for (const [key, limit] of Object.entries(LIMITS)) {
     if (typeof value[key] !== "string" || value[key].length > limit) return null;
   }
   if (!isRecord(value.answers)) return null;
   const entries = Object.entries(value.answers);
-  if (entries.length > MAX_ANSWER_COUNT) return null;
+  if (entries.length > MAX_ANSWERS) return null;
   let totalAnswerLength = 0;
   const answers: Record<string, string> = {};
   for (const [key, answer] of entries) {
-    if (!ANSWER_KEY.test(key) || key.length > 80 || typeof answer !== "string" || answer.length > MAX_ANSWER_LENGTH) return null;
+    if (!ANSWER_KEY.test(key) || key.length > MAX_ANSWER_KEY_LENGTH || typeof answer !== "string" || answer.length > MAX_ANSWER_LENGTH) return null;
     totalAnswerLength += answer.length;
     if (totalAnswerLength > MAX_ANSWERS_LENGTH) return null;
     answers[key] = answer;
@@ -196,14 +169,6 @@ export function saveApplicationDraftRecovery(
   } catch {
     return false;
   }
-}
-
-export function loadApplicationDraftRecovery(
-  storage: StorageLike,
-  expectedScope: ApplicationDraftRecoveryScope,
-  now = Date.now(),
-): ApplicationDraftRecovery | null {
-  return loadApplicationDraftRecoverySnapshot(storage, expectedScope, now)?.draft ?? null;
 }
 
 export function loadApplicationDraftRecoverySnapshot(

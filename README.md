@@ -24,7 +24,7 @@ Open `http://localhost:3000/login` and sign in with a Clerk account. Clerk handl
 
 Every privileged action uses a named session and server-side cycle permission check. Submitted evaluations are immutable. Final decisions need two distinct, conflict-free Board or Owner approvals before locking.
 
-Users can replace temporary passwords from the Evaluation Hub. Changing a password increments the account's session version, invalidating every older session.
+Clerk manages passwords, recovery and sessions.
 
 ## Evaluation rules
 
@@ -92,6 +92,9 @@ synthetic data and intercepted APIs. This does not verify live authentication,
 storage, database permissions, or email delivery. Never enable the harness on a
 production deployment. Use `npm run test:supabase:local` for an isolated local
 database, rather than the linked database command.
+
+`npm run verify:sql` runs the local SQL proofs, each in a disposable Docker PostgreSQL;
+name one with `node scripts/verify-sql.mjs budget-log`. CI runs them in the database job.
 
 The scoring functions are pure and tested independently from Supabase. Database migrations and RLS policies live in `supabase/migrations`.
 

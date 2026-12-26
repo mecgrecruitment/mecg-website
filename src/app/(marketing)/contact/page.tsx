@@ -3,15 +3,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { MARKETING_METADATA } from "@/lib/seo";
 import { BOARD } from "@/lib/site-content";
-import ContactForm from "./contact-form";
+import ContactPanel from "./contact-panel";
 
 export const metadata: Metadata = MARKETING_METADATA.contact;
 
-export default async function ContactPage({ searchParams }: { searchParams: Promise<{ subject?: string | string[]; question?: string | string[] }> }) {
-  const { subject, question } = await searchParams;
-  const initialSubject = typeof subject === "string" ? subject.trim().slice(0, 150) : "";
-  const exampleQuestion = typeof question === "string" ? question.trim().slice(0, 200) : "";
-  const initialMessage = exampleQuestion ? `Example question we started from: ${exampleQuestion}\n\n` : "";
+// The page is prerendered. ContactPanel reads ?subject and ?question in the browser.
+export default function ContactPage() {
   return (
     <main id="main-content" data-rush className="identity-contact">
       <section className="rush-contact" aria-labelledby="contact-title">
@@ -21,20 +18,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           <a href="mailto:mecg-board@umich.edu" className="rush-link">mecg-board@umich.edu</a>
         </div>
 
-        <div id="message" className="contact-form-panel rush-contact-form">
-          <h2 className="sr-only">Send us a message</h2>
-          {exampleQuestion ? (
-            <div className="rush-contact-question">
-              <p>Your question{initialSubject ? ` · ${initialSubject.replace(/ project inquiry$/, "")}` : ""}</p>
-              <p className="rush-display">{exampleQuestion}</p>
-            </div>
-          ) : null}
-          <ContactForm initialSubject={initialSubject} initialMessage={initialMessage} />
-        </div>
+        <ContactPanel />
 
         <div className="rush-contact-details">
           <div>
-            <span className="rush-contact-board" aria-hidden="true">{BOARD.map(({ name, portrait }) => <Image key={name} src={portrait} alt="" width={56} height={56} unoptimized />)}</span>
+            <span className="rush-contact-board" aria-hidden="true">{BOARD.map(({ name, portrait }) => <Image key={name} src={portrait} alt="" width={56} height={56} />)}</span>
             <h2>What happens next</h2>
             <p>The board reads your message and replies by email. For a project, the first conversation covers fit, timing, and what a useful answer would look like. You can also discuss confidentiality before scoping the project.</p>
           </div>

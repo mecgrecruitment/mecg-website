@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestCycleChange } from "./cycle-request";
-import { KEY_PATTERN, parseQuestions, type IntakeQuestion } from "./questions";
+import { KEY_PATTERN, parseQuestions, type IntakeQuestion, nextQuestionKey } from "./questions";
 
 const INPUT_TYPES: ReadonlyArray<readonly [IntakeQuestion["inputType"], string]> = [
   ["long_text", "Long answer"],
@@ -198,7 +198,7 @@ export default function QuestionEditor({
             <button
               type="button"
               disabled={pending || questions.length >= 25}
-              onClick={() => setQuestions((current) => [...current, { key: `question_${current.length + 1}`, prompt: "", inputType: "long_text", required: true, options: [], maxWords: null }])}
+              onClick={() => setQuestions((current) => [...current, { key: nextQuestionKey(current), prompt: "", inputType: "long_text", required: true, options: [], maxWords: null }])}
               className="button-secondary text-sm"
             >
               + Add question

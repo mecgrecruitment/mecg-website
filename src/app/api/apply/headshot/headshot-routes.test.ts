@@ -74,16 +74,15 @@ function adminStorage(uploadError: unknown = null) {
   return { client, uploaded, removed };
 }
 
-test("headshot upload requires authentication", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => null } });
+test("headshot upload refuses a type named like an inherited object key", async (t) => {
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
   t.mock.module("@/lib/rate-limit", { namedExports: { checkRateLimitStatus: async () => "allowed", clientIp: () => "203.0.113.7" } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("not called"); } } });
   t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
-  const { POST } = await importUploadRoute("unauthorized");
-
-  const response = await POST(webpRequest());
-
-  assert.equal(response.status, 401);
+  const { POST } = await importUploadRoute("inherited-type");
+  const response = await POST(uploadRequest(new File([webpBytes()], "headshot", { type: "constructor" })));
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "INVALID_FILE");
 });
 
 test("headshot upload reports a limiter outage as retryable service unavailability", async (t) => {
@@ -243,6 +242,63 @@ test("admin headshot route streams the bytes to an authorized reviewer", async (
   assert.equal(response.headers.get("cache-control"), "private, max-age=60");
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
 });
+
+test("admin headshot route starts the access check without waiting for the session lookup", async (t) => {
+  const order: string[] = [];
+  const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+  const userClient = {
+    rpc: async () => {
+      order.push("access started");
+      await nextTurn();
+      await nextTurn();
+      order.push("access finished");
+      return { data: PATH, error: null };
+    },
+  };
+  const adminClient = {
+    storage: { from: () => ({ download: async () => {
+      order.push("download");
+      return { data: new Blob([webpBytes()], { type: "image/webp" }), error: null };
+    } }) },
+  };
+  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => {
+    order.push("user started");
+    await nextTurn();
+    order.push("user finished");
+    return USER;
+  } } });
+  t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => userClient } });
+  t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => adminClient } });
+  const { GET } = await importAdminRoute("parallel");
+
+  const response = await GET(adminRequest(), adminContext());
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(order, ["user started", "access started", "user finished", "access finished", "download"]);
+});
+
+for (const [outcome, rpc] of [
+  ["allows", async () => ({ data: PATH, error: null })],
+  ["denies", async () => ({ data: null, error: { code: "42501", message: "forbidden" } })],
+  ["finds no photo", async () => ({ data: null, error: { code: "P0002", message: "headshot not found" } })],
+  ["throws", async () => { throw new Error("database unavailable"); }],
+] as const) {
+  test(`admin headshot route answers 401 without a download when signed out and the access check ${outcome}`, async (t) => {
+    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => {
+      // Let the access check settle first, so its answer is there to be misused.
+      await new Promise((resolve) => setImmediate(resolve));
+      return null;
+    } } });
+    t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc }) } });
+    t.mock.module("@/lib/supabase/admin", { namedExports: { createAdminClient: () => { throw new Error("not called"); } } });
+    const { GET } = await importAdminRoute(`signed-out-${outcome.replaceAll(" ", "-")}`);
+
+    const response = await GET(adminRequest(), adminContext());
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Unauthorized" });
+  });
+}
 
 // A browser that cannot encode WebP falls back to JPEG. The photo is required
 // to submit, so if the server rejected that fallback those applicants could not

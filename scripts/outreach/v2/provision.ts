@@ -134,7 +134,7 @@ export async function bind(ctx: Context, { manifest, contract }: Binding) {
     !!contract.verifiedSequenceUpdatedAt,
     "Pin the sequence revision confirmed during the provider test.",
   );
-  for (const zone of contract.zones) checkContract(manifest, contract, cfg.sender, zone, cfg.wave);
+  for (const zone of contract.zones) checkContract(manifest, contract, cfg.sender, zone, cfg.wave, cfg.followUpDay);
   if (manifest.senderApproverId) {
     // A shared mailbox also needs explicit evidence that this sequence
     // is sent by the approver personally. It cannot be another user's account.

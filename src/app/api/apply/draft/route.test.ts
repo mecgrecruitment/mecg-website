@@ -34,7 +34,7 @@ function postRequest(body: unknown) {
   });
 }
 
-/** Models the part of the schema this route can break. save_application_draft
+/** Models the part of the schema this route can break. save_application_draft_v2
  * reads rush.profiles.primary_email for the calling actor and writes it into
  * rush.pnms, where normalized_contact is `not null unique`: one shared value
  * for every applicant makes the second applicant a duplicate-key failure. The
@@ -51,8 +51,8 @@ function fakeDatabase(actorId: () => string, profiles: Record<string, string | n
       // names, so a call with invented arguments passes check:sql, tsc and
       // lint and dies at runtime as PGRST202 with the portal down. This
       // assertion is that guard: the key set must match the argument list of
-      // rush.save_application_draft(payload jsonb) in
-      // supabase/migrations/20260830100000_harden_applicant_workflow.sql:336.
+      // rush.save_application_draft_v2 in
+      // supabase/migrations/20261016190000_application_draft_revisions.sql.
       assert.deepEqual(Object.keys(args ?? {}), ["payload", "expected_revision", "mutation_id", "cycle_id"], "the draft RPC requires revision, retry identity and cycle");
       assert.equal((args?.payload as { currentStep?: string })?.currentStep, "responses", "the exact form step is saved");
       const owner = actorId();

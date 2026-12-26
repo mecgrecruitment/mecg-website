@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mapRpcError, readJsonBody } from "@/lib/api-route";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
-import { createPublicClient } from "@/lib/supabase/public";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const LIMITS = { uniqname: 40, major: 120, topics: 600, availability: 300 } as const;
 
-// A student asks for a coffee chat with a member before applying. request_coffee_chat is a public
-// RPC, so this route reads no session and stays up through a Clerk outage (see src/proxy.ts).
+// A student asks for a coffee chat with a member before applying. No session is read, so this route
+// stays up through a Clerk outage (see src/proxy.ts). Only the service role may call
+// request_coffee_chat, which keeps every request behind the rate limit below.
 export async function POST(req: NextRequest) {
   const parsed = await readJsonBody(req, MAX_BODY_BYTES);
   if (parsed.error === "too_large") return NextResponse.json({ error: "Payload is too large" }, { status: 413 });
@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
   if (!(await checkRateLimit(`coffee-chat:${clientIp(req)}`))) {
     return NextResponse.json({ error: "Too many requests, try again later" }, { status: 429 });
   }
-  const { error } = await createPublicClient().rpc("request_coffee_chat", {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const { error } = await createAdminClient().rpc("request_coffee_chat", {
     full_name: name,
     email,
     uniqname: optional.uniqname,

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "@/components/workspace-link";
 import { useRouter } from "next/navigation";
 import StatusPill from "@/components/status-pill";
+import { isRoundFinished, startResultsRefresh } from "@/lib/admin-refresh";
 import { initials } from "@/lib/initials";
 import { compareResults, formatStars, matchesApplicantName, matchesNote, type ResultsSortKey } from "@/lib/speed-dating-roster";
 
@@ -44,7 +45,6 @@ type GraderSortKey = "count" | "mean";
 type Direction = "desc" | "asc";
 type Flag = "thin" | "split" | null;
 
-const REFRESH_MS = 30_000;
 const STARS = [1, 2, 3, 4, 5];
 
 const timeFormatter = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hour: "numeric", minute: "2-digit" });
@@ -53,35 +53,30 @@ export function fixed(value: number | null) {
   return value == null ? "—" : value.toFixed(1);
 }
 
-// Seconds since the last server refresh; refreshes only while the tab is showing.
-export function useLiveRefresh() {
+// Says how fresh the results are. Once grading is closed the page stops
+// refreshing itself; conflicts and withdrawals can still change results, so a
+// manual refresh stays.
+export function ResultsFreshness({ roundStatus }: { roundStatus: string }) {
   const router = useRouter();
   const [secondsAgo, setSecondsAgo] = useState(0);
-  useEffect(() => {
-    let last = Date.now();
-    function tick() {
-      const current = Date.now();
-      if (document.visibilityState === "visible" && current - last >= REFRESH_MS) {
-        last = current;
-        router.refresh();
-      }
-      setSecondsAgo(Math.round((current - last) / 1000));
-    }
-    const timer = window.setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, [router]);
-  return secondsAgo;
+  const [pending, startTransition] = useTransition();
+  useEffect(() => startResultsRefresh({ roundStatus, refresh: () => router.refresh(), onTick: setSecondsAgo }), [roundStatus, router]);
+  if (!isRoundFinished(roundStatus)) return <p className="text-xs text-muted">Live · updated {secondsAgo}s ago</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+      <span>Grading is closed. Automatic updates are off.</span>
+      <button type="button" onClick={() => startTransition(() => router.refresh())} disabled={pending} className="font-semibold underline underline-offset-2 disabled:opacity-50">
+        {pending ? "Refreshing…" : "Refresh now"}
+      </button>
+    </div>
+  );
 }
 
-const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
-const CELL = "px-4 py-3 text-sm text-muted";
+export const HEAD = "px-4 py-3 text-sm font-semibold text-muted";
+export const CELL = "px-4 py-3 text-sm text-muted";
 const CHIP = "inline-flex min-h-8 items-center rounded-full px-3 text-xs font-semibold transition";
 
-function SortHeader<Key extends string>({ label, sortKey, active, direction, onSort }: { label: string; sortKey: Key; active: boolean; direction: Direction; onSort: (key: Key) => void }) {
+export function SortHeader<Key extends string>({ label, sortKey, active, direction, onSort }: { label: string; sortKey: Key; active: boolean; direction: Direction; onSort: (key: Key) => void }) {
   return (
     <th className={HEAD} aria-sort={active ? (direction === "desc" ? "descending" : "ascending") : "none"}>
       <button type="button" onClick={() => onSort(sortKey)} className={`inline-flex items-center gap-1 hover:text-mecg-navy ${active ? "text-mecg-navy" : ""}`}>
@@ -103,14 +98,13 @@ function Histogram({ counts }: { counts: number[] }) {
   );
 }
 
-export default function SpeedDatingResultsTable({ results, canViewNotes, canExport }: { results: SpeedDatingResults; canViewNotes: boolean; canExport: boolean }) {
+export default function SpeedDatingResultsTable({ results, cycleId, canViewNotes, canExport }: { results: SpeedDatingResults; cycleId: string; canViewNotes: boolean; canExport: boolean }) {
   const [failedHeadshots, setFailedHeadshots] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<{ key: ResultsSortKey; direction: Direction }>({ key: "adjusted", direction: "desc" });
   const [graderSort, setGraderSort] = useState<{ key: GraderSortKey; direction: Direction }>({ key: "count", direction: "desc" });
   const [flag, setFlag] = useState<Flag>(null);
   const [query, setQuery] = useState("");
-  const secondsAgo = useLiveRefresh();
 
   function markHeadshotFailed(applicationId: string) {
     setFailedHeadshots((current) => current.has(applicationId) ? current : new Set(current).add(applicationId));
@@ -139,7 +133,7 @@ export default function SpeedDatingResultsTable({ results, canViewNotes, canExpo
   });
   const graders = [...results.graders].sort((a, b) => (graderSort.direction === "desc" ? b[graderSort.key] - a[graderSort.key] : a[graderSort.key] - b[graderSort.key]) || a.evaluatorName.localeCompare(b.evaluatorName));
   const { summary } = results;
-  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}&roundId=${encodeURIComponent(results.roundId)}`;
+  const exportHref = (kind: string) => `/api/admin/export?kind=${kind}&cycleId=${encodeURIComponent(cycleId)}&roundId=${encodeURIComponent(results.roundId)}`;
 
   return (
     <section>
@@ -155,7 +149,7 @@ export default function SpeedDatingResultsTable({ results, canViewNotes, canExpo
             {summary.split} split room
           </button>
         </div>
-        <p className="text-xs text-muted">Live · updated {secondsAgo}s ago</p>
+        <ResultsFreshness roundStatus={results.roundStatus} />
         {canExport && (
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <a href={exportHref("speed-dating-summary")} className="button-secondary text-sm" download>Summary CSV</a>
@@ -229,9 +223,12 @@ export default function SpeedDatingResultsTable({ results, canViewNotes, canExpo
                     <td className="px-4 py-3">
                       {scores.length > 0 && (
                         <>
-                          <button type="button" aria-expanded={open} onClick={() => toggleExpanded(applicant.applicationId)} className="text-sm font-semibold text-mecg-navy hover:text-mecg-orange-ink">
-                            {open ? "Hide" : "Scores"}
-                          </button>
+                          {/* A note match holds the row open, so there is nothing to toggle. */}
+                          {!noteHit && (
+                            <button type="button" aria-expanded={open} onClick={() => toggleExpanded(applicant.applicationId)} className="text-sm font-semibold text-mecg-navy hover:text-mecg-orange-ink">
+                              {open ? "Hide" : "Scores"}
+                            </button>
+                          )}
                           {open && (
                             <ul className="mt-2 flex w-56 flex-col gap-2">
                               {scores.map((score, index) => {

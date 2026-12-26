@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 
-const USER = { id: "member-1", email: "m@umich.edu", name: "Member", active: true, memberships: [] };
+const SESSION = { issuer: "https://clerk.mecg.test", subject: "user_1" };
 
 async function importRoute(testCase: string) {
   return import(`./route.ts?case=${testCase}`) as Promise<typeof import("./route.ts")>;
@@ -17,7 +17,7 @@ function postRequest(body: unknown, headers: Record<string, string> = {}) {
 }
 
 test("POST /api/member/screening rejects payloads over the 128 KiB cap before parsing", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
   });
@@ -31,7 +31,7 @@ test("POST /api/member/screening rejects payloads over the 128 KiB cap before pa
 
 test("POST /api/member/screening returns the next private assignment after submit", async (t) => {
   const calls: Array<{ name: string; args?: Record<string, unknown> }> = [];
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => ({
       rpc: async (name: string, args?: Record<string, unknown>) => {
@@ -57,7 +57,7 @@ test("POST /api/member/screening returns the next private assignment after submi
 });
 
 test("POST /api/member/screening requires evidence notes for ratings 1 and 5 only", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", {
     namedExports: { createClient: async () => { throw new Error("createClient should not be called"); } },
   });
@@ -80,7 +80,7 @@ for (const scenario of ["forward", "no-revision", "conflict", "wrong-conflict-ta
   test(`screening final action v2 ${scenario}`, async (t) => {
     const calls: { name: string; args: unknown }[] = [];
     const recusal = scenario.startsWith("recusal") || scenario === "legacy-recusal" || scenario === "replacement-failed";
-    t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+    t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
     t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => ({ rpc: async (name: string, args: unknown) => {
       calls.push({ name, args });
       if (name === "next_screening_assignment") return scenario === "next-failed" ? { data: null, error: { code: "XX000", message: "Link unavailable" } } : { data: "assignment-2", error: null };
@@ -107,7 +107,7 @@ for (const scenario of ["forward", "no-revision", "conflict", "wrong-conflict-ta
 }
 
 test("screening API rejects external evidence, recommendation and recusal types before RPC", async (t) => {
-  t.mock.module("@/lib/auth", { namedExports: { currentUser: async () => USER } });
+  t.mock.module("@/lib/identity/clerk-server", { namedExports: { verifiedSession: async () => SESSION } });
   t.mock.module("@/lib/supabase/server", { namedExports: { createClient: async () => { throw new Error("Invalid external input must not reach Supabase"); } } });
   const { POST } = await importRoute("external-types");
   for (const body of [

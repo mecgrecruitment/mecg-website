@@ -7,6 +7,7 @@ import { hasPermission } from "@/lib/authorization";
 import { selectWorkspaceCycle } from "@/lib/workspace-cycle";
 import { createClient } from "@/lib/supabase/server";
 import { cycleStatusLabel } from "@/lib/labels";
+import { formatEasternDateTime } from "@/lib/date-time";
 import WorkspaceHeader from "@/components/workspace-header";
 import WorkspaceNav from "@/components/workspace-nav";
 import OperationNotice from "@/components/operation-notice";
@@ -25,9 +26,6 @@ const PHASE_GUIDANCE: Record<string, string> = {
   IDENTITY_LINK: "Check whether the Clerk account and MECG identity are already linked before retrying account setup.",
   MEMBERSHIP_GRANT: "The linked account and MECG profile may have been preserved to protect existing access, including other cycles. Inspect memberships before changing or retrying the account.",
 };
-const dateTime = (value: string) => new Date(value).toLocaleString("en-US", {
-  timeZone: "America/Detroit", dateStyle: "medium", timeStyle: "short",
-});
 
 export default async function ProvisioningPage({ searchParams }: {
   searchParams: Promise<{ page?: string | string[]; cycleId?: string | string[] }>;
@@ -82,7 +80,7 @@ export default async function ProvisioningPage({ searchParams }: {
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{PHASE_GUIDANCE[incident.phase] ?? "Inspect the account, identity, and cycle membership before retrying."}</p>
                   <dl className="mt-3 grid gap-x-4 gap-y-2 text-sm leading-6 sm:grid-cols-[8rem_minmax(0,1fr)]">
                     <dt className="text-muted">Incident reference</dt><dd className="break-all font-mono text-xs text-mecg-navy">{incident.id}</dd>
-                    <dt className="text-muted">Recorded</dt><dd className="text-mecg-navy"><time dateTime={incident.created_at}>{dateTime(incident.created_at)} Eastern</time></dd>
+                    <dt className="text-muted">Recorded</dt><dd className="text-mecg-navy"><time dateTime={incident.created_at}>{formatEasternDateTime(incident.created_at)}</time></dd>
                     <dt className="text-muted">Clerk user ID</dt><dd className="break-all text-mecg-navy">{incident.clerk_user_id ? <span className="font-mono text-xs">{incident.clerk_user_id}</span> : "Not available — check Clerk"}</dd>
                     <dt className="text-muted">MECG user ID</dt><dd className="break-all text-mecg-navy">{incident.app_user_id ? <span className="font-mono text-xs">{incident.app_user_id}</span> : "Not recorded"}</dd>
                     <dt className="text-muted">Cleanup checks</dt><dd className="text-mecg-navy">{[

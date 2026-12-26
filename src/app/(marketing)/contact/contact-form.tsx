@@ -64,11 +64,7 @@ export default function ContactForm({ initialSubject = "", initialMessage = "" }
         setMessage(result && typeof result === "object" && "error" in result && typeof result.error === "string" ? result.error : "Delivery could not be confirmed. Your answers are still here.");
         return;
       }
-      if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true) {
-        setStatus("error");
-        setMessage("Delivery could not be confirmed. Your message is still here. Retry without editing to reuse this request, or email mecg-board@umich.edu for help.");
-        return;
-      }
+      if (!result || typeof result !== "object" || !("ok" in result) || result.ok !== true) throw new Error();
       deliveryIntent.current = null;
       form.reset();
       setStatus("sent");

@@ -3,18 +3,10 @@
 // dev dependency. The output is later set with dangerouslySetInnerHTML, so raw
 // HTML in the source is escaped and every link goes through `resolve`.
 import { Marked, type Tokens } from "marked";
+import { escapeHtml } from "../email.ts";
 
 export type ResolvedLink = { href: string; external: boolean };
 export type LinkResolver = (href: string) => ResolvedLink | null;
-
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 export function headingId(text: string): string {
   return text

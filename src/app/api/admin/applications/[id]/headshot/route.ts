@@ -4,21 +4,27 @@ import { screeningRpc } from "@/lib/screening-rpc";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-// Unlike the resume route this streams the bytes instead of redirecting to a
-// signed URL: an <img> pointed at Supabase would need that origin in the CSP
-// img-src, and it would leave a signed URL to an applicant's face in the DOM
+// Streams the bytes: an <img> pointed at Supabase would need that origin in the
+// CSP img-src, and it would leave a signed URL to an applicant's face in the DOM
 // and in browser history. Same-origin bytes need neither.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Both checks are read-only and the RPC identifies the caller from the session
+  // itself, so they run together. The session answer is still used first, and
+  // nothing reaches storage until both have passed.
+  const access = createClient().then((supabase) => screeningRpc<string>(supabase, "authorize_headshot_access", {
+    target_application_id: id,
+  }));
+  // A signed-out caller gets the 401 even when the access check fails outright.
+  access.catch(() => {});
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const supabase = await createClient();
-  const { data: path, error } = await screeningRpc<string>(supabase, "authorize_headshot_access", {
-    target_application_id: id,
-  });
+  const { data: path, error } = await access;
   if (error || typeof path !== "string" || !path) {
-    if (error) console.error("headshot access denied", error);
-    return NextResponse.json({ error: error?.code === "P0002" ? "Not found" : "Forbidden" }, { status: error?.code === "P0002" ? 404 : 403 });
+    if (error) console.error("headshot authorization failed", error);
+    if (error?.code === "P0002") return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!error || error.code === "42501") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "The photo is temporarily unavailable" }, { status: 503 });
   }
   // The bucket has no storage.objects policies, so only the service-role client
   // can read it.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LARGE_GEAR, SMALL_GEAR, STORY_TRAIN } from "./mecg-gears.ts";
+import { LARGE_GEAR, SMALL_GEAR } from "./mecg-gears.ts";
 
 type Point = readonly [number, number];
 type Gear = typeof SMALL_GEAR;
@@ -58,19 +58,3 @@ test("teeth never touch through a full mesh cycle", () => {
   assert.ok(tightest > 0.6, `tightest gap was ${tightest.toFixed(3)} viewBox units`);
 });
 
-test("every neighbour in the home page's trains meshes without touching", () => {
-  for (const train of [STORY_TRAIN]) {
-    for (let i = 1; i < train.length; i += 1) {
-      const [a, b] = [train[i - 1], train[i]];
-      assert.ok(Math.abs(Math.hypot(a.cx - b.cx, a.cy - b.cy) - (a.pitch + b.pitch)) < 1e-9);
-      for (let turn = 0; turn <= 90; turn += 1) {
-        const first = turned(a, turn * a.ratio);
-        const second = turned(b, turn * b.ratio);
-        for (const [point] of reach(first, b)) assert.ok(!inside(point, second), `gear ${i} is cut at ${turn} degrees`);
-        for (const [point] of reach(second, a)) assert.ok(!inside(point, first), `gear ${i + 1} is cut at ${turn} degrees`);
-      }
-    }
-    // Gears that are not neighbours keep well apart.
-    train.forEach((a, i) => train.slice(i + 2).forEach(b => assert.ok(Math.hypot(a.cx - b.cx, a.cy - b.cy) > a.tip + b.tip)));
-  }
-});

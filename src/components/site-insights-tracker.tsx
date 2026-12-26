@@ -14,7 +14,7 @@ const PRIVATE_AREAS = /^\/(admin|member|applicant|apply)(\/|$)/;
 const ACTIVE_WINDOW_MS = 30_000;
 const MAX_ERRORS_PER_PAGE = 10;
 
-type Page = { pageId: string; path: string; engagedMs: number; scrollPct: number; lastActive: number; errors: number; formsStarted: Set<string> };
+type Page = { pageId: string; path: string; engagedMs: number; scrollPct: number; lastActive: number; errors: number; formsStarted: Set<string>; reported?: string };
 let page: Page | null = null;
 
 function scrollPct() {
@@ -24,8 +24,13 @@ function scrollPct() {
   return Math.min(100, Math.round(((window.scrollY + window.innerHeight) / total) * 100));
 }
 
+// Leaving a page fires both visibilitychange and pagehide, so a report identical to this page's
+// last one is skipped. Any new engaged time or scroll depth still sends.
 function reportEngagement() {
   if (!page) return;
+  const report = `${page.engagedMs}|${page.scrollPct}`;
+  if (report === page.reported) return;
+  page.reported = report;
   enqueue({ kind: "engage", path: page.path, pageId: page.pageId, engagedMs: page.engagedMs, scrollPct: page.scrollPct });
 }
 

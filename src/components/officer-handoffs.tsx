@@ -1,9 +1,11 @@
 "use client";
 // design-owner: client:mecg because the internal workspace follows docs/DESIGN.md tokens and admin patterns
 
-import { useId, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SavedNotice, useSavedNotice } from "@/components/save-action";
 import StatusPill from "@/components/status-pill";
+import { formatCalendarDay } from "@/lib/calendar-day";
 import { authorizedFetch, fetchJsonWithTimeout } from "@/lib/client-fetch";
 import { formatEasternDateTime } from "@/lib/date-time";
 import {
@@ -35,18 +37,6 @@ function draftItems(handoff: Handoff | null): DraftItem[] {
     key: item.id, id: item.id, kind: item.kind, label: item.label, detail: item.detail, done: item.done,
     doneNote: item.done && item.doneAt ? `Ticked ${formatEasternDateTime(item.doneAt)}${item.doneByName ? ` by ${item.doneByName}` : ""}` : "",
   }));
-}
-
-// Each successful save remounts its form with fresh values, so the success
-// message and the focus live in a status region the parent owns.
-function SavedNotice({ text, focusRef }: { text: string; focusRef: RefObject<HTMLParagraphElement | null> }) {
-  return <p ref={focusRef} tabIndex={-1} role="status" aria-live="polite" className="min-h-6 text-sm leading-6 text-success">{text}</p>;
-}
-
-function useSavedNotice() {
-  const [text, setText] = useState("");
-  const ref = useRef<HTMLParagraphElement>(null);
-  return { text, ref, announce(message: string) { setText(message); requestAnimationFrame(() => ref.current?.focus()); } };
 }
 
 function PersonSelect({ id, name, label, people, value, keptName, optional }: {
@@ -215,7 +205,7 @@ function HandoffCard({ handoff, people, onSaved }: { handoff: Handoff; people: r
       </div>
     </header>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-xs text-muted">Hand over by</dt><dd className="tabular">{handoff.dueOn ? <time dateTime={handoff.dueOn}>{formatDueDate(handoff.dueOn)}</time> : "No date set"}</dd></div>
+      <div><dt className="text-xs text-muted">Hand over by</dt><dd className="tabular">{handoff.dueOn ? <time dateTime={handoff.dueOn}>{formatCalendarDay(handoff.dueOn)}</time> : "No date set"}</dd></div>
       {handoff.completedAt && <div><dt className="text-xs text-muted">Completed</dt><dd className="tabular">{formatEasternDateTime(handoff.completedAt)}</dd></div>}
     </dl>
     {handoff.notes && <p className="whitespace-pre-line break-words text-sm leading-6">{handoff.notes}</p>}
@@ -250,7 +240,7 @@ export default function OfficerHandoffs({ board }: { board: HandoffBoard | null 
   const cardSaved = (role: string) => (status: HandoffStatus) => updated.announce(
     status === "OPEN" ? `${role} handoff saved.` : `${role} handoff saved as ${statusLabels[status].toLowerCase()}. It is listed under Finished.`);
   return <>
-    <SavedNotice text={updated.text} focusRef={updated.ref} />
+    <SavedNotice text={updated.text} focusRef={updated.ref} reserveSpace />
     <section aria-labelledby="open-heading" className="space-y-4">
       <h2 id="open-heading" className="text-xl font-semibold text-mecg-navy">In progress</h2>
       {open.length === 0
@@ -263,7 +253,7 @@ export default function OfficerHandoffs({ board }: { board: HandoffBoard | null 
         <p className="mt-1 text-sm leading-6 text-muted">Starts with a suggested checklist you can edit. Visible to active board members and owners only.</p>
       </div>
       <HandoffForm key={formKey} handoff={null} people={board.people} onSaved={() => { setFormKey((key) => key + 1); created.announce("Handoff started. It is listed above."); }} />
-      <SavedNotice text={created.text} focusRef={created.ref} />
+      <SavedNotice text={created.text} focusRef={created.ref} reserveSpace />
     </section>
     {finished.length > 0 && <section aria-labelledby="finished-heading" className="space-y-4">
       <h2 id="finished-heading" className="text-xl font-semibold text-mecg-navy">Finished</h2>

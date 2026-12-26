@@ -302,8 +302,7 @@ export default function ScreeningControls({
   const readsNeeded = batch ? batch.approved * readsPerApplication : 0;
   const capacityKnown = Boolean(batch?.reviewers.length) && batch!.reviewers.every((reviewer) => typeof reviewer.capacity === "number");
   const totalCapacity = capacityKnown ? batch!.reviewers.reduce((sum, reviewer) => sum + (reviewer.capacity ?? 0), 0) : null;
-  // Approval counts are unknown when packets are hidden, so no read totals.
-  const capacityShort = !hiddenDraft && totalCapacity !== null && totalCapacity < readsNeeded;
+  const capacityShort = totalCapacity !== null && totalCapacity < readsNeeded;
   const tooFewReaders = Boolean(batch) && readerCount < readsPerApplication;
 
   return (
