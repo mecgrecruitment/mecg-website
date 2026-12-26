@@ -33,8 +33,9 @@ jobs:
             if [ "$EVENT" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- "$@"; then echo true; else echo false; fi
           }
           ci=.github
-          # Everything scripts/verify-consulting-workbench.mjs renders.
-          echo "workbench=$(changed $ci scripts/verify-consulting-workbench.mjs src/app/member/consulting src/lib/consulting-workbench src/lib/client-fetch.ts src/lib/application-submission.ts ':(glob)src/app/**/*.css' src/app/fonts postcss.config.mjs package.json package-lock.json)" >> "$GITHUB_OUTPUT"
+          # Everything scripts/verify-consulting-workbench.mjs renders. All of src/lib,
+          # because the workbench's imports from it change.
+          echo "workbench=$(changed $ci scripts/verify-consulting-workbench.mjs src/app/member/consulting src/lib ':(glob)src/app/**/*.css' src/app/fonts postcss.config.mjs package.json package-lock.json)" >> "$GITHUB_OUTPUT"
 
   # Static checks run beside the build and beside each other.
   checks:
