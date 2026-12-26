@@ -10,6 +10,9 @@
 !.yarn/releases
 !.yarn/versions
 
+# local check caches (eslint, tsc)
+/.cache/
+
 # testing
 /coverage
 /.playwright-cli/
