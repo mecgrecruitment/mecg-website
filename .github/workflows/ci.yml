@@ -16,13 +16,15 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decides whether a pull request can affect the workbench check. A pull
-  # request is checked out as its merge commit, so the first parent is the base
-  # and the diff is the whole pull request. Pushes to main run everything.
+  # Decides whether a pull request can affect the workbench check and the
+  # database job. A pull request is checked out as its merge commit, so the first
+  # parent is the base and the diff is the whole pull request. Pushes to main run
+  # everything.
   changes:
     runs-on: ubuntu-latest
     outputs:
       workbench: ${{ steps.diff.outputs.workbench }}
+      database: ${{ steps.diff.outputs.database }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +37,7 @@ jobs:
             if [ "$EVENT" != pull_request ] || ! git diff --quiet HEAD^1 HEAD -- "$@"; then echo true; else echo false; fi
           }
           ci=.github
+          echo "database=$(changed $ci supabase scripts)" >> "$GITHUB_OUTPUT"
           # Everything scripts/verify-consulting-workbench.mjs renders. All of src/lib,
           # because the workbench's imports from it change.
           echo "workbench=$(changed $ci scripts/verify-consulting-workbench.mjs src/app/member/consulting src/lib ':(glob)src/app/**/*.css' src/app/fonts postcss.config.mjs package.json package-lock.json)" >> "$GITHUB_OUTPUT"
@@ -176,7 +179,11 @@ jobs:
             docs/features/consulting-workbench/ui-failure.txt
           if-no-files-found: ignore
 
+  # Reads only supabase/ and scripts/. It skips on a definite "false" and nothing else, so it
+  # still runs if the changes job fails.
   database:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.database != 'false' }}
     runs-on: ubuntu-latest
     env:
       # The local database job excludes GoTrue, but the Supabase CLI still
@@ -246,7 +253,8 @@ jobs:
       - run: npm run test:e2e:clerk
 
   live-migration-parity:
-    # The isolated database above is required for every PR and main build.
+    # The isolated database above runs on every main build, and on every PR that
+    # changes supabase/, scripts/ or the CI files.
     # The protected main branch additionally proves its migration ledger still
     # matches the live project. Missing credentials are a failure, not a skip.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
